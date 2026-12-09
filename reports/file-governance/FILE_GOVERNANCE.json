@@ -23,7 +23,7 @@
     "POTENTIAL_UNLOGGED_CHANGES": 1
   },
   "finding_total": 1,
-  "inventory_fingerprint": "76789032203689af289cf6b4491eaf1ba66c768be18e9ff241e2b194b533d1f9",
+  "inventory_fingerprint": "346ed8e59602b5bcdfe83416c9edb470e9be96674186e1a6096648fc240edfc6",
   "evidence_fingerprint": "a5781df0aaebf32dee246b2ab0e25c6975f23de6a0a58a5f2bbfab4e034677fb",
   "files": [
     {
@@ -150,7 +150,7 @@
       "role": "config",
       "purpose": "machine-readable configuration",
       "certainty": "rule",
-      "blob": "7549111d0e9daf93b0164f49867dfdda9ef87fd1"
+      "blob": "52f4037323c45224b0b281cf5fd06976ae6402ea"
     },
     {
       "path": ".michelslab/project.yml",
@@ -178,7 +178,7 @@
       "role": "bitacora",
       "purpose": "technical/audit change history",
       "certainty": "rule",
-      "blob": "cff3425d99b3c60800c0dd40edee1b8d0e97aa85"
+      "blob": "40919a3c9f511d31a3a077007b3077c38e302c73"
     },
     {
       "path": "README.md",
@@ -241,7 +241,7 @@
       "role": "document",
       "purpose": "manual/decision/report/historical note",
       "certainty": "inferred",
-      "blob": "7d45e0fe07f91f4cf2212eba59b845b4fc3ac2ee"
+      "blob": "6855db85625387d6b2aee41095e5a758b0d086ed"
     },
     {
       "path": "docs/WINDOWS_PACKAGING.md",
