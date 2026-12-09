@@ -22,7 +22,8 @@ class GenerationTests(unittest.TestCase):
         self.assertEqual(create_generation(self.root),(2,0))
         self.assertEqual(len(inventory(self.root)[0]),2)
         before=[g.sha256 for g in inventory(self.root)[0]]
-        self.assertEqual(create_generation(self.root),(2,0))
+        with patch("shiftme.snapshots._export_locked",side_effect=AssertionError("unchanged data must not write an archive")):
+            self.assertEqual(create_generation(self.root),(2,0))
         self.assertEqual([g.sha256 for g in inventory(self.root)[0]],before)
         save_settings(self.root,Settings())
         self.assertEqual(create_generation(self.root),(2,0))
@@ -53,6 +54,7 @@ class GenerationTests(unittest.TestCase):
     def test_bad_source_or_disk_failure_keeps_previous_generations(self):
         create_generation(self.root); create_generation(self.root)
         before={g.path:g.sha256 for g in inventory(self.root)[0]}
+        save_settings(self.root,Settings())
         with patch("shiftme.snapshots._export_locked",side_effect=OSError("disk full")):
             with self.assertRaises(OSError): create_generation(self.root)
         (self.root/"themes"/self.ident/"day.original").write_bytes(b"damaged")
@@ -140,3 +142,45 @@ class GenerationTests(unittest.TestCase):
         self.assertEqual((self.root/"settings.json").read_bytes(),b"corrupt")
         self.assertEqual(set((self.root/"themes").iterdir()),before)
         self.assertEqual((self.root/"themes"/self.ident/"day.original").read_bytes(),b"damaged")
+
+    def test_unchanged_at_retention_limit_does_not_write(self):
+        create_generation(self.root)
+        before={g.path:g.sha256 for g in inventory(self.root)[0]}
+        with patch("shiftme.snapshots.MAX_GENERATION_FILES",2), patch("shiftme.snapshots._export_locked",side_effect=AssertionError("unnecessary write")):
+            self.assertEqual(create_generation(self.root),(2,0))
+        self.assertEqual({g.path:g.sha256 for g in inventory(self.root)[0]},before)
+
+    def test_new_collection_changes_identity_even_when_settings_do_not(self):
+        create_generation(self.root)
+        create_theme(self.root,"Second",self.images)
+        self.assertEqual(create_generation(self.root),(2,0))
+        valid,_=inventory(self.root)
+        self.assertEqual([g.count for g in valid],[2,1])
+        self.assertEqual(load_settings(self.root),self.settings)
+
+    def test_no_write_path_validates_originals_not_only_manifest(self):
+        create_generation(self.root)
+        before={g.path:g.sha256 for g in inventory(self.root)[0]}
+        (self.root/"themes"/self.ident/"day.original").write_bytes(b"bad")
+        with patch("shiftme.snapshots._export_locked",side_effect=AssertionError("invalid source must not be written")):
+            with self.assertRaisesRegex(ValueError,"Original integrity mismatch"):
+                create_generation(self.root)
+        self.assertEqual({g.path:g.sha256 for g in inventory(self.root)[0]},before)
+
+    def test_retention_preflights_all_candidates_before_any_deletion(self):
+        from shiftme.snapshots import _retain_two,inspect
+        from shiftme.full_backup import _export_locked
+        import shutil
+        create_generation(self.root)
+        valid,_=inventory(self.root)
+        folder=self.root/"snapshots"
+        older=folder/"extra-old"
+        oldest=folder/"extra-oldest"
+        shutil.copyfile(valid[-1].path,older)
+        shutil.copyfile(valid[-1].path,oldest)
+        plan=valid+[inspect(older),inspect(oldest)]
+        oldest.write_bytes(b"damaged")
+        with self.assertRaises(Exception):
+            _retain_two(plan)
+        self.assertTrue(older.exists())
+        self.assertEqual(oldest.read_bytes(),b"damaged")

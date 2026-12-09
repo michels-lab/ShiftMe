@@ -11,6 +11,35 @@ from .library import (ID, originals, durable_originals, create_theme, safe_name,
                       CapacityError,
                       MAX_THEMES,MAX_TOTAL,MAX_MANIFEST,library_usage,ensure_capacity)
 from .locking import exclusive
+from .archive_publish import publish_new
+
+
+def content_identity(settings,rows):
+    """Canonical content identity, independent of archive timestamps."""
+    canonical={"settings":settings.encode(),"themes":rows}
+    return hashlib.sha256(json.dumps(canonical,sort_keys=True,separators=(",",":")).encode()).hexdigest()
+
+
+def verified_source_identity(root,settings):
+    """Read and decode every original; never trust manifest hashes alone.
+
+    Bounded to a collection at a time. Caller holds settings.lock. This path
+    does not create a temporary archive or mutate the profile.
+    """
+    ids=_all_ids(root)
+    if settings.theme!="horizon" and settings.theme not in ids:
+        raise ValueError("Selected theme missing")
+    rows=[]
+    total=0
+    for ident in ids:
+        name,images=durable_originals(root,ident)
+        total+=sum(len(data) for data in images.values())
+        if total>MAX_TOTAL-MAX_MANIFEST:
+            raise ValueError("Library exceeds portable snapshot byte limit")
+        rows.append({"id":ident,"name":name,"sha256":{p:digest(data) for p,data in images.items()}})
+    if _all_ids(root)!=ids or load_settings(root)!=settings:
+        raise ValueError("Library or settings changed during verification; retry")
+    return content_identity(settings,rows)
 
 
 def _archive_path(root,dest):
@@ -80,7 +109,12 @@ def _images(z,row):
         result[phase]=data
     return result
 
-def archive_digest(handle):
+def archive_digest(handle,on_progress=None):
+    size=0
+    if on_progress is not None:
+        handle.seek(0,os.SEEK_END)
+        size=max(1,handle.tell())
+        on_progress(0,size)
     handle.seek(0)
     sha=hashlib.sha256()
     total=0
@@ -89,24 +123,36 @@ def archive_digest(handle):
         if total>MAX_TOTAL+MAX_MANIFEST:
             raise ValueError("Snapshot exceeds file limit")
         sha.update(chunk)
+        if on_progress is not None:
+            on_progress(total,size)
     handle.seek(0)
     return sha.hexdigest()
 
-def inspect_library(path, *, with_receipt=False):
+def inspect_library(path, *, with_receipt=False, progress=None):
     """Validate full payload, return counts and non-secret theme labels."""
     path=Path(path)
     if path.is_symlink() or not path.is_file() or path.stat().st_size>MAX_TOTAL+MAX_MANIFEST:
         raise ValueError("Unsafe or oversized snapshot")
     with path.open("rb") as handle:
-        before=archive_digest(handle)
+        def notify(label,done,total):
+            if progress is not None:
+                progress(label,done,total)
+        before=archive_digest(handle,lambda done,total:notify("Comprobando archivo",done,total)) if progress is not None else archive_digest(handle)
         with zipfile.ZipFile(handle) as z:
             settings,rows=_metadata(z)
+            total=max(1,len(rows)*len(PHASES))
+            done=0
+            notify("Validando imágenes",done,total)
             for row in rows:
                 images=_images(z,row)
-                if with_receipt:
-                    for image in images.values():
+                for image in images.values():
+                    notify("Validando imágenes",done,total)
+                    if with_receipt:
                         normalize(image)
-        if archive_digest(handle)!=before:
+                    done+=1
+                    notify("Validando imágenes",done,total)
+        after=archive_digest(handle,lambda done,total:notify("Verificando que el archivo no cambió",done,total)) if progress is not None else archive_digest(handle)
+        if after!=before:
             raise ValueError("Snapshot changed during preview")
         result=(settings,tuple(row["name"] for row in rows))
         return (*result,before) if with_receipt else result
@@ -148,9 +194,9 @@ def _export_locked(root,expected,dest):
         inspect_library(tmp)
         if _all_ids(root)!=ids:
             raise ValueError("Library changed during export; retry")
-        os.link(tmp,dest)
+        publish_new(tmp,dest)
     finally:
-        os.unlink(tmp)
+        Path(tmp).unlink(missing_ok=True)
 
 @contextmanager
 def stage_library(root,path,expected_digest=None,*,reuse_at_capacity=False):

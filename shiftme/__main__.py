@@ -28,6 +28,7 @@ from .install_lifecycle import installer_presence,remove_owned_startup
 from .tray import NativeTray
 from .about import About
 from .full_backup import export_library,import_library,inspect_library
+from .archive_preview import PreviewJob,PreviewCancelled,wait_preview
 import zipfile
 
 LABELS=dict(zip(PHASES,("Amanecer","Día","Atardecer","Noche")))
@@ -56,6 +57,7 @@ class App:
         self.activation=activation
         self.about_dialog=None
         self.theme_editor=None
+        self._library_preview=None
         self.window.protocol("WM_DELETE_WINDOW",self.quit)
         self.window.title("ShiftMe")
         self.window.geometry("820x760")
@@ -332,6 +334,9 @@ class App:
             self.refresh_startup()
 
     def hide(self):
+        if getattr(self,"_library_preview",None) is not None:
+            self.show()
+            return
         if self.tray_ready:
             self.window.withdraw()
         else:
@@ -371,7 +376,8 @@ class App:
                 elif event=="resume": self.resume()
                 elif event=="quit":
                     self.quit()
-                    return
+                    if self.closing:
+                        return
         except Empty:
             pass
         if not self.closing:
@@ -393,6 +399,11 @@ class App:
 
     def quit(self):
         if self.closing:
+            return
+        job=getattr(self,"_library_preview",None)
+        if job is not None:
+            job.cancel()
+            self.status.set("Cancelando vista previa; vuelve a pulsar Salir cuando termine.")
             return
         self.closing=True
         for pending in (self._tray_after,self._timer_after,self._activation_after,self._preview_after):
@@ -541,12 +552,19 @@ class App:
                 messagebox.showerror("ShiftMe",str(exc))
 
     def import_all(self):
+        if getattr(self,"_library_preview",None) is not None:
+            return
         path=filedialog.askopenfilename(filetypes=[("Biblioteca ShiftMe","*.shiftmelibrary")])
         if not path:
             return
         attempted=False
         try:
-            settings,names,receipt=inspect_library(path,with_receipt=True)
+            job=PreviewJob(lambda progress:inspect_library(path,with_receipt=True,progress=progress))
+            self._library_preview=job
+            try:
+                settings,names,receipt=wait_preview(self.window,job)
+            finally:
+                self._library_preview=None
             summary=f"Agregar {len(names)} colecciones sin reemplazar las actuales.\nHorarios: {', '.join(settings.schedule.times)}\nPantalla: {DISPLAY_LABELS[settings.display_mode]}\n\nLa automatización quedará desactivada. ¿Continuar?"
             if not messagebox.askyesno("ShiftMe",summary,parent=self.window):
                 return
@@ -563,6 +581,8 @@ class App:
             self.show_preview()
             self.update_live()
             self.status.set(f"{count} colecciones agregadas. Automatización desactivada.")
+        except PreviewCancelled:
+            self.status.set("Vista previa cancelada. No se importaron colecciones.")
         except ERRORS as exc:
             if attempted:
                 self._pause_uncertain_import()

@@ -4,6 +4,7 @@ from dataclasses import replace
 import hashlib
 import json
 import os
+from .archive_publish import publish_new
 import uuid
 import zipfile
 import tempfile
@@ -107,10 +108,9 @@ def export_selected(root,settings,destination):
             h.flush()
             os.fsync(h.fileno())
         verify_bundle(tmp)
-        # Hard-link staging to new path: no replace, no partial destination.
-        os.link(tmp,dest)
+        publish_new(tmp,dest)
     finally:
-        os.unlink(tmp)
+        Path(tmp).unlink(missing_ok=True)
 
 def _verify_handle(handle):
     try:
