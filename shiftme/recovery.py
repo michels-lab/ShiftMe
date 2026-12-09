@@ -8,8 +8,8 @@ import uuid
 import zipfile
 import tempfile
 from .core import (Settings, PHASES, MAX_IMAGE, atomic_bytes, read_settings,
-                   load_settings, save_settings)
-from .library import originals, create_theme, image_path, read_bounded, digest
+                   load_settings, save_settings, _save_settings)
+from .library import originals, create_theme, image_path, read_bounded, digest, normalize
 from .locking import exclusive
 
 LIMIT=4*MAX_IMAGE+65536
@@ -113,18 +113,15 @@ def export_selected(root,settings,destination):
     finally:
         os.unlink(tmp)
 
-def verify_bundle(path):
-    path=Path(path)
-    if path.stat().st_size>LIMIT:
-        raise ValueError("Bundle too large")
+def _verify_handle(handle):
     try:
-        with zipfile.ZipFile(path) as z:
+        with zipfile.ZipFile(handle) as z:
             infos=z.infolist()
             names=[x.filename for x in infos]
             allowed={"manifest.json"}|{p+".image" for p in PHASES}
             if len(names)!=len(set(names)) or "manifest.json" not in names or not set(names)<=allowed:
                 raise ValueError("Unexpected or duplicate bundle entries")
-            if any(x.file_size>(65536 if x.filename=="manifest.json" else MAX_IMAGE) or x.flag_bits&1 for x in infos):
+            if any(x.file_size<1 or x.file_size>(65536 if x.filename=="manifest.json" else MAX_IMAGE) or x.flag_bits&1 or x.compress_type not in (zipfile.ZIP_STORED,zipfile.ZIP_DEFLATED) for x in infos):
                 raise ValueError("Bundle entry exceeds limit or is encrypted")
             header=json.loads(z.read("manifest.json"))
             if not isinstance(header,dict) or type(header.get("schema")) is not int or header["schema"]!=1 or header.get("product")!="ShiftMe":
@@ -138,16 +135,58 @@ def verify_bundle(path):
             images={p:z.read(p+".image") for p in expected}
             if any(digest(data)!=header["sha256"][p] for p,data in images.items()):
                 raise ValueError("Bundle digest mismatch")
+            for image in images.values():
+                normalize(image)
             return settings,name,images
     except (zipfile.BadZipFile,KeyError,TypeError,RuntimeError) as exc:
         raise ValueError("Invalid ShiftMe bundle") from exc
 
-def import_selected(root,path,expected):
-    settings,name,images=verify_bundle(path)
-    # Do not replace a changed current primary or activate incoming automation.
-    if load_settings(root)!=expected:
-        raise ValueError("Settings changed; reopen import")
-    ident=create_theme(root,name,images) if images else "horizon"
-    restored=Settings(settings.schedule,ident,False,settings.display_mode)
-    save_settings(root,restored,expected=expected)
-    return restored
+def _digest_handle(handle):
+    handle.seek(0)
+    result=hashlib.sha256()
+    size=0
+    while chunk:=handle.read(1024*1024):
+        size+=len(chunk)
+        if size>LIMIT:
+            raise ValueError("Bundle too large")
+        result.update(chunk)
+    handle.seek(0)
+    return result.hexdigest()
+
+def _read_exact(path,expected_digest=None):
+    path=Path(path)
+    if path.is_symlink() or not path.is_file() or path.stat().st_size>LIMIT:
+        raise ValueError("Unsafe or oversized selected bundle")
+    with path.open("rb") as handle:
+        before=_digest_handle(handle)
+        if expected_digest is not None and before!=expected_digest:
+            raise ValueError("Respaldo cambió después de la vista previa")
+        settings,name,images=_verify_handle(handle)
+        if _digest_handle(handle)!=before:
+            raise ValueError("Bundle changed during verification")
+        return settings,name,images,before
+
+def verify_bundle(path):
+    return _read_exact(path)[:3]
+
+def inspect_selected(path):
+    settings,name,_,digest=_read_exact(path)
+    return settings,name,digest
+
+def import_selected(root,path,expected,*,expected_digest=None):
+    settings,name,images,_=_read_exact(path,expected_digest)
+    root=Path(root)
+    with exclusive(root/"settings.lock"):
+        if load_settings(root)!=expected:
+            raise ValueError("Settings changed; reopen import")
+        ident=create_theme(root,name,images) if images else "horizon"
+        restored=Settings(settings.schedule,ident,False,settings.display_mode)
+        # As with full-library import, keep complete new collections if the
+        # settings write fails; never delete user originals or a possibly active ID.
+        try:
+            _save_settings(root,restored)
+        except (OSError,ValueError,RuntimeError,KeyError,TypeError) as exc:
+            raise ValueError("No se confirmó la selección; la colección completa se conservó. Reabre ShiftMe: "+str(exc)) from exc
+        if load_settings(root)!=restored:
+            raise OSError("Restored settings verification failed")
+        return restored

@@ -99,5 +99,31 @@ class FullLibrary(unittest.TestCase):
             with self.assertRaises(OSError): save_settings(self.root,Settings(),expected=self.settings)
         self.assertEqual((self.root/"settings.json").read_bytes(),before)
 
+    def test_combined_capacity_checked_before_staging_or_promotion(self):
+        export_library(self.root,self.settings,self.archive)
+        before=set((self.root/"themes").iterdir())
+        with patch("shiftme.library.MAX_THEMES",3):
+            with self.assertRaisesRegex(ValueError,"límite de respaldo"):
+                import_library(self.root,self.archive,self.settings)
+        self.assertEqual(set((self.root/"themes").iterdir()),before)
+        self.assertEqual(load_settings(self.root),self.settings)
+
+    def test_preview_decodes_hash_consistent_images_before_consent(self):
+        import hashlib
+        export_library(self.root,self.settings,self.archive)
+        with zipfile.ZipFile(self.archive) as z:
+            files={name:z.read(name) for name in z.namelist()}
+        data=json.loads(files["manifest.json"])
+        row=data["themes"][0]
+        bad=b"not an image"
+        row["sha256"]["day"]=hashlib.sha256(bad).hexdigest()
+        files[row["id"]+"/day.image"]=bad
+        files["manifest.json"]=json.dumps(data)
+        with zipfile.ZipFile(self.archive,"w") as z:
+            for name,value in files.items(): z.writestr(name,value)
+        with self.assertRaises(ValueError):
+            inspect_library(self.archive,with_receipt=True)
+        self.assertEqual(load_settings(self.root),self.settings)
+
 if __name__=="__main__":
     unittest.main()

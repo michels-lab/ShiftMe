@@ -12,6 +12,9 @@ import uuid
 from PIL import Image, ImageOps
 from .core import PHASES, MAX_IMAGE, atomic_bytes, bmp_info, read_bmp, Settings
 
+MAX_THEMES = 64
+MAX_TOTAL = 1024*1024*1024
+MAX_MANIFEST = 262144
 MAX_PIXELS = 32_000_000
 MAX_SIDE = 8192
 MAX_BMP_SIDE = 4096
@@ -79,7 +82,7 @@ def theme_dir(root, ident):
         raise ValueError("Built-in theme has no custom directory")
     parent=Path(root)/"themes"
     folder=parent/ident
-    if parent.is_symlink() or folder.is_symlink():
+    if parent.is_symlink() or folder.is_symlink() or any(hasattr(p,"is_junction") and p.is_junction() for p in (parent,folder)):
         raise ValueError("Unsafe theme directory")
     return folder
 
@@ -117,30 +120,72 @@ def manifest(folder):
                 bmp_info(value)
     return obj
 
-def list_themes(root):
+def library_health(root):
+    """Return valid collections and IDs of damaged/unsafe entries; never remove them."""
     result=[Theme("horizon","Horizon")]
+    damaged=[]
     parent=Path(root)/"themes"
-    if not parent.exists():
-        return result
-    if parent.is_symlink():
+    if parent.is_symlink() or (hasattr(parent,"is_junction") and parent.is_junction()):
         raise ValueError("Unsafe library root")
+    if not parent.exists():
+        return result,damaged
     for item in sorted(parent.iterdir()):
-        if ID.fullmatch(item.name) and item.is_dir() and not item.is_symlink():
-            try:
-                obj=manifest(item)
-                result.append(Theme(item.name,obj["name"]))
-            except (ValueError,OSError,KeyError,TypeError):
-                # Preserve damaged files; never delete or select them silently.
-                continue
-    return result
+        if not ID.fullmatch(item.name):
+            continue
+        if not item.is_dir() or item.is_symlink() or (hasattr(item,"is_junction") and item.is_junction()):
+            damaged.append(item.name)
+            continue
+        try:
+            obj=manifest(item)
+            result.append(Theme(item.name,obj["name"]))
+        except (ValueError,OSError,KeyError,TypeError):
+            damaged.append(item.name)
+    return result,damaged
+
+def list_themes(root):
+    return library_health(root)[0]
+
+def library_usage(root):
+    """Conservative count and original byte usage; never follows unsafe entries."""
+    parent=Path(root)/"themes"
+    if parent.is_symlink() or (hasattr(parent,"is_junction") and parent.is_junction()):
+        raise ValueError("Unsafe library root")
+    if not parent.exists():
+        return 0,0
+    count,total=0,0
+    for folder in parent.iterdir():
+        if not ID.fullmatch(folder.name):
+            continue
+        count+=1
+        if folder.is_symlink() or not folder.is_dir() or (hasattr(folder,"is_junction") and folder.is_junction()):
+            raise ValueError("Unsafe collection entry; capacity unknown")
+        for phase in PHASES:
+            original=folder/(phase+".original")
+            p=original if original.exists() or original.is_symlink() else folder/(phase+".bmp")
+            if p.is_symlink():
+                raise ValueError("Unsafe collection file; capacity unknown")
+            if p.exists():
+                if not p.is_file():
+                    raise ValueError("Unsafe collection file; capacity unknown")
+                total+=p.stat().st_size
+    return count,total
+
+def ensure_capacity(root,additional_count,additional_bytes):
+    if type(additional_count) is not int or type(additional_bytes) is not int or min(additional_count,additional_bytes)<0:
+        raise ValueError("Invalid capacity request")
+    count,total=library_usage(root)
+    if count+additional_count>MAX_THEMES or total+additional_bytes>MAX_TOTAL-MAX_MANIFEST:
+        raise ValueError("La biblioteca superaría el límite de respaldo (64 colecciones / 1 GiB de originales). No se modificaron colecciones existentes.")
+    return count,total
 
 def create_theme(root,name,images):
     name=safe_name(name)
-    if set(images)!=set(PHASES):
-        raise ValueError("Choose four images")
+    if set(images)!=set(PHASES) or any(not isinstance(v,bytes) or not v or len(v)>MAX_IMAGE for v in images.values()):
+        raise ValueError("Choose four bounded images")
+    ensure_capacity(root,1,sum(len(v) for v in images.values()))
     parent=Path(root)/"themes"
     parent.mkdir(parents=True,exist_ok=True)
-    if parent.is_symlink():
+    if parent.is_symlink() or (hasattr(parent,"is_junction") and parent.is_junction()):
         raise ValueError("Unsafe library root")
     ident=uuid.uuid4().hex
     stage=Path(tempfile.mkdtemp(prefix=".import-",dir=parent))
@@ -178,3 +223,30 @@ def originals(root,ident):
     obj=manifest(folder)
     suffix=".original" if obj["schema"]==1 else ".bmp"
     return obj["name"],{phase:read_bounded(folder/(phase+suffix)) for phase in PHASES}
+
+
+def recoverable_originals(root,ident):
+    """Verify all four independent original digests, even if a derived BMP is bad."""
+    folder=theme_dir(root,ident)
+    path=folder/"manifest.json"
+    if path.is_symlink() or not path.is_file():
+        raise ValueError("No verified original-image manifest")
+    obj=json.loads(read_bounded(path,16384))
+    if not isinstance(obj,dict) or type(obj.get("schema")) is not int or obj["schema"]!=1:
+        raise ValueError("No verified original-image manifest")
+    name=safe_name(obj.get("name"))
+    entries=obj.get("images")
+    if not isinstance(entries,dict) or set(entries)!=set(PHASES):
+        raise ValueError("Incomplete original-image manifest")
+    images={}
+    for phase in PHASES:
+        entry=entries[phase]
+        p=folder/(phase+".original")
+        if not isinstance(entry,dict) or p.is_symlink() or not p.is_file():
+            raise ValueError("Unsafe or missing original")
+        data=read_bounded(p)
+        if digest(data)!=entry.get("original_sha256"):
+            raise ValueError("Original integrity mismatch: "+phase)
+        normalize(data)
+        images[phase]=data
+    return name,images
