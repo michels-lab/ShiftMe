@@ -20,3 +20,5 @@ This is source development, not a stable release or installer. Actual Windows wa
 See docs/PROJECT_PROGRESS.md and PROJECT_LOG.md. Source visibility does not grant a license.
 
 Full-library backup (`.shiftmelibrary`) additionally preserves every custom collection, including inactive themes, and the active schedule. Import adds new immutable collections and disables automation; it never replaces an existing theme. Limit: 64 collections and approximately 1 GiB total original image data per snapshot. Use an independent compatible destination; no silent omission of damaged themes. Interrupted promotion may leave complete additional collections, never remove existing ones. Off-device physical acceptance remains pending.
+
+Windows lifecycle: the packaged executable can opt into per-user Windows startup. Bandeja hides only after confirmed registration; double-click opens and right-click offers open/pause/resume/quit. Closing the window exits. A failed tray restores the visible window. Startup never overwrites another registration and profile restoration does not enable startup. Physical login/resume and installer acceptance are separate.

@@ -1,0 +1,92 @@
+import os
+from pathlib import Path
+from queue import Queue
+import tempfile
+import unittest
+import uuid
+from shiftme.startup import Startup,command_for,registry_backend
+
+class StartupTests(unittest.TestCase):
+    def test_explicit_idempotent_and_foreign_value_preserved(self):
+        box={}; writes=[]
+        def write(value):
+            writes.append(value); box["value"]=value
+        s=Startup("expected",lambda:box.get("value"),write,lambda:box.pop("value"))
+        self.assertEqual(s.state(),"off"); self.assertEqual(writes,[])
+        s.set_enabled(True); s.set_enabled(True)
+        self.assertEqual(writes,["expected"])
+        s.set_enabled(False); self.assertEqual(s.state(),"off")
+        box["value"]="foreign"
+        for choice in (True,False):
+            with self.assertRaises(ValueError): s.set_enabled(choice)
+        self.assertEqual(box["value"],"foreign")
+
+    def test_command_is_exact_normal_executable(self):
+        with tempfile.TemporaryDirectory() as tmp:
+            d=Path(tmp)/"with spaces"; d.mkdir()
+            p=d/"ShiftMe.exe"; p.write_bytes(b"fixture")
+            self.assertIn('"',command_for(p))
+            self.assertTrue(command_for(p).endswith(" --background"))
+            other=d/"Other.exe"; other.write_bytes(b"fixture")
+            with self.assertRaises(ValueError): command_for(other)
+
+    def test_registry_failure_not_reported_as_success(self):
+        s=Startup("expected",lambda:None,lambda v:None,lambda:None)
+        with self.assertRaises(OSError): s.set_enabled(True)
+
+@unittest.skipUnless(os.name=="nt" and os.environ.get("GITHUB_ACTIONS")=="true" and os.environ.get("RUNNER_ENVIRONMENT")=="github-hosted","Hosted Windows only")
+class NativeLifecycle(unittest.TestCase):
+    def test_actual_registry_roundtrip_in_disposable_key(self):
+        import winreg
+        key=r"Software\ShiftMe-QA-"+uuid.uuid4().hex
+        s=Startup("fixture --background",*registry_backend(key,"QA"))
+        try:
+            s.set_enabled(True); self.assertEqual(s.state(),"on")
+            s.set_enabled(False); self.assertEqual(s.state(),"off")
+        finally:
+            try: winreg.DeleteKey(winreg.HKEY_CURRENT_USER,key)
+            except FileNotFoundError: pass
+
+    def test_actual_notification_icon_registration(self):
+        from shiftme.tray import NativeTray
+        tray=NativeTray(); tray.start()
+        try:
+            action,detail=tray.events.get(timeout=15)
+            self.assertEqual(action,"ready",detail)
+        finally:
+            tray.stop()
+        self.assertFalse(tray._thread.is_alive())
+
+@unittest.skipUnless(os.environ.get("SHIFTME_UI_SMOKE")=="1","Requires Tk display")
+class UILifecycle(unittest.TestCase):
+    def test_tray_queue_background_and_safe_pause(self):
+        import tkinter as tk
+        from shiftme.__main__ import App
+        from shiftme.core import Settings,save_settings,load_settings
+        class Tray:
+            def __init__(self): self.events=Queue(); self.closed=False
+            def start(self): self.events.put(("ready",None))
+            def stop(self): self.closed=True
+        with tempfile.TemporaryDirectory() as tmp:
+            root=Path(tmp); save_settings(root,Settings(automatic=True))
+            window=tk.Tk(); tray=Tray()
+            try:
+                app=App(window,root,adapter=lambda _:None,start_timer=False,tray=tray,background=True)
+                app.poll_tray()
+                self.assertEqual(window.state(),"withdrawn")
+                tray.events.put(("open",None)); app.poll_tray()
+                self.assertNotEqual(window.state(),"withdrawn")
+                app.timevars[0].set("invalid unsaved")
+                tray.events.put(("pause",None)); app.poll_tray()
+                self.assertFalse(app.settings.automatic)
+                self.assertFalse(load_settings(root).automatic)
+                tray.events.put(("resume",None)); app.poll_tray()
+                self.assertTrue(load_settings(root).automatic)
+                app.hide()
+                tray.events.put(("error","fixture unavailable")); app.poll_tray()
+                self.assertNotEqual(window.state(),"withdrawn")
+                self.assertFalse(app.tray_ready)
+                app.quit(); self.assertTrue(tray.closed)
+            finally:
+                try: window.destroy()
+                except tk.TclError: pass
