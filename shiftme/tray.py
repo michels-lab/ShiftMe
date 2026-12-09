@@ -110,6 +110,12 @@ class NativeTray:
                     if lp==0x0203: self.events.put(("open",None))
                     elif lp in (0x0205,0x007B): popup(hwnd)
                     return 0
+                if msg==0x0218 and wp in (7,18):
+                    self.events.put(("system-resume",None))
+                    return 1
+                if msg==0x007E:
+                    self.events.put(("display-change",None))
+                    return 0
                 if msg==taskbar:
                     registered=bool(notify(0,c.byref(nid)))
                     self.events.put(("ready",None) if registered else ("error","Bandeja no recuperada"))

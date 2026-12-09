@@ -29,3 +29,6 @@ About now includes the immutable approved public author portrait and studio lock
 
 
 Automatic scheduler checks the current local phase every 10 seconds. A timer gap >=45 seconds or wall clock jump >=60 seconds relative to monotonic time reconciles the current phase once, only if opted in. No intermediate phase replay. Expected errors retry after 20/40/80/120 seconds, capped at 120; a new target or explicit Apply bypasses old retry state. Paused automation never applies on resume. Synthetic tests, not native power notification or physical sleep evidence.
+
+
+Primary-screen adaptation: Windows (leave existing OS placement unchanged), Ajustar (fit with black letterbox), Rellenar (center crop). ShiftMe renders a bounded primary-screen-ratio bitmap without changing Windows registry placement or original files. Mixed-monitor/per-monitor placement is not implemented; OS policy still controls distribution across displays. Schema 1 settings are read as Windows mode; schema 2 persists the mode through selected/full library export and restore (automation disabled on import). Native display-change and resume notifications request a GUI-thread reconciliation when opted in; clock fallback remains. Hosted message injection is not physical sleep or monitor acceptance.

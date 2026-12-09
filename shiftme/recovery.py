@@ -148,6 +148,6 @@ def import_selected(root,path,expected):
     if load_settings(root)!=expected:
         raise ValueError("Settings changed; reopen import")
     ident=create_theme(root,name,images) if images else "horizon"
-    restored=Settings(settings.schedule,ident,False)
+    restored=Settings(settings.schedule,ident,False,settings.display_mode)
     save_settings(root,restored,expected=expected)
     return restored

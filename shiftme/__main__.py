@@ -10,8 +10,10 @@ from . import __version__
 from .core import (PHASES, Schedule, Settings, Controller, data_root,
                    load_settings, save_settings, theme_path, import_theme, read_bmp, atomic_bytes, minutes)
 from .art import scene, preview_ppm
-from .windows import apply_wallpaper
+from .windows import apply_wallpaper,primary_display_size
+import os
 from .runtime import RuntimeScheduler,TICK_SECONDS
+from .display import DisplayAdapter,preview as display_preview
 from .library import list_themes
 from .recovery import candidates, restore, export_selected, import_selected, validate_theme
 from .snapshots import create_generation,recovery_options,restore_generation
@@ -23,13 +25,16 @@ from .full_backup import export_library,import_library,inspect_library
 import zipfile
 
 LABELS=dict(zip(PHASES,("Amanecer","Día","Atardecer","Noche")))
+DISPLAY_LABELS={"system":"Windows","fit":"Ajustar","fill":"Rellenar"}
 ERRORS=(OSError,ValueError,RuntimeError,KeyError,TypeError,tk.TclError,zipfile.BadZipFile)
 
 class App:
     def __init__(self,window,root,adapter=apply_wallpaper,start_timer=True,*,tray=None,startup=None,background=False):
         self.window,self.root=window,Path(root)
         self.settings=load_settings(self.root)
-        self.controller=Controller(adapter,self.resolve)
+        self.display=DisplayAdapter(self.root,adapter,self.display_size)
+        self._display_size=None
+        self.controller=Controller(self.apply_display,self.resolve)
         self.scheduler=RuntimeScheduler(self.controller)
         self.timer_enabled=start_timer
         self.tray,self.startup=tray,startup
@@ -90,6 +95,11 @@ class App:
         options=ttk.Frame(panel)
         options.pack(fill="x")
         ttk.Checkbutton(options,text="Cambio automático",variable=self.enabled).pack(side="left")
+        self.display_var=tk.StringVar(value=DISPLAY_LABELS[self.settings.display_mode])
+        ttk.Label(options,text="Pantalla:").pack(side="left",padx=(10,3))
+        display_choice=ttk.Combobox(options,textvariable=self.display_var,state="readonly",width=10,values=list(DISPLAY_LABELS.values()))
+        display_choice.pack(side="left")
+        display_choice.bind("<<ComboboxSelected>>",lambda _:self.show_preview())
         self.startup_var=tk.BooleanVar(value=False)
         self.startup_button=ttk.Checkbutton(options,text="Iniciar con Windows",variable=self.startup_var,command=self.toggle_startup,state="disabled")
         self.startup_button.pack(side="right")
@@ -156,6 +166,22 @@ class App:
             return path
         return theme_path(self.root,theme,phase)
 
+    def display_size(self):
+        if os.name=="nt":
+            return primary_display_size()
+        return self.window.winfo_screenwidth(),self.window.winfo_screenheight()
+
+    def selected_display(self):
+        return next(k for k,v in DISPLAY_LABELS.items() if v==self.display_var.get())
+
+    def apply_display(self,path):
+        self.display.apply(path,self.settings.display_mode)
+
+    def reconcile_display(self):
+        if self.settings.automatic:
+            self.scheduler.reset()
+        self._display_size=None
+
     def select_phase(self,phase):
         self.preview_phase.set(LABELS[phase])
         self.show_preview()
@@ -164,6 +190,7 @@ class App:
         try:
             phase=next(k for k,v in LABELS.items() if v==self.preview_phase.get())
             data=read_bmp(self.resolve(self.selected_theme(),phase))
+            data=display_preview(data,self.display_size(),self.selected_display())
             self.photo=tk.PhotoImage(data=preview_ppm(data,560,315),format="PPM")
             self.preview.configure(image=self.photo,text="")
         except ERRORS as exc:
@@ -171,7 +198,7 @@ class App:
             self.status.set("Vista previa no disponible: "+str(exc))
 
     def proposed(self,theme=None):
-        return Settings(Schedule(tuple(v.get() for v in self.timevars)),theme or self.selected_theme(),self.enabled.get())
+        return Settings(Schedule(tuple(v.get() for v in self.timevars)),theme or self.selected_theme(),self.enabled.get(),self.selected_display())
 
     def commit(self,new):
         if new.theme!="horizon":
@@ -180,7 +207,10 @@ class App:
         changed=new!=self.settings or not (self.root/"settings.json").exists()
         if changed:
             save_settings(self.root,new,expected=self.settings)
+        mode_changed=new.display_mode!=self.settings.display_mode
         self.settings=new
+        if mode_changed:
+            self.scheduler.reset()
         if changed:
             self.backup_after_change()
         if not new.automatic:
@@ -281,6 +311,9 @@ class App:
                     self.hide_button.configure(state="disabled")
                     self.show()
                     self.status.set("Bandeja no disponible: "+(detail or "se detuvo"))
+                elif event in ("system-resume","display-change"):
+                    self.reconcile_display()
+                    if event=="display-change": self.show_preview()
                 elif event=="open": self.show()
                 elif event=="pause": self.pause()
                 elif event=="resume": self.resume()
@@ -309,7 +342,7 @@ class App:
         self.preview.configure(image="")
         self.photo=None
         self.timevars.clear()
-        for name in ("status","live","theme_var","preview_phase","enabled","startup_var","backup_status"):
+        for name in ("status","live","theme_var","preview_phase","enabled","startup_var","backup_status","display_var"):
             setattr(self,name,None)
         self.window.destroy()
 
@@ -357,6 +390,7 @@ class App:
             for var,value in zip(self.timevars,self.settings.schedule.times):
                 var.set(value)
             self.enabled.set(False)
+            self.display_var.set(DISPLAY_LABELS[self.settings.display_mode])
             self.refresh_gallery()
             self.show_preview()
             self.update_live()
@@ -387,6 +421,7 @@ class App:
             for var,value in zip(self.timevars,self.settings.schedule.times):
                 var.set(value)
             self.enabled.set(False)
+            self.display_var.set(DISPLAY_LABELS[self.settings.display_mode])
             self.refresh_gallery()
             self.show_preview()
             self.update_live()
@@ -406,6 +441,12 @@ class App:
             return
         try:
             now=datetime.now()
+            if self.settings.display_mode!="system":
+                size=self.display_size()
+                if self._display_size is not None and size!=self._display_size:
+                    self.reconcile_display()
+                    self.show_preview()
+                self._display_size=size
             self.update_live(now)
             result=self.scheduler.tick(self.settings,now)
             if result.state in ("applied","reconciled"):

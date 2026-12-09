@@ -48,6 +48,33 @@ class NativeLifecycle(unittest.TestCase):
             try: winreg.DeleteKey(winreg.HKEY_CURRENT_USER,key)
             except FileNotFoundError: pass
 
+    def test_actual_native_message_dispatch(self):
+        import ctypes as c
+        from ctypes import wintypes as w
+        from shiftme.tray import NativeTray
+        tray=NativeTray(); tray.start()
+        try:
+            self.assertEqual(tray.events.get(timeout=15)[0],"ready")
+            post=c.WinDLL("user32",use_last_error=True).PostMessageW
+            post.argtypes=(w.HWND,w.UINT,w.WPARAM,w.LPARAM)
+            post.restype=w.BOOL
+            self.assertTrue(post(tray._hwnd,0x0218,18,0))
+            def wait_event(expected):
+                from time import monotonic
+                deadline=monotonic()+10
+                while monotonic()<deadline:
+                    event,detail=tray.events.get(timeout=max(.1,deadline-monotonic()))
+                    if event==expected:
+                        return
+                    if event in ("error","stopped"):
+                        self.fail(str(detail))
+                self.fail("Missing native event: "+expected)
+            wait_event("system-resume")
+            self.assertTrue(post(tray._hwnd,0x007E,32,0))
+            wait_event("display-change")
+        finally:
+            tray.stop()
+
     def test_actual_notification_icon_registration(self):
         from shiftme.tray import NativeTray
         tray=NativeTray(); tray.start()
@@ -83,6 +110,12 @@ class UILifecycle(unittest.TestCase):
                 self.assertFalse(load_settings(root).automatic)
                 tray.events.put(("resume",None)); app.poll_tray()
                 self.assertTrue(load_settings(root).automatic)
+                app.controller.last=("horizon","day")
+                tray.events.put(("system-resume",None)); app.poll_tray()
+                self.assertIsNone(app.controller.last)
+                app.pause()
+                tray.events.put(("display-change",None)); app.poll_tray()
+                self.assertFalse(app.settings.automatic)
                 app.hide()
                 tray.events.put(("error","fixture unavailable")); app.poll_tray()
                 self.assertNotEqual(window.state(),"withdrawn")
