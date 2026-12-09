@@ -36,3 +36,7 @@ After #15 convergence, current-phase gap reconciliation, bounded retry and pause
 
 ## 2026-12-09 — Windows display and native resume candidate
 #17 exact five runs succeeded and merged f5688825. New candidate adds primary-screen fit/fill/system modes with bounded derived cache, schema 1 migration and both backup formats, native WM_POWERBROADCAST/WM_DISPLAYCHANGE dispatch and GUI-thread reconciliation. Regression and package tests pending; no physical device, Setup, multi-monitor positioning or release claim.
+
+### Integration confirmation — #18 and central QA
+
+[#18](https://github.com/michels-lab/ShiftMe/pull/18) exact candidate `2395d571c3a7032685715b9051bed518ae59fc53` **5/5 SUCCESS** (48356787795/48356787027/48356786989/48356787174/48356766201), merged `7f8054451e86dd1b73535e165a6d7e986c0c9fb1`. Post-merge observations: 48357912449 queued/pending, 48357912150 queued/pending, 48357912605 queued/pending, 48357912489 queued/pending. Master [#177](https://github.com/michels-lab/Michel-Software-Standards/pull/177) exact PR validation [48356977705](https://github.com/michels-lab/Michel-Software-Standards/actions/runs/48356977705) SUCCESS, merged `0706e0d60fc8ba5f881249169222fe7517f365c0`; post-merge 48357699913 completed/skipped, 48357680507 queued/pending, 48357680423 completed/cancelled. No release, installed Setup, physical or owner acceptance. 30% (3/10) unchanged.
