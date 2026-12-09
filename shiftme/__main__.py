@@ -17,6 +17,7 @@ from .display import DisplayAdapter,preview as display_preview
 from .library import library_health,library_usage,MAX_THEMES
 from .theme_draft import ThemeDraft
 from .theme_editor import ThemeEditor,RecoveryPicker
+from .derived_repair import inspect_repair,repair_derived
 from .recovery import candidates, restore, export_selected, import_selected, inspect_selected, validate_theme
 from .snapshots import create_generation,recovery_options,restore_generation
 from .locking import exclusive,BusyError
@@ -449,8 +450,37 @@ class App:
         if not self.damaged:
             return
         choice=RecoveryPicker(self.window,self.damaged).result
-        if choice:
+        if not choice:
+            return
+        try:
+            plan=inspect_repair(self.root,choice)
+        except ERRORS:
             self._open_editor(lambda:ThemeDraft.recover(self.root,choice))
+            return
+        if not plan.damaged:
+            self.refresh_gallery()
+            return
+        action=messagebox.askyesnocancel("Recuperar colección",f"Se pueden reparar {len(plan.damaged)} BMP sin cambiar los originales ni el ID. Se conservarán los bytes dañados. Si es la colección activa, se pausará la automatización.\n\nSí: reparar. No: crear una copia nueva. Cancelar: no cambiar nada.",parent=self.window)
+        if action is None:
+            return
+        if not action:
+            self._open_editor(lambda:ThemeDraft.recover(self.root,choice))
+            return
+        try:
+            count,state=repair_derived(self.root,plan,self._saved_settings)
+            self._saved_settings=state
+            if self.settings.theme==choice:
+                self.settings=replace(self.settings,automatic=False)
+                self.enabled.set(False)
+                self.scheduler.reset()
+            self.refresh_gallery(choice)
+            self.show_preview()
+            self.update_live()
+            self.backup_after_change()
+            self.status.set(f"{count} BMP reparados. Originales y colección conservados.")
+        except ERRORS as exc:
+            self._pause_uncertain_import()
+            messagebox.showerror("ShiftMe",str(exc),parent=self.window)
 
     def reset_theme(self):
         self.refresh_gallery("horizon")
@@ -590,13 +620,23 @@ class App:
             messagebox.showerror("Acerca de — no disponible",str(exc))
 
 def recover_ui(window,root):
+    # Prefer preserving current settings and ID when only a derived image failed.
+    try:
+        current=load_settings(root)
+        plan=inspect_repair(root,current.theme) if current.theme!="horizon" else None
+    except ERRORS:
+        plan=None
+    if plan is not None and plan.damaged:
+        if messagebox.askyesno("Reparación de ShiftMe",f"Reparar {len(plan.damaged)} imágenes derivadas, conservar originales y horarios actuales, y pausar la automatización?",parent=window):
+            repair_derived(root,plan,current)
+            return True
     options=candidates(root)
     for slot,settings,state in options:
         if messagebox.askyesno("Recuperación de ShiftMe",f"Respaldo {slot}\nHorarios: {', '.join(settings.schedule.times)}\nTema: {settings.theme}\nRestaurar con automatización desactivada?"):
             restore(root,slot,state)
             return True
     for item,state in recovery_options(root):
-        if messagebox.askyesno("Recuperación de biblioteca",f"Generación: {item.path.name}\n{item.count} colecciones. Restaurar sin reemplazar las actuales y con cambios automáticos desactivados?"):
+        if messagebox.askyesno("Recuperación de biblioteca",f"Generación: {item.path.name}\n{item.count} colecciones. Restaurar sin reemplazar las actuales y con cambios automáticos desactivados? Si falta capacidad, solo se reutilizarán colecciones idénticas verificadas."):
             restore_generation(root,item,state)
             return True
     return False

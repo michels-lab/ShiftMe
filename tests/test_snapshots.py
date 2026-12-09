@@ -113,3 +113,30 @@ class GenerationTests(unittest.TestCase):
         self.assertNotEqual(restored.theme,self.ident)
         self.assertFalse(restored.automatic)
         self.assertEqual(originals(self.root,restored.theme)[1],self.images)
+
+    def test_generation_reuses_exact_live_collection_at_capacity(self):
+        create_generation(self.root)
+        item,_=recovery_options(self.root)[0]
+        (self.root/"settings.json").write_bytes(b"corrupt")
+        before=set((self.root/"themes").iterdir())
+        with patch("shiftme.library.MAX_THEMES",1):
+            restored,count=restore_generation(self.root,item,receipt(self.root))
+        self.assertEqual(count,0)
+        self.assertEqual(restored.theme,self.ident)
+        self.assertFalse(restored.automatic)
+        self.assertEqual(originals(self.root,self.ident)[1],self.images)
+        self.assertEqual(set((self.root/"themes").iterdir()),before)
+        self.assertEqual(load_settings(self.root),restored)
+
+    def test_generation_at_capacity_refuses_nonidentical_collection(self):
+        create_generation(self.root)
+        item,_=recovery_options(self.root)[0]
+        (self.root/"settings.json").write_bytes(b"corrupt")
+        (self.root/"themes"/self.ident/"day.original").write_bytes(b"damaged")
+        before=set((self.root/"themes").iterdir())
+        with patch("shiftme.library.MAX_THEMES",1):
+            with self.assertRaisesRegex(ValueError,"límite de respaldo"):
+                restore_generation(self.root,item,receipt(self.root))
+        self.assertEqual((self.root/"settings.json").read_bytes(),b"corrupt")
+        self.assertEqual(set((self.root/"themes").iterdir()),before)
+        self.assertEqual((self.root/"themes"/self.ident/"day.original").read_bytes(),b"damaged")

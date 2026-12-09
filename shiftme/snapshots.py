@@ -137,7 +137,7 @@ def restore_generation(root,item,expected_state):
                 pass
             else:
                 raise ValueError("Primary is healthy; use explicit library import instead")
-        with stage_library(root,path,item.sha256) as (stage,mapping,restored):
+        with stage_library(root,path,item.sha256,reuse_at_capacity=True) as (stage,mapping,restored):
             if receipt(root)!=expected_state:
                 raise ValueError("Settings changed during restore")
             if primary.exists():

@@ -9,7 +9,7 @@ import zipfile
 import tempfile
 from .core import (Settings, PHASES, MAX_IMAGE, atomic_bytes, read_settings,
                    load_settings, save_settings, _save_settings)
-from .library import originals, create_theme, image_path, read_bounded, digest, normalize
+from .library import durable_originals, create_theme, image_path, read_bounded, digest, normalize
 from .locking import exclusive
 
 LIMIT=4*MAX_IMAGE+65536
@@ -87,14 +87,13 @@ def restore(root,slot,expected):
 
 def export_selected(root,settings,destination):
     """No overwrites; verify ZIP before exclusive publication. No extraction paths."""
-    validate_theme(root,settings)
     root=Path(root).resolve()
     dest=Path(destination).resolve()
     if dest.is_relative_to(root):
         raise ValueError("Choose an independent destination outside ShiftMe data")
     if dest.exists():
         raise FileExistsError("Choose a new file")
-    name,images=("Horizon",{}) if settings.theme=="horizon" else originals(root,settings.theme)
+    name,images=("Horizon",{}) if settings.theme=="horizon" else durable_originals(root,settings.theme)
     header={"schema":1,"product":"ShiftMe","name":name,"settings":settings.encode(),
             "sha256":{phase:digest(data) for phase,data in images.items()}}
     fd,tmp=tempfile.mkstemp(prefix=".shiftme-export-",dir=dest.parent)

@@ -170,12 +170,16 @@ def library_usage(root):
                 total+=p.stat().st_size
     return count,total
 
+class CapacityError(ValueError):
+    """An addition would exceed the existing portable backup limit."""
+
+
 def ensure_capacity(root,additional_count,additional_bytes):
     if type(additional_count) is not int or type(additional_bytes) is not int or min(additional_count,additional_bytes)<0:
         raise ValueError("Invalid capacity request")
     count,total=library_usage(root)
     if count+additional_count>MAX_THEMES or total+additional_bytes>MAX_TOTAL-MAX_MANIFEST:
-        raise ValueError("La biblioteca superaría el límite de respaldo (64 colecciones / 1 GiB de originales). No se modificaron colecciones existentes.")
+        raise CapacityError("La biblioteca superaría el límite de respaldo (64 colecciones / 1 GiB de originales). No se modificaron colecciones existentes.")
     return count,total
 
 def create_theme(root,name,images):
@@ -250,3 +254,25 @@ def recoverable_originals(root,ident):
         normalize(data)
         images[phase]=data
     return name,images
+
+
+def durable_originals(root,ident):
+    """Back up irreplaceable bytes independently of regenerable BMP health."""
+    folder=theme_dir(root,ident)
+    marker=folder/"manifest.json"
+    if marker.is_symlink():
+        raise ValueError("Unsafe theme manifest")
+    if marker.exists():
+        return recoverable_originals(root,ident)
+    # Legacy collections contain only their four BMPs. Never downgrade a
+    # modern collection with a missing manifest into this legacy format.
+    if any((folder/(p+".original")).exists() or (folder/(p+".original")).is_symlink() for p in PHASES):
+        raise ValueError("Missing original-image manifest")
+    images={}
+    for phase in PHASES:
+        p=folder/(phase+".bmp")
+        if p.is_symlink():
+            raise ValueError("Unsafe legacy image")
+        data=read_bmp(p)
+        images[phase]=data
+    return "Tema "+folder.name[:8],images
