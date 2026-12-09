@@ -13,7 +13,13 @@
 - M09: Unified stable release integrity — pending.
 - M10: Owner physical acceptance Windows and Android — pending.
 
-No stable release. Master synchronization verified at [1e6b0a02](https://github.com/michels-lab/Michel-Software-Standards/commit/1e6b0a0239d4da7005991126fbbee7d7823861c3). See PROJECT_LOG.md and machine-readable evidence.
+No stable release. Master synchronization required for this checkpoint. See PROJECT_LOG.md and machine-readable evidence.
+
+## 2026-12-09 — Windows primary-display and native resume Granada
+
+**30% → 30% (3/10).** [#17](https://github.com/michels-lab/ShiftMe/pull/17) exact candidate c905ea70 passed 5/5, merged `f5688825bd970bcc1f3630e2898e0330e935e34c`; post-merge runs 48355593974/48355594064/48355594176/48355593908 4/4 SUCCESS. [Windows job](https://github.com/michels-lab/ShiftMe/actions/runs/48355594176/job/148487802630) ran 51 tests, one native-only skip handled separately; [actual packaged run](https://github.com/michels-lab/ShiftMe/actions/runs/48355594064) captured four windows and emitted PACKAGED_PROFILE_CONTINUITY_PASS 2, digest c24380bf289ae85f12d01904f3e3675f55c7b1842a94fd14ffb349fdc9e5b157. Closed #5 synthetic recovery and #7 product-local File Steward after evidence. File Steward exact source f5688825bd970bcc1f3630e2898e0330e935e34c, run 48355593908 attempt 1, inventory fingerprint b077f64c7767dbca3e5aa00bbfc882adc4fa5268d7a17494001b500b073a614b, report-only drift verified to dd25992f61c85d1fae7208bc48b9fc84dd988d45; 74 tracked/69 classified/5 excluded/1 finding; no canonical external-watcher or deletion claim.
+
+[#18](https://github.com/michels-lab/ShiftMe/pull/18) `2395d571c3a7032685715b9051bed518ae59fc53` implements primary-screen Windows/fit/fill, bounded cache, schema-1→2 compatibility and both backup modes, native resume/display message routing. [Native run](https://github.com/michels-lab/ShiftMe/actions/runs/48356787027) actual two tests incl adapted fit/fill apply/readback/restore PASS; [packaged run](https://github.com/michels-lab/ShiftMe/actions/runs/48356786989) four captures plus two persistent profile launches PASS, digest 353b43c011f0ddabb04ad7300f6ae2f82ab5c5bffb244222512534a4919c7968. Candidate observations 48356787795 completed/success, 48356787174 queued/pending, 48356787027 completed/success, 48356786989 completed/success, 48356766201 in_progress/pending; do not merge before all gates. Master [#177](https://github.com/michels-lab/Michel-Software-Standards/pull/177) corrects stale packaged visual audit path and adds negative checks without weakening actual Setup gate; pending integration. No approved product mark/license or physical Setup/login/power/off-device proof. No independent analyst log located or external agent run. Local clone DNS unavailable; exact hosted evidence used. No release or Android work. Shared managed contract v4 public-copy availability unresolved.
 
 ## 2026-12-09 — About convergence and Windows resume candidate
 
