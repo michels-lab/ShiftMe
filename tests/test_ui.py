@@ -269,3 +269,32 @@ class UISmoke(unittest.TestCase):
                 elif app is None: win.destroy()
                 del app,win
                 gc.collect()
+
+    def test_withdrawn_tray_archive_worker_does_not_map_or_wait_for_modal(self):
+        import tkinter as tk
+        from threading import Event
+        from shiftme.archive_preview import PreviewJob,wait_preview
+        win=tk.Tk()
+        win.withdraw()
+        release=Event()
+        observations=[]
+        try:
+            def work(report):
+                report("Guardando",0,1)
+                if not release.wait(5):
+                    raise RuntimeError("Hidden window timer did not run")
+                report("Guardando",1,1)
+                return "complete"
+            job=PreviewJob(work,cancellable=False)
+            def release_writer():
+                observations.append((win.state(),len(win.winfo_children())))
+                release.set()
+            win.after(250,release_writer)
+            self.assertEqual(wait_preview(win,job,on_progress=lambda *v:observations.append(v[:3])),"complete")
+            self.assertIn(("withdrawn",0),observations)
+            self.assertTrue(any(x==("Guardando",0,1) for x in observations))
+            self.assertEqual(win.state(),"withdrawn")
+        finally:
+            release.set()
+            win.destroy()
+            gc.collect()
