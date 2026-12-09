@@ -1,3 +1,3 @@
 # ShiftMe project log
-## 2026-12-09 — initial candidate
-Owner chose ShiftMe and created the repository. Initial Windows source candidate includes deterministic scheduling, procedural Horizon theme, preview, four-BMP import, preferences and a Windows wallpaper adapter. Tests are authored, execution pending. No stable release, packaged runtime, Android, actual OS wallpaper verification or sync yet. Public visibility observed; private master documents/assets are not copied.
+## 2026-12-09 — initial Windows foundation integrated
+PR #1 merged e6230269ce5dbd50a9f487056a92ed43d397567f. Candidate CI push 48328754913 and PR 48328777948 SUCCESS; post-merge main 48328911135 SUCCESS. Source and Tk real-window smoke with fake wallpaper adapter; actual OS wallpaper and packaging not proven. M01 1/10 (10%). Public repo; no private master material. The managed contract is adopted from an already-public identical block verified against master; role profiles are product-local definitions, not executed agents. Candidate missing-primary guard prevents silent defaults when recovery generations exist; its exact CI is pending at preparation. Master registration remains pending.

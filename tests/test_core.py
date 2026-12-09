@@ -54,6 +54,19 @@ class CoreTest(unittest.TestCase):
             with self.assertRaises(ValueError): save_settings(root,Settings())
             self.assertEqual(p.read_text(),"{broken")
 
+    def test_missing_primary_preserves_backups(self):
+        with tempfile.TemporaryDirectory() as tmp:
+            root=Path(tmp)
+            save_settings(root,Settings(automatic=True))
+            save_settings(root,Settings())
+            backup=root/"settings.backup1.json"
+            original=backup.read_bytes()
+            (root/"settings.json").unlink()
+            with self.assertRaises(ValueError): load_settings(root)
+            with self.assertRaises(ValueError): save_settings(root,Settings())
+            self.assertEqual(backup.read_bytes(),original)
+            self.assertFalse((root/"settings.json").exists())
+
     def test_strict_schema(self):
         for patch in [{"schema":True},{"automatic":1},{"theme":"../outside"},{"times":"06:00"}]:
             with self.subTest(patch=patch),self.assertRaises(ValueError):

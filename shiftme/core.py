@@ -94,10 +94,15 @@ def read_settings(path):
 
 def load_settings(root):
     p = Path(root) / "settings.json"
-    return read_settings(p) if p.exists() else Settings()
+    if p.exists():
+        return read_settings(p)
+    if any(p.with_suffix(s).exists() for s in (".backup1.json", ".backup2.json")):
+        raise ValueError("Primary settings missing; recovery required. Backups preserved.")
+    return Settings()
 
 def save_settings(root, settings):
     p = Path(root) / "settings.json"
+    load_settings(root)  # Refuse to reset missing/corrupt primary when recovery exists.
     if p.exists():
         read_settings(p)  # Never overwrite an unknown or corrupt primary.
         previous = p.read_bytes()
