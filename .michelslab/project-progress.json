@@ -8,9 +8,9 @@
   "verified_milestones": 3,
   "total_milestones": 10,
   "previous_progress_percent": 30,
-  "current_phase": "M03 verified. #17 scheduler and packaged continuity integrated, post-merge 4/4 PASS. #18 primary-display adaptation, mode recovery and native resume integrated after 5/5 exact candidate PASS; post-merge CI pending at observation. Master #177 actual rendered QA gate corrected and merged after exact PR validation. Approved product identity/license, installed Setup and physical acceptance remain.",
+  "current_phase": "M03 verified; #18 4/4 post-merge passed. #19 Windows Setup source prepared and legal fail-closed, intermediate real packaged startup and pause recovery passed; latest duplicate-activation candidate exact CI pending. Master #179 merged. Actual Setup blocked by absent approved legal text.",
   "source_merge_sha": "7f8054451e86dd1b73535e165a6d7e986c0c9fb1",
-  "candidate_source_sha": "2395d571c3a7032685715b9051bed518ae59fc53",
+  "candidate_source_sha": "57d93f50aaa2cc7bb52653590ef8fa7f03ad9a94",
   "owner_acceptance": false,
   "milestones": [
     {
@@ -96,10 +96,137 @@
       "evidence": []
     }
   ],
-  "master_sync_status": "synced",
-  "master_sync_reason": "Verified exact master receipt, progress and released claim for merged #17/#18 and master #177.",
-  "next_action": "Verify all four #18 post-merge exact SHA runs and master audit; resolve approved product mark/license, actual Setup/upgrade/uninstall/updater and installed login/power/resume/physical independent recovery. Multi-monitor placement not implemented. Android/sync remain deferred.",
+  "master_sync_status": "pending",
+  "master_sync_reason": "Current Granada receipt requires central synchronization.",
+  "next_action": "Verify exact #19 CI and merge only after applicable success. Obtain approved full ShiftMe license and digest receipt, then compile actual Setup and run hosted installed lifecycle; interactive wizard, real cross-version upgrade, signing/update, physical login/power/multi-monitor and recovery remain. No Android until Windows complete.",
   "last_granada": {
+    "date": "2026-12-09",
+    "progress_before": 30,
+    "progress_after": 30,
+    "merged_prs": [],
+    "verified_previous": {
+      "pr": 18,
+      "sha": "7f8054451e86dd1b73535e165a6d7e986c0c9fb1",
+      "runs": [
+        48357912489,
+        48357912150,
+        48357912605,
+        48357912449
+      ],
+      "status": "4/4 post-merge SUCCESS"
+    },
+    "candidate": {
+      "pr": 19,
+      "sha": "57d93f50aaa2cc7bb52653590ef8fa7f03ad9a94",
+      "branch": "feat/windows-setup-lifecycle",
+      "runs": [
+        {
+          "id": 48360254819,
+          "name": "Windows actual wallpaper readback",
+          "status": "queued",
+          "conclusion": null
+        },
+        {
+          "id": 48360254771,
+          "name": "Windows packaged executable launch and capture",
+          "status": "queued",
+          "conclusion": null
+        },
+        {
+          "id": 48360254836,
+          "name": "ShiftMe CI",
+          "status": "queued",
+          "conclusion": null
+        },
+        {
+          "id": 48360242312,
+          "name": "ShiftMe CI",
+          "status": "queued",
+          "conclusion": null
+        }
+      ],
+      "status": "open",
+      "scope": "Normal per-user Setup source and legal digest preflight; exact artifact and installed lifecycle harness; app-presence mutex, owned startup cleanup and foreign preservation; transient pause persistence; profile-scoped single-instance activation"
+    },
+    "intermediate": {
+      "sha": "dca4c22051da59dc3b845b45922a0b2c5b0bf1f3",
+      "runs": [
+        48359623627,
+        48359623607,
+        48359623552,
+        48359608105
+      ],
+      "conclusion": "4/4 SUCCESS",
+      "windows": {
+        "job": 148502252851,
+        "total": 63,
+        "skipped": 2,
+        "pause_recovery": true
+      },
+      "package": {
+        "job": 148502255095,
+        "digest": "198bb2a4f2524cf5239ef9ad24138a33ab9a5667ec3102aded7154029171b65b",
+        "captures": 4,
+        "profile_launches": 2,
+        "startup_checks": [
+          "BACKGROUND_AND_MUTEX_PASS",
+          "BUSY_CLEANUP_REFUSED",
+          "TRAY_REOPEN_AND_CLEAN_EXIT_PASS",
+          "OWNED_STARTUP_REMOVED",
+          "FOREIGN_STARTUP_PRESERVED",
+          "PROFILE_UNCHANGED"
+        ]
+      }
+    },
+    "master_qa": {
+      "pr": 179,
+      "sha": "ba0e5c25be9237bd0e25f2a5204002d7ad7d6357",
+      "merge_sha": "d6ecff25af98d56ad48e858e01c42f7d71dd3f1a",
+      "run": 48359835614,
+      "status": "merged after exact PR SUCCESS",
+      "main_runs": [
+        {
+          "id": 48360521876,
+          "name": "Granada master audited HEAD completion check",
+          "status": "completed",
+          "conclusion": "cancelled"
+        },
+        {
+          "id": 48360498110,
+          "name": "Michel's Lab governance audit",
+          "status": "queued",
+          "conclusion": null
+        },
+        {
+          "id": 48360498198,
+          "name": "File Steward - local and Michel's Lab cross-repo inventory",
+          "status": "completed",
+          "conclusion": "cancelled"
+        }
+      ]
+    },
+    "issue_comments": [
+      {
+        "issue": 6,
+        "comment": 7559769341
+      },
+      {
+        "issue": 3,
+        "comment": 7559770303
+      }
+    ],
+    "release_published": false,
+    "owner_acceptance": false,
+    "blockers": [
+      "#19 latest exact CI pending at observation",
+      "No owner-approved full ShiftMe LICENSE.txt or byte-bound approval receipt; actual Setup compiler/install/launch/reinstall/uninstall not executed",
+      "Approved product mark, cross-version upgrade, signed updater and interactive wizard remain",
+      "Installed login/power/resume, physical multi-monitor/off-device recovery and owner acceptance remain",
+      "Managed shared-contract v4 public-copy authorization unresolved"
+    ],
+    "independent_review": "Canonical owner analyst-review decision read; no ShiftMe-specific independent analyst log located in observed source trees. No independent agent execution claimed."
+  },
+  "prior_granada": {
     "date": "2026-12-09",
     "progress_before": 30,
     "progress_after": 30,
@@ -281,52 +408,6 @@
       "Shared contract 2026-12-09.4 public-copy authorization unresolved"
     ],
     "independent_review": "No independent ShiftMe analyst log located in current trees. Prior handoff and evidence reviewed; no independent agent run. Local clone blocked by DNS; used GitHub exact run/job results."
-  },
-  "prior_granada": {
-    "date": "2026-12-09",
-    "progress_before": 30,
-    "progress_after": 30,
-    "merged_prs": [
-      {
-        "pr": 15,
-        "sha": "5f43ca4cf4dd6b76d7151a803051f8a243d1abb3",
-        "candidate": "78944c354fdecb8d3c218ed79ca93010ed141e2d",
-        "runs": [
-          48350484959,
-          48350485244,
-          48350485196,
-          48350462177
-        ],
-        "main_runs": [
-          48352798944,
-          48352798487,
-          48352799521,
-          48352798685
-        ]
-      }
-    ],
-    "candidate": {
-      "pr": 17,
-      "sha": "c905ea70b8b0e2b0c203aecefad84703c1d9e91d",
-      "branch": "feat/windows-resume-package-persistence",
-      "runs": [
-        48353449467,
-        48353449366,
-        48353449350,
-        48353449458,
-        48353430877
-      ],
-      "status": "queued at observation",
-      "scope": "Timer gap/clock jumps, bounded retry and pause, seven deterministic tests, portable profile continuity"
-    },
-    "release_published": false,
-    "owner_acceptance": false,
-    "blockers": [
-      "#17 exact candidate checks pending",
-      "Approved product mark and complete distribution license absent",
-      "Actual Setup/upgrade/uninstall/updater, installed startup/login/resume and physical/off-device acceptance pending"
-    ],
-    "independent_review": "Reviewed owning log and previous handoff; no independent analyst log located in observed source tree/master tree; no external analyst run claimed."
   },
   "master_sync_commit": "cb3882a4c2e9694b02ab5033baa845ffdce68279"
 }
