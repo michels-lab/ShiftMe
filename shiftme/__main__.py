@@ -1,151 +1,250 @@
-"""Opt-in Windows desktop scheduler and theme preview."""
+"""Windows dashboard: gallery, live status, explicit recovery and portability."""
 from datetime import datetime
 from pathlib import Path
 import tkinter as tk
-from tkinter import ttk, filedialog, messagebox
+from tkinter import ttk, filedialog, messagebox, simpledialog
 from . import __version__
 from .core import (PHASES, Schedule, Settings, Controller, data_root,
-                   load_settings, save_settings, theme_path, import_theme, read_bmp, atomic_bytes)
+                   load_settings, save_settings, theme_path, import_theme, read_bmp, atomic_bytes, minutes)
 from .art import scene, preview_ppm
 from .windows import apply_wallpaper
+from .library import list_themes
+from .recovery import candidates, restore, export_selected, import_selected
+from .locking import exclusive
 
-LABELS = dict(zip(PHASES, ("Amanecer", "Día", "Atardecer", "Noche")))
+LABELS=dict(zip(PHASES,("Amanecer","Día","Atardecer","Noche")))
+ERRORS=(OSError,ValueError,RuntimeError,KeyError,TypeError,tk.TclError)
 
 class App:
-    def __init__(self, window, root, adapter=apply_wallpaper, start_timer=True):
-        self.window, self.root = window, Path(root)
-        self.settings = load_settings(self.root)
-        self.controller = Controller(adapter, self.resolve)
+    def __init__(self,window,root,adapter=apply_wallpaper,start_timer=True):
+        self.window,self.root=window,Path(root)
+        self.settings=load_settings(self.root)
+        self.controller=Controller(adapter,self.resolve)
+        self.timer_enabled=start_timer
         self.window.title("ShiftMe")
-        self.window.geometry("760x690")
-        self.window.minsize(620, 600)
+        self.window.geometry("820x760")
+        self.window.minsize(650,690)
         self.window.configure(bg="#151b2c")
-        style = ttk.Style(window)
+        style=ttk.Style(window)
         style.theme_use("clam")
-        style.configure("TFrame", background="#151b2c")
-        style.configure("TLabel", background="#151b2c", foreground="#eef0f7")
-        style.configure("TCheckbutton", background="#151b2c", foreground="#eef0f7")
-        style.configure("TButton", padding=7)
-        panel = ttk.Frame(window, padding=18)
-        panel.pack(fill="both", expand=True)
-        header = ttk.Frame(panel)
+        style.configure("TFrame",background="#151b2c")
+        style.configure("TLabel",background="#151b2c",foreground="#eef0f7")
+        style.configure("TCheckbutton",background="#151b2c",foreground="#eef0f7")
+        style.configure("TButton",padding=7)
+        panel=ttk.Frame(window,padding=18)
+        panel.pack(fill="both",expand=True)
+        header=ttk.Frame(panel)
         header.pack(fill="x")
-        ttk.Label(header, text="ShiftMe", font=("Segoe UI", 24, "bold")).pack(side="left")
-        ttk.Button(header, text="Acerca de", command=self.about).pack(side="right")
-        ttk.Label(panel, text="Your day. Your atmosphere.").pack(anchor="w")
-        self.preview = ttk.Label(panel)
-        self.preview.pack(pady=8)
-        self.preview_phase = tk.StringVar(value=LABELS[self.settings.schedule.phase(datetime.now())])
-        select = ttk.Combobox(panel, textvariable=self.preview_phase, state="readonly", values=list(LABELS.values()))
-        select.pack(anchor="w")
-        select.bind("<<ComboboxSelected>>", lambda _: self.show_preview())
-        times = ttk.Frame(panel)
-        times.pack(fill="x", pady=8)
-        self.timevars = []
-        for i, phase in enumerate(PHASES):
-            ttk.Label(times,text=LABELS[phase]).grid(row=0,column=i, sticky="w")
-            var = tk.StringVar(value=self.settings.schedule.times[i])
+        ttk.Label(header,text="ShiftMe",font=("Segoe UI",24,"bold")).pack(side="left")
+        ttk.Button(header,text="Acerca de",command=self.about).pack(side="right")
+        ttk.Label(panel,text="Your day. Your atmosphere.").pack(anchor="w")
+        self.status=tk.StringVar(value="Preferencias locales. Cambio automático opcional.")
+        self.live=tk.StringVar()
+        ttk.Label(panel,textvariable=self.live).pack(anchor="w",pady=(5,0))
+        gallery=ttk.Frame(panel)
+        gallery.pack(fill="x",pady=5)
+        ttk.Label(gallery,text="Colección").pack(side="left",padx=(0,8))
+        self.theme_var=tk.StringVar()
+        self.gallery=ttk.Combobox(gallery,textvariable=self.theme_var,state="readonly",width=35)
+        self.gallery.pack(side="left",fill="x",expand=True)
+        self.gallery.bind("<<ComboboxSelected>>",lambda _:self.show_preview())
+        ttk.Button(gallery,text="Importar tema",command=self.import_custom).pack(side="left",padx=6)
+        self.refresh_gallery()
+        self.preview=ttk.Label(panel)
+        self.preview.pack(pady=6)
+        self.preview_phase=tk.StringVar(value=LABELS[self.settings.schedule.phase(datetime.now())])
+        phases=ttk.Frame(panel)
+        phases.pack(fill="x")
+        for phase,label in LABELS.items():
+            ttk.Button(phases,text=label,command=lambda p=phase:self.select_phase(p)).pack(side="left",expand=True,fill="x",padx=2)
+        times=ttk.Frame(panel)
+        times.pack(fill="x",pady=8)
+        self.timevars=[]
+        for i,phase in enumerate(PHASES):
+            ttk.Label(times,text=LABELS[phase]).grid(row=0,column=i,sticky="w")
+            var=tk.StringVar(value=self.settings.schedule.times[i])
             self.timevars.append(var)
             ttk.Entry(times,textvariable=var,width=9).grid(row=1,column=i,sticky="w",padx=(0,12))
-        self.enabled = tk.BooleanVar(value=self.settings.automatic)
+        self.enabled=tk.BooleanVar(value=self.settings.automatic)
         ttk.Checkbutton(panel,text="Cambio automático mientras ShiftMe está abierto",variable=self.enabled).pack(anchor="w")
-        buttons = ttk.Frame(panel)
-        buttons.pack(fill="x",pady=9)
-        for title, cmd in (("Guardar", self.save), ("Aplicar ahora", self.apply), ("Importar tema BMP", self.import_custom), ("Tema original", self.reset_theme)):
+        buttons=ttk.Frame(panel)
+        buttons.pack(fill="x",pady=7)
+        for title,cmd in (("Guardar",self.save),("Aplicar ahora",self.apply),("Pausar",self.pause),("Tema original",self.reset_theme)):
             ttk.Button(buttons,text=title,command=cmd).pack(side="left",padx=(0,5))
-        self.status = tk.StringVar(value="Sin cambios automáticos hasta activar y guardar.")
-        ttk.Label(panel,textvariable=self.status,wraplength=580).pack(anchor="w")
+        backup=ttk.Frame(panel)
+        backup.pack(fill="x",pady=(0,6))
+        ttk.Button(backup,text="Exportar tema y ajustes",command=self.export).pack(side="left",padx=(0,5))
+        ttk.Button(backup,text="Importar respaldo",command=self.import_backup).pack(side="left")
+        ttk.Label(panel,textvariable=self.status,wraplength=600).pack(anchor="w")
         self.show_preview()
+        self.update_live()
         if start_timer:
             self.tick()
 
-    def resolve(self, theme, phase):
-        if theme == "horizon":
-            path = self.root / "generated" / (phase + ".bmp")
-            if not path.exists():
-                atomic_bytes(path, scene(phase))
+    def refresh_gallery(self,selected=None):
+        themes=list_themes(self.root)
+        self.choices={f"{t.name} [{t.id[:8]}]":t.id for t in themes}
+        target=selected or self.settings.theme
+        if target not in self.choices.values():
+            self.choices["Tema no disponible ["+target[:8]+"]"]=target
+        self.gallery.configure(values=list(self.choices))
+        self.theme_var.set(next(k for k,v in self.choices.items() if v==target))
+
+    def selected_theme(self):
+        return self.choices[self.theme_var.get()]
+
+    def resolve(self,theme,phase):
+        if theme=="horizon":
+            path=self.root/"generated"/(phase+".bmp")
+            try:
+                read_bmp(path)
+            except (OSError,ValueError):
+                atomic_bytes(path,scene(phase))
             return path
-        return theme_path(self.root, theme, phase)
+        return theme_path(self.root,theme,phase)
+
+    def select_phase(self,phase):
+        self.preview_phase.set(LABELS[phase])
+        self.show_preview()
 
     def show_preview(self):
         try:
-            phase = next(k for k,v in LABELS.items() if v == self.preview_phase.get())
-            data = read_bmp(self.resolve(self.settings.theme,phase))
-            self.photo = tk.PhotoImage(data=preview_ppm(data,560,315),format="PPM")
-            self.preview.configure(image=self.photo)
-        except (OSError, ValueError, tk.TclError) as exc:
-            self.status.set("Vista previa no disponible: " + str(exc))
+            phase=next(k for k,v in LABELS.items() if v==self.preview_phase.get())
+            data=read_bmp(self.resolve(self.selected_theme(),phase))
+            self.photo=tk.PhotoImage(data=preview_ppm(data,560,315),format="PPM")
+            self.preview.configure(image=self.photo,text="")
+        except ERRORS as exc:
+            self.preview.configure(image="",text="Sin vista previa")
+            self.status.set("Vista previa no disponible: "+str(exc))
 
-    def proposed(self, theme=None):
-        return Settings(Schedule(tuple(v.get() for v in self.timevars)), theme or self.settings.theme, self.enabled.get())
+    def proposed(self,theme=None):
+        return Settings(Schedule(tuple(v.get() for v in self.timevars)),theme or self.selected_theme(),self.enabled.get())
+
+    def commit(self,new):
+        if new.theme!="horizon":
+            for p in PHASES:
+                self.resolve(new.theme,p)
+        if new!=self.settings or not (self.root/"settings.json").exists():
+            save_settings(self.root,new,expected=self.settings)
+        self.settings=new
+        if not new.automatic:
+            self.controller.last=None
+        self.update_live()
 
     def save(self):
         try:
-            new = self.proposed()
-            save_settings(self.root,new)
-            self.settings = new
+            self.commit(self.proposed())
             self.status.set("Preferencias guardadas.")
             return True
-        except (OSError, ValueError, KeyError, TypeError) as exc:
+        except ERRORS as exc:
             messagebox.showerror("ShiftMe",str(exc))
             return False
 
     def apply(self):
         if self.save():
             try:
-                self.controller.tick(self.settings, force=True)
+                self.controller.tick(self.settings,force=True)
                 self.status.set("Fondo actual aplicado.")
-            except (OSError, ValueError, RuntimeError) as exc:
-                self.status.set("No se pudo aplicar: " + str(exc))
+            except ERRORS as exc:
+                self.status.set("No se pudo aplicar: "+str(exc))
+
+    def pause(self):
+        self.enabled.set(False)
+        self.save()
 
     def import_custom(self):
-        sources = {}
+        name=simpledialog.askstring("ShiftMe","Nombre de la colección",parent=self.window)
+        if name is None:
+            return
+        sources={}
         for phase in PHASES:
-            path = filedialog.askopenfilename(title=LABELS[phase],filetypes=[("BMP","*.bmp")])
+            path=filedialog.askopenfilename(title=LABELS[phase],filetypes=[("Imágenes","*.png *.jpg *.jpeg *.bmp")])
             if not path:
                 return
-            sources[phase] = path
+            sources[phase]=path
         try:
             self.proposed()
-            identifier = import_theme(self.root,sources)
-            new = self.proposed(identifier)
-            save_settings(self.root,new)
-            self.settings = new
+            ident=import_theme(self.root,sources,name)
+            self.refresh_gallery(ident)
             self.show_preview()
-            self.status.set("Tema importado.")
-        except (OSError, ValueError, KeyError, TypeError) as exc:
+            self.status.set("Tema añadido. Guarda para activarlo.")
+        except ERRORS as exc:
             messagebox.showerror("ShiftMe",str(exc))
 
     def reset_theme(self):
+        self.refresh_gallery("horizon")
+        self.show_preview()
+
+    def export(self):
+        dest=filedialog.asksaveasfilename(defaultextension=".shiftme",filetypes=[("ShiftMe","*.shiftme")])
+        if dest:
+            try:
+                export_selected(self.root,self.settings,dest)
+                self.status.set("Respaldo de tema activo y horarios verificado.")
+            except ERRORS as exc:
+                messagebox.showerror("ShiftMe",str(exc))
+
+    def import_backup(self):
+        path=filedialog.askopenfilename(filetypes=[("ShiftMe","*.shiftme")])
+        if not path or not messagebox.askyesno("ShiftMe","Importar tema y horarios del respaldo, con cambios automáticos desactivados?"):
+            return
         try:
-            new = self.proposed("horizon")
-            save_settings(self.root,new)
-            self.settings = new
+            self.settings=import_selected(self.root,path,self.settings)
+            self.controller.last=None
+            for var,value in zip(self.timevars,self.settings.schedule.times):
+                var.set(value)
+            self.enabled.set(False)
+            self.refresh_gallery()
             self.show_preview()
-        except (OSError, ValueError, KeyError, TypeError) as exc:
+            self.update_live()
+            self.status.set("Respaldo importado. Automatización desactivada.")
+        except ERRORS as exc:
             messagebox.showerror("ShiftMe",str(exc))
+
+    def update_live(self,now=None):
+        now=now or datetime.now()
+        current=self.settings.schedule.phase(now)
+        point=now.hour*60+now.minute
+        next_phase=next(((phase,start) for phase,start in zip(PHASES,self.settings.schedule.times) if minutes(start)>point),("dawn",self.settings.schedule.times[0]))
+        self.live.set("Ahora: "+LABELS[current]+"  ·  Próximo: "+LABELS[next_phase[0]]+" "+next_phase[1]+"  ·  "+("Automático" if self.settings.automatic else "Pausado"))
 
     def tick(self):
         try:
-            if self.controller.tick(self.settings):
-                self.status.set("Fondo actualizado: " + LABELS[self.settings.schedule.phase(datetime.now())])
-        except (OSError, ValueError, RuntimeError) as exc:
-            self.status.set("Cambio pendiente: " + str(exc))
+            now=datetime.now()
+            self.update_live(now)
+            if self.controller.tick(self.settings,now):
+                self.status.set("Fondo actualizado: "+LABELS[self.settings.schedule.phase(now)])
+        except ERRORS as exc:
+            self.status.set("Cambio pendiente: "+str(exc))
         finally:
-            self.window.after(30000,self.tick)
+            self.window.after(10000,self.tick)
 
     def about(self):
-        messagebox.showinfo("Acerca de ShiftMe", "ShiftMe " + __version__ + "\nMichel's Lab\nTOOLS WITH IDENTITY.\nIdentidad visual definitiva pendiente.")
+        messagebox.showinfo("Acerca de ShiftMe","ShiftMe "+__version__+"\nMichel's Lab\nTOOLS WITH IDENTITY.\nIdentidad visual definitiva pendiente.")
+
+def recover_ui(window,root):
+    options=candidates(root)
+    for slot,settings,state in options:
+        if messagebox.askyesno("Recuperación de ShiftMe",f"Respaldo {slot}\nHorarios: {', '.join(settings.schedule.times)}\nTema: {settings.theme}\nRestaurar con automatización desactivada?"):
+            restore(root,slot,state)
+            return True
+    return False
 
 def main():
-    window = tk.Tk()
+    window=tk.Tk()
     try:
-        App(window,data_root())
-    except (OSError, ValueError, RuntimeError, KeyError, TypeError) as exc:
-        messagebox.showerror("ShiftMe — inicio", "No se modificaron las preferencias.\n" + str(exc))
+        root=data_root()
+        with exclusive(root/"app.lock"):
+            try:
+                load_settings(root)
+            except ERRORS:
+                if not recover_ui(window,root):
+                    raise ValueError("Recuperación cancelada o no disponible. Originales conservados.")
+            App(window,root)
+            window.mainloop()
+    except ERRORS as exc:
+        messagebox.showerror("ShiftMe — inicio","No se iniciaron cambios automáticos.\n"+str(exc))
         window.destroy()
-        return
-    window.mainloop()
 
-if __name__ == "__main__":
+if __name__=="__main__":
     main()

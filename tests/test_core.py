@@ -39,6 +39,10 @@ class CoreTest(unittest.TestCase):
         self.assertTrue(c.tick(s,datetime(2026,12,9,20)))
         self.assertTrue(c.tick(Settings(),t,force=True))
         self.assertEqual(len(calls),4)
+        self.assertFalse(c.tick(Settings(),t))
+        self.assertTrue(c.tick(s,t))
+        self.assertTrue(c.tick(s,datetime(2026,12,9,2)))
+        self.assertTrue(c.tick(s,datetime(2026,12,9,12)))
 
     def test_persistence_and_corruption(self):
         with tempfile.TemporaryDirectory() as tmp:

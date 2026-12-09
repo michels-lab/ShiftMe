@@ -100,7 +100,15 @@ def load_settings(root):
         raise ValueError("Primary settings missing; recovery required. Backups preserved.")
     return Settings()
 
-def save_settings(root, settings):
+def save_settings(root, settings, expected=None):
+    from .locking import exclusive
+    with exclusive(Path(root)/"settings.lock"):
+        current=load_settings(root)
+        if expected is not None and current!=expected:
+            raise ValueError("Settings changed in another process; reopen ShiftMe")
+        _save_settings(root, settings)
+
+def _save_settings(root, settings):
     p = Path(root) / "settings.json"
     load_settings(root)  # Refuse to reset missing/corrupt primary when recovery exists.
     if p.exists():
@@ -131,27 +139,13 @@ def read_bmp(path):
     bmp_info(data)
     return data
 
-def import_theme(root, sources):
-    if set(sources) != set(PHASES):
-        raise ValueError("Choose one image for every phase")
-    themes = Path(root) / "themes"
-    themes.mkdir(parents=True, exist_ok=True)
-    identifier = uuid.uuid4().hex
-    stage = Path(tempfile.mkdtemp(prefix=".import-", dir=themes))
-    try:
-        for phase in PHASES:
-            atomic_bytes(stage / (phase + ".bmp"), read_bmp(sources[phase]))
-        os.replace(stage, themes / identifier)
-    finally:
-        if stage.exists():
-            shutil.rmtree(stage)
-    return identifier
+def import_theme(root, sources, name="Tema personalizado"):
+    from .library import import_files
+    return import_files(root,name,sources)
 
 def theme_path(root, theme, phase):
-    Settings(theme=theme)
-    if phase not in PHASES or theme == "horizon":
-        raise ValueError("Expected a custom theme and valid phase")
-    return Path(root) / "themes" / theme / (phase + ".bmp")
+    from .library import image_path
+    return image_path(root,theme,phase)
 
 class Controller:
     """Only record a phase as applied after the platform adapter succeeds."""
@@ -162,6 +156,7 @@ class Controller:
 
     def tick(self, settings, now=None, force=False):
         if not settings.automatic and not force:
+            self.last = None  # Re-enabling reconciles the current phase.
             return False
         phase = settings.schedule.phase(now or datetime.now())
         key = (settings.theme, phase)
