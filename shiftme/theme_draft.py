@@ -3,7 +3,8 @@ from dataclasses import dataclass
 from pathlib import Path
 from .art import preview_ppm,scene
 from .core import PHASES,bmp_info
-from .library import normalize,read_bounded,safe_name,create_theme,originals
+from .library import normalize,read_bounded,safe_name,create_theme,originals,recoverable_originals
+from .locking import exclusive
 
 @dataclass(frozen=True)
 class PhaseImage:
@@ -23,7 +24,14 @@ class ThemeDraft:
             images={p:scene(p) for p in PHASES}
         else:
             name,images=originals(root,ident)
-        draft=cls(name[:72]+" — copia")
+        return cls.from_images(name[:72]+" — copia",images)
+    @classmethod
+    def recover(cls,root,ident):
+        name,images=recoverable_originals(root,ident)
+        return cls.from_images(name[:64]+" — recuperada",images)
+    @classmethod
+    def from_images(cls,name,images):
+        draft=cls(name)
         for phase in PHASES:
             draft.replace(phase,images[phase],"Original de colección")
         return draft
@@ -50,4 +58,5 @@ class ThemeDraft:
     def commit(self,root):
         if not self.ready():
             raise ValueError("Nombre y cuatro imágenes requeridos")
-        return create_theme(root,self.name,{p:self.images[p].data for p in PHASES})
+        with exclusive(Path(root)/"settings.lock"):
+            return create_theme(root,self.name,{p:self.images[p].data for p in PHASES})

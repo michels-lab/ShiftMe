@@ -122,10 +122,10 @@ def library_health(root):
     result=[Theme("horizon","Horizon")]
     damaged=[]
     parent=Path(root)/"themes"
-    if not parent.exists():
-        return result,damaged
     if parent.is_symlink() or (hasattr(parent,"is_junction") and parent.is_junction()):
         raise ValueError("Unsafe library root")
+    if not parent.exists():
+        return result,damaged
     for item in sorted(parent.iterdir()):
         if not ID.fullmatch(item.name):
             continue
@@ -186,3 +186,30 @@ def originals(root,ident):
     obj=manifest(folder)
     suffix=".original" if obj["schema"]==1 else ".bmp"
     return obj["name"],{phase:read_bounded(folder/(phase+suffix)) for phase in PHASES}
+
+
+def recoverable_originals(root,ident):
+    """Verify all four independent original digests, even if a derived BMP is bad."""
+    folder=theme_dir(root,ident)
+    path=folder/"manifest.json"
+    if path.is_symlink() or not path.is_file():
+        raise ValueError("No verified original-image manifest")
+    obj=json.loads(read_bounded(path,16384))
+    if not isinstance(obj,dict) or type(obj.get("schema")) is not int or obj["schema"]!=1:
+        raise ValueError("No verified original-image manifest")
+    name=safe_name(obj.get("name"))
+    entries=obj.get("images")
+    if not isinstance(entries,dict) or set(entries)!=set(PHASES):
+        raise ValueError("Incomplete original-image manifest")
+    images={}
+    for phase in PHASES:
+        entry=entries[phase]
+        p=folder/(phase+".original")
+        if not isinstance(entry,dict) or p.is_symlink() or not p.is_file():
+            raise ValueError("Unsafe or missing original")
+        data=read_bounded(p)
+        if digest(data)!=entry.get("original_sha256"):
+            raise ValueError("Original integrity mismatch: "+phase)
+        normalize(data)
+        images[phase]=data
+    return name,images

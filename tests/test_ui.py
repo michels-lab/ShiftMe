@@ -105,3 +105,26 @@ class UISmoke(unittest.TestCase):
                 else: win.destroy()
                 del app,win
                 gc.collect()
+
+    def test_compact_home_keeps_recovery_and_status_visible(self):
+        import time
+        import tkinter as tk
+        from shiftme.__main__ import App
+        with tempfile.TemporaryDirectory() as tmp:
+            win=tk.Tk(); app=None
+            try:
+                app=App(win,Path(tmp),adapter=lambda _:None,start_timer=False)
+                for geometry in ("680x720","820x760"):
+                    win.geometry(geometry)
+                    win.update()
+                    time.sleep(.2); win.update()
+                    for widget in (app.gallery,app.preview,app.recover_button,app.backup_label,app.status_label):
+                        self.assertTrue(widget.winfo_ismapped(),str(widget))
+                        self.assertGreater(widget.winfo_height(),1)
+                        self.assertLessEqual(widget.winfo_rooty()+widget.winfo_height(),win.winfo_rooty()+win.winfo_height())
+                        self.assertLessEqual(widget.winfo_rootx()+widget.winfo_width(),win.winfo_rootx()+win.winfo_width())
+            finally:
+                if app is not None: app.quit()
+                else: win.destroy()
+                del app,win
+                gc.collect()

@@ -58,3 +58,5 @@ Base reconciliation: preserved main progress receipt and candidate append-only e
 
 ## 2026-12-09 — Windows gallery editor and selected restore candidate
 #19 exact reconciled four workflows passed, merged 0bbb24bc. Implement visual four-phase memory-only draft, duplicate immutable collections, damaged collection count, exact selected archive preview and locked import with failure preservation. Candidate CI pending. No actual Setup, approved license or release.
+
+Recover damaged derived bitmaps by explicitly selecting an ID, verifying all four original-image manifest hashes and decoding the originals into a new draft. Saving creates a separate collection; damaged data and current selection remain unchanged. Ctrl+N and Ctrl+D open new/duplicate editors. Compact Home preview adapts to window height to preserve controls. Hosted packaged gate captures actual New and Duplicate editor windows and verifies cancel preserves permanent profile bytes. Candidate evidence pending.

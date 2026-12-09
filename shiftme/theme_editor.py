@@ -1,6 +1,6 @@
 """Visual four-phase editor. Cancel discards only the in-memory draft."""
 import tkinter as tk
-from tkinter import ttk,filedialog
+from tkinter import ttk,filedialog,simpledialog
 from .core import PHASES
 from .theme_draft import ThemeDraft
 
@@ -51,7 +51,7 @@ class ThemeEditor:
         ttk.Button(actions,text="Cancelar",command=self.close).pack(side="right")
         self.save_button=ttk.Button(actions,text="Guardar colección",command=self.save)
         self.save_button.pack(side="right",padx=5)
-        self.name.trace_add("write",self.changed)
+        self._trace=self.name.trace_add("write",self.changed)
         for phase in PHASES:
             if phase in draft.images:
                 self.paint(phase)
@@ -99,6 +99,7 @@ class ThemeEditor:
         self.photos.clear()
         self.labels.clear()
         self.details.clear()
+        self.name.trace_remove("write",self._trace)
         self.name=self.status=None
         self.draft=None
         callback,self.on_close=self.on_close,None
@@ -107,3 +108,23 @@ class ThemeEditor:
         self.window.destroy()
         if callback:
             callback(self)
+
+
+class RecoveryPicker(simpledialog.Dialog):
+    """Select a damaged ID explicitly. Never performs a mutation."""
+    def __init__(self,parent,ids):
+        self.ids=tuple(ids)
+        super().__init__(parent,title="Recuperar colección")
+    def body(self,master):
+        ttk.Label(master,text="Selecciona una colección dañada. Solo se recuperarán originales verificados.",wraplength=370).pack(pady=6)
+        self.listbox=tk.Listbox(master,height=min(8,len(self.ids)),width=42,exportselection=False)
+        self.listbox.pack(fill="both",expand=True)
+        for ident in self.ids:
+            self.listbox.insert("end",ident)
+        if self.ids:
+            self.listbox.selection_set(0)
+        return self.listbox
+    def validate(self):
+        return bool(self.listbox.curselection())
+    def apply(self):
+        self.result=self.ids[self.listbox.curselection()[0]]

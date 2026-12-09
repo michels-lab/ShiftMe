@@ -102,3 +102,21 @@ class GalleryTests(unittest.TestCase):
         valid,damaged=library_health(self.root)
         self.assertEqual(len(valid),3)
         self.assertEqual(damaged,[])
+
+    def test_recover_verified_originals_preserves_damaged_source(self):
+        ident=create_theme(self.root,"Original",self.images)
+        bad=self.root/"themes"/ident/"day.bmp"
+        bad.write_bytes(b"bad derived bitmap")
+        draft=ThemeDraft.recover(self.root,ident)
+        self.assertTrue(draft.ready())
+        repaired=draft.commit(self.root)
+        self.assertNotEqual(repaired,ident)
+        self.assertEqual(originals(self.root,repaired)[1],self.images)
+        self.assertEqual(bad.read_bytes(),b"bad derived bitmap")
+        self.assertEqual(library_health(self.root)[1],[ident])
+        original=self.root/"themes"/ident/"day.original"
+        original.write_bytes(b"damaged original")
+        with self.assertRaisesRegex(ValueError,"Original integrity"):
+            ThemeDraft.recover(self.root,ident)
+        self.assertEqual(original.read_bytes(),b"damaged original")
+        self.assertEqual(load_settings(self.root),Settings())

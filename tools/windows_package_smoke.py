@@ -12,7 +12,7 @@ import zipfile
 import tempfile
 import time
 from PIL import ImageGrab, ImageStat
-from tools.windows_profile_continuity import exercise_profile
+from tools.windows_profile_continuity import exercise_profile,fingerprint
 from tools.windows_packaged_startup import exercise_startup
 
 if os.name != "nt":
@@ -120,6 +120,45 @@ def open_about(process,home):
     user.mouse_event(0x0004,0,0,0,0)
     return wait_window(process,"Acerca de ShiftMe",10)
 
+
+def exercise_gallery(exe,profile,out,artifact_digest):
+    """Capture real editor windows opened via ordinary foreground accelerators."""
+    before=fingerprint(profile/"ShiftMe")
+    env={**os.environ,"LOCALAPPDATA":str(profile)}
+    process=subprocess.Popen([str(exe)],cwd=exe.parent,env=env)
+    results=[]
+    try:
+        home=wait_window(process,"ShiftMe")
+        keyboard=user.keybd_event
+        keyboard.argtypes=(wintypes.BYTE,wintypes.BYTE,wintypes.DWORD,ctypes.c_size_t)
+        keyboard.restype=None
+        for key,stage in ((0x4e,"new"),(0x44,"duplicate")):
+            activate(home)
+            keyboard(0x11,0,0,0)
+            keyboard(key,0,0,0)
+            keyboard(key,0,2,0)
+            keyboard(0x11,0,2,0)
+            dialog=wait_window(process,"Colección de ShiftMe",15)
+            if not user.SetWindowPos(dialog,None,10,10,600,510,0x0040):
+                raise RuntimeError("Cannot place gallery editor")
+            time.sleep(.4)
+            results.append(capture(dialog,out,"gallery-editor",stage,artifact_digest))
+            user.PostMessageW(dialog,0x0010,0,0)
+            end=time.monotonic()+5
+            while find_window(process.pid,"Colección de ShiftMe") and time.monotonic()<end:
+                time.sleep(.1)
+            if find_window(process.pid,"Colección de ShiftMe"):
+                raise RuntimeError("Editor did not cancel")
+        if not user.PostMessageW(home,0x0010,0,0) or process.wait(timeout=30)!=0:
+            raise RuntimeError("Gallery app did not exit")
+        if fingerprint(profile/"ShiftMe")!=before:
+            raise RuntimeError("Cancelled gallery changed permanent data")
+        return results
+    finally:
+        if process.poll() is None:
+            process.kill()
+            process.wait(timeout=10)
+
 def main():
     cli=argparse.ArgumentParser()
     cli.add_argument("--exe",required=True,type=Path)
@@ -187,6 +226,7 @@ def main():
                 process.kill()
                 process.wait(timeout=10)
         evidence["profile_continuity"]=exercise_profile(extracted,exe.name,profile,wait_window,lambda hwnd:user.PostMessageW(hwnd,0x0010,0,0))
+        evidence["gallery_editor"]=exercise_gallery(packaged_exe,profile,out,artifact_digest)
         evidence["startup_lifecycle"]=exercise_startup(packaged_exe,profile,wait_window,find_window,
             lambda pid:find_window(pid,"ShiftMe tray",visible=False),user.PostMessageW)
     (out/"packaged-launch.json").write_text(json.dumps(evidence,indent=2)+"\n",encoding="utf-8")
@@ -196,6 +236,7 @@ def main():
     print("PACKAGED_LAUNCH_CAPTURE_PASS",len(evidence["screenshots"]),evidence["executable_sha256"])
     print("PACKAGED_ARTIFACT_SHA256",artifact_digest)
     print("PACKAGED_PROFILE_CONTINUITY_PASS",len(evidence["profile_continuity"]))
+    print("PACKAGED_GALLERY_EDITOR_CANCEL_PASS",len(evidence["gallery_editor"]))
     print("PACKAGED_STARTUP_LIFECYCLE_PASS",",".join(evidence["startup_lifecycle"]))
 
 if __name__=="__main__":

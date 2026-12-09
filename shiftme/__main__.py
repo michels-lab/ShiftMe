@@ -16,7 +16,7 @@ from .runtime import RuntimeScheduler,TICK_SECONDS
 from .display import DisplayAdapter,preview as display_preview
 from .library import library_health
 from .theme_draft import ThemeDraft
-from .theme_editor import ThemeEditor
+from .theme_editor import ThemeEditor,RecoveryPicker
 from .recovery import candidates, restore, export_selected, import_selected, inspect_selected, validate_theme
 from .snapshots import create_generation,recovery_options,restore_generation
 from .locking import exclusive,BusyError
@@ -50,6 +50,8 @@ class App:
         self._tray_after=None
         self._timer_after=None
         self._activation_after=None
+        self._preview_after=None
+        self._preview_height=220
         self.activation=activation
         self.about_dialog=None
         self.theme_editor=None
@@ -86,8 +88,14 @@ class App:
         ttk.Button(gallery,text="Nueva",command=self.import_custom).pack(side="left",padx=4)
         ttk.Button(gallery,text="Duplicar",command=self.duplicate_theme).pack(side="left")
         self.health=tk.StringVar(master=window)
+        healthrow=ttk.Frame(panel)
+        healthrow.pack(fill="x")
+        ttk.Label(healthrow,textvariable=self.health).pack(side="left")
+        self.recover_button=ttk.Button(healthrow,text="Recuperar copia",command=self.recover_theme,state="disabled")
+        self.recover_button.pack(side="right")
         self.refresh_gallery()
-        ttk.Label(panel,textvariable=self.health,wraplength=600).pack(anchor="w")
+        window.bind("<Control-n>",lambda _:self.import_custom())
+        window.bind("<Control-d>",lambda _:self.duplicate_theme())
         self.preview=ttk.Label(panel)
         self.preview.pack(pady=6)
         self.preview_phase=tk.StringVar(value=LABELS[self.settings.schedule.phase(datetime.now())])
@@ -129,8 +137,11 @@ class App:
         ttk.Button(library,text="Exportar biblioteca completa",command=self.export_all).pack(side="left",padx=(0,5))
         ttk.Button(library,text="Importar biblioteca",command=self.import_all).pack(side="left")
         self.backup_status=tk.StringVar(value="Respaldo automático: pendiente")
-        ttk.Label(panel,textvariable=self.backup_status,wraplength=600).pack(anchor="w")
-        ttk.Label(panel,textvariable=self.status,wraplength=600).pack(anchor="w")
+        self.backup_label=ttk.Label(panel,textvariable=self.backup_status,wraplength=590)
+        self.backup_label.pack(anchor="w")
+        self.status_label=ttk.Label(panel,textvariable=self.status,wraplength=590)
+        self.status_label.pack(anchor="w")
+        window.bind("<Configure>",self.resize_preview,add="+")
         self.show_preview()
         self.update_live()
         if (self.root/"settings.json").exists() or (self.root/"themes").exists():
@@ -160,7 +171,9 @@ class App:
 
     def refresh_gallery(self,selected=None):
         themes,damaged=library_health(self.root)
-        self.health.set(f"{len(themes)-1} colecciones personales"+(f" · {len(damaged)} dañadas conservadas (no disponibles)" if damaged else ""))
+        self.damaged=tuple(damaged)
+        self.health.set(f"{len(themes)-1} colecciones personales"+(f" · {len(damaged)} dañadas conservadas" if damaged else ""))
+        self.recover_button.configure(state="normal" if damaged else "disabled")
         self.choices={f"{t.name} [{t.id[:8]}]":t.id for t in themes}
         target=selected or self.settings.theme
         if target not in self.choices.values():
@@ -201,12 +214,28 @@ class App:
         self.preview_phase.set(LABELS[phase])
         self.show_preview()
 
+    def resize_preview(self,event):
+        if self.closing or event.widget is not self.window:
+            return
+        desired=max(150,min(285,event.height-500))
+        if desired==self._preview_height:
+            return
+        self._preview_height=desired
+        if self._preview_after is not None:
+            self.window.after_cancel(self._preview_after)
+        self._preview_after=self.window.after(120,self._resize_done)
+
+    def _resize_done(self):
+        self._preview_after=None
+        if not self.closing:
+            self.show_preview()
+
     def show_preview(self):
         try:
             phase=next(k for k,v in LABELS.items() if v==self.preview_phase.get())
             data=read_bmp(self.resolve(self.selected_theme(),phase))
             data=display_preview(data,self.display_size(),self.selected_display())
-            self.photo=tk.PhotoImage(data=preview_ppm(data,560,315),format="PPM")
+            self.photo=tk.PhotoImage(data=preview_ppm(data,560,self._preview_height),format="PPM")
             self.preview.configure(image=self.photo,text="")
         except ERRORS as exc:
             self.preview.configure(image="",text="Sin vista previa")
@@ -360,11 +389,11 @@ class App:
         if self.closing:
             return
         self.closing=True
-        for pending in (self._tray_after,self._timer_after,self._activation_after):
+        for pending in (self._tray_after,self._timer_after,self._activation_after,self._preview_after):
             if pending is not None:
                 try: self.window.after_cancel(pending)
                 except tk.TclError: pass
-        self._tray_after=self._timer_after=self._activation_after=None
+        self._tray_after=self._timer_after=self._activation_after=self._preview_after=None
         if self.tray is not None:
             self.tray.stop()
         if self.about_dialog is not None:
@@ -385,10 +414,13 @@ class App:
 
     def _editor_saved(self,draft):
         ident=draft.commit(self.root)
-        self.backup_after_change()
-        self.refresh_gallery(ident)
-        self.show_preview()
-        self.status.set("Colección guardada. Pulsa Guardar para activarla.")
+        try:
+            self.backup_after_change()
+            self.refresh_gallery(ident)
+            self.show_preview()
+            self.status.set("Colección guardada. Pulsa Guardar para activarla.")
+        except ERRORS as exc:
+            self.status.set("Colección guardada; vuelve a abrir la galería: "+str(exc))
 
     def _open_editor(self,draft_factory):
         if self.theme_editor is not None and not self.theme_editor.closed:
@@ -404,6 +436,16 @@ class App:
 
     def duplicate_theme(self):
         self._open_editor(lambda:ThemeDraft.duplicate(self.root,self.selected_theme()))
+
+    def recover_theme(self):
+        if self.theme_editor is not None:
+            self.theme_editor.window.lift()
+            return
+        if not self.damaged:
+            return
+        choice=RecoveryPicker(self.window,self.damaged).result
+        if choice:
+            self._open_editor(lambda:ThemeDraft.recover(self.root,choice))
 
     def reset_theme(self):
         self.refresh_gallery("horizon")
@@ -424,7 +466,7 @@ class App:
             return
         try:
             settings,name,digest=inspect_selected(path)
-            summary=f"Colección: {name}\nHorarios: {\", \".join(settings.schedule.times)}\nPantalla: {DISPLAY_LABELS[settings.display_mode]}\n\nImportar sin reemplazar originales y con automatización desactivada?"
+            summary=f"Colección: {name}\nHorarios: {', '.join(settings.schedule.times)}\nPantalla: {DISPLAY_LABELS[settings.display_mode]}\n\nImportar sin reemplazar originales y con automatización desactivada?"
             if not messagebox.askyesno("ShiftMe",summary,parent=self.window):
                 return
             self.settings=import_selected(self.root,path,self._saved_settings,expected_digest=digest)
