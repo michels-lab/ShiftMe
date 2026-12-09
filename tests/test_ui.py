@@ -179,3 +179,93 @@ class UISmoke(unittest.TestCase):
                 job.cancel()
             win.destroy()
             gc.collect()
+
+    def test_archive_scope_pause_immediate_then_persist_and_reject_resume(self):
+        import tkinter as tk
+        from threading import Event
+        from shiftme.__main__ import App
+        from shiftme.core import Settings,save_settings,load_settings
+        from shiftme.locking import exclusive
+        with tempfile.TemporaryDirectory() as tmp:
+            root=Path(tmp); win=tk.Tk(); app=None
+            release=Event()
+            try:
+                save_settings(root,Settings(automatic=True))
+                app=App(win,root,adapter=lambda _:self.fail("No wallpaper expected"),start_timer=False)
+                entered=Event()
+                observed=[]
+                def work(report):
+                    with exclusive(root/"settings.lock"):
+                        entered.set()
+                        if not release.wait(5):
+                            raise RuntimeError("UI timer never released writer")
+                        report("Commit",1,1)
+                    return "complete"
+                def request_pause():
+                    if not entered.is_set():
+                        win.after(20,request_pause)
+                        return
+                    try:
+                        app.pause()
+                        observed.append((app.settings.automatic,load_settings(root).automatic))
+                        app.resume()
+                        observed.append(app.settings.automatic)
+                    finally:
+                        release.set()
+                with app.archive_scope() as active:
+                    self.assertTrue(active)
+                    win.after(100,request_pause)
+                    self.assertEqual(app.run_archive_job(work,heading="Synthetic confirmed operation"),"complete")
+                self.assertEqual(observed,[(False,True),False])
+                self.assertFalse(load_settings(root).automatic)
+                self.assertFalse(app._archive_active)
+            finally:
+                release.set()
+                if app is not None: app.quit()
+                else: win.destroy()
+                del app,win
+                gc.collect()
+
+    def test_confirmed_worker_exit_waits_and_does_not_cancel_publication(self):
+        import tkinter as tk
+        from threading import Event
+        from shiftme.__main__ import App
+        with tempfile.TemporaryDirectory() as tmp:
+            root=Path(tmp); win=tk.Tk(); app=None
+            release=Event()
+            try:
+                app=App(win,root,adapter=lambda _:None,start_timer=False)
+                entered=Event()
+                def work(report):
+                    entered.set()
+                    if not release.wait(5):
+                        raise RuntimeError("UI timer did not run")
+                    (root/"synthetic-published").write_bytes(b"complete")
+                    report("Published",1,1)
+                observed=[]
+                def request_quit():
+                    if not entered.is_set():
+                        win.after(20,request_quit)
+                        return
+                    try:
+                        app.quit()
+                        observed.append((app.closing,app._archive_job.cancelling))
+                    finally:
+                        release.set()
+                with app.archive_scope() as active:
+                    self.assertTrue(active)
+                    win.after(100,request_quit)
+                    app.run_archive_job(work,heading="Synthetic confirmed write")
+                    self.assertFalse(app.closing)
+                self.assertEqual(observed,[(False,False)])
+                self.assertEqual((root/"synthetic-published").read_bytes(),b"complete")
+                # The deferred close is queued, not executed inside a writer callback.
+                self.assertFalse(app.closing)
+                app.quit()
+                self.assertTrue(app.closing)
+            finally:
+                release.set()
+                if app is not None and not app.closing: app.quit()
+                elif app is None: win.destroy()
+                del app,win
+                gc.collect()
