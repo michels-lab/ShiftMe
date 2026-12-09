@@ -8,7 +8,7 @@
   "verified_milestones": 4,
   "total_milestones": 10,
   "previous_progress_percent": 30,
-  "current_phase": "M04 verified: owner-selected Horizon canonical product identity registered in master #199 and Windows implementation #25 integrated after exact candidate 4/4 PASS (120 Windows tests, 2 skipped; four packaged Home/About captures). Installed Setup, update/signing and physical acceptance pending.",
+  "current_phase": "M04 verified: owner-selected Horizon canonical product identity registered in master #199 and Windows implementation #25 integrated after exact candidate and post-merge 4/4 PASS (120 Windows tests, 2 skipped; four packaged Home/About captures). Installed Setup, update/signing and physical acceptance pending.",
   "source_merge_sha": "9ba9f4915c79c8c646ea773ee0cf7676ee22bb23",
   "candidate_source_sha": "e8869771a216a81eb21b3d3dbe052b82e66d72bf",
   "owner_acceptance": false,
@@ -104,9 +104,9 @@
       "evidence": []
     }
   ],
-  "master_sync_status": "pending",
-  "master_sync_reason": "Brand registry integrated; reconcile progress dashboard #189 separately on current master main.",
-  "next_action": "Confirm #25 exact post-merge CI; approved full product license, actual installed Setup/upgrade and updater integrity, physical login/power/multi-monitor and independent removable-media recovery. No Android before Windows acceptance.",
+  "master_sync_status": "blocked",
+  "master_sync_reason": "MASTER_SYNC_BLOCKED: #189 reconciled to 40% at a5b9e36e70524d43d5c6a21771ec0dea3d3b2613; current mergeability false and governance CI 48416929646 completed/success. Canonical brand #199 already integrated; only progress dashboard remains pending.",
+  "next_action": "approved full product license, actual installed Setup/upgrade and updater integrity, physical login/power/multi-monitor and independent removable-media recovery. No Android before Windows acceptance.",
   "last_granada": {
     "date": "2026-12-09",
     "progress_before": 30,
@@ -124,18 +124,6 @@
         ],
         "main_runs": [
           {
-            "id": 48416514385,
-            "name": "ShiftMe CI",
-            "status": "in_progress",
-            "conclusion": null
-          },
-          {
-            "id": 48416514392,
-            "name": "Windows packaged executable launch and capture",
-            "status": "in_progress",
-            "conclusion": null
-          },
-          {
             "id": 48416514301,
             "name": "File Steward - tracked-tree audit",
             "status": "completed",
@@ -144,6 +132,18 @@
           {
             "id": 48416514605,
             "name": "Windows actual wallpaper readback",
+            "status": "completed",
+            "conclusion": "success"
+          },
+          {
+            "id": 48416514392,
+            "name": "Windows packaged executable launch and capture",
+            "status": "completed",
+            "conclusion": "success"
+          },
+          {
+            "id": 48416514385,
+            "name": "ShiftMe CI",
             "status": "completed",
             "conclusion": "success"
           }
@@ -184,7 +184,7 @@
       "Physical login/power/multi-monitor and independent removable-media acceptance remain",
       "Managed shared contract public-copy authorization unresolved"
     ],
-    "coordination": "Formal exclusive claim at 6b9d1c15138c454ef861aa357c6e39a985421ab7; structured release at closure.",
+    "coordination": "Claim registered at 6b9d1c15138c454ef861aa357c6e39a985421ab7; released with structured handoff at 8434783ad0876f4c29f357d772a501eb81efad43; no active ShiftMe claim at observation: true",
     "independent_review": "No independent analyst execution claimed."
   },
   "prior_granada": {
