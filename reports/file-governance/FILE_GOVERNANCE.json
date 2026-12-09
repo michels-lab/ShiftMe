@@ -1,8 +1,8 @@
 {
   "schema_version": 1,
   "audit_kind": "deterministic_full_tracked_tree",
-  "tracked_files_total": 58,
-  "classified_files_total": 53,
+  "tracked_files_total": 61,
+  "classified_files_total": 56,
   "docs_content_inspected": 9,
   "large_docs_skipped": 0,
   "excluded_reports": 5,
@@ -12,8 +12,8 @@
     "config": 5,
     "document": 7,
     "index": 1,
-    "source": 14,
-    "test": 9,
+    "source": 16,
+    "test": 10,
     "text_metadata": 1,
     "workflow": 5
   },
@@ -21,8 +21,8 @@
     "POTENTIAL_UNLOGGED_CHANGES": 2
   },
   "finding_total": 2,
-  "inventory_fingerprint": "739acb5a014234b3603a6b71615d2922646351ed9feadde203a8c87a227eb2ed",
-  "evidence_fingerprint": "0b015800e1f4fe353608570109335aed81998537807c40c724876cf80715a48f",
+  "inventory_fingerprint": "603fbf3726e9dc8993290fd3fc286fb147d12e9d4435d78ec6c6f725707b4705",
+  "evidence_fingerprint": "681e40aa3fca89f60ee6f3c9a3e9bf3ab3e0c979e8443eda468808ef52d1ac63",
   "files": [
     {
       "path": ".github/agents/app-maintainer.agent.md",
@@ -176,14 +176,14 @@
       "role": "index",
       "purpose": "navigation/onboarding",
       "certainty": "rule",
-      "blob": "42ea20dc8f80dcae646f1d1f49a6daf3123ce9c3"
+      "blob": "11514210e1710c2ac49d583de97e15d33d5b8dab"
     },
     {
       "path": "docs/ARCHITECTURE.md",
       "role": "document",
       "purpose": "manual/decision/report/historical note",
       "certainty": "inferred",
-      "blob": "f16769ef6363c52bd4c0a7b286cbace77fc83b91"
+      "blob": "6722da7de54a2505eb4424cb42a66e0789eb4616"
     },
     {
       "path": "docs/FILE_STEWARD.md",
@@ -253,7 +253,7 @@
       "role": "source",
       "purpose": "code/test implementation",
       "certainty": "rule",
-      "blob": "9dc328e6623f5d3be8ca24cda3a3b7210f503702"
+      "blob": "da95a5e20d00a784062f5cf4dda1ec46273469ad"
     },
     {
       "path": "shiftme/art.py",
@@ -298,6 +298,20 @@
       "blob": "39712c5e12cd64d2f6135f4e75b826a58e636bd8"
     },
     {
+      "path": "shiftme/startup.py",
+      "role": "source",
+      "purpose": "code/test implementation",
+      "certainty": "rule",
+      "blob": "54ad0d05bf2735bca2712a631dda0ab0fbd0cade"
+    },
+    {
+      "path": "shiftme/tray.py",
+      "role": "source",
+      "purpose": "code/test implementation",
+      "certainty": "rule",
+      "blob": "8eed65722a3af50c3cb15a8af703ac7886726121"
+    },
+    {
       "path": "shiftme/windows.py",
       "role": "source",
       "purpose": "code/test implementation",
@@ -324,6 +338,13 @@
       "purpose": "code/test implementation",
       "certainty": "rule",
       "blob": "4b5a110b8087a9868a29d96dcbfaab49fe2ec3d4"
+    },
+    {
+      "path": "tests/test_lifecycle.py",
+      "role": "test",
+      "purpose": "code/test implementation",
+      "certainty": "rule",
+      "blob": "b15f976aaa8a481d26be01a6ab627a9db64266cd"
     },
     {
       "path": "tests/test_scheduler_runtime.py",
@@ -398,20 +419,20 @@
   ],
   "findings": [
     {
-      "id": "cbe32e974342c67c",
+      "id": "7240094c76251a00",
       "code": "POTENTIAL_UNLOGGED_CHANGES",
       "severity": "review",
       "path": "PROJECT_LOG.md",
-      "observation": "8 implementation/config paths changed since this log's last commit; examples: .github/workflows/windows-package-smoke.yml, packaging/windows/launch.py, shiftme/__main__.py, shiftme/core.py, shiftme/full_backup.py, shiftme/recovery.py",
+      "observation": "11 implementation/config paths changed since this log's last commit; examples: .github/workflows/windows-package-smoke.yml, packaging/windows/launch.py, shiftme/__main__.py, shiftme/core.py, shiftme/full_backup.py, shiftme/recovery.py",
       "recommendation": "Inspect diffs and reconcile only meaningful decisions/results in the canonical log",
       "state": "REVIEW_REQUIRED"
     },
     {
-      "id": "f2c5deecb0433fda",
+      "id": "6e475908f0c860cc",
       "code": "POTENTIAL_UNLOGGED_CHANGES",
       "severity": "review",
       "path": "docs/INFRASTRUCTURE_AUDIT.md",
-      "observation": "8 implementation/config paths changed since this log's last commit; examples: .github/workflows/windows-package-smoke.yml, packaging/windows/launch.py, shiftme/__main__.py, shiftme/core.py, shiftme/full_backup.py, shiftme/recovery.py",
+      "observation": "11 implementation/config paths changed since this log's last commit; examples: .github/workflows/windows-package-smoke.yml, packaging/windows/launch.py, shiftme/__main__.py, shiftme/core.py, shiftme/full_backup.py, shiftme/recovery.py",
       "recommendation": "Inspect diffs and reconcile only meaningful decisions/results in the canonical log",
       "state": "REVIEW_REQUIRED"
     }
