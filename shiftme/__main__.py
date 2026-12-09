@@ -60,6 +60,7 @@ class App:
         self._archive_active=False
         self._archive_job=None
         self._archive_quit=False
+        self._exit_pending=False
         self._archive_pause=False
         self._pause_serial=0
         self._archive_ready=False
@@ -171,7 +172,7 @@ class App:
     @contextmanager
     def archive_scope(self):
         """Serialize UI archive actions, including dialogs and backup follow-up."""
-        if getattr(self,"_archive_active",False):
+        if getattr(self,"_archive_active",False) or getattr(self,"_exit_pending",False):
             yield False
             return
         self._archive_active=True
@@ -208,8 +209,11 @@ class App:
         try:
             if heading is None:
                 return wait_preview(self.window,job)
+            def report_hidden(label,done,total,changed):
+                self.backup_status.set(f"{label}: {done}/{total}")
             return wait_preview(self.window,job,title="Operación de respaldo ShiftMe",
-                                heading=heading,note=note or "Espera a que termine la operación verificada.")
+                                heading=heading,note=note or "Espera a que termine la operación verificada.",
+                                on_progress=report_hidden)
         finally:
             self._archive_job=None
 
@@ -218,7 +222,7 @@ class App:
         self.window.update_idletasks()
         try:
             root=self.root
-            if not getattr(self,"_archive_ready",False):
+            if not getattr(self,"_archive_ready",False) or getattr(self,"_exit_pending",False) and not self._archive_active:
                 # Startup remains synchronous so background launch and recovery
                 # cannot expose an unexpected modal before the tray is ready.
                 count,damaged=create_generation(root)
@@ -336,7 +340,7 @@ class App:
         self.update_live()
 
     def save(self):
-        if getattr(self,"_archive_active",False):
+        if getattr(self,"_archive_active",False) or getattr(self,"_exit_pending",False):
             return False
         try:
             self.commit(self.proposed())
@@ -348,7 +352,7 @@ class App:
 
     def apply(self):
         serial=getattr(self,"_pause_serial",0)
-        if self.save() and serial==getattr(self,"_pause_serial",0):
+        if self.save() and serial==getattr(self,"_pause_serial",0) and not getattr(self,"_exit_pending",False):
             try:
                 self.scheduler.apply_now(self.settings)
                 self.status.set("Fondo actual aplicado.")
@@ -379,7 +383,7 @@ class App:
             self.status.set("Pausado en esta sesión; no se guardó: "+str(exc))
 
     def resume(self):
-        if getattr(self,"_archive_active",False):
+        if getattr(self,"_archive_active",False) or getattr(self,"_exit_pending",False):
             self.status.set("Termina el respaldo antes de reactivar la automatización.")
             return
         try:
@@ -479,6 +483,7 @@ class App:
         if self.closing:
             return
         if getattr(self,"_archive_active",False):
+            self._exit_pending=True
             self._archive_quit=True
             job=self._archive_job
             if job is not None:
