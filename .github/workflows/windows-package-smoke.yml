@@ -9,6 +9,7 @@ on:
       - 'branding/**'
       - 'tools/visual_release_gate.py'
       - 'tools/windows_package_smoke.py'
+      - 'tools/windows_profile_continuity.py'
       - '.github/workflows/windows-package-smoke.yml'
   push:
     branches: [main]
@@ -19,6 +20,7 @@ on:
       - 'branding/**'
       - 'tools/visual_release_gate.py'
       - 'tools/windows_package_smoke.py'
+      - 'tools/windows_profile_continuity.py'
       - '.github/workflows/windows-package-smoke.yml'
   workflow_dispatch:
 permissions:
@@ -36,7 +38,7 @@ jobs:
       - name: Build the normal Windows executable
         run: python -m PyInstaller --noconfirm --clean --onedir --windowed --name ShiftMe --paths . --add-data "branding;branding" packaging/windows/launch.py
       - name: Launch packaged executable and capture actual Home and About
-        run: python tools/windows_package_smoke.py --exe dist/ShiftMe/ShiftMe.exe --out packaged-evidence
+        run: python -m tools.windows_package_smoke --exe dist/ShiftMe/ShiftMe.exe --out packaged-evidence
       - name: Verify exact rendered evidence with canonical gate
         run: python tools/visual_release_gate.py --manifest packaged-evidence/visual-evidence.json --source-sha $env:GITHUB_SHA --platforms desktop --surfaces home,about --capture-only
       - uses: actions/upload-artifact@v4

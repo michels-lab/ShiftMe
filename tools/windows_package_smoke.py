@@ -12,6 +12,7 @@ import zipfile
 import tempfile
 import time
 from PIL import ImageGrab, ImageStat
+from tools.windows_profile_continuity import exercise_profile
 
 if os.name != "nt":
     raise SystemExit("Windows host required")
@@ -184,12 +185,14 @@ def main():
             if process.poll() is None:
                 process.kill()
                 process.wait(timeout=10)
+        evidence["profile_continuity"]=exercise_profile(extracted,exe.name,profile,wait_window,lambda hwnd:user.PostMessageW(hwnd,0x0010,0,0))
     (out/"packaged-launch.json").write_text(json.dumps(evidence,indent=2)+"\n",encoding="utf-8")
     visual={"schema":"michelslab-rendered-ui-v1","source_commit":source,
             "artifact_sha256":evidence["artifact_sha256"],"screenshots":evidence["screenshots"]}
     (out/"visual-evidence.json").write_text(json.dumps(visual,indent=2)+"\n",encoding="utf-8")
     print("PACKAGED_LAUNCH_CAPTURE_PASS",len(evidence["screenshots"]),evidence["executable_sha256"])
     print("PACKAGED_ARTIFACT_SHA256",artifact_digest)
+    print("PACKAGED_PROFILE_CONTINUITY_PASS",len(evidence["profile_continuity"]))
 
 if __name__=="__main__":
     main()
