@@ -33,7 +33,8 @@ class ThemeDraft:
     def from_images(cls,name,images):
         draft=cls(name)
         for phase in PHASES:
-            draft.replace(phase,images[phase],"Original de colección")
+            if phase in images:
+                draft.replace(phase,images[phase],"Original de colección")
         return draft
     def replace(self,phase,data,label):
         if phase not in PHASES or not isinstance(data,bytes):
@@ -41,7 +42,7 @@ class ThemeDraft:
         bmp=normalize(data)
         w,h,*_=bmp_info(bmp)
         # Store only original bytes plus a small preview, not full duplicate BMPs.
-        item=PhaseImage(data,preview_ppm(bmp,200,112),(w,h),str(label))
+        item=PhaseImage(data,preview_ppm(bmp,180,101),(w,h),str(label))
         self.images[phase]=item
         return item
     def choose(self,phase,path):
@@ -57,6 +58,6 @@ class ThemeDraft:
         return set(self.images)==set(PHASES)
     def commit(self,root):
         if not self.ready():
-            raise ValueError("Nombre y cuatro imágenes requeridos")
+            raise ValueError("Nombre y seis imágenes requeridos")
         with exclusive(Path(root)/"settings.lock"):
             return create_theme(root,self.name,{p:self.images[p].data for p in PHASES})

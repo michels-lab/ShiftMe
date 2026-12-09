@@ -1,10 +1,10 @@
-"""Visual four-phase editor. Cancel discards only the in-memory draft."""
+"""Visual six-phase editor. Cancel discards only the in-memory draft."""
 import tkinter as tk
 from tkinter import ttk,filedialog,simpledialog
-from .core import PHASES
+from .core import PHASES,PHASE_LABELS
 from .theme_draft import ThemeDraft
 
-LABELS=("Amanecer","Día","Atardecer","Noche")
+LABELS=tuple(PHASE_LABELS[p] for p in PHASES)
 ERRORS=(ValueError,OSError,RuntimeError,KeyError,TypeError,tk.TclError)
 
 class ThemeEditor:
@@ -15,8 +15,8 @@ class ThemeEditor:
         self.window.withdraw()
         self.window.title("Colección de ShiftMe")
         self.window.transient(parent)
-        self.window.geometry("600x510")
-        self.window.minsize(540,490)
+        self.window.geometry("720x530")
+        self.window.minsize(690,510)
         self.window.configure(bg="#151b2c")
         self.window.protocol("WM_DELETE_WINDOW",self.close)
         self.window.bind("<Escape>",lambda _:self.close())
@@ -33,14 +33,14 @@ class ThemeEditor:
         self.details={}
         for i,(phase,title) in enumerate(zip(PHASES,LABELS)):
             cell=ttk.Frame(grid,padding=4)
-            cell.grid(row=i//2,column=i%2,sticky="nsew",padx=3,pady=3)
-            grid.columnconfigure(i%2,weight=1)
-            grid.rowconfigure(i//2,weight=1)
+            cell.grid(row=i//3,column=i%3,sticky="nsew",padx=3,pady=3)
+            grid.columnconfigure(i%3,weight=1)
+            grid.rowconfigure(i//3,weight=1)
             ttk.Label(cell,text=title,font=("Segoe UI",10,"bold")).pack()
             image=ttk.Label(cell,text="Sin imagen")
             image.pack()
             self.labels[phase]=image
-            detail=ttk.Label(cell,text="",wraplength=230)
+            detail=ttk.Label(cell,text="",wraplength=195)
             detail.pack()
             self.details[phase]=detail
             ttk.Button(cell,text="Elegir / cambiar",command=lambda p=phase:self.choose(p)).pack()
@@ -62,7 +62,7 @@ class ThemeEditor:
         if self.closed:
             return
         self.draft.name=self.name.get()
-        self.save_button.configure(state="normal" if self.draft.ready() else "disabled")
+        self.save_button.configure(text=f"Guardar colección ({len(self.draft.images)}/6)",state="normal" if self.draft.ready() else "disabled")
     def paint(self,phase):
         item=self.draft.images[phase]
         photo=tk.PhotoImage(master=self.window,data=item.thumbnail,format="PPM")

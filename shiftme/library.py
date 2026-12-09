@@ -10,7 +10,7 @@ import shutil
 import tempfile
 import uuid
 from PIL import Image, ImageOps
-from .core import PHASES, MAX_IMAGE, atomic_bytes, bmp_info, read_bmp, Settings
+from .core import PHASES, LEGACY_PHASES, LEGACY_FALLBACK, phase_set, MAX_IMAGE, atomic_bytes, bmp_info, read_bmp, Settings
 
 MAX_THEMES = 64
 MAX_TOTAL = 1024*1024*1024
@@ -75,6 +75,7 @@ def normalize(data):
 class Theme:
     id: str
     name: str
+    phase_count: int = len(PHASES)
 
 def theme_dir(root, ident):
     Settings(theme=ident)
@@ -94,21 +95,24 @@ def manifest(folder):
         # A modern collection missing its integrity manifest is not legacy.
         if any((folder/(phase+".original")).exists() or (folder/(phase+".original")).is_symlink() for phase in PHASES):
             raise ValueError("Missing original-image manifest")
-        # Initial release candidate stored only four BMPs.
-        for phase in PHASES:
+        # Historical unmanifested four-BMP layout only; never downgrade six-image data.
+        if any((folder/(p+".bmp")).exists() or (folder/(p+".bmp")).is_symlink() for p in LEGACY_FALLBACK):
+            raise ValueError("Missing six-image manifest")
+        for phase in LEGACY_PHASES:
             p=folder/(phase+".bmp")
             if p.is_symlink():
                 raise ValueError("Unsafe image")
             read_bmp(p)
         return {"schema":0,"name":"Tema "+folder.name[:8]}
     obj=json.loads(read_bounded(path,16384))
-    if not isinstance(obj,dict) or type(obj.get("schema")) is not int or obj["schema"]!=1:
+    if not isinstance(obj,dict) or type(obj.get("schema")) is not int or obj["schema"] not in (1,2):
         raise ValueError("Unknown theme schema")
     safe_name(obj.get("name"))
     entries=obj.get("images")
-    if not isinstance(entries,dict) or set(entries)!=set(PHASES):
+    phases=LEGACY_PHASES if obj["schema"]==1 else PHASES
+    if not isinstance(entries,dict) or set(entries)!=set(phases):
         raise ValueError("Incomplete theme")
-    for phase in PHASES:
+    for phase in phases:
         entry=entries[phase]
         if not isinstance(entry,dict):
             raise ValueError("Invalid image metadata")
@@ -140,7 +144,7 @@ def library_health(root):
             continue
         try:
             obj=manifest(item)
-            result.append(Theme(item.name,obj["name"]))
+            result.append(Theme(item.name,obj["name"],len(PHASES) if obj["schema"]==2 else len(LEGACY_PHASES)))
         except (ValueError,OSError,KeyError,TypeError):
             damaged.append(item.name)
     return result,damaged
@@ -185,10 +189,11 @@ def ensure_capacity(root,additional_count,additional_bytes):
         raise CapacityError("La biblioteca superaría el límite de respaldo (64 colecciones / 1 GiB de originales). No se modificaron colecciones existentes.")
     return count,total
 
-def create_theme(root,name,images):
+def create_theme(root,name,images,*,historical=False):
     name=safe_name(name)
-    if set(images)!=set(PHASES) or any(not isinstance(v,bytes) or not v or len(v)>MAX_IMAGE for v in images.values()):
-        raise ValueError("Choose four bounded images")
+    phases=phase_set(images,legacy=historical)
+    if any(not isinstance(v,bytes) or not v or len(v)>MAX_IMAGE for v in images.values()):
+        raise ValueError("Choose six bounded images")
     ensure_capacity(root,1,sum(len(v) for v in images.values()))
     parent=Path(root)/"themes"
     parent.mkdir(parents=True,exist_ok=True)
@@ -198,13 +203,13 @@ def create_theme(root,name,images):
     stage=Path(tempfile.mkdtemp(prefix=".import-",dir=parent))
     try:
         entries={}
-        for phase in PHASES:
+        for phase in phases:
             original=images[phase]
             bmp=normalize(original)
             atomic_bytes(stage/(phase+".original"),original)
             atomic_bytes(stage/(phase+".bmp"),bmp)
             entries[phase]={"original_sha256":digest(original),"bmp_sha256":digest(bmp)}
-        atomic_bytes(stage/"manifest.json",(json.dumps({"schema":1,"name":name,"images":entries},ensure_ascii=False)+"\n").encode())
+        atomic_bytes(stage/"manifest.json",(json.dumps({"schema":2 if phases==PHASES else 1,"name":name,"images":entries},ensure_ascii=False)+"\n").encode())
         manifest(stage)
         os.replace(stage,parent/ident)
     finally:
@@ -214,39 +219,44 @@ def create_theme(root,name,images):
 
 def import_files(root,name,sources):
     if set(sources)!=set(PHASES):
-        raise ValueError("Choose four images")
-    # At most four bounded source files; input is never modified.
+        raise ValueError("Choose six images")
+    # Exactly six bounded source files; input is never modified.
     return create_theme(root,name,{phase:read_bounded(sources[phase]) for phase in PHASES})
 
 def image_path(root,ident,phase):
     if phase not in PHASES:
         raise ValueError("Invalid phase")
     folder=theme_dir(root,ident)
-    manifest(folder)
+    obj=manifest(folder)
+    # Historical playback remains readable, without fabricating or storing originals.
+    if obj["schema"] in (0,1):
+        phase=LEGACY_FALLBACK.get(phase,phase)
     return folder/(phase+".bmp")
 
 def originals(root,ident):
     folder=theme_dir(root,ident)
     obj=manifest(folder)
-    suffix=".original" if obj["schema"]==1 else ".bmp"
-    return obj["name"],{phase:read_bounded(folder/(phase+suffix)) for phase in PHASES}
+    suffix=".original" if obj["schema"] in (1,2) else ".bmp"
+    phases=PHASES if obj["schema"]==2 else LEGACY_PHASES
+    return obj["name"],{phase:read_bounded(folder/(phase+suffix)) for phase in phases}
 
 
 def recoverable_originals(root,ident):
-    """Verify all four independent original digests, even if a derived BMP is bad."""
+    """Verify every independent original digest, even if a derived BMP is bad."""
     folder=theme_dir(root,ident)
     path=folder/"manifest.json"
     if path.is_symlink() or not path.is_file():
         raise ValueError("No verified original-image manifest")
     obj=json.loads(read_bounded(path,16384))
-    if not isinstance(obj,dict) or type(obj.get("schema")) is not int or obj["schema"]!=1:
+    if not isinstance(obj,dict) or type(obj.get("schema")) is not int or obj["schema"] not in (1,2):
         raise ValueError("No verified original-image manifest")
     name=safe_name(obj.get("name"))
     entries=obj.get("images")
-    if not isinstance(entries,dict) or set(entries)!=set(PHASES):
+    phases=LEGACY_PHASES if obj["schema"]==1 else PHASES
+    if not isinstance(entries,dict) or set(entries)!=set(phases):
         raise ValueError("Incomplete original-image manifest")
     images={}
-    for phase in PHASES:
+    for phase in phases:
         entry=entries[phase]
         p=folder/(phase+".original")
         if not isinstance(entry,dict) or p.is_symlink() or not p.is_file():
@@ -271,8 +281,9 @@ def durable_originals(root,ident):
     # modern collection with a missing manifest into this legacy format.
     if any((folder/(p+".original")).exists() or (folder/(p+".original")).is_symlink() for p in PHASES):
         raise ValueError("Missing original-image manifest")
+    manifest(folder)
     images={}
-    for phase in PHASES:
+    for phase in LEGACY_PHASES:
         p=folder/(phase+".bmp")
         if p.is_symlink():
             raise ValueError("Unsafe legacy image")
