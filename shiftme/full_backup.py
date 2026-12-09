@@ -43,7 +43,10 @@ def verified_source_identity(root,settings):
 
 
 def _archive_path(root,dest):
-    return new_destination(root,dest)
+    try:
+        return new_destination(root,dest)
+    except FileExistsError as exc:
+        raise ValueError("Choose a new destination outside ShiftMe data") from exc
 
 def _all_ids(root):
     parent=Path(root)/"themes"
