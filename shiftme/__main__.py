@@ -236,6 +236,10 @@ class App:
                         if not entered:
                             raise RuntimeError("Otra operación de respaldo está activa")
                         count,damaged=self.run_archive_job(work,heading="Respaldo automático")
+                        self.backup_status.set(f"Respaldo automático: {count}/2 generaciones verificadas; {damaged} dañadas conservadas.")
+                    # A deferred pause may have created a newer generation and
+                    # published its own result when the scope exited.
+                    return
             self.backup_status.set(f"Respaldo automático: {count}/2 generaciones verificadas; {damaged} dañadas conservadas.")
         except ERRORS as exc:
             # A committed preference/import must not be described as failed or rolled back.
