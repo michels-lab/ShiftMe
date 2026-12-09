@@ -44,7 +44,7 @@ class ThemeEditor:
             detail.pack()
             self.details[phase]=detail
             ttk.Button(cell,text="Elegir / cambiar",command=lambda p=phase:self.choose(p)).pack()
-        self.status=tk.StringVar(master=self.window,value="Las imágenes originales no se modifican.")
+        self.status=tk.StringVar(master=self.window,value=("Colección histórica: agrega las dos fases que faltan; los cuatro originales se conservan." if len(draft.images)==4 else "Las imágenes originales no se modifican."))
         ttk.Label(body,textvariable=self.status,wraplength=520).pack(anchor="w")
         actions=ttk.Frame(body)
         actions.pack(fill="x")

@@ -12,6 +12,7 @@ from .core import (PHASES, PHASE_LABELS, Schedule, Settings, Controller, data_ro
 from .art import scene, preview_ppm
 from .windows import apply_wallpaper,primary_display_size
 import os
+import json
 from .runtime import RuntimeScheduler,TICK_SECONDS
 from .display import DisplayAdapter,preview as display_preview
 from .library import library_health,library_usage,MAX_THEMES
@@ -44,6 +45,11 @@ class App:
         if verified_settings is not None and self.settings!=verified_settings:
             raise ValueError("Los ajustes cambiaron durante el arranque; vuelve a abrir ShiftMe.")
         self._saved_settings=self.settings
+        # The historical file stays untouched until the user explicitly saves.
+        primary=self.root/"settings.json"
+        self._schedule_migration=False
+        if primary.is_file():
+            self._schedule_migration=json.loads(primary.read_text(encoding="utf-8")).get("schema") in (1,2)
         self.display=DisplayAdapter(self.root,adapter,self.display_size)
         self._display_size=None
         self.controller=Controller(self.apply_display,self.resolve)
@@ -91,7 +97,7 @@ class App:
         self.hide_button=ttk.Button(header,text="Bandeja",command=self.hide,state="disabled")
         self.hide_button.pack(side="right",padx=(0,5))
         ttk.Label(panel,text="Your day. Your atmosphere.").pack(anchor="w")
-        self.status=tk.StringVar(value="Seis imágenes por colección. Cambio automático opcional.")
+        self.status=tk.StringVar(value=("Horario anterior migrado a seis fases; automatización pausada. Revisa y guarda los horarios." if self._schedule_migration else "Seis imágenes por colección. Cambio automático opcional."))
         self.live=tk.StringVar()
         ttk.Label(panel,textvariable=self.live).pack(anchor="w",pady=(5,0))
         gallery=ttk.Frame(panel)
@@ -343,10 +349,11 @@ class App:
         if new.theme!="horizon":
             from .library import require_complete
             require_complete(self.root,new.theme)
-        changed=new!=self._saved_settings or not (self.root/"settings.json").exists()
+        changed=new!=self._saved_settings or self._schedule_migration or not (self.root/"settings.json").exists()
         if changed:
             save_settings(self.root,new,expected=self._saved_settings)
             self._saved_settings=new
+            self._schedule_migration=False
         mode_changed=new.display_mode!=self.settings.display_mode
         self.settings=new
         if mode_changed:

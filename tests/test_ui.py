@@ -33,10 +33,14 @@ class UISmoke(unittest.TestCase):
                 from shiftme.core import PHASES
                 ident=create_theme(tmp,"Test gallery",{p:scene(p,32,18) for p in PHASES})
                 app.refresh_gallery(ident)
-                app.select_phase("dusk")
-                win.update()
-                self.assertEqual(app.selected_theme(),ident)
-                self.assertTrue(app.preview.cget("image"))
+                from shiftme.core import PHASE_LABELS
+                for phase in PHASES:
+                    app.select_phase(phase)
+                    win.update()
+                    self.assertEqual(app.preview_phase.get(),PHASE_LABELS[phase])
+                    self.assertEqual(app.selected_theme(),ident)
+                    self.assertTrue(app.preview.cget("image"))
+                self.assertEqual(len(app.timevars),6)
                 self.assertTrue(app.save())
                 app.display.size=lambda:(128,96)
                 app.display_var.set("Rellenar")
@@ -77,6 +81,14 @@ class UISmoke(unittest.TestCase):
                 win.update()
                 self.assertEqual(str(dialog.save_button["state"]),"normal")
                 self.assertEqual(len(dialog.photos),6)
+                self.assertEqual(set(dialog.labels),set(PHASES))
+                for phase in PHASES:
+                    widget=dialog.labels[phase]
+                    self.assertTrue(widget.winfo_ismapped())
+                    self.assertTrue(widget.cget("image"))
+                    self.assertLessEqual(widget.winfo_rootx()+widget.winfo_width(),dialog.window.winfo_rootx()+dialog.window.winfo_width())
+                    self.assertLessEqual(widget.winfo_rooty()+widget.winfo_height(),dialog.window.winfo_rooty()+dialog.window.winfo_height())
+                self.assertTrue(dialog.save_button.winfo_ismapped())
                 dialog.close()
                 self.assertIsNone(app.theme_editor)
                 self.assertEqual(len(library_health(root)[0]),1)

@@ -205,7 +205,7 @@ def exercise_missing_primary(exe,profile,out,artifact_digest):
     root=profile/"ShiftMe"
     images={p:scene(p,32,18) for p in PHASES}
     ident=create_theme(root,"Missing primary fixture",images)
-    expected=Settings(Schedule(("05:05","08:10","18:20","22:05")),ident,True,"fit")
+    expected=Settings(Schedule(("00:25","05:05","08:10","12:10","18:20","22:05")),ident,True,"fit")
     save_settings(root,expected)
     create_generation(root)
     (root/"settings.json").unlink()
