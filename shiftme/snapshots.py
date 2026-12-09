@@ -89,7 +89,9 @@ def create_generation(root):
         # A healthy unchanged profile needs no new archive, even when the
         # directory has reached its retention limit. Verify live originals
         # and both surviving archives before taking the no-write path.
-        if len(valid)>=2 and verified_source_identity(root,settings)==valid[0].content_id:
+        if (len(valid)>=2 and valid[0].settings==settings and
+                valid[0].count==len(_all_ids(root)) and
+                verified_source_identity(root,settings)==valid[0].content_id):
             _retain_two(valid)
             return 2,len(damaged)
         if len(valid)+len(damaged)>=MAX_GENERATION_FILES:
