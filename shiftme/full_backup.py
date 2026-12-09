@@ -11,6 +11,7 @@ from .library import (ID, originals, durable_originals, create_theme, safe_name,
                       CapacityError,
                       MAX_THEMES,MAX_TOTAL,MAX_MANIFEST,library_usage,ensure_capacity)
 from .locking import exclusive
+from .archive_publish import publish_new
 
 
 def content_identity(settings,rows):
@@ -136,7 +137,7 @@ def inspect_library(path, *, with_receipt=False, progress=None):
         def notify(label,done,total):
             if progress is not None:
                 progress(label,done,total)
-        before=archive_digest(handle,lambda done,total:notify("Comprobando archivo",done,total) if progress is not None else None) if progress is not None else archive_digest(handle)
+        before=archive_digest(handle,lambda done,total:notify("Comprobando archivo",done,total)) if progress is not None else archive_digest(handle)
         with zipfile.ZipFile(handle) as z:
             settings,rows=_metadata(z)
             total=max(1,len(rows)*len(PHASES))
@@ -193,9 +194,9 @@ def _export_locked(root,expected,dest):
         inspect_library(tmp)
         if _all_ids(root)!=ids:
             raise ValueError("Library changed during export; retry")
-        os.link(tmp,dest)
+        publish_new(tmp,dest)
     finally:
-        os.unlink(tmp)
+        Path(tmp).unlink(missing_ok=True)
 
 @contextmanager
 def stage_library(root,path,expected_digest=None,*,reuse_at_capacity=False):
