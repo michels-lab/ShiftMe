@@ -1,15 +1,33 @@
-"""Windows wallpaper adapter. Importing does not alter system state."""
+"""Windows wallpaper API; explicit application and readback, never changes on import."""
 import ctypes
 import os
 from pathlib import Path
 
-def apply_wallpaper(path):
-    if os.name != "nt":
+def _spi():
+    if os.name!="nt":
         raise RuntimeError("Wallpaper changes require Windows")
-    path = Path(path).resolve(strict=True)
     from ctypes import wintypes
-    spi = ctypes.WinDLL("user32", use_last_error=True).SystemParametersInfoW
-    spi.argtypes = (wintypes.UINT, wintypes.UINT, wintypes.LPCWSTR, wintypes.UINT)
-    spi.restype = wintypes.BOOL
-    if not spi(0x0014, 0, str(path), 0x01 | 0x02):
-        raise OSError(ctypes.get_last_error(), "Windows rejected the wallpaper")
+    call=ctypes.WinDLL("user32",use_last_error=True).SystemParametersInfoW
+    call.argtypes=(wintypes.UINT,wintypes.UINT,ctypes.c_void_p,wintypes.UINT)
+    call.restype=wintypes.BOOL
+    return call
+
+def get_wallpaper():
+    spi=_spi()
+    buffer=ctypes.create_unicode_buffer(32768)
+    if not spi(0x0073,len(buffer),ctypes.cast(buffer,ctypes.c_void_p),0):
+        raise OSError(ctypes.get_last_error(),"Windows wallpaper readback failed")
+    return buffer.value
+
+def apply_wallpaper(path):
+    path=Path(path).resolve(strict=True)
+    set_wallpaper(str(path))
+
+def set_wallpaper(path):
+    """Empty path is supported to restore an originally blank desktop."""
+    if not isinstance(path,str) or "\0" in path:
+        raise ValueError("Invalid wallpaper path")
+    spi=_spi()
+    buffer=ctypes.create_unicode_buffer(path)
+    if not spi(0x0014,0,ctypes.cast(buffer,ctypes.c_void_p),0x01|0x02):
+        raise OSError(ctypes.get_last_error(),"Windows rejected the wallpaper")
