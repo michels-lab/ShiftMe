@@ -109,7 +109,7 @@ def wait_preview(parent,job,*,title="Comprobar biblioteca ShiftMe",
     """
     import tkinter as tk
     from tkinter import ttk
-    if parent.state()=="withdrawn":
+    if parent.state() in ("withdrawn","iconic"):
         return wait_hidden(parent,job,on_progress)
     previous_grab=parent.grab_current()
     window=tk.Toplevel(parent)
