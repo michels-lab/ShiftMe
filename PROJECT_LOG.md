@@ -1,3 +1,6 @@
 # ShiftMe project log
 ## 2026-12-09 — initial Windows foundation integrated
 PR #1 merged e6230269ce5dbd50a9f487056a92ed43d397567f. Candidate CI push 48328754913 and PR 48328777948 SUCCESS; post-merge main 48328911135 SUCCESS. Source and Tk real-window smoke with fake wallpaper adapter; actual OS wallpaper and packaging not proven. M01 1/10 (10%). Public repo; no private master material. The managed contract is adopted from an already-public identical block verified against master; role profiles are product-local definitions, not executed agents. Candidate missing-primary guard prevents silent defaults when recovery generations exist; its exact CI is pending at preparation. Master registration remains pending.
+
+## 2026-12-09 — Windows Granada candidate
+Named JPEG/PNG/BMP gallery, preservation and integrity verification, explicit recovery preview, locked compare-before-write settings, selected-theme bundle export/import, single-instance UI and current/next phase status. New tests include malformed images, tampered bundles, missing primary and stale recovery, concurrent writer, cache removal, and gallery interactions. Candidate CI pending at preparation. Actual OS wallpaper/installed runtime, full library backup, migrations and Android/sync remain pending. No release.
