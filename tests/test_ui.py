@@ -342,3 +342,17 @@ class UISmoke(unittest.TestCase):
                 else: win.destroy()
                 del app,win
                 gc.collect()
+
+    def test_minimized_parent_routes_to_hidden_worker(self):
+        import tkinter as tk
+        from unittest.mock import patch
+        from shiftme.archive_preview import PreviewJob,wait_preview
+        win=tk.Tk()
+        try:
+            job=PreviewJob(lambda _:1,cancellable=False)
+            with patch.object(win,"state",return_value="iconic"), patch("shiftme.archive_preview.wait_hidden",return_value=1) as hidden:
+                self.assertEqual(wait_preview(win,job),1)
+                hidden.assert_called_once_with(win,job,None)
+        finally:
+            win.destroy()
+            gc.collect()
