@@ -1,0 +1,347 @@
+{
+  "schema_version": 1,
+  "audit_kind": "deterministic_full_tracked_tree",
+  "tracked_files_total": 42,
+  "classified_files_total": 42,
+  "docs_content_inspected": 7,
+  "large_docs_skipped": 0,
+  "excluded_reports": 0,
+  "roles": {
+    "agent": 10,
+    "bitacora": 1,
+    "config": 5,
+    "document": 5,
+    "index": 1,
+    "source": 11,
+    "test": 6,
+    "workflow": 3
+  },
+  "finding_counts": {
+    "POTENTIAL_UNLOGGED_CHANGES": 2
+  },
+  "finding_total": 2,
+  "inventory_fingerprint": "e8680c5e3108d2914cf4c7c6e6ea979a8c3e5cf5182f64ad7682f0ee3da33fff",
+  "evidence_fingerprint": "a4fad06a68b883920b195ee4b315ddd0569de2ddf14e67fc2f1333f46d652df6",
+  "files": [
+    {
+      "path": ".github/agents/app-maintainer.agent.md",
+      "role": "agent",
+      "purpose": "assistant role/instructions",
+      "certainty": "rule",
+      "blob": "113177bd665e797d7522b2c46b733c9a445a5a22"
+    },
+    {
+      "path": ".github/agents/qa-regression.agent.md",
+      "role": "agent",
+      "purpose": "assistant role/instructions",
+      "certainty": "rule",
+      "blob": "547ba8851980c3977bc2eb58dd70dfd34b621cc4"
+    },
+    {
+      "path": ".github/agents/release-manager.agent.md",
+      "role": "agent",
+      "purpose": "assistant role/instructions",
+      "certainty": "rule",
+      "blob": "b4684318c40e5f9c8e5ca678638a2dba0d3872d7"
+    },
+    {
+      "path": ".github/copilot-instructions.md",
+      "role": "agent",
+      "purpose": "function declared by owner",
+      "certainty": "owner",
+      "blob": "3004924617b6b014384e4da2d11816a128a685f3"
+    },
+    {
+      "path": ".github/workflows/ci.yml",
+      "role": "workflow",
+      "purpose": "GitHub Actions automation",
+      "certainty": "rule",
+      "blob": "59d1bf346eea1b79861b44e3d3ce5a40ca92cac1"
+    },
+    {
+      "path": ".github/workflows/file-governance-audit.yml",
+      "role": "workflow",
+      "purpose": "GitHub Actions automation",
+      "certainty": "rule",
+      "blob": "5b622e9b714a51777c41940fdf593b360ef3e2cb"
+    },
+    {
+      "path": ".github/workflows/file-governance-pr.yml",
+      "role": "workflow",
+      "purpose": "GitHub Actions automation",
+      "certainty": "rule",
+      "blob": "44083053b8fbb47c4fb6f252a2ad4d16ba1aa974"
+    },
+    {
+      "path": ".gitignore",
+      "role": "config",
+      "purpose": "machine-readable configuration",
+      "certainty": "rule",
+      "blob": "40c3411e8a72808303e6ac9ca8326d907aedc904"
+    },
+    {
+      "path": ".michelslab/agents/contrarian.md",
+      "role": "agent",
+      "purpose": "assistant role/instructions",
+      "certainty": "rule",
+      "blob": "4e23be45bb50b4417a774fe25298ddd7fb0244f3"
+    },
+    {
+      "path": ".michelslab/agents/council.md",
+      "role": "agent",
+      "purpose": "assistant role/instructions",
+      "certainty": "rule",
+      "blob": "e5c28e5d4151ff9fdcefce85f8ae185e90ac4a29"
+    },
+    {
+      "path": ".michelslab/agents/file-steward.md",
+      "role": "agent",
+      "purpose": "assistant role/instructions",
+      "certainty": "rule",
+      "blob": "80fd1efe2356bcc98f043dd188a9eacbd8f1987f"
+    },
+    {
+      "path": ".michelslab/agents/intelligence-architect.md",
+      "role": "agent",
+      "purpose": "assistant role/instructions",
+      "certainty": "rule",
+      "blob": "8cfd3b830624e220283d25dea374bbcb84a8b3a1"
+    },
+    {
+      "path": ".michelslab/agents/user-advocate.md",
+      "role": "agent",
+      "purpose": "assistant role/instructions",
+      "certainty": "rule",
+      "blob": "396f9d87fab426d1fd201830dc1a386ce20b085e"
+    },
+    {
+      "path": ".michelslab/file-audit-policy.json",
+      "role": "config",
+      "purpose": "machine-readable configuration",
+      "certainty": "rule",
+      "blob": "e1afcdf4cce04b5883f9802a0d9aa468ba7411ee"
+    },
+    {
+      "path": ".michelslab/project-progress.json",
+      "role": "config",
+      "purpose": "machine-readable configuration",
+      "certainty": "rule",
+      "blob": "022320b6e705174c652bb3b1130dbbb38647067c"
+    },
+    {
+      "path": ".michelslab/project.yml",
+      "role": "config",
+      "purpose": "machine-readable configuration",
+      "certainty": "rule",
+      "blob": "286ec4c7d58033003dada4152ccc3e3e2bdb872e"
+    },
+    {
+      "path": "AGENTS.md",
+      "role": "agent",
+      "purpose": "assistant role/instructions",
+      "certainty": "rule",
+      "blob": "04cd3826b9813454662f3215fd6c398702e762f8"
+    },
+    {
+      "path": "MICHELS_LAB_PROJECT.md",
+      "role": "document",
+      "purpose": "function declared by owner",
+      "certainty": "owner",
+      "blob": "ee968d982ccf5e1f620f8c6a4cbde0b249d0d3f4"
+    },
+    {
+      "path": "PROJECT_LOG.md",
+      "role": "bitacora",
+      "purpose": "technical/audit change history",
+      "certainty": "rule",
+      "blob": "32177ab131297f2d74d843446b4927b28e84fa14"
+    },
+    {
+      "path": "README.md",
+      "role": "index",
+      "purpose": "navigation/onboarding",
+      "certainty": "rule",
+      "blob": "17ac183446924154285d48470bda090054c0dfcd"
+    },
+    {
+      "path": "docs/ARCHITECTURE.md",
+      "role": "document",
+      "purpose": "manual/decision/report/historical note",
+      "certainty": "inferred",
+      "blob": "2bc56a1145f84e0f7b7a77be4f74179846cb05c7"
+    },
+    {
+      "path": "docs/FILE_STEWARD.md",
+      "role": "document",
+      "purpose": "manual/decision/report/historical note",
+      "certainty": "inferred",
+      "blob": "3fcc7f00cf0c5924e1cc6fc4c6a8354be1c297dc"
+    },
+    {
+      "path": "docs/INFRASTRUCTURE_AUDIT.md",
+      "role": "document",
+      "purpose": "manual/decision/report/historical note",
+      "certainty": "inferred",
+      "blob": "58d3250d226b90811a985ddf18c355406a291d22"
+    },
+    {
+      "path": "docs/PROJECT_PROGRESS.md",
+      "role": "document",
+      "purpose": "manual/decision/report/historical note",
+      "certainty": "inferred",
+      "blob": "606b47d4e8df9d89e6ca0d399c661ff3bcde9c89"
+    },
+    {
+      "path": "requirements.txt",
+      "role": "config",
+      "purpose": "function declared by owner",
+      "certainty": "owner",
+      "blob": "c9a490a4b74bdbd26c1f180ff940bc58357e8e22"
+    },
+    {
+      "path": "shiftme/__init__.py",
+      "role": "source",
+      "purpose": "code/test implementation",
+      "certainty": "rule",
+      "blob": "01102dfd24b3c970a52c2c8f8a6ea0d6008c2487"
+    },
+    {
+      "path": "shiftme/__main__.py",
+      "role": "source",
+      "purpose": "code/test implementation",
+      "certainty": "rule",
+      "blob": "e45e01104d1ccf877169bac2e987a450324d357a"
+    },
+    {
+      "path": "shiftme/art.py",
+      "role": "source",
+      "purpose": "code/test implementation",
+      "certainty": "rule",
+      "blob": "fb96702fc33bad67d0728b9a6763d76e71820971"
+    },
+    {
+      "path": "shiftme/core.py",
+      "role": "source",
+      "purpose": "code/test implementation",
+      "certainty": "rule",
+      "blob": "991b0650e8c8a6f9f72a539a10b12598be633cde"
+    },
+    {
+      "path": "shiftme/library.py",
+      "role": "source",
+      "purpose": "code/test implementation",
+      "certainty": "rule",
+      "blob": "3899c9108e5aedab0008f26fec6b3ecc206f75c5"
+    },
+    {
+      "path": "shiftme/locking.py",
+      "role": "source",
+      "purpose": "code/test implementation",
+      "certainty": "rule",
+      "blob": "a38037c2bd9a7df9808f8e4f32027edbd48326df"
+    },
+    {
+      "path": "shiftme/recovery.py",
+      "role": "source",
+      "purpose": "code/test implementation",
+      "certainty": "rule",
+      "blob": "bcb626f2b268b101544cb90af501cb9d2a55b3fb"
+    },
+    {
+      "path": "shiftme/windows.py",
+      "role": "source",
+      "purpose": "code/test implementation",
+      "certainty": "rule",
+      "blob": "31811a3de2f668354e909d99d11962b1d6b901d8"
+    },
+    {
+      "path": "tests/test_core.py",
+      "role": "test",
+      "purpose": "code/test implementation",
+      "certainty": "rule",
+      "blob": "8d475dc008e8b63a99581f554f82a51595ab1e80"
+    },
+    {
+      "path": "tests/test_library_recovery.py",
+      "role": "test",
+      "purpose": "code/test implementation",
+      "certainty": "rule",
+      "blob": "4b5a110b8087a9868a29d96dcbfaab49fe2ec3d4"
+    },
+    {
+      "path": "tests/test_ui.py",
+      "role": "test",
+      "purpose": "code/test implementation",
+      "certainty": "rule",
+      "blob": "fe834b30f5a01275e6db68febe646039709db3e3"
+    },
+    {
+      "path": "tools/file_governance_audit_proof.py",
+      "role": "source",
+      "purpose": "code/test implementation",
+      "certainty": "rule",
+      "blob": "b8f7844d213a543146f0d1a6cf5f252467692dc0"
+    },
+    {
+      "path": "tools/file_steward_publish.py",
+      "role": "source",
+      "purpose": "code/test implementation",
+      "certainty": "rule",
+      "blob": "dfe630b41deebab4634628a911d1b3c3e019143d"
+    },
+    {
+      "path": "tools/repository_file_auditor.py",
+      "role": "source",
+      "purpose": "code/test implementation",
+      "certainty": "rule",
+      "blob": "9eca798a8094e0adf5e387332013bf342b4b25d1"
+    },
+    {
+      "path": "tools/test_file_governance_audit_proof.py",
+      "role": "test",
+      "purpose": "code/test implementation",
+      "certainty": "rule",
+      "blob": "43c7c8e88ced12a43c516be6e9c9d4bef05e72f2"
+    },
+    {
+      "path": "tools/test_file_steward_publish.py",
+      "role": "test",
+      "purpose": "code/test implementation",
+      "certainty": "rule",
+      "blob": "8429344ac9326b30e0cf4ab9307d7e58f0276a4e"
+    },
+    {
+      "path": "tools/test_repository_file_auditor.py",
+      "role": "test",
+      "purpose": "code/test implementation",
+      "certainty": "rule",
+      "blob": "cad6b7d984010c529e97b7978592183c51587cef"
+    }
+  ],
+  "findings": [
+    {
+      "id": "da6d1ed3f1bb0a3a",
+      "code": "POTENTIAL_UNLOGGED_CHANGES",
+      "severity": "review",
+      "path": "PROJECT_LOG.md",
+      "observation": "5 implementation/config paths changed since this log's last commit; examples: .github/workflows/file-governance-pr.yml, tools/file_governance_audit_proof.py, tools/file_steward_publish.py, tools/test_file_governance_audit_proof.py, tools/test_file_steward_publish.py",
+      "recommendation": "Inspect diffs and reconcile only meaningful decisions/results in the canonical log",
+      "state": "REVIEW_REQUIRED"
+    },
+    {
+      "id": "f9a8f06e3277d947",
+      "code": "POTENTIAL_UNLOGGED_CHANGES",
+      "severity": "review",
+      "path": "docs/INFRASTRUCTURE_AUDIT.md",
+      "observation": "5 implementation/config paths changed since this log's last commit; examples: .github/workflows/file-governance-pr.yml, tools/file_governance_audit_proof.py, tools/file_steward_publish.py, tools/test_file_governance_audit_proof.py, tools/test_file_steward_publish.py",
+      "recommendation": "Inspect diffs and reconcile only meaningful decisions/results in the canonical log",
+      "state": "REVIEW_REQUIRED"
+    }
+  ],
+  "untracked_audited": false,
+  "ignored_audited": false,
+  "binary_contents_audited": false,
+  "product_runtime_validation": "NOT_CHECKED",
+  "app_installed_acceptance": "NOT_CHECKED",
+  "deletion_approved": false
+}
