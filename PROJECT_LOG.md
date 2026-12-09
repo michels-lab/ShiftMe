@@ -26,3 +26,6 @@ Named JPEG/PNG/BMP gallery, preservation and integrity verification, explicit re
 
 ## 2026-12-09 — Resume and package continuity candidate
 After #15 convergence, current-phase gap reconciliation, bounded retry and pause regressions; actual packaged profile relocation and cache removal test. Exact candidate CI pending; no Setup or physical acceptance claim.
+
+## 2026-12-09 — Windows display and native resume candidate
+#17 exact five runs succeeded and merged f5688825. New candidate adds primary-screen fit/fill/system modes with bounded derived cache, schema 1 migration and both backup formats, native WM_POWERBROADCAST/WM_DISPLAYCHANGE dispatch and GUI-thread reconciliation. Regression and package tests pending; no physical device, Setup, multi-monitor positioning or release claim.

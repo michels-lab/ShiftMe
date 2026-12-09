@@ -170,7 +170,7 @@ def stage_library(root,path,expected_digest=None):
             if archive_digest(handle)!=before:
                 raise ValueError("Snapshot changed during import; reopen preview")
         selected="horizon" if settings.theme=="horizon" else mapping[settings.theme]
-        yield stage,mapping,Settings(settings.schedule,selected,False)
+        yield stage,mapping,Settings(settings.schedule,selected,False,settings.display_mode)
 
 def promote_library(root,stage,mapping):
     """Append complete immutable directories; never overwrite existing collections."""

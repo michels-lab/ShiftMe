@@ -44,6 +44,7 @@ class Settings:
     schedule: Schedule = Schedule()
     theme: str = "horizon"
     automatic: bool = False
+    display_mode: str = "system"
 
     def __post_init__(self):
         if not isinstance(self.schedule, Schedule):
@@ -52,17 +53,20 @@ class Settings:
             raise ValueError("Invalid theme ID")
         if type(self.automatic) is not bool:
             raise ValueError("Invalid automatic setting")
+        if self.display_mode not in ("system", "fit", "fill"):
+            raise ValueError("Invalid display mode")
 
     def encode(self):
-        return {"schema": 1, "times": list(self.schedule.times), "theme": self.theme, "automatic": self.automatic}
+        return {"schema": 2, "times": list(self.schedule.times), "theme": self.theme, "automatic": self.automatic, "display_mode": self.display_mode}
 
     @classmethod
     def decode(cls, obj):
-        if not isinstance(obj, dict) or type(obj.get("schema")) is not int or obj["schema"] != 1:
+        if not isinstance(obj, dict) or type(obj.get("schema")) is not int or obj["schema"] not in (1, 2):
             raise ValueError("Unsupported settings schema")
         if not isinstance(obj.get("times"), list):
             raise ValueError("Invalid times")
-        return cls(Schedule(tuple(obj["times"])), obj["theme"], obj["automatic"])
+        return cls(Schedule(tuple(obj["times"])), obj["theme"], obj["automatic"],
+                   "system" if obj["schema"] == 1 else obj["display_mode"])
 
 def data_root():
     if os.name == "nt":
