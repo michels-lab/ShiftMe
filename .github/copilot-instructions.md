@@ -1,0 +1,1 @@
+Read AGENTS.md. Preserve ShiftMe's independent domain. Use explicit opt-in before changing system wallpaper; tests must not change a user's real wallpaper. Keep all synchronization local-first until approved; no external services or credentials by default. Follow current authorized Michel's Lab standards.

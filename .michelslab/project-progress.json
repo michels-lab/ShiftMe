@@ -1,0 +1,80 @@
+{
+  "schema": "michels-lab-project-progress-v1",
+  "as_of": "2026-12-09",
+  "repository": "michels-lab/ShiftMe",
+  "state": "measured",
+  "scope": "Initial finite Windows-first ShiftMe Windows/Android synchronized stable product route",
+  "progress_percent": 0,
+  "verified_milestones": 0,
+  "total_milestones": 10,
+  "previous_progress_percent": 0,
+  "current_phase": "Initial source candidate, exact-head CI and integration pending",
+  "source_merge_sha": null,
+  "candidate_source_sha": null,
+  "owner_acceptance": false,
+  "milestones": [
+    {
+      "id": "M01",
+      "goal": "Schedule/core source tests and integration",
+      "verified": false,
+      "evidence": []
+    },
+    {
+      "id": "M02",
+      "goal": "Windows preview/import and automatic scheduling source/runtime QA",
+      "verified": false,
+      "evidence": []
+    },
+    {
+      "id": "M03",
+      "goal": "Durable recovery, migration, concurrency and export/import",
+      "verified": false,
+      "evidence": []
+    },
+    {
+      "id": "M04",
+      "goal": "Approved identity and About rendered QA",
+      "verified": false,
+      "evidence": []
+    },
+    {
+      "id": "M05",
+      "goal": "Windows installed startup, tray and power/resume",
+      "verified": false,
+      "evidence": []
+    },
+    {
+      "id": "M06",
+      "goal": "Windows installer/updater/physical wallpaper acceptance",
+      "verified": false,
+      "evidence": []
+    },
+    {
+      "id": "M07",
+      "goal": "Android features and installed device QA",
+      "verified": false,
+      "evidence": []
+    },
+    {
+      "id": "M08",
+      "goal": "Secure cross-device sync, offline and conflicts",
+      "verified": false,
+      "evidence": []
+    },
+    {
+      "id": "M09",
+      "goal": "Unified stable release integrity",
+      "verified": false,
+      "evidence": []
+    },
+    {
+      "id": "M10",
+      "goal": "Owner physical acceptance Windows and Android",
+      "verified": false,
+      "evidence": []
+    }
+  ],
+  "master_sync_status": "pending",
+  "master_sync_reason": "Initial onboarding not yet admitted",
+  "next_action": "Verify candidate CI and integration; register governed project, then Windows-first QA."
+}

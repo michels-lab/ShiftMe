@@ -1,0 +1,17 @@
+version: 1
+studio: "Michel's Lab"
+project: "ShiftMe"
+repository: "michels-lab/ShiftMe"
+role: application
+governance:
+  standards_repository: "michels-lab/Michel-Software-Standards"
+  reporting_mode: polled_by_master
+reporting:
+  project_logs:
+    - PROJECT_LOG.md
+    - docs/INFRASTRUCTURE_AUDIT.md
+  escalate_to_master:
+    - cloud_or_sync_change
+    - security_or_privacy_change
+    - distribution_or_update_change
+    - shared_brand_or_about_change
