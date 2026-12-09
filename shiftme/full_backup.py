@@ -13,6 +13,34 @@ from .library import (ID, originals, durable_originals, create_theme, safe_name,
 from .locking import exclusive
 
 
+def content_identity(settings,rows):
+    """Canonical content identity, independent of archive timestamps."""
+    canonical={"settings":settings.encode(),"themes":rows}
+    return hashlib.sha256(json.dumps(canonical,sort_keys=True,separators=(",",":")).encode()).hexdigest()
+
+
+def verified_source_identity(root,settings):
+    """Read and decode every original; never trust manifest hashes alone.
+
+    Bounded to a collection at a time. Caller holds settings.lock. This path
+    does not create a temporary archive or mutate the profile.
+    """
+    ids=_all_ids(root)
+    if settings.theme!="horizon" and settings.theme not in ids:
+        raise ValueError("Selected theme missing")
+    rows=[]
+    total=0
+    for ident in ids:
+        name,images=durable_originals(root,ident)
+        total+=sum(len(data) for data in images.values())
+        if total>MAX_TOTAL-MAX_MANIFEST:
+            raise ValueError("Library exceeds portable snapshot byte limit")
+        rows.append({"id":ident,"name":name,"sha256":{p:digest(data) for p,data in images.items()}})
+    if _all_ids(root)!=ids or load_settings(root)!=settings:
+        raise ValueError("Library or settings changed during verification; retry")
+    return content_identity(settings,rows)
+
+
 def _archive_path(root,dest):
     root=Path(root).resolve()
     dest=Path(dest).resolve()
