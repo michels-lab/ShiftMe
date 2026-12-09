@@ -11,3 +11,5 @@ Named immutable theme directories with SHA-256 of originals and normalized image
 
 ## Full library recovery
 Bounded archive has one fixed manifest, exact custom IDs/phase names, original-byte digests and strict expected member set. Validate all collections, stage all decoded images, then append fresh immutable IDs while holding settings lock; update current schedule only after promotion, always with automation disabled. No existing collection is replaced. A crash during promotion may leave complete extra collections, not a fully atomic multi-directory transaction. Corrupt previous settings generation is archived before rotation and valid second generation is preserved. Oversized or unsafe files fail closed. Real off-device recovery, upgrade and crash injection remain separate gates.
+
+The full-library confirmation binds to the SHA-256 of the archive previewed by the user. Recheck the same open file before and after staging. A changed archive cannot promote collections. Reject symlinked settings or backup slots; do not read them as recovery data.

@@ -96,9 +96,11 @@ def read_settings(path):
 
 def load_settings(root):
     p = Path(root) / "settings.json"
+    if p.is_symlink():
+        raise ValueError("Unsafe primary settings link")
     if p.exists():
         return read_settings(p)
-    if any(p.with_suffix(s).exists() for s in (".backup1.json", ".backup2.json")):
+    if any(p.with_suffix(s).exists() or p.with_suffix(s).is_symlink() for s in (".backup1.json", ".backup2.json")):
         raise ValueError("Primary settings missing; recovery required. Backups preserved.")
     return Settings()
 

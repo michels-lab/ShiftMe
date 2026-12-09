@@ -57,6 +57,20 @@ class FullLibrary(unittest.TestCase):
             with self.assertRaises(ValueError): import_library(target,self.archive,Settings())
         self.assertFalse((target/"themes").exists())
         self.assertFalse((target/"settings.json").exists())
+    def test_confirmation_bound_to_previewed_archive(self):
+        export_library(self.root,self.settings,self.archive)
+        _,_,receipt=inspect_library(self.archive,with_receipt=True)
+        other=Path(self.tmp.name)/"other.shiftmelibrary"
+        s2=Settings(theme=self.b)
+        save_settings(self.root,s2)
+        export_library(self.root,s2,other)
+        other.replace(self.archive)
+        target=Path(self.tmp.name)/"new"
+        with self.assertRaisesRegex(ValueError,"changed after preview"):
+            import_library(target,self.archive,Settings(),expected_digest=receipt)
+        self.assertFalse((target/"themes").exists())
+        self.assertFalse((target/"settings.json").exists())
+
     def test_stale_expected_settings(self):
         export_library(self.root,self.settings,self.archive)
         with self.assertRaises(ValueError): import_library(self.root,self.archive,Settings())

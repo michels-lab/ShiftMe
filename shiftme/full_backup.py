@@ -80,16 +80,33 @@ def _images(z,row):
         result[phase]=data
     return result
 
-def inspect_library(path):
+def archive_digest(handle):
+    handle.seek(0)
+    sha=hashlib.sha256()
+    total=0
+    while chunk:=handle.read(1024*1024):
+        total+=len(chunk)
+        if total>MAX_TOTAL+MAX_MANIFEST:
+            raise ValueError("Snapshot exceeds file limit")
+        sha.update(chunk)
+    handle.seek(0)
+    return sha.hexdigest()
+
+def inspect_library(path, *, with_receipt=False):
     """Validate full payload, return counts and non-secret theme labels."""
     path=Path(path)
     if path.stat().st_size>MAX_TOTAL+MAX_MANIFEST:
         raise ValueError("Snapshot exceeds file limit")
-    with zipfile.ZipFile(path) as z:
-        settings,rows=_metadata(z)
-        for row in rows:
-            _images(z,row)
-        return settings,tuple(row["name"] for row in rows)
+    with path.open("rb") as handle:
+        before=archive_digest(handle)
+        with zipfile.ZipFile(handle) as z:
+            settings,rows=_metadata(z)
+            for row in rows:
+                _images(z,row)
+        if archive_digest(handle)!=before:
+            raise ValueError("Snapshot changed during preview")
+        result=(settings,tuple(row["name"] for row in rows))
+        return (*result,before) if with_receipt else result
 
 def export_library(root,expected,dest):
     root=Path(root)
@@ -121,11 +138,13 @@ def export_library(root,expected,dest):
                 handle.flush()
                 os.fsync(handle.fileno())
             inspect_library(tmp)
+            if _all_ids(root)!=ids:
+                raise ValueError("Library changed during export; retry")
             os.link(tmp,dest)
         finally:
             os.unlink(tmp)
 
-def import_library(root,path,expected):
+def import_library(root,path,expected,*,expected_digest=None):
     """Stage all collections before append-only publication; never overwrite existing IDs."""
     root=Path(root)
     root.mkdir(parents=True,exist_ok=True)
@@ -138,11 +157,17 @@ def import_library(root,path,expected):
         # A failed parse/decode has no visible effect on the existing profile.
         with tempfile.TemporaryDirectory(prefix=".library-import-",dir=root) as tmp:
             stage=Path(tmp)
-            with zipfile.ZipFile(path) as z:
-                settings,rows=_metadata(z)
-                mapping={}
-                for row in rows:
-                    mapping[row["id"]]=create_theme(stage,row["name"],_images(z,row))
+            with path.open("rb") as handle:
+                before=archive_digest(handle)
+                if expected_digest is not None and before!=expected_digest:
+                    raise ValueError("Snapshot changed after preview; reopen import")
+                with zipfile.ZipFile(handle) as z:
+                    settings,rows=_metadata(z)
+                    mapping={}
+                    for row in rows:
+                        mapping[row["id"]]=create_theme(stage,row["name"],_images(z,row))
+                if archive_digest(handle)!=before:
+                    raise ValueError("Snapshot changed during import; reopen preview")
             live=root/"themes"
             live.mkdir(exist_ok=True)
             if live.is_symlink():

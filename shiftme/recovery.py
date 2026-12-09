@@ -19,7 +19,9 @@ def receipt(root):
     out={}
     for name in SLOTS:
         p=Path(root)/name
-        if p.exists():
+        if p.is_symlink():
+            out[name]="unreadable"
+        elif p.exists():
             try:
                 out[name]=digest(read_bounded(p,65536))
             except (OSError,ValueError):

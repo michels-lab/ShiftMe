@@ -221,10 +221,10 @@ class App:
         if not path:
             return
         try:
-            settings,names=inspect_library(path)
+            settings,names,receipt=inspect_library(path,with_receipt=True)
             if not messagebox.askyesno("ShiftMe",f"Agregar {len(names)} colecciones sin reemplazar las actuales, importar horarios y desactivar cambios automáticos?"):
                 return
-            self.settings,count=import_library(self.root,path,self.settings)
+            self.settings,count=import_library(self.root,path,self.settings,expected_digest=receipt)
             self.controller.last=None
             for var,value in zip(self.timevars,self.settings.schedule.times):
                 var.set(value)

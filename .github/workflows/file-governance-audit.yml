@@ -1,0 +1,57 @@
+name: File Steward - tracked-tree audit
+on:
+  workflow_dispatch:
+  schedule:
+    - cron: '40 8 * * 2'
+  push:
+    branches: [main]
+    paths-ignore:
+      - 'reports/file-governance/**'
+      - 'docs/audits/FILE_GOVERNANCE_LOG.md'
+permissions:
+  contents: write
+concurrency:
+  group: file-steward-main
+  cancel-in-progress: false
+jobs:
+  audit:
+    runs-on: ubuntu-latest
+    timeout-minutes: 25
+    steps:
+      - uses: actions/checkout@v4
+        with:
+          fetch-depth: 0
+          persist-credentials: true
+      - uses: actions/setup-python@v5
+        with:
+          python-version: '3.12'
+      - name: Prove audit safety and source-bound publication
+        run: |
+          python3 tools/test_repository_file_auditor.py
+          python3 tools/test_file_governance_audit_proof.py
+          python3 tools/test_file_steward_publish.py
+      - name: Enumerate all tracked paths, inspect documents and write local delta log
+        run: |
+          test "$(git rev-parse HEAD)" = "$GITHUB_SHA"
+          python3 tools/repository_file_auditor.py --repo .
+      - name: Emit repository-owned scan proof (not a success certificate)
+        run: python3 tools/file_governance_audit_proof.py --repo . --require-actions --expected-repository michels-lab/ShiftMe
+      - name: Retain the exact scan proof and summary
+        uses: actions/upload-artifact@v4
+        with:
+          name: file-steward-source-proof-${{ github.run_id }}-${{ github.run_attempt }}
+          path: |
+            reports/file-governance/AUDIT_PROOF.json
+            reports/file-governance/SUMMARY.json
+          if-no-files-found: error
+      - name: Publish only the exact source-bound local snapshot
+        if: github.ref == 'refs/heads/main' && github.event_name != 'pull_request'
+        shell: bash
+        run: |
+          set -euo pipefail
+          git config user.name "github-actions[bot]"
+          git config user.email "41898282+github-actions[bot]@users.noreply.github.com"
+          test "$(git rev-parse HEAD)" = "$GITHUB_SHA"
+          git add -- reports/file-governance/FILE_GOVERNANCE.json reports/file-governance/FILE_GOVERNANCE.md reports/file-governance/SUMMARY.json reports/file-governance/AUDIT_PROOF.json docs/audits/FILE_GOVERNANCE_LOG.md
+          git commit -m "chore(file-steward): stage source-bound local scan"
+          python3 tools/file_steward_publish.py "$GITHUB_SHA" "$(git rev-parse HEAD)" --expected-repository michels-lab/ShiftMe

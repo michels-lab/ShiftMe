@@ -1,0 +1,25 @@
+name: File Steward PR validation
+on:
+  pull_request:
+    branches: [main]
+    paths:
+      - 'tools/*file*'
+      - '.michelslab/file-audit-policy.json'
+      - '.github/workflows/file-governance*.yml'
+permissions:
+  contents: read
+jobs:
+  validate:
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v4
+        with:
+          fetch-depth: 0
+      - uses: actions/setup-python@v5
+        with:
+          python-version: '3.12'
+      - run: |
+          python3 tools/test_repository_file_auditor.py
+          python3 tools/test_file_governance_audit_proof.py
+          python3 tools/test_file_steward_publish.py
+          python3 tools/repository_file_auditor.py --repo . --no-write
