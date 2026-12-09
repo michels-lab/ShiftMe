@@ -1,0 +1,29 @@
+<svg xmlns="http://www.w3.org/2000/svg" width="1100" height="320" viewBox="0 0 1100 320">
+<title>ShiftMe — Your day. Your atmosphere.</title>
+<g transform="translate(12 12) scale(.578125)">
+  <defs>
+    <clipPath id="tile"><rect width="512" height="512" rx="139"/></clipPath>
+    <linearGradient id="sky" x1="0" y1="1" x2=".75" y2=".12"><stop stop-color="#466e9e"/><stop offset=".55" stop-color="#102b59"/><stop offset="1" stop-color="#041943"/></linearGradient>
+    <radialGradient id="warm" cx=".03" cy=".73" r=".72" gradientTransform="translate(0 -.15) scale(1 1.2)"><stop stop-color="#ffca56"/><stop offset=".35" stop-color="#ff9954"/><stop offset=".65" stop-color="#bb686f" stop-opacity=".83"/><stop offset="1" stop-color="#694f86" stop-opacity="0"/></radialGradient>
+    <radialGradient id="blue" cx=".94" cy=".8" r=".60"><stop stop-color="#0871b7" stop-opacity=".86"/><stop offset="1" stop-color="#18456e" stop-opacity="0"/></radialGradient>
+    <linearGradient id="sun" x1="0" y1="0" x2=".72" y2="1"><stop stop-color="#ffe279"/><stop offset="1" stop-color="#ffb63e"/></linearGradient>
+    <linearGradient id="earth" x1="0" y1=".12" x2=".9" y2=".65"><stop stop-color="#ff8360"/><stop offset=".33" stop-color="#c95469"/><stop offset=".62" stop-color="#243a78"/><stop offset="1" stop-color="#041d4e"/></linearGradient>
+    <radialGradient id="earthBlue" cx=".9" cy=".98" r=".61"><stop stop-color="#075095" stop-opacity=".78"/><stop offset="1" stop-color="#061a4b" stop-opacity="0"/></radialGradient>
+    <linearGradient id="rim" x1="0" y1="1" x2="1" y2="0"><stop stop-color="#ffce92"/><stop offset=".55" stop-color="#fff2d6"/><stop offset="1" stop-color="#fdf5e5"/></linearGradient>
+  </defs>
+  <g clip-path="url(#tile)">
+    <rect width="512" height="512" fill="url(#sky)"/>
+    <rect width="512" height="512" fill="url(#warm)"/>
+    <rect width="512" height="512" fill="url(#blue)"/>
+    <circle cx="191" cy="305" r="123" fill="url(#sun)"/>
+    <path d="M384 73 A72 72 0 1 1 350 206 A68 68 0 0 0 384 73Z" fill="#fff2dc"/>
+    <path d="M340 109 Q342 127 360 131 Q342 134 340 152 Q337 134 319 131 Q337 127 340 109Z" fill="#ffe4a3"/>
+    <path d="M0 337 C166 263 347 277 512 337 V512 H0Z" fill="url(#rim)"/>
+    <path d="M0 374 C153 284 335 286 512 338 V512 H0Z" fill="url(#earth)"/>
+    <path d="M0 374 C153 284 335 286 512 338 V512 H0Z" fill="url(#earthBlue)"/>
+  </g>
+
+</g>
+<text x="343" y="155" font-family="Segoe UI, Arial, sans-serif" font-size="122" fill="#101d35"><tspan font-weight="750">Shift</tspan><tspan font-weight="400">Me</tspan></text>
+<text x="350" y="213" font-family="Segoe UI, Arial, sans-serif" font-size="36" fill="#536078" letter-spacing="1.2">Your day. Your atmosphere.</text>
+</svg>

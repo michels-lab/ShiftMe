@@ -8,6 +8,7 @@ from tkinter import ttk
 import webbrowser
 from PIL import Image,ImageDraw,ImageFont,ImageTk
 from . import __version__
+from .product_brand import product_image
 
 ASSET_HASHES={
     "michel_duarte_avatar.jpg":"f17d80e7755d1f73d3425da4211cdafebfc3a425877e950e4d204f96c743b214",
@@ -104,9 +105,13 @@ class About:
         self.window.geometry(f"{width}x{height}+{x}+{y}")
         panel=tk.Frame(self.window,bg=BG,padx=16,pady=12)
         panel.pack(fill="both",expand=True)
-        self.label(panel,"ShiftMe",font=("Segoe UI",24,"bold"))
+        product=tk.Frame(panel,bg=BG)
+        product.pack()
+        self.product_logo=self.picture(product,product_image(44),bg=BG)
+        self.product_logo.pack_configure(side="left",padx=(0,8))
+        self.label(product,"ShiftMe",font=("Segoe UI",24,"bold")).pack_configure(side="left")
         self.label(panel,"Versión "+__version__+" · Fondos que cambian con tu día",font=("Segoe UI",11))
-        self.label(panel,"Identidad gráfica de ShiftMe pendiente de aprobación.",color=MUTED,font=("Segoe UI",9))
+        self.label(panel,"Your day. Your atmosphere.",color=MUTED,font=("Segoe UI",9))
         self.label(panel,"Acerca del autor y el estudio",font=("Segoe UI",12,"bold"),pady=(9,4))
         paired=tk.Frame(panel,bg=CARD,padx=10,pady=10)
         paired.pack(fill="x")
@@ -161,7 +166,7 @@ class About:
         self.photos.clear()
         self.required.clear()
         self.links.clear()
-        self.portrait=self.studio_logo=None
+        self.portrait=self.studio_logo=self.product_logo=None
         self.window.destroy()
         if callback is not None:
             callback(self)
@@ -195,7 +200,7 @@ class About:
             for b in boxes[i+1:]:
                 if max(a[0],b[0])<min(a[2],b[2]) and max(a[1],b[1])<min(a[3],b[3]):
                     raise ValueError("Acerca de: controles superpuestos.")
-        if not self.portrait.cget("image") or not self.studio_logo.cget("image"):
+        if not self.portrait.cget("image") or not self.studio_logo.cget("image") or not self.product_logo.cget("image"):
             raise ValueError("Acerca de: imagen canónica no cargada.")
         if [x.cget("text") for x in self.links]!=[n for n,_ in NETWORKS] or not all(x.cget("image") for x in self.links):
             raise ValueError("Acerca de: iconos y nombres de contacto incompletos.")

@@ -16,7 +16,9 @@ jobs:
         run: python -m tools.build_windows_setup --check-only
       - run: python -m pip install -r requirements.txt -r packaging/windows/requirements-build.txt
       - name: Build normal executable
-        run: python -m PyInstaller --noconfirm --clean --onedir --windowed --name ShiftMe --paths . --add-data "branding;branding" packaging/windows/launch.py
+        run: |
+          python -m tools.build_product_icon
+          python -m PyInstaller --noconfirm --clean --onedir --windowed --name ShiftMe --paths . --icon build/product-brand/ShiftMe.ico --add-data "branding;branding" packaging/windows/launch.py
       - name: Compile approved Setup and bind exact artifact
         shell: pwsh
         run: |
