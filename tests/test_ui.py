@@ -298,3 +298,47 @@ class UISmoke(unittest.TestCase):
             release.set()
             win.destroy()
             gc.collect()
+
+    def test_real_selected_and_full_archive_ui_roundtrip(self):
+        import tkinter as tk
+        from unittest.mock import patch
+        from shiftme.__main__ import App
+        from shiftme.core import PHASES,Settings,save_settings,load_settings
+        from shiftme.art import scene
+        from shiftme.library import create_theme,originals,library_health
+        with tempfile.TemporaryDirectory() as tmp:
+            base=Path(tmp); root=base/"profile"; win=tk.Tk(); app=None
+            try:
+                images={p:scene(p,16,16) for p in PHASES}
+                ident=create_theme(root,"Original",images)
+                save_settings(root,Settings(theme=ident,automatic=True))
+                app=App(win,root,adapter=lambda _:self.fail("Archive must not change wallpaper"),start_timer=False)
+                selected=base/"selected.shiftme"
+                full=base/"full.shiftmelibrary"
+                with patch("shiftme.__main__.messagebox.showerror",side_effect=AssertionError("Unexpected archive error")):
+                    with patch("shiftme.__main__.filedialog.asksaveasfilename",return_value=str(selected)):
+                        app.export()
+                    with patch("shiftme.__main__.filedialog.asksaveasfilename",return_value=str(full)):
+                        app.export_all()
+                    self.assertTrue(selected.is_file() and full.is_file())
+                    before={p:p.read_bytes() for p in root.rglob("*") if p.is_file()}
+                    with patch("shiftme.__main__.filedialog.askopenfilename",return_value=str(full)), patch("shiftme.__main__.messagebox.askyesno",return_value=False):
+                        app.import_all()
+                    self.assertEqual({p:p.read_bytes() for p in root.rglob("*") if p.is_file()},before)
+                    with patch("shiftme.__main__.filedialog.askopenfilename",return_value=str(selected)), patch("shiftme.__main__.messagebox.askyesno",return_value=True):
+                        app.import_backup()
+                    self.assertFalse(load_settings(root).automatic)
+                    self.assertNotEqual(app.settings.theme,ident)
+                    self.assertEqual(originals(root,app.settings.theme)[1],images)
+                    with patch("shiftme.__main__.filedialog.askopenfilename",return_value=str(full)), patch("shiftme.__main__.messagebox.askyesno",return_value=True):
+                        app.import_all()
+                    self.assertFalse(load_settings(root).automatic)
+                    self.assertEqual(originals(root,ident),("Original",images))
+                    self.assertEqual(len(library_health(root)[0]),4)
+                    self.assertIn("colecciones agregadas",app.status.get())
+                    self.assertFalse(app._archive_active)
+            finally:
+                if app is not None: app.quit()
+                else: win.destroy()
+                del app,win
+                gc.collect()
