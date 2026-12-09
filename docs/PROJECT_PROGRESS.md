@@ -13,7 +13,7 @@
 - M09: Unified stable release integrity — pending.
 - M10: Owner physical acceptance Windows and Android — pending.
 
-No stable release. Master synchronization required for this checkpoint. See PROJECT_LOG.md and machine-readable evidence.
+No stable release. Master synchronization verified. See PROJECT_LOG.md and machine-readable evidence.
 
 ## 2026-12-09 — Windows primary-display and native resume Granada
 
@@ -36,3 +36,5 @@ No stable release. Master synchronization required for this checkpoint. See PROJ
 ### Integration confirmation — #18 and central QA
 
 [#18](https://github.com/michels-lab/ShiftMe/pull/18) exact candidate `2395d571c3a7032685715b9051bed518ae59fc53` **5/5 SUCCESS** (48356787795/48356787027/48356786989/48356787174/48356766201), merged `7f8054451e86dd1b73535e165a6d7e986c0c9fb1`. Post-merge observations: 48357912449 queued/pending, 48357912150 queued/pending, 48357912605 queued/pending, 48357912489 queued/pending. Master [#177](https://github.com/michels-lab/Michel-Software-Standards/pull/177) exact PR validation [48356977705](https://github.com/michels-lab/Michel-Software-Standards/actions/runs/48356977705) SUCCESS, merged `0706e0d60fc8ba5f881249169222fe7517f365c0`; post-merge 48357699913 completed/skipped, 48357680507 queued/pending, 48357680423 completed/cancelled. No release, installed Setup, physical or owner acceptance. 30% (3/10) unchanged.
+
+Master synchronization verified: [receipt `cb3882a4c2e9694b02ab5033baa845ffdce68279`](https://github.com/michels-lab/Michel-Software-Standards/commit/cb3882a4c2e9694b02ab5033baa845ffdce68279); structured QA claim released. Post-merge workflow status is recorded at its observation, not physical or release acceptance.
