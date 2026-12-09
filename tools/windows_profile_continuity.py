@@ -18,7 +18,7 @@ def exercise_profile(extracted, exe_name, profile, wait_window, close_window):
     root=Path(profile)/"ShiftMe"
     images={p:scene(p,32,18) for p in PHASES}
     theme=create_theme(root,"Packaged continuity",images)
-    expected=Settings(Schedule(("05:10","08:20","16:30","21:40")),theme,False,"fill")
+    expected=Settings(Schedule(("00:40","05:10","08:20","12:15","16:30","21:40")),theme,False,"fill")
     save_settings(root,expected)
     before=fingerprint(root)
     if len(before)!=10:
