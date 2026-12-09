@@ -8,9 +8,9 @@
   "verified_milestones": 3,
   "total_milestones": 10,
   "previous_progress_percent": 30,
-  "current_phase": "M03 verified; #19 Setup source and installed harness, native packaged startup and safe pause; latest candidate reconciled with base, CI pending. Master #179 integrated. Actual Setup blocked by absent approved legal text.",
-  "source_merge_sha": "7f8054451e86dd1b73535e165a6d7e986c0c9fb1",
-  "candidate_source_sha": "aec62d4613ba72f2e49ffca1a23d8edcc063e9d7",
+  "current_phase": "M03 verified; #19 Setup source and startup lifecycle merged after exact 4/4 PASS. #20 gallery/editor, recovery and backup capacity candidate; intermediate actual packaged editor cancellation and native wallpaper PASS. Exact final CI pending. Actual Setup remains blocked by approved legal input.",
+  "source_merge_sha": "0bbb24bcda11ff75699f0eda0129ee7013588c4c",
+  "candidate_source_sha": "4c0847b0a9a6fee310919cca63ce4fe9a650a7d7",
   "owner_acceptance": false,
   "milestones": [
     {
@@ -96,10 +96,115 @@
       "evidence": []
     }
   ],
-  "master_sync_status": "synced",
-  "master_sync_reason": "Exact central receipt and released claim verified; candidate reconciled with current base.",
-  "next_action": "Verify exact #19 CI and merge only after applicable success. Obtain approved full ShiftMe license and digest receipt, then compile actual Setup and run hosted installed lifecycle; interactive wizard, real cross-version upgrade, signing/update, physical login/power/multi-monitor and recovery remain. No Android until Windows complete.",
+  "master_sync_status": "pending",
+  "master_sync_reason": "Current gallery Granada requires central receipt.",
+  "next_action": "Converge exact #20 CI, correct any failures, merge and verify post-merge. Obtain approved full product license and mark, then actual Setup, installed lifecycle, interactive wizard and signed update; physical login/power/multi-monitor and independent recovery remain. No Android before Windows gates.",
   "last_granada": {
+    "date": "2026-12-09",
+    "progress_before": 30,
+    "progress_after": 30,
+    "merged_prs": [
+      {
+        "pr": 19,
+        "sha": "0bbb24bcda11ff75699f0eda0129ee7013588c4c",
+        "candidate": "aec62d4613ba72f2e49ffca1a23d8edcc063e9d7",
+        "runs": [
+          48361413554,
+          48361413557,
+          48361413614,
+          48361391735
+        ],
+        "main_runs": [
+          {
+            "id": 48362275608,
+            "name": "File Steward - tracked-tree audit",
+            "status": "completed",
+            "conclusion": "success"
+          },
+          {
+            "id": 48362275794,
+            "name": "Windows packaged executable launch and capture",
+            "status": "completed",
+            "conclusion": "success"
+          },
+          {
+            "id": 48362275785,
+            "name": "Windows actual wallpaper readback",
+            "status": "completed",
+            "conclusion": "success"
+          },
+          {
+            "id": 48362275756,
+            "name": "ShiftMe CI",
+            "status": "completed",
+            "conclusion": "success"
+          }
+        ]
+      }
+    ],
+    "candidate": {
+      "pr": 20,
+      "sha": "4c0847b0a9a6fee310919cca63ce4fe9a650a7d7",
+      "branch": "feat/windows-gallery-editor-recovery",
+      "status": "open",
+      "runs": [
+        {
+          "id": 48363590894,
+          "name": "Windows actual wallpaper readback",
+          "status": "queued",
+          "conclusion": null
+        },
+        {
+          "id": 48363590860,
+          "name": "ShiftMe CI",
+          "status": "queued",
+          "conclusion": null
+        },
+        {
+          "id": 48363590617,
+          "name": "Windows packaged executable launch and capture",
+          "status": "in_progress",
+          "conclusion": null
+        },
+        {
+          "id": 48363581083,
+          "name": "ShiftMe CI",
+          "status": "queued",
+          "conclusion": null
+        }
+      ],
+      "scope": "Four-phase visual draft, immutable duplicate, recovery from verified originals, damaged collection health, exact selected backup confirmation, backup capacity protection, full-library preview decode and safe failed-import pause"
+    },
+    "intermediate": {
+      "sha": "f7c6bc54955ee437f2e2e6c6846e8c4e28dd9093",
+      "package": {
+        "run": 48363087905,
+        "job": 148514657179,
+        "digest": "1c57ab06b2d26e1f1486aa71c416a8e1d3289009cc35266e2337c3ae3a0d2372",
+        "home_about_captures": 4,
+        "profile_launches": 2,
+        "gallery_editor_cancel_captures": 2,
+        "startup_checks": 8
+      },
+      "native_run": 48363087869
+    },
+    "superseded_failure": {
+      "sha": "0df4ee52270a694da92afc0b9eaf8d6334bf73a9",
+      "run": 48362662001,
+      "error": "Expected real window not visible: ShiftMe; malformed generated f-string corrected in successor; later packaged job passed."
+    },
+    "release_published": false,
+    "owner_acceptance": false,
+    "blockers": [
+      "#20 exact final CI and integration pending at observation",
+      "No approved complete ShiftMe license and approval receipt; actual Setup not built or installed",
+      "Approved product logo, updater/signing and interactive wizard remain pending",
+      "Physical login/power/multi-monitor and independent off-device acceptance remain",
+      "Shared managed contract public-copy approval unresolved"
+    ],
+    "independent_review": "No ShiftMe-specific analyst log found in inspected trees; no independent agent execution claimed."
+  },
+  "prior_granada": {
     "date": "2026-12-09",
     "progress_before": 30,
     "progress_after": 30,
@@ -279,189 +384,6 @@
         "conclusion": "success"
       }
     ]
-  },
-  "prior_granada": {
-    "date": "2026-12-09",
-    "progress_before": 30,
-    "progress_after": 30,
-    "merged_prs": [
-      {
-        "pr": 17,
-        "sha": "f5688825bd970bcc1f3630e2898e0330e935e34c",
-        "candidate": "c905ea70b8b0e2b0c203aecefad84703c1d9e91d",
-        "runs": [
-          48353449350,
-          48353449366,
-          48353449458,
-          48353449467,
-          48353430877
-        ],
-        "main_runs": [
-          48355593974,
-          48355594064,
-          48355594176,
-          48355593908
-        ]
-      },
-      {
-        "pr": 18,
-        "sha": "7f8054451e86dd1b73535e165a6d7e986c0c9fb1",
-        "candidate": "2395d571c3a7032685715b9051bed518ae59fc53",
-        "runs": [
-          48356787795,
-          48356787027,
-          48356786989,
-          48356787174,
-          48356766201
-        ],
-        "main_runs": [
-          {
-            "id": 48357912449,
-            "name": "Windows packaged executable launch and capture",
-            "status": "queued",
-            "conclusion": null
-          },
-          {
-            "id": 48357912150,
-            "name": "File Steward - tracked-tree audit",
-            "status": "queued",
-            "conclusion": null
-          },
-          {
-            "id": 48357912605,
-            "name": "ShiftMe CI",
-            "status": "queued",
-            "conclusion": null
-          },
-          {
-            "id": 48357912489,
-            "name": "Windows actual wallpaper readback",
-            "status": "queued",
-            "conclusion": null
-          }
-        ]
-      }
-    ],
-    "candidate": {
-      "pr": 18,
-      "sha": "2395d571c3a7032685715b9051bed518ae59fc53",
-      "branch": "feat/windows-display-adaptation",
-      "runs": [
-        {
-          "id": 48356787795,
-          "status": "completed",
-          "conclusion": "success"
-        },
-        {
-          "id": 48356787027,
-          "status": "completed",
-          "conclusion": "success"
-        },
-        {
-          "id": 48356786989,
-          "status": "completed",
-          "conclusion": "success"
-        },
-        {
-          "id": 48356787174,
-          "status": "completed",
-          "conclusion": "success"
-        },
-        {
-          "id": 48356766201,
-          "status": "completed",
-          "conclusion": "success"
-        }
-      ],
-      "scope": "Primary display system/fit/fill, bounded derived cache, schema 2 and both backup formats, native display/resume message dispatch, actual adapted wallpaper API and package continuity",
-      "status": "merged"
-    },
-    "master_qa_candidate": {
-      "pr": 177,
-      "sha": "a41112eb1fa0e2d9b8fd588c560dab6c07ac8fcf",
-      "runs": [
-        {
-          "id": 48356977705,
-          "name": "Agent governance PR validation",
-          "status": "completed",
-          "conclusion": "success"
-        }
-      ],
-      "status": "merged",
-      "merge_sha": "0706e0d60fc8ba5f881249169222fe7517f365c0",
-      "main_runs": [
-        {
-          "id": 48357699913,
-          "name": "Granada master audited HEAD completion check",
-          "status": "completed",
-          "conclusion": "skipped"
-        },
-        {
-          "id": 48357680507,
-          "name": "Michel's Lab governance audit",
-          "status": "queued",
-          "conclusion": null
-        },
-        {
-          "id": 48357680423,
-          "name": "File Steward - local and Michel's Lab cross-repo inventory",
-          "status": "completed",
-          "conclusion": "cancelled"
-        }
-      ]
-    },
-    "closed_issues": [
-      5,
-      7
-    ],
-    "verified": {
-      "post_merge_windows_tests": {
-        "run": 48355594176,
-        "job": 148487802630,
-        "total": 51,
-        "skipped": 1
-      },
-      "profile_continuity": {
-        "run": 48355594064,
-        "job": 148487802593,
-        "launches": 2,
-        "artifact_sha256": "c24380bf289ae85f12d01904f3e3675f55c7b1842a94fd14ffb349fdc9e5b157"
-      },
-      "candidate_native": {
-        "run": 48356787027,
-        "job": 148492085308,
-        "tests": 2,
-        "adapted_fit_fill": true
-      },
-      "candidate_package": {
-        "run": 48356786989,
-        "job": 148492085350,
-        "captures": 4,
-        "profile_launches": 2,
-        "artifact_sha256": "353b43c011f0ddabb04ad7300f6ae2f82ab5c5bffb244222512534a4919c7968"
-      },
-      "file_steward": {
-        "run": 48355593908,
-        "job": 148487801694,
-        "audited_sha": "f5688825bd970bcc1f3630e2898e0330e935e34c",
-        "observed_report_head": "dd25992f61c85d1fae7208bc48b9fc84dd988d45",
-        "tracked": 74,
-        "classified": 69,
-        "exclusions": 5,
-        "findings": 1,
-        "external_watcher_acceptance": false
-      }
-    },
-    "release_published": false,
-    "owner_acceptance": false,
-    "blockers": [
-      "#18 post-merge exact CI pending at observation",
-      "Master post-merge governance audit pending; File Steward cancelled at observation",
-      "No approved ShiftMe product mark or distribution license",
-      "No actual Setup/upgrade/uninstall/updater, installed login/resume, physical wallpaper or independent off-device recovery",
-      "Shared contract 2026-12-09.4 public-copy authorization unresolved"
-    ],
-    "independent_review": "No independent ShiftMe analyst log located in current trees. Prior handoff and evidence reviewed; no independent agent run. Local clone blocked by DNS; used GitHub exact run/job results."
   },
   "master_sync_commit": "c9dd12229025149d3ffa989e84172cc633c36086"
 }
