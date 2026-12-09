@@ -23,8 +23,8 @@
     "POTENTIAL_UNLOGGED_CHANGES": 2
   },
   "finding_total": 2,
-  "inventory_fingerprint": "a59224d40e449a2830bed3b476e216d18848a7e22157b0f05de32fe5c05c31ad",
-  "evidence_fingerprint": "52e06ce28ad2018a9db85041b3039349515f6d45483b9ed265191485c09ac6e0",
+  "inventory_fingerprint": "ce753a821a9171418cc23cd8b446859c8184cf131e92474a88686c0eab525ddf",
+  "evidence_fingerprint": "b82b82c1f0c0c13b18015a3f1f887bfa605b6a9464e3b3038d35ae644f44f65d",
   "files": [
     {
       "path": ".github/agents/app-maintainer.agent.md",
@@ -150,7 +150,7 @@
       "role": "config",
       "purpose": "machine-readable configuration",
       "certainty": "rule",
-      "blob": "fce98542e28c1936eee2cd5baa944e808be84493"
+      "blob": "9195684b9908ebfd623257193b2b1806c47e4709"
     },
     {
       "path": ".michelslab/project.yml",
@@ -659,11 +659,11 @@
   ],
   "findings": [
     {
-      "id": "5f162bc054eef344",
+      "id": "2b44d6a0248c9587",
       "code": "POTENTIAL_UNLOGGED_CHANGES",
       "severity": "review",
       "path": "PROJECT_LOG.md",
-      "observation": "10 implementation/config paths changed since this log's last commit; examples: shiftme/__main__.py, shiftme/archive_preview.py, shiftme/archive_publish.py, shiftme/full_backup.py, shiftme/recovery.py, shiftme/snapshots.py",
+      "observation": "11 implementation/config paths changed since this log's last commit; examples: .michelslab/project-progress.json, shiftme/__main__.py, shiftme/archive_preview.py, shiftme/archive_publish.py, shiftme/full_backup.py, shiftme/recovery.py",
       "recommendation": "Inspect diffs and reconcile only meaningful decisions/results in the canonical log",
       "state": "REVIEW_REQUIRED"
     },
