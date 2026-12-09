@@ -76,7 +76,7 @@ class UISmoke(unittest.TestCase):
                 dialog.changed()
                 win.update()
                 self.assertEqual(str(dialog.save_button["state"]),"normal")
-                self.assertEqual(len(dialog.photos),4)
+                self.assertEqual(len(dialog.photos),6)
                 dialog.close()
                 self.assertIsNone(app.theme_editor)
                 self.assertEqual(len(library_health(root)[0]),1)
@@ -92,7 +92,7 @@ class UISmoke(unittest.TestCase):
                 self.assertEqual(load_settings(root),Settings())
                 app.duplicate_theme()
                 dialog=app.theme_editor
-                self.assertEqual(len(dialog.photos),4)
+                self.assertEqual(len(dialog.photos),6)
                 dialog.name.set("Copy")
                 dialog.save()
                 copy=app.selected_theme()

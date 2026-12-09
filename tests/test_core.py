@@ -12,15 +12,15 @@ class CoreTest(unittest.TestCase):
         counts={p:0 for p in PHASES}
         for m in range(1440):
             counts[s.phase(datetime(2026,12,9,m//60,m%60))]+=1
-        self.assertEqual(counts,{"dawn":180,"day":480,"dusk":180,"night":600})
-        for h,m,phase in [(0,0,"night"),(5,59,"night"),(6,0,"dawn"),(9,0,"day"),(17,0,"dusk"),(20,0,"night"),(23,59,"night")]:
+        self.assertEqual(counts,{"midnight":360,"dawn":180,"day":180,"noon":300,"dusk":180,"night":240})
+        for h,m,phase in [(0,0,"midnight"),(5,59,"midnight"),(6,0,"dawn"),(9,0,"day"),(12,0,"noon"),(17,0,"dusk"),(20,0,"night"),(23,59,"night")]:
             self.assertEqual(s.phase(datetime(2026,12,9,h,m)),phase)
 
     def test_schedule_validation(self):
         for times in [("09:00","06:00","17:00","20:00"),("6:00","09:00","17:00","20:00"),("06:00","06:00","17:00","20:00"),("06:00","09:00","17:00","24:00"),()]:
             with self.subTest(times=times),self.assertRaises(ValueError):
                 Schedule(times)
-        self.assertEqual(Schedule(("00:00","01:00","02:00","03:00")).phase(datetime(2026,12,9,0,0)),"dawn")
+        self.assertEqual(Schedule(("00:00","01:00","02:00","03:00","04:00","05:00")).phase(datetime(2026,12,9,0,0)),"midnight")
 
     def test_opt_in_dedupe_and_retry(self):
         calls=[]
@@ -87,7 +87,7 @@ class CoreTest(unittest.TestCase):
                 p=root/(phase+".bmp")
                 p.write_bytes(data)
                 files[phase]=p
-            self.assertEqual(len(set(p.read_bytes() for p in files.values())),4)
+            self.assertEqual(len(set(p.read_bytes() for p in files.values())),6)
             ident=import_theme(root,files)
             for phase in PHASES:
                 self.assertEqual(theme_path(root,ident,phase).read_bytes(),files[phase].read_bytes())
