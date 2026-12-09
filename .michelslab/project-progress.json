@@ -8,9 +8,9 @@
   "verified_milestones": 3,
   "total_milestones": 10,
   "previous_progress_percent": 30,
-  "current_phase": "M03 verified. #23 integrated after exact candidate and post-merge 4/4 PASS (106 Windows tests, 2 skipped); responsive selected/full archive operations and post-change generations, safe pause/exit and hidden tray support. Startup recovery remains synchronous; Setup and physical acceptance pending.",
-  "source_merge_sha": "1a324befa6b554fbbf7891656b6125385ade8519",
-  "candidate_source_sha": "d3699021f2266d36e9fe509bea29090e99150f70",
+  "current_phase": "M03 verified. #24 integrated after exact candidate 4/4 PASS (117 Windows tests, 2 skipped); responsive startup verification/backup/recovery; missing-primary and missing-collection detection, decoded historical recovery, exact settings receipt and packaged recovery proof. Setup and physical acceptance pending.",
+  "source_merge_sha": "e07c43d79669747d62f358c7c6784673c4dcc601",
+  "candidate_source_sha": "6fbefea2dcfaec286bccaaca6ffe54275fbbd32e",
   "owner_acceptance": false,
   "milestones": [
     {
@@ -96,10 +96,84 @@
       "evidence": []
     }
   ],
-  "master_sync_status": "blocked",
-  "master_sync_reason": "MASTER_SYNC_BLOCKED: central PR #189 exact governance CI PASS (48382612465, 48382888910), but concurrent master report updates made reconciled candidate 7acc61af03185d267737fe91c83f4f17012a237d non-mergeable again; preserve other rows. Rebase current central PR on fresh master main, validate and merge only if conflict-free.",
-  "next_action": "approved full product license and mark, installed Setup/upgrade and update integrity, physical login/power/multi-monitor and independent removable-media recovery. Startup recovery/generation remains synchronous. No Android before Windows acceptance.",
+  "master_sync_status": "pending",
+  "master_sync_reason": "Reconcile #22–24 into existing central PR #189 on current master main.",
+  "next_action": "Confirm #24 post-merge CI; approved full product license and mark, installed Setup/upgrade and update integrity, physical login/power/multi-monitor and independent removable-media recovery. No Android before Windows acceptance.",
   "last_granada": {
+    "date": "2026-12-09",
+    "progress_before": 30,
+    "progress_after": 30,
+    "merged_prs": [
+      {
+        "pr": 24,
+        "sha": "e07c43d79669747d62f358c7c6784673c4dcc601",
+        "candidate": "6fbefea2dcfaec286bccaaca6ffe54275fbbd32e",
+        "runs": [
+          48409591978,
+          48409605009,
+          48409605171,
+          48409604962
+        ],
+        "main_runs": [
+          {
+            "id": 48409968026,
+            "name": "Windows actual wallpaper readback",
+            "status": "in_progress",
+            "conclusion": null
+          },
+          {
+            "id": 48409967933,
+            "name": "Windows packaged executable launch and capture",
+            "status": "in_progress",
+            "conclusion": null
+          },
+          {
+            "id": 48409967890,
+            "name": "ShiftMe CI",
+            "status": "in_progress",
+            "conclusion": null
+          },
+          {
+            "id": 48409968008,
+            "name": "File Steward - tracked-tree audit",
+            "status": "completed",
+            "conclusion": "success"
+          }
+        ]
+      }
+    ],
+    "verified": {
+      "candidate_windows": {
+        "run": 48409591978,
+        "job": 148681206221,
+        "total": 117,
+        "skipped": 2
+      },
+      "candidate_package": {
+        "run": 48409605171,
+        "job": 148681253674,
+        "digest": "0b6c786bd3d3ad56a8cbe0d42a13244df32f2bfa12efb32fe7883a6a1a2fda55",
+        "home_about": 4,
+        "profile_launches": 2,
+        "editor_cancel": 2,
+        "derived_repair": true,
+        "missing_primary_recovery": true,
+        "startup_checks": 8
+      },
+      "scope": "Responsive startup profile and generation verification, consent-bound recovery, missing-primary and lost-collection protection, cancellable generation decoding and missing modern manifest rejection."
+    },
+    "release_published": false,
+    "owner_acceptance": false,
+    "blockers": [
+      "No approved full ShiftMe license and approval receipt; actual Setup not built or installed",
+      "Approved product mark, updater/signing and interactive wizard remain pending",
+      "Physical login/power/multi-monitor and independent removable-media acceptance remain",
+      "Managed shared contract public-copy authorization unresolved"
+    ],
+    "independent_review": "Canonical BITACORA_CLAUDE_ES.md absent (404); no independent agent execution claimed.",
+    "coordination": "Exclusive master claim registered at 11747d437460c5f5cca3bcb233781e452e1b6231; structured handoff at closure."
+  },
+  "prior_granada": {
     "date": "2026-12-09",
     "progress_before": 30,
     "progress_after": 30,
@@ -172,80 +246,6 @@
     ],
     "independent_review": "Canonical BITACORA_CLAUDE_ES.md absent (404); no independent agent execution claimed.",
     "coordination": "Exclusive claim 164aa722ab1f8944f6928836e6379ef24b8c4623 registered; released with structured handoff in master cfc5fc8bb7ec00d5a46eedff4a0d106a185b3ccb; no active ShiftMe claim at observation: true."
-  },
-  "prior_granada": {
-    "date": "2026-12-09",
-    "progress_before": 30,
-    "progress_after": 30,
-    "merged_prs": [
-      {
-        "pr": 22,
-        "sha": "a22983958c23d68fc0561af880590ffe3ab370d4",
-        "candidate": "76010dc19cadd4785825db4a31c925f8810c17dd",
-        "runs": [
-          48376629199,
-          48376642387,
-          48376642293,
-          48376642551
-        ],
-        "main_runs": [
-          {
-            "id": 48377102843,
-            "name": "File Steward - tracked-tree audit",
-            "status": "completed",
-            "conclusion": "success"
-          },
-          {
-            "id": 48377102808,
-            "name": "Windows actual wallpaper readback",
-            "status": "completed",
-            "conclusion": "success"
-          },
-          {
-            "id": 48377102718,
-            "name": "ShiftMe CI",
-            "status": "completed",
-            "conclusion": "success"
-          },
-          {
-            "id": 48377102820,
-            "name": "Windows packaged executable launch and capture",
-            "status": "completed",
-            "conclusion": "success"
-          }
-        ]
-      }
-    ],
-    "verified": {
-      "candidate_windows": {
-        "run": 48376629199,
-        "job": 148563012635,
-        "total": 97,
-        "skipped": 2
-      },
-      "candidate_package": {
-        "run": 48376642387,
-        "job": 148563058066,
-        "digest": "6189354c463a2f48fe09c19dbe39e25dc9c2bb19bb9671ec9ab3441bc2df06bd",
-        "home_about": 4,
-        "profile_launches": 2,
-        "editor_cancel": 2,
-        "derived_repair": true,
-        "startup_checks": 8
-      },
-      "scope": "No redundant verified archive writes; guarded retention; responsive cancellable read-only archive preview; exclusive selected/full archive publication without Windows hardlinks"
-    },
-    "release_published": false,
-    "owner_acceptance": false,
-    "blockers": [
-      "No approved full ShiftMe license and approval receipt; actual Setup not built or installed",
-      "Approved product mark, updater/signing and interactive wizard remain pending",
-      "Physical login/power/multi-monitor and independent off-device acceptance remain",
-      "Managed shared contract public-copy authorization unresolved",
-      "Confirmed import/export and changed-profile backup remain synchronous; no physical removable-media validation"
-    ],
-    "independent_review": "Canonical Claude log absent at observed SHA (404); no independent agent execution claimed.",
-    "coordination": "No active ShiftMe claim at intake; branch isolated. Formal master claim was not created before implementation; no claim or independent reviewer execution asserted."
   },
   "master_sync_pr": "https://github.com/michels-lab/Michel-Software-Standards/pull/189"
 }
