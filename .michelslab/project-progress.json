@@ -96,8 +96,8 @@
       "evidence": []
     }
   ],
-  "master_sync_status": "pending",
-  "master_sync_reason": "30% checkpoint with #15 merged and #17 open; central receipt required.",
+  "master_sync_status": "synced",
+  "master_sync_reason": "Central progress and released handoff verified on master main 1e6b0a0239d4da7005991126fbbee7d7823861c3",
   "next_action": "Verify exact #17 CI (including portable profile continuity), reconcile current base and merge only when green; approved product mark/license, actual Setup/updater and installed startup/login/power/resume, physical wallpaper and off-device recovery remain Windows-first.",
   "last_granada": {
     "date": "2026-12-09",
@@ -332,5 +332,6 @@
       "Android/sync deferred per Windows-first"
     ],
     "independent_review": "No persistent unexplained root cause at checkpoint; Tk lifecycle failure identified and corrected, exact combined validation pending. Escalate with repo URL and full context if repeats."
-  }
+  },
+  "master_sync_commit": "1e6b0a0239d4da7005991126fbbee7d7823861c3"
 }

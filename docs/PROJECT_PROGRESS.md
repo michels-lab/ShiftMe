@@ -13,7 +13,7 @@
 - M09: Unified stable release integrity — pending.
 - M10: Owner physical acceptance Windows and Android — pending.
 
-No stable release. Master synchronization required for this checkpoint. See PROJECT_LOG.md and machine-readable evidence.
+No stable release. Master synchronization verified at [1e6b0a02](https://github.com/michels-lab/Michel-Software-Standards/commit/1e6b0a0239d4da7005991126fbbee7d7823861c3). See PROJECT_LOG.md and machine-readable evidence.
 
 ## 2026-12-09 — About convergence and Windows resume candidate
 
