@@ -1,8 +1,8 @@
 {
   "schema_version": 1,
   "audit_kind": "deterministic_full_tracked_tree",
-  "tracked_files_total": 71,
-  "classified_files_total": 66,
+  "tracked_files_total": 74,
+  "classified_files_total": 69,
   "docs_content_inspected": 10,
   "large_docs_skipped": 0,
   "excluded_reports": 5,
@@ -13,17 +13,17 @@
     "config": 6,
     "document": 7,
     "index": 2,
-    "source": 19,
-    "test": 13,
+    "source": 21,
+    "test": 14,
     "text_metadata": 1,
     "workflow": 5
   },
   "finding_counts": {
-    "POTENTIAL_UNLOGGED_CHANGES": 2
+    "POTENTIAL_UNLOGGED_CHANGES": 1
   },
-  "finding_total": 2,
-  "inventory_fingerprint": "0416c81b525c5d882ce60c675fa6a930c113689aa625d21e9982d248c6e3df6a",
-  "evidence_fingerprint": "6a489edac87c56993a8b44351cf674366db1702e095df27760008b2849df2c7b",
+  "finding_total": 1,
+  "inventory_fingerprint": "b077f64c7767dbca3e5aa00bbfc882adc4fa5268d7a17494001b500b073a614b",
+  "evidence_fingerprint": "be0114ba905cf355eb40da04b27edf22d0c81d2baee4cdfd4b3151cd360b4955",
   "files": [
     {
       "path": ".github/agents/app-maintainer.agent.md",
@@ -86,7 +86,7 @@
       "role": "workflow",
       "purpose": "GitHub Actions automation",
       "certainty": "rule",
-      "blob": "0d8baa0935406c9d9ae86b9cf991a429e2108601"
+      "blob": "66c9fda87bd3add1d36bc7f0f75277f75ca57973"
     },
     {
       "path": ".gitignore",
@@ -142,7 +142,7 @@
       "role": "config",
       "purpose": "machine-readable configuration",
       "certainty": "rule",
-      "blob": "fe04ddbf1c4b6aa0203ac175b26ee46a0d333140"
+      "blob": "aea9f8810de1e52446dc508d2fd280d6ffc5c2c5"
     },
     {
       "path": ".michelslab/project.yml",
@@ -170,14 +170,14 @@
       "role": "bitacora",
       "purpose": "technical/audit change history",
       "certainty": "rule",
-      "blob": "e5b4b23fe3ef01069f4f3120f0974fcee60723c3"
+      "blob": "9546d59f1d6cd10233acf52510bc5b411c7f13df"
     },
     {
       "path": "README.md",
       "role": "index",
       "purpose": "navigation/onboarding",
       "certainty": "rule",
-      "blob": "9803b2eed35caf3732f57caa798127f3ac84b3f6"
+      "blob": "73bd636916a7bd2d6221ed299ed9f73ee184600f"
     },
     {
       "path": "branding/README.md",
@@ -233,21 +233,21 @@
       "role": "document",
       "purpose": "manual/decision/report/historical note",
       "certainty": "inferred",
-      "blob": "2083a2d75639d45b2dbe33d1e4e5712ee4cd4a9f"
+      "blob": "d09e845e1c230f6085d6d448dd1e506c64257513"
     },
     {
       "path": "docs/WINDOWS_PACKAGING.md",
       "role": "document",
       "purpose": "manual/decision/report/historical note",
       "certainty": "inferred",
-      "blob": "29a3b642e5672ed2690a7888df4228001f82aad0"
+      "blob": "39ba61dc82e242365a5883ad22097b423d932bea"
     },
     {
       "path": "docs/WINDOWS_RUNTIME_QA.md",
       "role": "document",
       "purpose": "manual/decision/report/historical note",
       "certainty": "inferred",
-      "blob": "ce216915b1f9d37780438348dc5d444b7ea54ab6"
+      "blob": "79a6ce61ecfdb5aba23dfe5522fabf86037ed40f"
     },
     {
       "path": "packaging/windows/launch.py",
@@ -282,7 +282,7 @@
       "role": "source",
       "purpose": "code/test implementation",
       "certainty": "rule",
-      "blob": "f3aefcd2560f24769f6267d8fff5c49b5c98c4d8"
+      "blob": "7492c47aeeacde61d0b44109f6f14edb78ae1570"
     },
     {
       "path": "shiftme/about.py",
@@ -332,6 +332,13 @@
       "purpose": "code/test implementation",
       "certainty": "rule",
       "blob": "120537e6338c0c808f0615356bcde03360646c50"
+    },
+    {
+      "path": "shiftme/runtime.py",
+      "role": "source",
+      "purpose": "code/test implementation",
+      "certainty": "rule",
+      "blob": "972af6a830843d207677530b709f4324f3a07fcf"
     },
     {
       "path": "shiftme/snapshots.py",
@@ -402,6 +409,13 @@
       "purpose": "code/test implementation",
       "certainty": "rule",
       "blob": "f425baca42b4832250107a4f483c474145158afe"
+    },
+    {
+      "path": "tests/test_runtime.py",
+      "role": "test",
+      "purpose": "code/test implementation",
+      "certainty": "rule",
+      "blob": "14f56863f94334ca05166a679e96918b81ae1fed"
     },
     {
       "path": "tests/test_scheduler_runtime.py",
@@ -485,25 +499,23 @@
       "role": "source",
       "purpose": "code/test implementation",
       "certainty": "rule",
-      "blob": "4decb49843673d328597a4cfdb03219903059069"
+      "blob": "398228812a027f1ca8623dce3ba98e61e4b01e31"
+    },
+    {
+      "path": "tools/windows_profile_continuity.py",
+      "role": "source",
+      "purpose": "code/test implementation",
+      "certainty": "rule",
+      "blob": "d2bb2979790a2a264efdf98d563b6333ff20edca"
     }
   ],
   "findings": [
     {
-      "id": "ff68fc101f9644c1",
-      "code": "POTENTIAL_UNLOGGED_CHANGES",
-      "severity": "review",
-      "path": "PROJECT_LOG.md",
-      "observation": "9 implementation/config paths changed since this log's last commit; examples: .github/workflows/windows-package-smoke.yml, branding/developer-profile.json, shiftme/__main__.py, shiftme/about.py, tests/test_about.py, tests/test_lifecycle.py",
-      "recommendation": "Inspect diffs and reconcile only meaningful decisions/results in the canonical log",
-      "state": "REVIEW_REQUIRED"
-    },
-    {
-      "id": "5c9df3df5aa263a8",
+      "id": "1022973754308ef0",
       "code": "POTENTIAL_UNLOGGED_CHANGES",
       "severity": "review",
       "path": "docs/INFRASTRUCTURE_AUDIT.md",
-      "observation": "9 implementation/config paths changed since this log's last commit; examples: .github/workflows/windows-package-smoke.yml, branding/developer-profile.json, shiftme/__main__.py, shiftme/about.py, tests/test_about.py, tests/test_lifecycle.py",
+      "observation": "13 implementation/config paths changed since this log's last commit; examples: .github/workflows/windows-package-smoke.yml, .michelslab/project-progress.json, branding/developer-profile.json, shiftme/__main__.py, shiftme/about.py, shiftme/runtime.py",
       "recommendation": "Inspect diffs and reconcile only meaningful decisions/results in the canonical log",
       "state": "REVIEW_REQUIRED"
     }
