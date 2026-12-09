@@ -59,9 +59,19 @@ class NativeLifecycle(unittest.TestCase):
             post.argtypes=(w.HWND,w.UINT,w.WPARAM,w.LPARAM)
             post.restype=w.BOOL
             self.assertTrue(post(tray._hwnd,0x0218,18,0))
-            self.assertEqual(tray.events.get(timeout=10)[0],"system-resume")
+            def wait_event(expected):
+                from time import monotonic
+                deadline=monotonic()+10
+                while monotonic()<deadline:
+                    event,detail=tray.events.get(timeout=max(.1,deadline-monotonic()))
+                    if event==expected:
+                        return
+                    if event in ("error","stopped"):
+                        self.fail(str(detail))
+                self.fail("Missing native event: "+expected)
+            wait_event("system-resume")
             self.assertTrue(post(tray._hwnd,0x007E,32,0))
-            self.assertEqual(tray.events.get(timeout=10)[0],"display-change")
+            wait_event("display-change")
         finally:
             tray.stop()
 

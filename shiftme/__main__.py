@@ -10,7 +10,8 @@ from . import __version__
 from .core import (PHASES, Schedule, Settings, Controller, data_root,
                    load_settings, save_settings, theme_path, import_theme, read_bmp, atomic_bytes, minutes)
 from .art import scene, preview_ppm
-from .windows import apply_wallpaper
+from .windows import apply_wallpaper,primary_display_size
+import os
 from .runtime import RuntimeScheduler,TICK_SECONDS
 from .display import DisplayAdapter,preview as display_preview
 from .library import list_themes
@@ -166,6 +167,8 @@ class App:
         return theme_path(self.root,theme,phase)
 
     def display_size(self):
+        if os.name=="nt":
+            return primary_display_size()
         return self.window.winfo_screenwidth(),self.window.winfo_screenheight()
 
     def selected_display(self):

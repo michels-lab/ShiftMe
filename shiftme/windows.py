@@ -31,3 +31,15 @@ def set_wallpaper(path):
     buffer=ctypes.create_unicode_buffer(path)
     if not spi(0x0014,0,ctypes.cast(buffer,ctypes.c_void_p),0x01|0x02):
         raise OSError(ctypes.get_last_error(),"Windows rejected the wallpaper")
+
+def primary_display_size():
+    if os.name!="nt":
+        raise RuntimeError("Display metrics require Windows")
+    from ctypes import wintypes
+    metrics=ctypes.WinDLL("user32",use_last_error=True).GetSystemMetrics
+    metrics.argtypes=(ctypes.c_int,)
+    metrics.restype=ctypes.c_int
+    w,h=metrics(0),metrics(1)
+    if w<1 or h<1:
+        raise OSError("Primary display metrics unavailable")
+    return w,h

@@ -38,6 +38,7 @@ class UISmoke(unittest.TestCase):
                 self.assertEqual(app.selected_theme(),ident)
                 self.assertTrue(app.preview.cget("image"))
                 self.assertTrue(app.save())
+                app.display.size=lambda:(128,96)
                 app.display_var.set("Rellenar")
                 app.show_preview()
                 self.assertTrue(app.save())
