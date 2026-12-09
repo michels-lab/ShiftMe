@@ -21,7 +21,7 @@ def exercise_profile(extracted, exe_name, profile, wait_window, close_window):
     expected=Settings(Schedule(("00:40","05:10","08:20","12:15","16:30","21:40")),theme,False,"fill")
     save_settings(root,expected)
     before=fingerprint(root)
-    if len(before)!=10:
+    if len(before)!=2+2*len(PHASES):
         raise RuntimeError("Fixture does not contain all permanent theme files")
     results=[]
     with tempfile.TemporaryDirectory(prefix="shiftme-relocated-package-") as tmp:

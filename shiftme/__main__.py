@@ -349,7 +349,7 @@ class App:
         if new.theme!="horizon":
             from .library import require_complete
             require_complete(self.root,new.theme)
-        changed=new!=self._saved_settings or self._schedule_migration or not (self.root/"settings.json").exists()
+        changed=new!=self._saved_settings or getattr(self,"_schedule_migration",False) or not (self.root/"settings.json").exists()
         if changed:
             save_settings(self.root,new,expected=self._saved_settings)
             self._saved_settings=new
