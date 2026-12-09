@@ -120,3 +120,17 @@ class GalleryTests(unittest.TestCase):
             ThemeDraft.recover(self.root,ident)
         self.assertEqual(original.read_bytes(),b"damaged original")
         self.assertEqual(load_settings(self.root),Settings())
+
+    def test_capacity_preflight_prevents_unbackable_collection(self):
+        from shiftme.library import library_usage
+        ident=create_theme(self.root,"Original",self.images)
+        original_usage=library_usage(self.root)
+        draft=ThemeDraft.duplicate(self.root,ident)
+        with patch("shiftme.library.MAX_THEMES",1):
+            with self.assertRaisesRegex(ValueError,"límite de respaldo"):
+                draft.commit(self.root)
+        with patch("shiftme.library.MAX_TOTAL",original_usage[1]*2+262144-1):
+            with self.assertRaisesRegex(ValueError,"límite de respaldo"):
+                draft.commit(self.root)
+        self.assertEqual(library_usage(self.root),original_usage)
+        self.assertEqual(originals(self.root,ident)[1],self.images)

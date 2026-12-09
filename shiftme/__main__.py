@@ -14,7 +14,7 @@ from .windows import apply_wallpaper,primary_display_size
 import os
 from .runtime import RuntimeScheduler,TICK_SECONDS
 from .display import DisplayAdapter,preview as display_preview
-from .library import library_health
+from .library import library_health,library_usage,MAX_THEMES
 from .theme_draft import ThemeDraft
 from .theme_editor import ThemeEditor,RecoveryPicker
 from .recovery import candidates, restore, export_selected, import_selected, inspect_selected, validate_theme
@@ -172,7 +172,12 @@ class App:
     def refresh_gallery(self,selected=None):
         themes,damaged=library_health(self.root)
         self.damaged=tuple(damaged)
-        self.health.set(f"{len(themes)-1} colecciones personales"+(f" · {len(damaged)} dañadas conservadas" if damaged else ""))
+        try:
+            count,total=library_usage(self.root)
+            usage=f"{count}/{MAX_THEMES} colecciones · {total/1048576:.1f} MiB"
+        except (ValueError,OSError):
+            usage="Capacidad no verificable"
+        self.health.set(usage+(f" · {len(damaged)} dañadas" if damaged else ""))
         self.recover_button.configure(state="normal" if damaged else "disabled")
         self.choices={f"{t.name} [{t.id[:8]}]":t.id for t in themes}
         target=selected or self.settings.theme
@@ -460,15 +465,25 @@ class App:
             except ERRORS as exc:
                 messagebox.showerror("ShiftMe",str(exc))
 
+    def _pause_uncertain_import(self):
+        # A confirmed restore may have reached disk before a later error.
+        self.settings=replace(self.settings,automatic=False)
+        self.enabled.set(False)
+        self.scheduler.reset()
+        self.update_live()
+        self.status.set("Importación no confirmada. Automatización pausada en esta sesión; revisa los datos o reabre ShiftMe.")
+
     def import_backup(self):
         path=filedialog.askopenfilename(filetypes=[("ShiftMe","*.shiftme")])
         if not path:
             return
+        attempted=False
         try:
             settings,name,digest=inspect_selected(path)
             summary=f"Colección: {name}\nHorarios: {', '.join(settings.schedule.times)}\nPantalla: {DISPLAY_LABELS[settings.display_mode]}\n\nImportar sin reemplazar originales y con automatización desactivada?"
             if not messagebox.askyesno("ShiftMe",summary,parent=self.window):
                 return
+            attempted=True
             self.settings=import_selected(self.root,path,self._saved_settings,expected_digest=digest)
             self._saved_settings=self.settings
             self.backup_after_change()
@@ -482,7 +497,9 @@ class App:
             self.update_live()
             self.status.set("Respaldo importado. Automatización desactivada.")
         except ERRORS as exc:
-            messagebox.showerror("ShiftMe",str(exc))
+            if attempted:
+                self._pause_uncertain_import()
+            messagebox.showerror("ShiftMe",str(exc),parent=self.window)
 
     def export_all(self):
         dest=filedialog.asksaveasfilename(defaultextension=".shiftmelibrary",filetypes=[("Biblioteca ShiftMe","*.shiftmelibrary")])
@@ -497,10 +514,13 @@ class App:
         path=filedialog.askopenfilename(filetypes=[("Biblioteca ShiftMe","*.shiftmelibrary")])
         if not path:
             return
+        attempted=False
         try:
             settings,names,receipt=inspect_library(path,with_receipt=True)
-            if not messagebox.askyesno("ShiftMe",f"Agregar {len(names)} colecciones sin reemplazar las actuales, importar horarios y desactivar cambios automáticos?"):
+            summary=f"Agregar {len(names)} colecciones sin reemplazar las actuales.\nHorarios: {', '.join(settings.schedule.times)}\nPantalla: {DISPLAY_LABELS[settings.display_mode]}\n\nLa automatización quedará desactivada. ¿Continuar?"
+            if not messagebox.askyesno("ShiftMe",summary,parent=self.window):
                 return
+            attempted=True
             self.settings,count=import_library(self.root,path,self._saved_settings,expected_digest=receipt)
             self._saved_settings=self.settings
             self.backup_after_change()
@@ -514,7 +534,9 @@ class App:
             self.update_live()
             self.status.set(f"{count} colecciones agregadas. Automatización desactivada.")
         except ERRORS as exc:
-            messagebox.showerror("ShiftMe",str(exc))
+            if attempted:
+                self._pause_uncertain_import()
+            messagebox.showerror("ShiftMe",str(exc),parent=self.window)
 
     def update_live(self,now=None):
         now=now or datetime.now()

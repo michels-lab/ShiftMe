@@ -7,12 +7,10 @@ import tempfile
 from contextlib import contextmanager
 import zipfile
 from .core import PHASES, MAX_IMAGE, Settings, load_settings, _save_settings
-from .library import ID, originals, create_theme, safe_name, digest
+from .library import (ID, originals, create_theme, safe_name, digest, normalize,
+                      MAX_THEMES,MAX_TOTAL,MAX_MANIFEST,library_usage,ensure_capacity)
 from .locking import exclusive
 
-MAX_THEMES=64
-MAX_TOTAL=1024*1024*1024
-MAX_MANIFEST=262144
 
 def _archive_path(root,dest):
     root=Path(root).resolve()
@@ -96,14 +94,17 @@ def archive_digest(handle):
 def inspect_library(path, *, with_receipt=False):
     """Validate full payload, return counts and non-secret theme labels."""
     path=Path(path)
-    if path.stat().st_size>MAX_TOTAL+MAX_MANIFEST:
-        raise ValueError("Snapshot exceeds file limit")
+    if path.is_symlink() or not path.is_file() or path.stat().st_size>MAX_TOTAL+MAX_MANIFEST:
+        raise ValueError("Unsafe or oversized snapshot")
     with path.open("rb") as handle:
         before=archive_digest(handle)
         with zipfile.ZipFile(handle) as z:
             settings,rows=_metadata(z)
             for row in rows:
-                _images(z,row)
+                images=_images(z,row)
+                if with_receipt:
+                    for image in images.values():
+                        normalize(image)
         if archive_digest(handle)!=before:
             raise ValueError("Snapshot changed during preview")
         result=(settings,tuple(row["name"] for row in rows))
@@ -164,6 +165,8 @@ def stage_library(root,path,expected_digest=None):
                 raise ValueError("Snapshot changed after preview; reopen import")
             with zipfile.ZipFile(handle) as z:
                 settings,rows=_metadata(z)
+                added=sum(info.file_size for info in z.infolist() if info.filename!="manifest.json")
+                ensure_capacity(root,len(rows),added)
                 mapping={}
                 for row in rows:
                     mapping[row["id"]]=create_theme(stage,row["name"],_images(z,row))
@@ -174,6 +177,10 @@ def stage_library(root,path,expected_digest=None):
 
 def promote_library(root,stage,mapping):
     """Append complete immutable directories; never overwrite existing collections."""
+    count,total=library_usage(stage)
+    if count!=len(mapping):
+        raise ValueError("Staged library count mismatch")
+    ensure_capacity(root,count,total)
     live=Path(root)/"themes"
     live.mkdir(exist_ok=True)
     if live.is_symlink() or (hasattr(live,"is_junction") and live.is_junction()):
