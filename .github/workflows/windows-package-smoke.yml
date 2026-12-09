@@ -1,0 +1,41 @@
+name: Windows packaged executable launch and capture
+on:
+  pull_request:
+    branches: [main]
+    paths:
+      - 'shiftme/**'
+      - 'requirements.txt'
+      - 'packaging/windows/**'
+      - 'tools/windows_package_smoke.py'
+      - '.github/workflows/windows-package-smoke.yml'
+  push:
+    branches: [main]
+    paths:
+      - 'shiftme/**'
+      - 'requirements.txt'
+      - 'packaging/windows/**'
+      - 'tools/windows_package_smoke.py'
+      - '.github/workflows/windows-package-smoke.yml'
+  workflow_dispatch:
+permissions:
+  contents: read
+jobs:
+  build-launch:
+    runs-on: windows-latest
+    timeout-minutes: 20
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/setup-python@v5
+        with:
+          python-version: '3.12'
+      - run: python -m pip install -r requirements.txt -r packaging/windows/requirements-build.txt
+      - name: Build the normal Windows executable
+        run: python -m PyInstaller --noconfirm --clean --onedir --windowed --name ShiftMe --paths . packaging/windows/launch.py
+      - name: Launch packaged executable and capture actual Home and About
+        run: python tools/windows_package_smoke.py --exe dist/ShiftMe/ShiftMe.exe --out packaged-evidence
+      - uses: actions/upload-artifact@v4
+        with:
+          name: shiftme-packaged-launch-evidence
+          path: packaged-evidence/
+          if-no-files-found: error
+          retention-days: 14
