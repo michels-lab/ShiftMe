@@ -1,0 +1,97 @@
+import tempfile
+import unittest
+from pathlib import Path
+from unittest.mock import patch
+from shiftme.core import PHASES,Settings,save_settings,load_settings
+from shiftme.art import scene
+from shiftme.library import create_theme,originals,list_themes
+from shiftme.snapshots import create_generation,inventory,recovery_options,restore_generation
+from shiftme.recovery import receipt
+
+class GenerationTests(unittest.TestCase):
+    def setUp(self):
+        self.tmp=tempfile.TemporaryDirectory()
+        self.addCleanup(self.tmp.cleanup)
+        self.root=Path(self.tmp.name)/"profile"
+        self.images={p:scene(p,16,16) for p in PHASES}
+        self.ident=create_theme(self.root,"Original",self.images)
+        self.settings=Settings(theme=self.ident,automatic=True)
+        save_settings(self.root,self.settings)
+
+    def test_rotation_and_deduplication(self):
+        self.assertEqual(create_generation(self.root),(1,0))
+        self.assertEqual(create_generation(self.root),(2,0))
+        before=[g.sha256 for g in inventory(self.root)[0]]
+        self.assertEqual(create_generation(self.root),(2,0))
+        self.assertEqual([g.sha256 for g in inventory(self.root)[0]],before)
+        save_settings(self.root,Settings())
+        self.assertEqual(create_generation(self.root),(2,0))
+        valid,_=inventory(self.root)
+        self.assertEqual(len(valid),2)
+        self.assertEqual(valid[0].settings,Settings())
+        self.assertEqual(valid[1].settings,self.settings)
+        self.assertEqual(valid[0].count,1)
+
+    def test_bad_source_or_disk_failure_keeps_previous_generations(self):
+        create_generation(self.root); create_generation(self.root)
+        before={g.path:g.sha256 for g in inventory(self.root)[0]}
+        with patch("shiftme.snapshots._export_locked",side_effect=OSError("disk full")):
+            with self.assertRaises(OSError): create_generation(self.root)
+        (self.root/"themes"/self.ident/"day.original").write_bytes(b"damaged")
+        with self.assertRaises(ValueError): create_generation(self.root)
+        self.assertEqual({g.path:g.sha256 for g in inventory(self.root)[0]},before)
+
+    def test_corrupt_generation_preserved_and_survivor_restored(self):
+        create_generation(self.root)
+        save_settings(self.root,Settings())
+        create_generation(self.root)
+        valid,_=inventory(self.root)
+        damaged=valid[0].path
+        damaged.write_bytes(b"broken archive")
+        self.assertEqual(create_generation(self.root),(2,1))
+        self.assertEqual(damaged.read_bytes(),b"broken archive")
+        valid,_=inventory(self.root)
+        item=next(g for g in valid if g.settings==self.settings)
+        primary=self.root/"settings.json"
+        primary.write_bytes(b"")
+        restored,count=restore_generation(self.root,item,receipt(self.root))
+        self.assertFalse(restored.automatic)
+        self.assertEqual(count,1)
+        self.assertNotEqual(restored.theme,self.ident)
+        self.assertEqual(originals(self.root,restored.theme),("Original",self.images))
+        self.assertTrue(any(p.read_bytes()==b"" for p in (self.root/"recovery").iterdir()))
+        self.assertEqual(load_settings(self.root),restored)
+
+    def test_confirmation_stale_and_healthy_primary_not_overwritten(self):
+        create_generation(self.root)
+        item,state=recovery_options(self.root)[0]
+        with self.assertRaisesRegex(ValueError,"healthy"):
+            restore_generation(self.root,item,state)
+        (self.root/"settings.json").write_bytes(b"corrupt")
+        with self.assertRaisesRegex(ValueError,"changed"):
+            restore_generation(self.root,item,state)
+        item,state=recovery_options(self.root)[0]
+        item.path.write_bytes(b"tampered")
+        with self.assertRaisesRegex(ValueError,"changed after preview"):
+            restore_generation(self.root,item,state)
+        self.assertEqual((self.root/"settings.json").read_bytes(),b"corrupt")
+        self.assertEqual(len(list_themes(self.root)),2)
+
+    def test_non_generation_files_not_pruned(self):
+        create_generation(self.root); create_generation(self.root)
+        unrelated=self.root/"snapshots"/"owner-notes.txt"
+        unrelated.write_bytes(b"preserve")
+        save_settings(self.root,Settings())
+        create_generation(self.root)
+        self.assertEqual(unrelated.read_bytes(),b"preserve")
+
+    def test_recover_missing_active_theme_preserves_damaged_directory(self):
+        create_generation(self.root)
+        item,state=recovery_options(self.root)[0]
+        damaged=self.root/"themes"/self.ident/"day.original"
+        damaged.write_bytes(b"broken")
+        restored,_=restore_generation(self.root,item,state)
+        self.assertEqual(damaged.read_bytes(),b"broken")
+        self.assertNotEqual(restored.theme,self.ident)
+        self.assertFalse(restored.automatic)
+        self.assertEqual(originals(self.root,restored.theme)[1],self.images)

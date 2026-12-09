@@ -15,6 +15,17 @@ from .locking import exclusive
 LIMIT=4*MAX_IMAGE+65536
 SLOTS=("settings.json","settings.backup1.json","settings.backup2.json")
 
+def bounded_settings_bytes(path):
+    path=Path(path)
+    if path.is_symlink():
+        raise ValueError("Unsafe settings link")
+    with path.open("rb") as handle:
+        data=handle.read(65537)
+    if len(data)>65536:
+        raise ValueError("Oversized settings")
+    # Empty/truncated primaries are corrupt but preservable.
+    return data
+
 def receipt(root):
     out={}
     for name in SLOTS:
@@ -23,7 +34,7 @@ def receipt(root):
             out[name]="unreadable"
         elif p.exists():
             try:
-                out[name]=digest(read_bounded(p,65536))
+                out[name]=digest(bounded_settings_bytes(p))
             except (OSError,ValueError):
                 out[name]="unreadable"
         else:
@@ -57,7 +68,7 @@ def restore(root,slot,expected):
         p=root/SLOTS[0]
         try:
             if p.exists():
-                read_settings(p)
+                validate_theme(root,read_settings(p))
             else:
                 raise FileNotFoundError(p)
         except (OSError,ValueError,KeyError,TypeError):
@@ -68,7 +79,7 @@ def restore(root,slot,expected):
         validate_theme(root,restored)
         # Preserve damaged bytes before promotion. Never overwrite a readable primary.
         if p.exists():
-            atomic_bytes(root/"recovery"/(uuid.uuid4().hex+".json"),read_bounded(p,65536))
+            atomic_bytes(root/"recovery"/(uuid.uuid4().hex+".json"),bounded_settings_bytes(p))
         atomic_bytes(p,(json.dumps(restored.encode(),indent=2)+"\n").encode())
         if read_settings(p)!=restored:
             raise OSError("Recovery verification failed")
