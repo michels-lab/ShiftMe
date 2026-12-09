@@ -19,7 +19,7 @@ from .library import library_health,library_usage,MAX_THEMES
 from .theme_draft import ThemeDraft
 from .theme_editor import ThemeEditor,RecoveryPicker
 from .derived_repair import inspect_repair,repair_derived
-from .recovery import candidates, restore, export_selected, import_selected, inspect_selected, validate_theme, receipt
+from .recovery import candidates, restore, export_selected, import_selected, inspect_selected, validate_theme, receipt, bounded_settings_bytes
 from .snapshots import create_generation,recovery_options,restore_generation,inventory
 from .locking import exclusive,BusyError
 from contextlib import ExitStack,contextmanager
@@ -49,7 +49,7 @@ class App:
         primary=self.root/"settings.json"
         self._schedule_migration=False
         if primary.is_file():
-            self._schedule_migration=json.loads(primary.read_text(encoding="utf-8")).get("schema") in (1,2)
+            self._schedule_migration=json.loads(bounded_settings_bytes(primary).decode("utf-8")).get("schema") in (1,2)
         self.display=DisplayAdapter(self.root,adapter,self.display_size)
         self._display_size=None
         self.controller=Controller(self.apply_display,self.resolve)

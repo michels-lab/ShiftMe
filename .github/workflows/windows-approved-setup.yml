@@ -5,6 +5,11 @@ on:
     branches: [main]
     paths:
       - 'LICENSE*.txt'
+      - 'shiftme/**'
+      - 'requirements.txt'
+      - 'branding/**'
+      - 'tools/windows_package_smoke.py'
+      - 'tools/windows_profile_continuity.py'
       - 'packaging/windows/**'
       - 'tools/build_windows_setup.py'
       - 'tools/collect_third_party.py'
@@ -15,6 +20,11 @@ on:
     branches: [main]
     paths:
       - 'LICENSE*.txt'
+      - 'shiftme/**'
+      - 'requirements.txt'
+      - 'branding/**'
+      - 'tools/windows_package_smoke.py'
+      - 'tools/windows_profile_continuity.py'
       - 'packaging/windows/**'
       - 'tools/build_windows_setup.py'
       - 'tools/collect_third_party.py'

@@ -170,7 +170,7 @@ def exercise_derived_repair(exe,profile,out,artifact_digest):
         raise RuntimeError("Repair fixture must be paused with a custom collection")
     before=fingerprint(root)
     name,images=originals(root,expected.theme)
-    target=root/"themes"/expected.theme/"day.bmp"
+    target=root/"themes"/expected.theme/"noon.bmp"
     target.write_bytes(b"synthetic damaged derived image")
     env={**os.environ,"LOCALAPPDATA":str(profile)}
     process=subprocess.Popen([str(exe)],cwd=exe.parent,env=env)
