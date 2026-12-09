@@ -88,6 +88,8 @@ def atomic_bytes(path, data):
 
 def read_settings(path):
     path = Path(path)
+    if path.is_symlink():
+        raise ValueError("Unsafe settings link")
     if path.stat().st_size > 65536:
         raise ValueError("Settings file too large")
     return Settings.decode(json.loads(path.read_text(encoding="utf-8")))
@@ -115,9 +117,26 @@ def _save_settings(root, settings):
         read_settings(p)  # Never overwrite an unknown or corrupt primary.
         previous = p.read_bytes()
         b1, b2 = p.with_suffix(".backup1.json"), p.with_suffix(".backup2.json")
+        if b1.is_symlink() or b2.is_symlink():
+            raise ValueError("Unsafe backup link")
         if b1.exists():
-            read_settings(b1)
-            atomic_bytes(b2, b1.read_bytes())
+            try:
+                read_settings(b1)
+            except (ValueError,KeyError,TypeError):
+                # Archive damaged generation before replacing it. Preserve b2,
+                # which may be the last valid historical backup.
+                if b1.stat().st_size>65536:
+                    raise ValueError("Oversized backup; manual recovery required")
+                atomic_bytes(p.parent/"recovery"/(uuid.uuid4().hex+".json"),b1.read_bytes())
+            else:
+                if b2.exists():
+                    try:
+                        read_settings(b2)
+                    except (ValueError,KeyError,TypeError):
+                        if b2.stat().st_size>65536:
+                            raise ValueError("Oversized backup; manual recovery required")
+                        atomic_bytes(p.parent/"recovery"/(uuid.uuid4().hex+".json"),b2.read_bytes())
+                atomic_bytes(b2,b1.read_bytes())
         atomic_bytes(b1, previous)
     atomic_bytes(p, (json.dumps(settings.encode(), indent=2) + "\n").encode("utf-8"))
 

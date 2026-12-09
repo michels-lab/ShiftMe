@@ -18,3 +18,5 @@ The default scene is generated locally. Import four JPEG, PNG or BMP images, giv
 This is source development, not a stable release or installer. Actual Windows wallpaper readback, full-library/off-device disaster recovery, startup, approved visual identity, packaging, Android and synchronization remain pending.
 
 See docs/PROJECT_PROGRESS.md and PROJECT_LOG.md. Source visibility does not grant a license.
+
+Full-library backup (`.shiftmelibrary`) additionally preserves every custom collection, including inactive themes, and the active schedule. Import adds new immutable collections and disables automation; it never replaces an existing theme. Limit: 64 collections and approximately 1 GiB total original image data per snapshot. Use an independent compatible destination; no silent omission of damaged themes. Interrupted promotion may leave complete additional collections, never remove existing ones. Off-device physical acceptance remains pending.

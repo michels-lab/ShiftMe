@@ -11,9 +11,11 @@ from .windows import apply_wallpaper
 from .library import list_themes
 from .recovery import candidates, restore, export_selected, import_selected
 from .locking import exclusive
+from .full_backup import export_library,import_library,inspect_library
+import zipfile
 
 LABELS=dict(zip(PHASES,("Amanecer","Día","Atardecer","Noche")))
-ERRORS=(OSError,ValueError,RuntimeError,KeyError,TypeError,tk.TclError)
+ERRORS=(OSError,ValueError,RuntimeError,KeyError,TypeError,tk.TclError,zipfile.BadZipFile)
 
 class App:
     def __init__(self,window,root,adapter=apply_wallpaper,start_timer=True):
@@ -75,6 +77,10 @@ class App:
         backup.pack(fill="x",pady=(0,6))
         ttk.Button(backup,text="Exportar tema y ajustes",command=self.export).pack(side="left",padx=(0,5))
         ttk.Button(backup,text="Importar respaldo",command=self.import_backup).pack(side="left")
+        library=ttk.Frame(panel)
+        library.pack(fill="x",pady=(0,5))
+        ttk.Button(library,text="Exportar biblioteca completa",command=self.export_all).pack(side="left",padx=(0,5))
+        ttk.Button(library,text="Importar biblioteca",command=self.import_all).pack(side="left")
         ttk.Label(panel,textvariable=self.status,wraplength=600).pack(anchor="w")
         self.show_preview()
         self.update_live()
@@ -198,6 +204,35 @@ class App:
             self.show_preview()
             self.update_live()
             self.status.set("Respaldo importado. Automatización desactivada.")
+        except ERRORS as exc:
+            messagebox.showerror("ShiftMe",str(exc))
+
+    def export_all(self):
+        dest=filedialog.asksaveasfilename(defaultextension=".shiftmelibrary",filetypes=[("Biblioteca ShiftMe","*.shiftmelibrary")])
+        if dest:
+            try:
+                export_library(self.root,self.settings,dest)
+                self.status.set("Biblioteca completa exportada y verificada.")
+            except ERRORS as exc:
+                messagebox.showerror("ShiftMe",str(exc))
+
+    def import_all(self):
+        path=filedialog.askopenfilename(filetypes=[("Biblioteca ShiftMe","*.shiftmelibrary")])
+        if not path:
+            return
+        try:
+            settings,names=inspect_library(path)
+            if not messagebox.askyesno("ShiftMe",f"Agregar {len(names)} colecciones sin reemplazar las actuales, importar horarios y desactivar cambios automáticos?"):
+                return
+            self.settings,count=import_library(self.root,path,self.settings)
+            self.controller.last=None
+            for var,value in zip(self.timevars,self.settings.schedule.times):
+                var.set(value)
+            self.enabled.set(False)
+            self.refresh_gallery()
+            self.show_preview()
+            self.update_live()
+            self.status.set(f"{count} colecciones agregadas. Automatización desactivada.")
         except ERRORS as exc:
             messagebox.showerror("ShiftMe",str(exc))
 
