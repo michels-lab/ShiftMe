@@ -5,7 +5,7 @@ No file is auto-deleted or declared unused.
 
 ## Coverage
 
-Tracked: 91; classified: 86; readable documents: 10; above read cap: 0; findings: 1.
+Tracked: 95; classified: 90; readable documents: 10; above read cap: 0; findings: 2.
 
 ## File roles
 
@@ -18,14 +18,15 @@ Tracked: 91; classified: 86; readable documents: 10; above read cap: 0; findings
 | config | 6 |
 | document | 7 |
 | index | 2 |
-| source | 31 |
-| test | 18 |
+| source | 33 |
+| test | 20 |
 | text_metadata | 2 |
 | workflow | 6 |
 
 ## Findings (human review required)
 
-- **REVIEW / POTENTIAL_UNLOGGED_CHANGES** docs/INFRASTRUCTURE_AUDIT.md: 42 implementation/config paths changed since this log's last commit; examples: .github/workflows/windows-approved-setup.yml, .github/workflows/windows-package-smoke.yml, .gitignore, .michelslab/project-progress.json, branding/developer-profile.json, packaging/windows/ShiftMe.iss. Next: Inspect diffs and reconcile only meaningful decisions/results in the canonical log (ID cff3f8d58a091827)
+- **REVIEW / POTENTIAL_UNLOGGED_CHANGES** PROJECT_LOG.md: 10 implementation/config paths changed since this log's last commit; examples: shiftme/__main__.py, shiftme/archive_preview.py, shiftme/archive_publish.py, shiftme/full_backup.py, shiftme/recovery.py, shiftme/snapshots.py. Next: Inspect diffs and reconcile only meaningful decisions/results in the canonical log (ID 5f162bc054eef344)
+- **REVIEW / POTENTIAL_UNLOGGED_CHANGES** docs/INFRASTRUCTURE_AUDIT.md: 46 implementation/config paths changed since this log's last commit; examples: .github/workflows/windows-approved-setup.yml, .github/workflows/windows-package-smoke.yml, .gitignore, .michelslab/project-progress.json, branding/developer-profile.json, packaging/windows/ShiftMe.iss. Next: Inspect diffs and reconcile only meaningful decisions/results in the canonical log (ID fcf3a6456702703c)
 
 Complete path → purpose/role/certainty list lives in FILE_GOVERNANCE.json. SUMMARY.json has counts only for master polling.
 A dated file, duplicate, or suspicious name is an **investigation candidate**, not unwanted material.
