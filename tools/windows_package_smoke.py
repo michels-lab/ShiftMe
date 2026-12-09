@@ -196,6 +196,47 @@ def exercise_derived_repair(exe,profile,out,artifact_digest):
             process.kill()
             process.wait(timeout=10)
 
+def exercise_missing_primary(exe,profile,out,artifact_digest):
+    """Actual extracted EXE: historical generation is the only settings copy."""
+    from shiftme.art import scene
+    from shiftme.core import PHASES,Settings,Schedule,save_settings,load_settings
+    from shiftme.library import create_theme,originals
+    from shiftme.snapshots import create_generation
+    root=profile/"ShiftMe"
+    images={p:scene(p,32,18) for p in PHASES}
+    ident=create_theme(root,"Missing primary fixture",images)
+    expected=Settings(Schedule(("05:05","08:10","18:20","22:05")),ident,True,"fit")
+    save_settings(root,expected)
+    create_generation(root)
+    (root/"settings.json").unlink()
+    before=fingerprint(root)
+    env={**os.environ,"LOCALAPPDATA":str(profile)}
+    process=subprocess.Popen([str(exe)],cwd=exe.parent,env=env)
+    try:
+        prompt=wait_window(process,"Recuperación de biblioteca",30)
+        if (root/"settings.json").exists() or find_window(process.pid,"ShiftMe"):
+            raise RuntimeError("Missing primary was silently reset before consent")
+        result=capture(prompt,out,"generation-recovery","consent",artifact_digest)
+        if not user.PostMessageW(prompt,0x0111,6,0):
+            raise RuntimeError("Could not confirm synthetic generation recovery")
+        home=wait_window(process,"ShiftMe",30)
+        state=load_settings(root)
+        if state.automatic or state.schedule!=expected.schedule or state.display_mode!=expected.display_mode:
+            raise RuntimeError("Recovered schedule/mode or paused state differs")
+        if originals(root,ident)!=("Missing primary fixture",images) or originals(root,state.theme)[1]!=images:
+            raise RuntimeError("Original collection or recovered copy was lost")
+        after=fingerprint(root)
+        if any(after.get(key)!=value for key,value in before.items()):
+            raise RuntimeError("Recovery changed surviving permanent bytes")
+        if not user.PostMessageW(home,0x0010,0,0) or process.wait(timeout=30)!=0:
+            raise RuntimeError("Recovered packaged app did not close")
+        return {"capture":result,"consent_required":True,"originals_preserved":True,"automatic":False}
+    finally:
+        if process.poll() is None:
+            process.kill()
+            process.wait(timeout=10)
+
+
 def main():
     cli=argparse.ArgumentParser()
     cli.add_argument("--exe",required=True,type=Path)
@@ -265,6 +306,7 @@ def main():
         evidence["profile_continuity"]=exercise_profile(extracted,exe.name,profile,wait_window,lambda hwnd:user.PostMessageW(hwnd,0x0010,0,0))
         evidence["gallery_editor"]=exercise_gallery(packaged_exe,profile,out,artifact_digest)
         evidence["derived_repair"]=exercise_derived_repair(packaged_exe,profile,out,artifact_digest)
+        evidence["missing_primary_recovery"]=exercise_missing_primary(packaged_exe,stage/"missing-primary",out,artifact_digest)
         evidence["startup_lifecycle"]=exercise_startup(packaged_exe,profile,wait_window,find_window,
             lambda pid:find_window(pid,"ShiftMe tray",visible=False),user.PostMessageW)
     (out/"packaged-launch.json").write_text(json.dumps(evidence,indent=2)+"\n",encoding="utf-8")
@@ -276,6 +318,7 @@ def main():
     print("PACKAGED_PROFILE_CONTINUITY_PASS",len(evidence["profile_continuity"]))
     print("PACKAGED_GALLERY_EDITOR_CANCEL_PASS",len(evidence["gallery_editor"]))
     print("PACKAGED_DERIVED_REPAIR_PASS",evidence["derived_repair"]["id_preserved"])
+    print("PACKAGED_MISSING_PRIMARY_RECOVERY_PASS",evidence["missing_primary_recovery"]["consent_required"])
     print("PACKAGED_STARTUP_LIFECYCLE_PASS",",".join(evidence["startup_lifecycle"]))
 
 if __name__=="__main__":

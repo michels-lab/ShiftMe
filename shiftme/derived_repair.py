@@ -5,6 +5,8 @@ import json
 from .core import PHASES,MAX_IMAGE,atomic_bytes,bmp_info,load_settings,_save_settings
 from .library import theme_dir,read_bounded,digest,normalize,recoverable_originals,manifest
 from .locking import exclusive
+from .recovery import receipt
+from .archive_publish import notify
 
 def safe_path(path):
     if path.is_symlink() or (hasattr(path,"is_junction") and path.is_junction()):
@@ -56,7 +58,7 @@ def _inspect(root,ident):
 def inspect_repair(root,ident):
     return _inspect(root,ident)[0]
 
-def repair_derived(root,plan,expected):
+def repair_derived(root,plan,expected,*,expected_receipt=None,progress=None):
     """Compare exact preview and current settings; preserve damaged bytes before write.
 
     The user explicitly consents to pause if the repaired collection is active.
@@ -67,6 +69,9 @@ def repair_derived(root,plan,expected):
         raise ValueError("Vista previa de reparación inválida")
     with exclusive(root/"settings.lock"):
         current=load_settings(root)
+        if expected_receipt is not None and receipt(root)!=expected_receipt:
+            raise ValueError("Los archivos de ajustes cambiaron; revisa de nuevo")
+        notify(progress,"Verificando reparación confirmada",0,1)
         if current!=expected:
             raise ValueError("Los ajustes cambiaron; revisa de nuevo")
         actual,replacements=_inspect(root,plan.ident)
@@ -101,7 +106,8 @@ def repair_derived(root,plan,expected):
             _save_settings(root,paused)
             if load_settings(root)!=paused:
                 raise OSError("No se confirmó la pausa de automatización")
-        for phase,old_hash,target in plan.damaged:
+        for index,(phase,old_hash,target) in enumerate(plan.damaged):
+            notify(progress,"Reparando imágenes derivadas",index,len(plan.damaged))
             path=folder/(phase+".bmp")
             before=bounded_existing(path)
             if (None if before is None else digest(before))!=old_hash:

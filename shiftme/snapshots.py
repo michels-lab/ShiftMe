@@ -11,6 +11,8 @@ from .full_backup import (_all_ids,_export_locked,_metadata,_images,archive_dige
                           stage_library,promote_library,content_identity,verified_source_identity)
 from .locking import exclusive
 from .archive_publish import notify
+from .archive_preview import PreviewCancelled
+from .library import normalize
 from .recovery import receipt,bounded_settings_bytes,validate_theme
 
 NAME=re.compile(r"generation-[0-9]{8}T[0-9]{12}Z-[0-9a-f]{32}\.shiftmelibrary")
@@ -25,31 +27,40 @@ class Generation:
     sha256: str
     content_id: str
 
-def directory(root):
+def directory(root,*,create=True):
     path=Path(root)/"snapshots"
     if path.is_symlink() or (hasattr(path,"is_junction") and path.is_junction()):
         raise ValueError("Unsafe snapshot directory")
-    path.mkdir(parents=True,exist_ok=True)
+    if create:
+        path.mkdir(parents=True,exist_ok=True)
     return path
 
-def inspect(path):
+def inspect(path,*,decode=False,progress=None):
     path=Path(path)
     if path.is_symlink() or not path.is_file():
         raise ValueError("Unsafe generation path")
     with path.open("rb") as handle:
-        before=archive_digest(handle)
+        before=archive_digest(handle,lambda d,t:notify(progress,"Comprobando generación",d,t)) if progress is not None else archive_digest(handle)
         with zipfile.ZipFile(handle) as z:
             settings,rows=_metadata(z)
-            for row in rows:
-                _images(z,row)
+            for index,row in enumerate(rows):
+                notify(progress,"Validando colecciones históricas",index,len(rows))
+                images=_images(z,row)
+                if decode:
+                    for image in images.values():
+                        notify(progress,"Decodificando originales históricos",index,len(rows))
+                        normalize(image)
             # Semantic identity does not depend on ZIP timestamps.
             identity=content_identity(settings,rows)
-        if archive_digest(handle)!=before:
+        after=archive_digest(handle,lambda d,t:notify(progress,"Verificando generación",d,t)) if progress is not None else archive_digest(handle)
+        if after!=before:
             raise ValueError("Generation changed during verification")
     return Generation(path,settings,len(rows),before,identity)
 
-def inventory(root,*,progress=None):
-    folder=directory(root)
+def inventory(root,*,progress=None,decode=False):
+    folder=directory(root,create=False)
+    if not folder.exists():
+        return [],[]
     paths=sorted((p for p in folder.iterdir() if NAME.fullmatch(p.name)),reverse=True)
     if len(paths)>MAX_GENERATION_FILES:
         raise ValueError("Too many historical generations; manual review required")
@@ -57,7 +68,9 @@ def inventory(root,*,progress=None):
     for index,path in enumerate(paths):
         notify(progress,"Verificando generaciones locales",index,len(paths))
         try:
-            valid.append(inspect(path))
+            valid.append(inspect(path,decode=decode,progress=progress) if decode or progress is not None else inspect(path))
+        except PreviewCancelled:
+            raise
         except ERRORS:
             damaged.append(path)
     return valid,damaged
@@ -136,12 +149,14 @@ def create_generation(root,*,progress=None):
         _retain_two(valid,progress=progress)
         return min(len(valid),2),len(damaged)
 
-def recovery_options(root):
-    valid,_=inventory(root)
+def recovery_options(root,*,progress=None):
     state=receipt(root)
+    valid,_=inventory(root,progress=progress,decode=True)
+    if receipt(root)!=state:
+        raise ValueError("Settings changed during recovery review")
     return [(item,state.copy()) for item in valid]
 
-def restore_generation(root,item,expected_state):
+def restore_generation(root,item,expected_state,*,progress=None):
     """Explicitly restore a damaged/missing active profile; append new IDs.
 
     A readable primary with intact theme is never overwritten here.
@@ -163,11 +178,12 @@ def restore_generation(root,item,expected_state):
                 pass
             else:
                 raise ValueError("Primary is healthy; use explicit library import instead")
-        with stage_library(root,path,item.sha256,reuse_at_capacity=True) as (stage,mapping,restored):
+        with stage_library(root,path,item.sha256,reuse_at_capacity=True,progress=progress) as (stage,mapping,restored):
             if receipt(root)!=expected_state:
                 raise ValueError("Settings changed during restore")
             if primary.exists():
                 atomic_bytes(root/"recovery"/(uuid.uuid4().hex+".json"),bounded_settings_bytes(primary))
+            notify(progress,"Restaurando biblioteca verificada",0,1)
             promote_library(root,stage,mapping)
             atomic_bytes(primary,(json.dumps(restored.encode(),indent=2)+"\n").encode())
             if load_settings(root)!=restored:

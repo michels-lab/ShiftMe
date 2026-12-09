@@ -10,7 +10,7 @@ import zipfile
 import tempfile
 from .core import (Settings, PHASES, MAX_IMAGE, atomic_bytes, read_settings,
                    load_settings, save_settings, _save_settings)
-from .library import durable_originals, create_theme, image_path, read_bounded, digest, normalize
+from .library import durable_originals, create_theme, image_path, read_bounded, digest, normalize, theme_dir, manifest
 from .locking import exclusive
 
 LIMIT=4*MAX_IMAGE+65536
@@ -44,22 +44,24 @@ def receipt(root):
 
 def validate_theme(root,settings):
     if settings.theme!="horizon":
-        for phase in PHASES:
-            image_path(root,settings.theme,phase)
+        manifest(theme_dir(root,settings.theme))
 
-def candidates(root):
+def candidates(root,*,progress=None):
     result=[]
     state=receipt(root)
-    for name in SLOTS[1:]:
+    for index,name in enumerate(SLOTS[1:]):
+        notify(progress,"Comprobando ajustes históricos",index,len(SLOTS)-1)
         try:
             settings=read_settings(Path(root)/name)
             validate_theme(root,settings)
             result.append((name,settings,state))
         except (OSError,ValueError,KeyError,TypeError):
             continue
+    if receipt(root)!=state:
+        raise ValueError("Settings changed during recovery review")
     return result
 
-def restore(root,slot,expected):
+def restore(root,slot,expected,*,progress=None):
     root=Path(root)
     if slot not in SLOTS[1:]:
         raise ValueError("Invalid recovery slot")
@@ -81,6 +83,7 @@ def restore(root,slot,expected):
         # Preserve damaged bytes before promotion. Never overwrite a readable primary.
         if p.exists():
             atomic_bytes(root/"recovery"/(uuid.uuid4().hex+".json"),bounded_settings_bytes(p))
+        notify(progress,"Restaurando ajustes verificados",0,1)
         atomic_bytes(p,(json.dumps(restored.encode(),indent=2)+"\n").encode())
         if read_settings(p)!=restored:
             raise OSError("Recovery verification failed")
