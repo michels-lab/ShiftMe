@@ -10,6 +10,7 @@ from .core import atomic_bytes,load_settings,read_settings
 from .full_backup import (_all_ids,_export_locked,_metadata,_images,archive_digest,
                           stage_library,promote_library,content_identity,verified_source_identity)
 from .locking import exclusive
+from .archive_publish import notify
 from .recovery import receipt,bounded_settings_bytes,validate_theme
 
 NAME=re.compile(r"generation-[0-9]{8}T[0-9]{12}Z-[0-9a-f]{32}\.shiftmelibrary")
@@ -47,24 +48,26 @@ def inspect(path):
             raise ValueError("Generation changed during verification")
     return Generation(path,settings,len(rows),before,identity)
 
-def inventory(root):
+def inventory(root,*,progress=None):
     folder=directory(root)
     paths=sorted((p for p in folder.iterdir() if NAME.fullmatch(p.name)),reverse=True)
     if len(paths)>MAX_GENERATION_FILES:
         raise ValueError("Too many historical generations; manual review required")
     valid,damaged=[],[]
-    for path in paths:
+    for index,path in enumerate(paths):
+        notify(progress,"Verificando generaciones locales",index,len(paths))
         try:
             valid.append(inspect(path))
         except ERRORS:
             damaged.append(path)
     return valid,damaged
 
-def _retain_two(valid):
+def _retain_two(valid,*,progress=None):
     """Verify the entire deletion plan before removing any older archive."""
     if len(valid)<2:
         return
-    for item in valid:
+    for index,item in enumerate(valid):
+        notify(progress,"Verificando retención",index,len(valid))
         if inspect(item.path).sha256!=item.sha256:
             raise ValueError("Generation changed; retention stopped")
     for item in valid[2:]:
@@ -74,7 +77,7 @@ def _retain_two(valid):
         item.path.unlink()
 
 
-def create_generation(root):
+def create_generation(root,*,progress=None):
     """Publish a new verified snapshot before pruning older healthy generations.
 
     Preserve damaged generations, don't rotate if source validation fails,
@@ -85,20 +88,25 @@ def create_generation(root):
         settings=load_settings(root)
         if not (root/"settings.json").exists() and not _all_ids(root):
             return 0,0
-        valid,damaged=inventory(root)
+        valid,damaged=inventory(root,progress=progress)
+        notify(progress,"Comprobando originales actuales",0,1)
         # A healthy unchanged profile needs no new archive, even when the
         # directory has reached its retention limit. Verify live originals
         # and both surviving archives before taking the no-write path.
         if (len(valid)>=2 and valid[0].settings==settings and
                 valid[0].count==len(_all_ids(root)) and
                 verified_source_identity(root,settings)==valid[0].content_id):
-            _retain_two(valid)
+            _retain_two(valid,progress=progress)
             return 2,len(damaged)
         if len(valid)+len(damaged)>=MAX_GENERATION_FILES:
             raise ValueError("Generation retention limit reached; review damaged files")
         stamp=datetime.now(timezone.utc).strftime("%Y%m%dT%H%M%S%fZ")
         path=directory(root)/("generation-"+stamp+"-"+uuid.uuid4().hex+".shiftmelibrary")
-        _export_locked(root,settings,path)
+        if progress is None:
+            _export_locked(root,settings,path)
+        else:
+            _export_locked(root,settings,path,progress=progress)
+        notify(progress,"Verificando nueva generación",0,1)
         new=inspect(path)
         # Never replace a surviving historical generation with identical state.
         if valid and valid[0].content_id==new.content_id:
@@ -115,13 +123,17 @@ def create_generation(root):
         if len(valid)==1 and len(damaged)+len(valid)<MAX_GENERATION_FILES:
             stamp=datetime.now(timezone.utc).strftime("%Y%m%dT%H%M%S%fZ")
             second=directory(root)/("generation-"+stamp+"-"+uuid.uuid4().hex+".shiftmelibrary")
-            _export_locked(root,settings,second)
+            if progress is None:
+                _export_locked(root,settings,second)
+            else:
+                _export_locked(root,settings,second,progress=progress)
+            notify(progress,"Verificando segunda generación",0,1)
             seeded=inspect(second)
             if seeded.content_id!=valid[0].content_id:
                 raise ValueError("Source changed while seeding second generation; retention stopped")
             valid.insert(0,seeded)
         # Recheck both survivors before deleting only older verified generated archives.
-        _retain_two(valid)
+        _retain_two(valid,progress=progress)
         return min(len(valid),2),len(damaged)
 
 def recovery_options(root):
