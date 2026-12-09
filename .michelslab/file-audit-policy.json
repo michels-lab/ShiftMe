@@ -1,0 +1,20 @@
+{
+  "schema_version": 1,
+  "canonical_logs": [
+    "PROJECT_LOG.md",
+    "docs/INFRASTRUCTURE_AUDIT.md"
+  ],
+  "purpose_overrides": {
+    "requirements.txt": "config",
+    ".github/copilot-instructions.md": "agent",
+    "MICHELS_LAB_PROJECT.md": "document"
+  },
+  "ignore_paths": [
+    "reports/file-governance/*",
+    "docs/audits/FILE_GOVERNANCE_LOG.md"
+  ],
+  "max_text_bytes": 262144,
+  "stale_days": 120,
+  "log_stale_days": 45,
+  "markdown_finding_limit": 120
+}
