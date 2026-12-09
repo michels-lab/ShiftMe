@@ -1,0 +1,33 @@
+name: Windows actual wallpaper readback
+on:
+  pull_request:
+    branches: [main]
+    paths:
+      - 'shiftme/**'
+      - 'tests/test_windows_native.py'
+      - 'requirements.txt'
+      - '.github/workflows/windows-native-runtime.yml'
+  workflow_dispatch:
+  push:
+    branches: [main]
+    paths:
+      - 'shiftme/**'
+      - 'tests/test_windows_native.py'
+      - 'requirements.txt'
+      - '.github/workflows/windows-native-runtime.yml'
+permissions:
+  contents: read
+jobs:
+  native:
+    runs-on: windows-latest
+    timeout-minutes: 10
+    env:
+      SHIFTME_NATIVE_SMOKE: '1'
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/setup-python@v5
+        with:
+          python-version: '3.12'
+      - run: python -m pip install -r requirements.txt
+      - name: Actual Windows mutation, API readback and restore
+        run: python -m unittest discover -s tests -p test_windows_native.py -v
