@@ -27,7 +27,7 @@ from .startup import installed_startup
 from .install_lifecycle import installer_presence,remove_owned_startup
 from .tray import NativeTray
 from .about import About
-from .full_backup import export_library,import_library,inspect_library
+from .full_backup import export_library,import_library,inspect_library,_all_ids
 from .archive_preview import PreviewJob,PreviewCancelled,wait_preview
 from .archive_publish import notify
 import zipfile
@@ -745,8 +745,9 @@ def startup_profile(root,progress=None):
     if not (root/"settings.json").exists():
         # A library-only profile legitimately has default settings. Historical
         # nondefault or unreadable generations instead require explicit recovery.
-        valid,damaged=inventory(root,progress=progress)
-        if damaged or any(item.settings!=Settings() for item in valid):
+        valid,damaged=inventory(root,progress=progress,decode=True)
+        live_count=len(_all_ids(root))
+        if damaged or any(item.settings!=Settings() or item.count>live_count for item in valid):
             raise ValueError("Faltan los ajustes principales; existen respaldos históricos. Recuperación requerida.")
     notify(progress,"Comprobando colección activa",0,1)
     validate_theme(root,settings)
@@ -785,8 +786,8 @@ def recover_ui(window,root):
     def inspect_current(progress):
         notify(progress,"Comprobando originales de la colección activa",0,1)
         try:
-            current=load_settings(root)
             state=receipt(root)
+            current=load_settings(root)
             plan=inspect_repair(root,current.theme) if current.theme!="horizon" else None
             if receipt(root)!=state:
                 raise ValueError("Los ajustes cambiaron durante la revisión")

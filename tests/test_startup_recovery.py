@@ -89,3 +89,60 @@ class StartupRecovery(unittest.TestCase):
         with patch("shiftme.__main__.create_generation",side_effect=OSError("disk full")):
             self.assertIn("respaldo pendiente",startup_backup(None,self.root))
         self.assertEqual(self.fingerprint(),before)
+
+    def test_missing_library_with_default_settings_history_requires_recovery(self):
+        import shutil
+        create_theme(self.root,"Draft",self.images)
+        create_generation(self.root)
+        shutil.rmtree(self.root/"themes")
+        with self.assertRaisesRegex(ValueError,"Recuperación requerida"):
+            startup_profile(self.root)
+        with patch("shiftme.__main__.messagebox.askyesno",return_value=True):
+            self.assertTrue(recover_ui(None,self.root))
+        from shiftme.library import list_themes
+        self.assertIn("Draft",[theme.name for theme in list_themes(self.root)])
+        self.assertFalse(startup_profile(self.root).automatic)
+
+    def test_modern_collection_without_manifest_is_not_legacy(self):
+        ident=create_theme(self.root,"Original",self.images)
+        save_settings(self.root,Settings(theme=ident,automatic=True))
+        (self.root/"themes"/ident/"manifest.json").unlink()
+        before=self.fingerprint()
+        with self.assertRaisesRegex(ValueError,"Missing original-image manifest"):
+            startup_profile(self.root)
+        self.assertEqual(self.fingerprint(),before)
+
+    def test_hash_consistent_but_undecodable_generation_is_not_offered(self):
+        import json,zipfile,hashlib
+        from shiftme.snapshots import recovery_options
+        ident=create_theme(self.root,"Original",self.images)
+        save_settings(self.root,Settings(theme=ident))
+        create_generation(self.root)
+        path=inventory(self.root)[0][0].path
+        with zipfile.ZipFile(path) as z:
+            entries={name:z.read(name) for name in z.namelist()}
+        manifest=json.loads(entries["manifest.json"])
+        row=manifest["themes"][0]
+        image_name=row["id"]+"/day.image"
+        entries[image_name]=b"not an image"
+        row["sha256"]["day"]=hashlib.sha256(entries[image_name]).hexdigest()
+        entries["manifest.json"]=json.dumps(manifest).encode()
+        with zipfile.ZipFile(path,"w") as z:
+            for name,value in entries.items():
+                z.writestr(name,value)
+        # Digest-only inventory still recognizes the ZIP structure; recovery
+        # must additionally reject the malformed image before asking consent.
+        self.assertIn(path,[item.path for item in inventory(self.root)[0]])
+        self.assertNotIn(path,[item.path for item,_ in recovery_options(self.root)])
+
+    def test_cancel_during_generation_scan_is_not_treated_as_damage(self):
+        from shiftme.snapshots import recovery_options
+        create_theme(self.root,"Draft",self.images)
+        create_generation(self.root)
+        before=self.fingerprint()
+        def stop(label,done,total):
+            if label=="Comprobando generación":
+                raise PreviewCancelled("cancelled")
+        with self.assertRaises(PreviewCancelled):
+            recovery_options(self.root,progress=stop)
+        self.assertEqual(self.fingerprint(),before)

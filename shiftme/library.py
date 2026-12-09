@@ -91,6 +91,9 @@ def manifest(folder):
     if path.is_symlink():
         raise ValueError("Unsafe theme manifest")
     if not path.exists():
+        # A modern collection missing its integrity manifest is not legacy.
+        if any((folder/(phase+".original")).exists() or (folder/(phase+".original")).is_symlink() for phase in PHASES):
+            raise ValueError("Missing original-image manifest")
         # Initial release candidate stored only four BMPs.
         for phase in PHASES:
             p=folder/(phase+".bmp")
