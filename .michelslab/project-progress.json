@@ -8,7 +8,7 @@
   "verified_milestones": 3,
   "total_milestones": 10,
   "previous_progress_percent": 30,
-  "current_phase": "M03 verified. #20 gallery and capacity integrated, exact candidate and main 4/4 SUCCESS. #21 original-first backup, exact derived repair and generation recovery at capacity integrated after 4/4 exact PASS, actual packaged repair and 85 Windows tests. Post-merge CI observed below; actual Setup blocked by legal approval.",
+  "current_phase": "M03 verified. #20/#21 integrated, each exact candidate and post-merge CI 4/4 SUCCESS. Actual packaged derived repair, preserved originals and ID; Setup blocked by approved legal text.",
   "source_merge_sha": "593e4691348627510178fe398b9890a205781d6c",
   "candidate_source_sha": "2084312f74b17b372e98a4d83132d6cd0dd41092",
   "owner_acceptance": false,
@@ -96,9 +96,9 @@
       "evidence": []
     }
   ],
-  "master_sync_status": "pending",
-  "master_sync_reason": "Current Granada source and evidence require central receipt.",
-  "next_action": "Verify #21 post-merge exact CI; approved full ShiftMe license and mark, actual Setup/installed upgrade and update integrity, physical login/power/multi-monitor and independent recovery. Review evidence retention and synchronous large-library performance; no Android before Windows acceptance.",
+  "master_sync_status": "synced",
+  "master_sync_reason": "Exact main CI 4/4 PASS, central receipt and released handoff verified.",
+  "next_action": "Approved full product license and mark, actual Setup/upgrade and updater integrity, physical login/power/multi-monitor and independent off-device recovery; review large-library synchronous performance and repair evidence retention. No Android before Windows acceptance.",
   "last_granada": {
     "date": "2026-12-09",
     "progress_before": 30,
@@ -158,14 +158,14 @@
         ],
         "main_runs": [
           {
-            "id": 48365980025,
-            "name": "Windows packaged executable launch and capture",
-            "status": "in_progress",
-            "conclusion": null
-          },
-          {
             "id": 48365980084,
             "name": "File Steward - tracked-tree audit",
+            "status": "completed",
+            "conclusion": "success"
+          },
+          {
+            "id": 48365980025,
+            "name": "Windows packaged executable launch and capture",
             "status": "completed",
             "conclusion": "success"
           },
@@ -178,8 +178,8 @@
           {
             "id": 48365979805,
             "name": "ShiftMe CI",
-            "status": "in_progress",
-            "conclusion": null
+            "status": "completed",
+            "conclusion": "success"
           }
         ]
       }
@@ -206,13 +206,39 @@
     "release_published": false,
     "owner_acceptance": false,
     "blockers": [
-      "#21 post-merge CI not all complete at observation",
       "No approved full ShiftMe license and approval receipt; actual Setup not built or installed",
       "Approved product mark, updater/signing and interactive wizard remain pending",
       "Physical login/power/multi-monitor and independent off-device acceptance remain",
       "Managed shared contract public-copy authorization unresolved"
     ],
-    "independent_review": "No ShiftMe-specific analyst log located; no independent agent execution claimed."
+    "independent_review": "No ShiftMe-specific analyst log located; no independent agent execution claimed.",
+    "child_progress_commit": "08f28c2afd9752440918514fc64fbddef9b9379f",
+    "main_observed_runs": [
+      {
+        "id": 48365980084,
+        "name": "File Steward - tracked-tree audit",
+        "status": "completed",
+        "conclusion": "success"
+      },
+      {
+        "id": 48365980025,
+        "name": "Windows packaged executable launch and capture",
+        "status": "completed",
+        "conclusion": "success"
+      },
+      {
+        "id": 48365980110,
+        "name": "Windows actual wallpaper readback",
+        "status": "completed",
+        "conclusion": "success"
+      },
+      {
+        "id": 48365979805,
+        "name": "ShiftMe CI",
+        "status": "completed",
+        "conclusion": "success"
+      }
+    ]
   },
   "prior_granada": {
     "date": "2026-12-09",
@@ -319,5 +345,5 @@
     ],
     "independent_review": "No ShiftMe-specific analyst log found in inspected trees; no independent agent execution claimed."
   },
-  "master_sync_commit": "d5b5bf07739a88bf424f811bd933f687903d6f42"
+  "master_sync_commit": "6894eef79bdb595c7fcdb1544fddf205ec8391da"
 }
