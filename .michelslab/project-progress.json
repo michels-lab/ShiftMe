@@ -8,7 +8,7 @@
   "verified_milestones": 3,
   "total_milestones": 10,
   "previous_progress_percent": 30,
-  "current_phase": "M03 verified. #23 integrated after exact candidate 4/4 PASS (106 Windows tests, 2 skipped); responsive selected/full archive operations and post-change generations, safe pause/exit and hidden tray support. Startup recovery remains synchronous; Setup and physical acceptance pending.",
+  "current_phase": "M03 verified. #23 integrated after exact candidate and post-merge 4/4 PASS (106 Windows tests, 2 skipped); responsive selected/full archive operations and post-change generations, safe pause/exit and hidden tray support. Startup recovery remains synchronous; Setup and physical acceptance pending.",
   "source_merge_sha": "1a324befa6b554fbbf7891656b6125385ade8519",
   "candidate_source_sha": "d3699021f2266d36e9fe509bea29090e99150f70",
   "owner_acceptance": false,
@@ -96,9 +96,9 @@
       "evidence": []
     }
   ],
-  "master_sync_status": "pending",
-  "master_sync_reason": "Central PR #189 conflicted; reconcile #22 and #23 against current master main.",
-  "next_action": "Confirm #23 post-merge CI; approved full product license and mark, installed Setup/upgrade and update integrity, physical login/power/multi-monitor and independent removable-media recovery. Startup recovery/generation remains synchronous. No Android before Windows acceptance.",
+  "master_sync_status": "blocked",
+  "master_sync_reason": "MASTER_SYNC_BLOCKED: central PR #189 exact governance CI PASS (48382612465, 48382888910), but concurrent master report updates made reconciled candidate 7acc61af03185d267737fe91c83f4f17012a237d non-mergeable again; preserve other rows. Rebase current central PR on fresh master main, validate and merge only if conflict-free.",
+  "next_action": "approved full product license and mark, installed Setup/upgrade and update integrity, physical login/power/multi-monitor and independent removable-media recovery. Startup recovery/generation remains synchronous. No Android before Windows acceptance.",
   "last_granada": {
     "date": "2026-12-09",
     "progress_before": 30,
@@ -122,12 +122,6 @@
             "conclusion": "success"
           },
           {
-            "id": 48382307525,
-            "name": "ShiftMe CI",
-            "status": "in_progress",
-            "conclusion": null
-          },
-          {
             "id": 48382307173,
             "name": "Windows actual wallpaper readback",
             "status": "completed",
@@ -136,8 +130,14 @@
           {
             "id": 48382307182,
             "name": "Windows packaged executable launch and capture",
-            "status": "in_progress",
-            "conclusion": null
+            "status": "completed",
+            "conclusion": "success"
+          },
+          {
+            "id": 48382307525,
+            "name": "ShiftMe CI",
+            "status": "completed",
+            "conclusion": "success"
           }
         ]
       }
@@ -171,7 +171,7 @@
       "Startup recovery/generation verification remains synchronous"
     ],
     "independent_review": "Canonical BITACORA_CLAUDE_ES.md absent (404); no independent agent execution claimed.",
-    "coordination": "Exclusive master claim registered at 164aa722ab1f8944f6928836e6379ef24b8c4623; release with structured handoff at closure."
+    "coordination": "Exclusive claim 164aa722ab1f8944f6928836e6379ef24b8c4623 registered; released with structured handoff in master cfc5fc8bb7ec00d5a46eedff4a0d106a185b3ccb; no active ShiftMe claim at observation: true."
   },
   "prior_granada": {
     "date": "2026-12-09",
