@@ -1,27 +1,27 @@
 {
   "schema_version": 1,
   "audit_kind": "deterministic_full_tracked_tree",
-  "tracked_files_total": 42,
-  "classified_files_total": 42,
-  "docs_content_inspected": 7,
+  "tracked_files_total": 51,
+  "classified_files_total": 46,
+  "docs_content_inspected": 8,
   "large_docs_skipped": 0,
-  "excluded_reports": 0,
+  "excluded_reports": 5,
   "roles": {
     "agent": 10,
     "bitacora": 1,
     "config": 5,
-    "document": 5,
+    "document": 6,
     "index": 1,
     "source": 11,
-    "test": 6,
-    "workflow": 3
+    "test": 8,
+    "workflow": 4
   },
   "finding_counts": {
     "POTENTIAL_UNLOGGED_CHANGES": 2
   },
   "finding_total": 2,
-  "inventory_fingerprint": "e8680c5e3108d2914cf4c7c6e6ea979a8c3e5cf5182f64ad7682f0ee3da33fff",
-  "evidence_fingerprint": "a4fad06a68b883920b195ee4b315ddd0569de2ddf14e67fc2f1333f46d652df6",
+  "inventory_fingerprint": "32b8dcc17a3dbf0265de87c0dd27e5296450cf437855d80321d9d82d1fd978f1",
+  "evidence_fingerprint": "9be8cab8353d2150fdb67a1e9470ddf749c4a3cc74672be5697d7157bfef44fb",
   "files": [
     {
       "path": ".github/agents/app-maintainer.agent.md",
@@ -71,6 +71,13 @@
       "purpose": "GitHub Actions automation",
       "certainty": "rule",
       "blob": "44083053b8fbb47c4fb6f252a2ad4d16ba1aa974"
+    },
+    {
+      "path": ".github/workflows/windows-native-runtime.yml",
+      "role": "workflow",
+      "purpose": "GitHub Actions automation",
+      "certainty": "rule",
+      "blob": "09ab2d9b129eaff3c88c4d12a48a80e10ba60f4f"
     },
     {
       "path": ".gitignore",
@@ -192,6 +199,13 @@
       "blob": "606b47d4e8df9d89e6ca0d399c661ff3bcde9c89"
     },
     {
+      "path": "docs/WINDOWS_RUNTIME_QA.md",
+      "role": "document",
+      "purpose": "manual/decision/report/historical note",
+      "certainty": "inferred",
+      "blob": "ce216915b1f9d37780438348dc5d444b7ea54ab6"
+    },
+    {
       "path": "requirements.txt",
       "role": "config",
       "purpose": "function declared by owner",
@@ -252,7 +266,7 @@
       "role": "source",
       "purpose": "code/test implementation",
       "certainty": "rule",
-      "blob": "31811a3de2f668354e909d99d11962b1d6b901d8"
+      "blob": "485a2b4a093dea6dd3256a53e44859faf2f27320"
     },
     {
       "path": "tests/test_core.py",
@@ -269,11 +283,25 @@
       "blob": "4b5a110b8087a9868a29d96dcbfaab49fe2ec3d4"
     },
     {
+      "path": "tests/test_scheduler_runtime.py",
+      "role": "test",
+      "purpose": "code/test implementation",
+      "certainty": "rule",
+      "blob": "d1d3471f7ba81cc3f06f5d26fd13970f40e0f3ed"
+    },
+    {
       "path": "tests/test_ui.py",
       "role": "test",
       "purpose": "code/test implementation",
       "certainty": "rule",
       "blob": "fe834b30f5a01275e6db68febe646039709db3e3"
+    },
+    {
+      "path": "tests/test_windows_native.py",
+      "role": "test",
+      "purpose": "code/test implementation",
+      "certainty": "rule",
+      "blob": "8dedad249ef2922b47fc616935667cfb8972e487"
     },
     {
       "path": "tools/file_governance_audit_proof.py",
@@ -320,20 +348,20 @@
   ],
   "findings": [
     {
-      "id": "da6d1ed3f1bb0a3a",
+      "id": "c11a302b825ed5bc",
       "code": "POTENTIAL_UNLOGGED_CHANGES",
       "severity": "review",
       "path": "PROJECT_LOG.md",
-      "observation": "5 implementation/config paths changed since this log's last commit; examples: .github/workflows/file-governance-pr.yml, tools/file_governance_audit_proof.py, tools/file_steward_publish.py, tools/test_file_governance_audit_proof.py, tools/test_file_steward_publish.py",
+      "observation": "9 implementation/config paths changed since this log's last commit; examples: .github/workflows/file-governance-pr.yml, .github/workflows/windows-native-runtime.yml, shiftme/windows.py, tests/test_scheduler_runtime.py, tests/test_windows_native.py, tools/file_governance_audit_proof.py",
       "recommendation": "Inspect diffs and reconcile only meaningful decisions/results in the canonical log",
       "state": "REVIEW_REQUIRED"
     },
     {
-      "id": "f9a8f06e3277d947",
+      "id": "c5d803acfcab855f",
       "code": "POTENTIAL_UNLOGGED_CHANGES",
       "severity": "review",
       "path": "docs/INFRASTRUCTURE_AUDIT.md",
-      "observation": "5 implementation/config paths changed since this log's last commit; examples: .github/workflows/file-governance-pr.yml, tools/file_governance_audit_proof.py, tools/file_steward_publish.py, tools/test_file_governance_audit_proof.py, tools/test_file_steward_publish.py",
+      "observation": "9 implementation/config paths changed since this log's last commit; examples: .github/workflows/file-governance-pr.yml, .github/workflows/windows-native-runtime.yml, shiftme/windows.py, tests/test_scheduler_runtime.py, tests/test_windows_native.py, tools/file_governance_audit_proof.py",
       "recommendation": "Inspect diffs and reconcile only meaningful decisions/results in the canonical log",
       "state": "REVIEW_REQUIRED"
     }
