@@ -8,7 +8,7 @@
   "verified_milestones": 4,
   "total_milestones": 10,
   "previous_progress_percent": 40,
-  "current_phase": "M04 verified. #26 integrated after exact 5/5 candidate PASS: approved EULA v2.0 (canonical + localized SHA-256), actual compiled Setup, silent install/launch/same-version reinstall/uninstall with profile and startup preservation, actual Spanish/English wizard text and consent/cancel QA. Exact main CI still in progress at observation. M05/M06 remain pending installed power/resume, cross-version update, complete third-party audit and physical acceptance.",
+  "current_phase": "M04 verified. #26 integrated after exact 5/5 candidate PASS: approved EULA v2.0 (canonical + localized SHA-256), actual compiled Setup, silent install/launch/same-version reinstall/uninstall with profile and startup preservation, actual Spanish/English wizard text and consent/cancel QA. Exact main 5/5 PASS. M05/M06 remain pending installed power/resume, cross-version update, complete third-party audit and physical acceptance.",
   "source_merge_sha": "b739a7da360c7c2ccc86335c652600128d09f161",
   "candidate_source_sha": "a448b2c44edacc82b1f474de8fd7e32cc17c04e8",
   "owner_acceptance": false,
@@ -125,18 +125,6 @@
         ],
         "main_runs": [
           {
-            "id": 48425797923,
-            "name": "Windows approved Setup and installed lifecycle",
-            "status": "in_progress",
-            "conclusion": null
-          },
-          {
-            "id": 48425797990,
-            "name": "ShiftMe CI",
-            "status": "in_progress",
-            "conclusion": null
-          },
-          {
             "id": 48425798045,
             "name": "Windows actual wallpaper readback",
             "status": "completed",
@@ -151,6 +139,18 @@
           {
             "id": 48425798020,
             "name": "Windows packaged executable launch and capture",
+            "status": "completed",
+            "conclusion": "success"
+          },
+          {
+            "id": 48425797990,
+            "name": "ShiftMe CI",
+            "status": "completed",
+            "conclusion": "success"
+          },
+          {
+            "id": 48425797923,
+            "name": "Windows approved Setup and installed lifecycle",
             "status": "completed",
             "conclusion": "success"
           }
@@ -188,7 +188,17 @@
         ],
         "wizard_boundary": "full text, disabled Next until affirmative acceptance, enabled Next after acceptance, cancel before copying; installation exercised separately in silent mode"
       },
-      "scope": "Owner-approved public EULA; byte-bound v2 receipt; per-language Inno license; actual compiled Setup and hosted lifecycle, real localized license wizard; collected upstream notices and native inventory with review outstanding."
+      "scope": "Owner-approved public EULA; byte-bound v2 receipt; per-language Inno license; actual compiled Setup and hosted lifecycle, real localized license wizard; collected upstream notices and native inventory with review outstanding.",
+      "main_setup": {
+        "run": 48425797923,
+        "job": 148738955111,
+        "setup_sha256": "348671998765f6d49a18151587f77db62103e16458934bfa3e27f3fa311b0e02",
+        "localized_wizard": [
+          "english",
+          "spanish"
+        ],
+        "installed_lifecycle": true
+      }
     },
     "release_published": false,
     "owner_acceptance": false,
