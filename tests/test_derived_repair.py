@@ -93,3 +93,14 @@ class DerivedRepairTests(unittest.TestCase):
         plan=inspect_repair(self.root,inactive)
         self.assertEqual(repair_derived(self.root,plan,self.state),(1,self.state))
         self.assertEqual(load_settings(self.root),self.state)
+
+    def test_startup_repair_preserves_current_settings_not_older_snapshot(self):
+        from shiftme.__main__ import recover_ui
+        self.damage()
+        with patch("shiftme.__main__.messagebox.askyesno",return_value=True) as consent:
+            self.assertTrue(recover_ui(None,self.root))
+        self.assertEqual(consent.call_args.args[0],"Reparación de ShiftMe")
+        self.assertEqual(load_settings(self.root).theme,self.ident)
+        self.assertEqual(load_settings(self.root).display_mode,"fill")
+        self.assertFalse(load_settings(self.root).automatic)
+        self.assertEqual(originals(self.root,self.ident)[1],self.images)

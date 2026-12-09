@@ -170,12 +170,16 @@ def library_usage(root):
                 total+=p.stat().st_size
     return count,total
 
+class CapacityError(ValueError):
+    """An addition would exceed the existing portable backup limit."""
+
+
 def ensure_capacity(root,additional_count,additional_bytes):
     if type(additional_count) is not int or type(additional_bytes) is not int or min(additional_count,additional_bytes)<0:
         raise ValueError("Invalid capacity request")
     count,total=library_usage(root)
     if count+additional_count>MAX_THEMES or total+additional_bytes>MAX_TOTAL-MAX_MANIFEST:
-        raise ValueError("La biblioteca superaría el límite de respaldo (64 colecciones / 1 GiB de originales). No se modificaron colecciones existentes.")
+        raise CapacityError("La biblioteca superaría el límite de respaldo (64 colecciones / 1 GiB de originales). No se modificaron colecciones existentes.")
     return count,total
 
 def create_theme(root,name,images):

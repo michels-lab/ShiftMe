@@ -636,7 +636,7 @@ def recover_ui(window,root):
             restore(root,slot,state)
             return True
     for item,state in recovery_options(root):
-        if messagebox.askyesno("Recuperación de biblioteca",f"Generación: {item.path.name}\n{item.count} colecciones. Restaurar sin reemplazar las actuales y con cambios automáticos desactivados?"):
+        if messagebox.askyesno("Recuperación de biblioteca",f"Generación: {item.path.name}\n{item.count} colecciones. Restaurar sin reemplazar las actuales y con cambios automáticos desactivados? Si falta capacidad, solo se reutilizarán colecciones idénticas verificadas."):
             restore_generation(root,item,state)
             return True
     return False
