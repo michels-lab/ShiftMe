@@ -4,13 +4,13 @@
   "repository": "michels-lab/ShiftMe",
   "state": "measured",
   "scope": "Initial finite Windows-first ShiftMe Windows/Android synchronized stable product route",
-  "progress_percent": 20,
-  "verified_milestones": 2,
+  "progress_percent": 30,
+  "verified_milestones": 3,
   "total_milestones": 10,
-  "previous_progress_percent": 10,
-  "current_phase": "M02 verified on reconciled exact native/GUI candidate and merged source; full library recovery and packaged launch convergence pending.",
-  "source_merge_sha": "ca6fffc85f5c73a0c1781ac25f02c21624fe9867",
-  "candidate_source_sha": "b9462134309d5fa8f4502b78f187c572e48d358e",
+  "previous_progress_percent": 20,
+  "current_phase": "M03 verified on synthetic source/runtime profiles; Windows tray/startup implemented and hosted-tested; canonical About and exact combined CI pending; installed Setup, approved product mark/license and physical acceptance remain.",
+  "source_merge_sha": "14f780fe3ca6dbfe662c079ed8a82c41e13db761",
+  "candidate_source_sha": "78944c354fdecb8d3c218ed79ca93010ed141e2d",
   "owner_acceptance": false,
   "milestones": [
     {
@@ -40,8 +40,18 @@
     {
       "id": "M03",
       "goal": "Durable recovery, migration, concurrency and export/import",
-      "verified": false,
-      "evidence": []
+      "verified": true,
+      "evidence": [
+        "https://github.com/michels-lab/ShiftMe/pull/11",
+        "https://github.com/michels-lab/ShiftMe/pull/14",
+        "https://github.com/michels-lab/ShiftMe/pull/16",
+        "https://github.com/michels-lab/ShiftMe/actions/runs/48341490922",
+        "https://github.com/michels-lab/ShiftMe/actions/runs/48348268698",
+        "https://github.com/michels-lab/ShiftMe/actions/runs/48348602576",
+        "https://github.com/michels-lab/ShiftMe/actions/runs/48349897548",
+        "https://github.com/michels-lab/ShiftMe/actions/runs/48349897519",
+        "https://github.com/michels-lab/ShiftMe/commit/14f780fe3ca6dbfe662c079ed8a82c41e13db761"
+      ]
     },
     {
       "id": "M04",
@@ -87,107 +97,194 @@
     }
   ],
   "master_sync_status": "pending",
-  "master_sync_reason": "Registration merged in master #166; new 20% milestone receipt to synchronize.",
-  "next_action": "Resume #11 exact combined CI, reconcile #12 with integrated library and native gate, inspect actual package captures, finish installer/license/identity/startup and physical recovery before Android.",
+  "master_sync_reason": "New 30% milestone receipt to synchronize in master",
+  "next_action": "Converge #15 exact corrected About/GUI lifecycle and packaged render evidence; then approved product logo/license, real Setup, upgrade/uninstall, startup/login/resume/physical wallpaper and independent off-device recovery. Windows first.",
   "last_granada": {
     "date": "2026-12-09",
-    "progress_before": 10,
-    "progress_after": 20,
+    "progress_before": 20,
+    "progress_after": 30,
     "merged_prs": [
       {
-        "pr": 8,
-        "sha": "7d392abe0fdfd9abaa1f11b4673f67e8ba79f4cf",
-        "candidate": "e0605c760870516f13d9c6467098339428c8bff2",
-        "runs": [
-          48332503900,
-          48332483204
-        ]
-      },
-      {
-        "pr": 9,
-        "sha": "aa71c7d4015bbfdf0a7559a904ccd111998bc917",
-        "candidate": "9939842715a7bcc4776c1049d01c7631d66f36c9",
-        "runs": [
-          48339238949,
-          48339239389,
-          48339221739
-        ]
-      },
-      {
-        "pr": 10,
-        "sha": "ca6fffc85f5c73a0c1781ac25f02c21624fe9867",
-        "candidate": "247d4845bced5ccf4ffee858870b879a29b1edbf",
-        "runs": [
-          48340112294,
-          48340111317,
-          48340091907
-        ]
-      }
-    ],
-    "master_registration": {
-      "pr": 166,
-      "sha": "fbd39beb282f04425da1211e136caed4ce695748",
-      "checks": "6/6 success"
-    },
-    "file_steward": {
-      "audited_sha": "aa71c7d4015bbfdf0a7559a904ccd111998bc917",
-      "run": 48340028432,
-      "observed_report_head": "750033c92edf65070dc0b00e11b1cc3696b1204e",
-      "state": "REPORT_ONLY_DRIFT_VERIFIED at observed report head only",
-      "classified": 42,
-      "tracked": 42,
-      "findings": 2
-    },
-    "native_test": {
-      "run": 48340111317,
-      "job": 148431885946,
-      "actual_executed": true,
-      "successful": true,
-      "physical": false
-    },
-    "main_source_ci": 48341217874,
-    "main_native_ci": 48341218047,
-    "main_audit": 48341217916,
-    "main_native_and_audit_state": "queued at observation",
-    "pending": [
-      {
         "pr": 11,
-        "head": "b9462134309d5fa8f4502b78f187c572e48d358e",
-        "prior_pass": 48340453475,
-        "exact_runs": [
+        "sha": "a1a8f9efa8c94d8407224daad421c4f1ce408ff8",
+        "candidate": "b9462134309d5fa8f4502b78f187c572e48d358e",
+        "runs": [
           48341490922,
           48341491079,
           48341469755
         ],
-        "status": "queued"
+        "main_runs": [
+          48346338499,
+          48346338945,
+          48346338788
+        ]
       },
       {
         "pr": 12,
-        "head": "0d827ea5fece8e08b4c9e2b0ba796a4508003783",
-        "package_run": 48341037417,
-        "package_success": true,
-        "exe_sha256": "e693ce309c548bfdc317d9a396a339ff897de98d829d70daccd92b4e47df6dfb",
-        "artifact": 16303567214,
-        "artifact_sha256": "ccf88784d71499504dcd8c25d1018292bccec0d1857722b0dedb853bbd467ffb",
-        "captures": 4,
-        "other_runs": [
-          48341037840,
-          48341016211
+        "sha": "5e9e2b53911302c2ca2f92e4316923c4765f1e14",
+        "candidate": "81eda44ede673b7c118ea8a2f2f8b0c77747b387",
+        "runs": [
+          48346434366,
+          48346434441,
+          48346415587
         ],
-        "status": "not integrated; reconcile with latest #11 and main; screenshots not independently reviewed"
+        "main_runs": [
+          48347088259,
+          48347087835,
+          48347087703
+        ]
+      },
+      {
+        "pr": 13,
+        "sha": "88ae120b453ba7e80a266bbff78421821a66ec83",
+        "candidate": "7817bf7b423561d2d9239f2092114ef5061df257",
+        "runs": [
+          48347415857,
+          48347416303,
+          48347415933,
+          48347393585
+        ],
+        "main_runs": [
+          48347927033,
+          48347927164,
+          48347927159,
+          48347926993
+        ]
+      },
+      {
+        "pr": 14,
+        "sha": "bde5ced08a15ee3d1460496ecccd3f390baaac12",
+        "candidate": "d5a2e6d4f7620bbd04bb5f05fb17bad78468b229",
+        "runs": [
+          48348268622,
+          48348268652,
+          48348268698,
+          48348248867
+        ],
+        "main_runs": [
+          48348602507,
+          48348602685,
+          48348602576,
+          48348602604
+        ]
+      },
+      {
+        "pr": 16,
+        "sha": "14f780fe3ca6dbfe662c079ed8a82c41e13db761",
+        "candidate": "74ba2e599976374a649afc601b6a283c986d88e5",
+        "runs": [
+          48349897519,
+          48349897548,
+          48349897593,
+          48349867274
+        ],
+        "main_runs": [
+          {
+            "id": 48350363411,
+            "status": "completed",
+            "conclusion": "success"
+          },
+          {
+            "id": 48350363083,
+            "status": "in_progress",
+            "conclusion": null
+          },
+          {
+            "id": 48350363238,
+            "status": "in_progress",
+            "conclusion": null
+          },
+          {
+            "id": 48350363067,
+            "status": "in_progress",
+            "conclusion": null
+          }
+        ]
       }
     ],
+    "verified_recovery": {
+      "windows_job": 148461332456,
+      "run": 48348268698,
+      "tests": 38,
+      "migration_run": 48349897548,
+      "combined_tests": 41,
+      "scope": "Synthetic profiles: original images, full-library export/restore, two verified generations, failed second seed, corrupt/missing data, stale receipt, legacy migration and interrupted promotion; no physical off-device or installed upgrade claim."
+    },
+    "native_lifecycle": {
+      "run": 48347415933,
+      "job": 148458242152,
+      "actual_tray_registration": true,
+      "actual_disposable_registry_roundtrip": true,
+      "ui_queue_pause_resume": true,
+      "physical_login_resume": false
+    },
+    "file_steward": {
+      "run": 48350363411,
+      "audited_sha": "14f780fe3ca6dbfe662c079ed8a82c41e13db761",
+      "observed_report_head": "fbd32586715cad95fce3c0546f88aa84db0bec17",
+      "tracked": 64,
+      "classified": 59,
+      "excluded_reports": 5,
+      "findings": 2,
+      "status": "REPORT_ONLY_DRIFT_VERIFIED at observed report head only"
+    },
+    "about": {
+      "pr": 15,
+      "head": "78944c354fdecb8d3c218ed79ca93010ed141e2d",
+      "public_asset_blobs": [
+        "18fe1a68722850c3d8f918dc0799f46ffeb6dbaf",
+        "7fd48093968b31ddacd3098f5b15d962de580652"
+      ],
+      "prior_package_run": 48349533365,
+      "prior_package_sha256": "59d15740a344b5a15cdc6209dc464379090122f8a92109f7a547e960f91ab624",
+      "prior_capture_count": 4,
+      "prior_render_gate": "success",
+      "prior_failed_runs": [
+        48349519525,
+        48349533375
+      ],
+      "failure": "Tk object destruction on non-GUI native worker thread after About tests; explicit close, callbacks/images/variables cleanup and weakref regression implemented; exact corrected combined CI pending.",
+      "runs": [
+        {
+          "id": 48350484959,
+          "name": "Windows actual wallpaper readback",
+          "status": "queued",
+          "conclusion": null
+        },
+        {
+          "id": 48350485244,
+          "name": "Windows packaged executable launch and capture",
+          "status": "queued",
+          "conclusion": null
+        },
+        {
+          "id": 48350485196,
+          "name": "ShiftMe CI",
+          "status": "queued",
+          "conclusion": null
+        },
+        {
+          "id": 48350462177,
+          "name": "ShiftMe CI",
+          "status": "queued",
+          "conclusion": null
+        }
+      ],
+      "integrated": false
+    },
     "release_published": false,
-    "physical_owner_acceptance": false,
-    "independent_review": "No persistent unexplained failure identified; not invoked.",
-    "blockers": [
-      "Exact combined #11 and #12 checks and reconciliation pending",
-      "Owner-approved complete product license absent; no compliant Setup yet",
-      "Approved identity assets, installed startup/tray, physical Windows and full data recovery pending"
-    ],
+    "owner_acceptance": false,
     "decisions": [
-      "Pillow 13.0.0 pinned for JPEG/PNG decoding, PyInstaller 6.22.3 for normal executable packaging; internal capture only",
-      "Full library snapshot bounded to 64 collections and about 1 GiB originals; append-only import, not multi-directory ACID"
-    ]
+      "Native Windows notification icon via ctypes, per-user HKCU Run opt-in only normal executable",
+      "Automatic full archives synchronously verified; two local generations, bounded retention and preserve damaged files; same disk not off-device",
+      "Approved public shared studio/author assets byte-identical; no new product logo or legal license invented"
+    ],
+    "blockers": [
+      "Exact corrected combined About CI and integration pending",
+      "Approved product logo and complete product distribution license absent",
+      "Actual Setup/upgrade/uninstall, installed startup/login/resume, physical Windows/independent off-device recovery pending",
+      "Android/sync deferred per Windows-first"
+    ],
+    "independent_review": "No persistent unexplained root cause at checkpoint; Tk lifecycle failure identified and corrected, exact combined validation pending. Escalate with repo URL and full context if repeats."
   }
 }
