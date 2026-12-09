@@ -1,14 +1,14 @@
 """Automatic, verified, bounded generations of the full ShiftMe library."""
 from dataclasses import dataclass
 from datetime import datetime,timezone
-import hashlib
 import json
 from pathlib import Path
 import re
 import uuid
 import zipfile
 from .core import atomic_bytes,load_settings,read_settings
-from .full_backup import _all_ids,_export_locked,_metadata,_images,archive_digest,stage_library,promote_library
+from .full_backup import (_all_ids,_export_locked,_metadata,_images,archive_digest,
+                          stage_library,promote_library,content_identity,verified_source_identity)
 from .locking import exclusive
 from .recovery import receipt,bounded_settings_bytes,validate_theme
 
@@ -42,8 +42,7 @@ def inspect(path):
             for row in rows:
                 _images(z,row)
             # Semantic identity does not depend on ZIP timestamps.
-            canonical={"settings":settings.encode(),"themes":rows}
-            identity=hashlib.sha256(json.dumps(canonical,sort_keys=True,separators=(",",":")).encode()).hexdigest()
+            identity=content_identity(settings,rows)
         if archive_digest(handle)!=before:
             raise ValueError("Generation changed during verification")
     return Generation(path,settings,len(rows),before,identity)
@@ -61,6 +60,20 @@ def inventory(root):
             damaged.append(path)
     return valid,damaged
 
+def _retain_two(valid):
+    """Verify the entire deletion plan before removing any older archive."""
+    if len(valid)<2:
+        return
+    for item in valid:
+        if inspect(item.path).sha256!=item.sha256:
+            raise ValueError("Generation changed; retention stopped")
+    for item in valid[2:]:
+        # Recheck immediately before deletion as well, never delete damaged data.
+        if inspect(item.path).sha256!=item.sha256:
+            raise ValueError("Historical generation changed; retention stopped")
+        item.path.unlink()
+
+
 def create_generation(root):
     """Publish a new verified snapshot before pruning older healthy generations.
 
@@ -73,6 +86,12 @@ def create_generation(root):
         if not (root/"settings.json").exists() and not _all_ids(root):
             return 0,0
         valid,damaged=inventory(root)
+        # A healthy unchanged profile needs no new archive, even when the
+        # directory has reached its retention limit. Verify live originals
+        # and both surviving archives before taking the no-write path.
+        if len(valid)>=2 and verified_source_identity(root,settings)==valid[0].content_id:
+            _retain_two(valid)
+            return 2,len(damaged)
         if len(valid)+len(damaged)>=MAX_GENERATION_FILES:
             raise ValueError("Generation retention limit reached; review damaged files")
         stamp=datetime.now(timezone.utc).strftime("%Y%m%dT%H%M%S%fZ")
@@ -100,14 +119,7 @@ def create_generation(root):
                 raise ValueError("Source changed while seeding second generation; retention stopped")
             valid.insert(0,seeded)
         # Recheck both survivors before deleting only older verified generated archives.
-        if len(valid)>=2:
-            for item in valid[:2]:
-                if inspect(item.path).sha256!=item.sha256:
-                    raise ValueError("Generation changed; retention stopped")
-            for item in valid[2:]:
-                if inspect(item.path).sha256!=item.sha256:
-                    raise ValueError("Historical generation changed; retention stopped")
-                item.path.unlink()
+        _retain_two(valid)
         return min(len(valid),2),len(damaged)
 
 def recovery_options(root):
