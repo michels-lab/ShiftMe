@@ -5,7 +5,7 @@ Your day. Your atmosphere. — Michel's Lab.
 ShiftMe is a Windows-first dynamic wallpaper application. One visual scene evolves through dawn, day, dusk and night. Android and optional device synchronization are planned after Windows acceptance.
 
 ## Internal development
-Python 3.11+ with Tk and the standard library. On Windows, run from the repository root:
+Python 3.11+ with Tk and pinned Pillow. Install requirements using `python -m pip install -r requirements.txt`. On Windows, run from the repository root:
 
     python -m shiftme
 
@@ -13,8 +13,8 @@ Run deterministic tests:
 
     python -m unittest discover -s tests -v
 
-The default scene is generated locally. Import a set of four uncompressed 24-bit BMP files for a custom theme. Automatic updates are opt-in; the app must remain running. Preferences and imported images live under LocalAppData/ShiftMe. No network, account, cloud storage or telemetry is implemented.
+The default scene is generated locally. Import four JPEG, PNG or BMP images, give the collection a name, and select it from the gallery. Originals are retained byte-for-byte, normalized BMP is used for Windows, and the active theme and schedule can be exported to a new .shiftme file. Portable import disables automatic changes. Missing/corrupt settings recovery requires explicit selection of a valid previous generation. Automatic updates are opt-in; the app must remain running. Preferences and imported images live under LocalAppData/ShiftMe. No network, account, cloud storage or telemetry is implemented.
 
-This is source development, not a stable release or installer. Windows runtime, recovery, startup, approved visual identity, packaging, Android and synchronization remain pending.
+This is source development, not a stable release or installer. Actual Windows wallpaper readback, full-library/off-device disaster recovery, startup, approved visual identity, packaging, Android and synchronization remain pending.
 
 See docs/PROJECT_PROGRESS.md and PROJECT_LOG.md. Source visibility does not grant a license.

@@ -27,5 +27,20 @@ class UISmoke(unittest.TestCase):
                 app.apply()
                 self.assertEqual(len(calls),1)
                 self.assertTrue(calls[0].is_file())
+                from shiftme.library import create_theme
+                from shiftme.art import scene
+                from shiftme.core import PHASES
+                ident=create_theme(tmp,"Test gallery",{p:scene(p,32,18) for p in PHASES})
+                app.refresh_gallery(ident)
+                app.select_phase("dusk")
+                win.update()
+                self.assertEqual(app.selected_theme(),ident)
+                self.assertTrue(app.preview.cget("image"))
+                self.assertTrue(app.save())
+                app.pause()
+                self.assertFalse(load_settings(tmp).automatic)
+                self.assertIn("Pausado",app.live.get())
+                self.assertEqual(load_settings(tmp).theme,ident)
+                self.assertEqual(len(calls),1)
             finally:
                 win.destroy()
