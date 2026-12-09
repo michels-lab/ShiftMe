@@ -11,6 +11,7 @@ from .core import (PHASES, Schedule, Settings, Controller, data_root,
                    load_settings, save_settings, theme_path, import_theme, read_bmp, atomic_bytes, minutes)
 from .art import scene, preview_ppm
 from .windows import apply_wallpaper
+from .runtime import RuntimeScheduler,TICK_SECONDS
 from .library import list_themes
 from .recovery import candidates, restore, export_selected, import_selected, validate_theme
 from .snapshots import create_generation,recovery_options,restore_generation
@@ -29,6 +30,7 @@ class App:
         self.window,self.root=window,Path(root)
         self.settings=load_settings(self.root)
         self.controller=Controller(adapter,self.resolve)
+        self.scheduler=RuntimeScheduler(self.controller)
         self.timer_enabled=start_timer
         self.tray,self.startup=tray,startup
         self.tray_ready=False
@@ -94,7 +96,7 @@ class App:
         self.refresh_startup()
         buttons=ttk.Frame(panel)
         buttons.pack(fill="x",pady=7)
-        for title,cmd in (("Guardar",self.save),("Aplicar ahora",self.apply),("Pausar",self.pause),("Tema original",self.reset_theme)):
+        for title,cmd in (("Guardar",self.save),("Aplicar fase actual",self.apply),("Pausar",self.pause),("Tema original",self.reset_theme)):
             ttk.Button(buttons,text=title,command=cmd).pack(side="left",padx=(0,5))
         backup=ttk.Frame(panel)
         backup.pack(fill="x",pady=(0,6))
@@ -182,7 +184,7 @@ class App:
         if changed:
             self.backup_after_change()
         if not new.automatic:
-            self.controller.last=None
+            self.scheduler.reset()
         self.update_live()
 
     def save(self):
@@ -197,7 +199,7 @@ class App:
     def apply(self):
         if self.save():
             try:
-                self.controller.tick(self.settings,force=True)
+                self.scheduler.apply_now(self.settings)
                 self.status.set("Fondo actual aplicado.")
             except ERRORS as exc:
                 self.status.set("No se pudo aplicar: "+str(exc))
@@ -208,7 +210,7 @@ class App:
         paused=replace(old,automatic=False)
         self.settings=paused
         self.enabled.set(False)
-        self.controller.last=None
+        self.scheduler.reset()
         self.update_live()
         try:
             save_settings(self.root,paused,expected=old)
@@ -351,7 +353,7 @@ class App:
         try:
             self.settings=import_selected(self.root,path,self.settings)
             self.backup_after_change()
-            self.controller.last=None
+            self.scheduler.reset()
             for var,value in zip(self.timevars,self.settings.schedule.times):
                 var.set(value)
             self.enabled.set(False)
@@ -381,7 +383,7 @@ class App:
                 return
             self.settings,count=import_library(self.root,path,self.settings,expected_digest=receipt)
             self.backup_after_change()
-            self.controller.last=None
+            self.scheduler.reset()
             for var,value in zip(self.timevars,self.settings.schedule.times):
                 var.set(value)
             self.enabled.set(False)
@@ -405,13 +407,17 @@ class App:
         try:
             now=datetime.now()
             self.update_live(now)
-            if self.controller.tick(self.settings,now):
-                self.status.set("Fondo actualizado: "+LABELS[self.settings.schedule.phase(now)])
+            result=self.scheduler.tick(self.settings,now)
+            if result.state in ("applied","reconciled"):
+                prefix="Fondo reconciliado: " if result.state=="reconciled" else "Fondo actualizado: "
+                self.status.set(prefix+LABELS[self.settings.schedule.phase(now)])
+            elif result.state=="retry":
+                self.status.set(f"Cambio pendiente; reintento en {result.retry_seconds} s: {result.error}")
         except ERRORS as exc:
             self.status.set("Cambio pendiente: "+str(exc))
         finally:
             if not self.closing:
-                self._timer_after=self.window.after(10000,self.tick)
+                self._timer_after=self.window.after(TICK_SECONDS*1000,self.tick)
 
     def _about_closed(self,dialog):
         if self.about_dialog is dialog:

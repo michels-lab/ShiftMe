@@ -2,3 +2,5 @@
 
 Build the normal application with pinned PyInstaller 6.22.3 (Python 3.12, Windows x64 hosted runner). The build has one ordinary entry point; no Developer Edition. The internal CI runs the actual packaged executable in a disposable LocalAppData profile, opens About through its visible control, captures actual foreground windows at two sizes, records bundle and image SHA-256 and verifies clean exit. It uploads evidence only, not a public download or release. This is not an installed Setup test, not the canonical rendered identity gate and not physical device acceptance. A complete owner-approved product license is absent; do not fabricate an EULA or release. Approved studio/author assets and final visual QA, true installer/upgrade/uninstall, startup/tray, signing and owner release gates remain pending. Actual hosted capture is unverified until the workflow passes.
 
+
+New continuity candidate launches the extracted executable twice (second location includes spaces), with synthetic paused custom settings and images, removes generated cache and checks permanent file hashes. This is not Setup, cross-version upgrade or physical startup. Exact CI pending.
