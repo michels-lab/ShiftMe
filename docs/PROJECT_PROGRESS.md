@@ -13,7 +13,7 @@
 - M09: Unified stable release integrity — pending.
 - M10: Owner physical acceptance Windows and Android — pending.
 
-No stable release. Master synchronization required for this checkpoint. See PROJECT_LOG.md and machine-readable evidence.
+No stable release. Master synchronization verified. See PROJECT_LOG.md and machine-readable evidence.
 
 ## 2026-12-09 — Windows primary-display and native resume Granada
 
@@ -42,3 +42,7 @@ Master synchronization verified: [receipt `cb3882a4c2e9694b02ab5033baa845ffdce68
 ## 2026-12-09 — Windows Setup and installed lifecycle Granada
 
 **30% → 30% (3/10).** #18 exact post-merge 48357912489/48357912150/48357912605/48357912449 all SUCCESS. [#19](https://github.com/michels-lab/ShiftMe/pull/19) latest `57d93f50aaa2cc7bb52653590ef8fa7f03ad9a94`: normal per-user Setup source, required complete approved legal digest receipt, welcome/EULA, unchecked desktop/taskbar guidance, app-presence mutex and exact owned startup cleanup, source-bound builder, actual installed/reinstall/uninstall harness. No actual Setup compiled because approved product legal text is missing. Intermediate `dca4c22051da59dc3b845b45922a0b2c5b0bf1f3` 4/4 SUCCESS; [Windows job](https://github.com/michels-lab/ShiftMe/actions/runs/48359623552/job/148502252851) 63 tests (2 native-only skips); transient pause persistence and fail-closed source checks passed. [Package job](https://github.com/michels-lab/ShiftMe/actions/runs/48359623607/job/148502255095) four actual captures, two profile launches, background app/mutex, busy cleanup refusal, actual tray reopen, owned startup removal, foreign registry preservation, unchanged profile. Digest 198bb2a4f2524cf5239ef9ad24138a33ab9a5667ec3102aded7154029171b65b. Latest revision adds per-profile native event, no-op duplicate background launch and existing dashboard activation; observed 48360254819 queued/pending, 48360254771 queued/pending, 48360254836 queued/pending, 48360242312 queued/pending. Master [#179](https://github.com/michels-lab/Michel-Software-Standards/pull/179) PR CI 48359835614 SUCCESS, merged d6ecff25af98d56ad48e858e01c42f7d71dd3f1a; source wiring and legal blockers separate. Issues #3/#6 commented, remain open; #4 remains open. No legal terms invented, no Setup build or installed acceptance, no release, no Android. Canonical analyst decision read; no ShiftMe-specific analyst log located. Shared managed contract v4 public-copy availability unresolved.
+
+### Base reconciliation and master receipt
+
+Candidate source 57d93f50aaa2cc7bb52653590ef8fa7f03ad9a94 passed all four exact runs 48360254819/48360254836/48360254771/48360242312. Documentation-only merge with current main produces `aec62d4613ba72f2e49ffca1a23d8edcc063e9d7`; its own CI must be verified. Central progress and released handoff synced at [c9dd1222](https://github.com/michels-lab/Michel-Software-Standards/commit/c9dd12229025149d3ffa989e84172cc633c36086). No Setup build, installed or physical acceptance, or release.
