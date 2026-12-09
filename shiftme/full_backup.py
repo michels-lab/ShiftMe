@@ -7,7 +7,7 @@ import tempfile
 from contextlib import contextmanager
 import zipfile
 from .core import PHASES, MAX_IMAGE, Settings, load_settings, _save_settings
-from .library import (ID, originals, create_theme, safe_name, digest, normalize,
+from .library import (ID, durable_originals, create_theme, safe_name, digest, normalize,
                       MAX_THEMES,MAX_TOTAL,MAX_MANIFEST,library_usage,ensure_capacity)
 from .locking import exclusive
 
@@ -21,14 +21,14 @@ def _archive_path(root,dest):
 
 def _all_ids(root):
     parent=Path(root)/"themes"
-    if parent.is_symlink():
+    if parent.is_symlink() or (hasattr(parent,"is_junction") and parent.is_junction()):
         raise ValueError("Unsafe library directory")
     if not parent.exists():
         return []
     items=sorted(p.name for p in parent.iterdir() if ID.fullmatch(p.name))
     if len(items)>MAX_THEMES:
         raise ValueError("Library exceeds portable snapshot limit")
-    if any(not (parent/i).is_dir() or (parent/i).is_symlink() for i in items):
+    if any(not (parent/i).is_dir() or (parent/i).is_symlink() or (hasattr(parent/i,"is_junction") and (parent/i).is_junction()) for i in items):
         raise ValueError("Unsafe theme entry")
     return items
 
@@ -130,8 +130,9 @@ def _export_locked(root,expected,dest):
         total=0
         with zipfile.ZipFile(tmp,"w",compression=zipfile.ZIP_STORED) as z:
             for ident in ids:
-                # Validate even inactive collections; never silently omit damaged themes.
-                name,images=originals(root,ident)
+                # Validate every original, even when a regenerable BMP is damaged.
+                # A missing/corrupt original still blocks publication.
+                name,images=durable_originals(root,ident)
                 total+=sum(len(data) for data in images.values())
                 if total>MAX_TOTAL-MAX_MANIFEST:
                     raise ValueError("Library exceeds portable snapshot byte limit")

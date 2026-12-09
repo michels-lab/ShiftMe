@@ -250,3 +250,25 @@ def recoverable_originals(root,ident):
         normalize(data)
         images[phase]=data
     return name,images
+
+
+def durable_originals(root,ident):
+    """Back up irreplaceable bytes independently of regenerable BMP health."""
+    folder=theme_dir(root,ident)
+    marker=folder/"manifest.json"
+    if marker.is_symlink():
+        raise ValueError("Unsafe theme manifest")
+    if marker.exists():
+        return recoverable_originals(root,ident)
+    # Legacy collections contain only their four BMPs. Never downgrade a
+    # modern collection with a missing manifest into this legacy format.
+    if any((folder/(p+".original")).exists() or (folder/(p+".original")).is_symlink() for p in PHASES):
+        raise ValueError("Missing original-image manifest")
+    images={}
+    for phase in PHASES:
+        p=folder/(phase+".bmp")
+        if p.is_symlink():
+            raise ValueError("Unsafe legacy image")
+        data=read_bmp(p)
+        images[phase]=data
+    return "Tema "+folder.name[:8],images
