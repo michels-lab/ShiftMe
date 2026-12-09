@@ -684,7 +684,7 @@ class App:
         self.live.set("Ahora: "+LABELS[current]+"  ·  Próximo: "+LABELS[next_phase[0]]+" "+next_phase[1]+"  ·  "+("Automático" if self.settings.automatic else "Pausado"))
 
     def tick(self):
-        if self.closing:
+        if self.closing or getattr(self,"_exit_pending",False):
             return
         try:
             now=datetime.now()
