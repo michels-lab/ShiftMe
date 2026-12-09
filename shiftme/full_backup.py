@@ -6,7 +6,7 @@ from pathlib import Path
 import tempfile
 from contextlib import contextmanager
 import zipfile
-from .core import PHASES, MAX_IMAGE, Settings, load_settings, _save_settings
+from .core import PHASES, LEGACY_PHASES, phase_set, MAX_IMAGE, Settings, load_settings, _save_settings
 from .library import (ID, originals, durable_originals, create_theme, safe_name, digest, normalize,
                       CapacityError,
                       MAX_THEMES,MAX_TOTAL,MAX_MANIFEST,library_usage,ensure_capacity)
@@ -64,7 +64,7 @@ def _all_ids(root):
 def _metadata(z):
     infos=z.infolist()
     names=[i.filename for i in infos]
-    if len(names)>1+MAX_THEMES*4 or len(names)!=len(set(names)) or "manifest.json" not in names:
+    if len(names)>1+MAX_THEMES*len(PHASES) or len(names)!=len(set(names)) or "manifest.json" not in names:
         raise ValueError("Invalid or duplicate snapshot entries")
     if sum(i.file_size for i in infos)>MAX_TOTAL:
         raise ValueError("Snapshot exceeds total byte limit")
@@ -72,7 +72,7 @@ def _metadata(z):
            i.file_size<1 or i.file_size>(MAX_MANIFEST if i.filename=="manifest.json" else MAX_IMAGE) for i in infos):
         raise ValueError("Invalid snapshot entry size or format")
     data=json.loads(z.read("manifest.json"))
-    if not isinstance(data,dict) or set(data)!={"schema","product","kind","settings","themes"} or type(data["schema"]) is not int or data["schema"]!=1 or data["product"]!="ShiftMe" or data["kind"]!="full-library":
+    if not isinstance(data,dict) or set(data)!={"schema","product","kind","settings","themes"} or type(data["schema"]) is not int or data["schema"] not in (1,2) or data["product"]!="ShiftMe" or data["kind"]!="full-library":
         raise ValueError("Unknown library snapshot schema")
     settings=Settings.decode(data["settings"])
     rows=data["themes"]
@@ -89,8 +89,11 @@ def _metadata(z):
         seen.add(ident)
         safe_name(row["name"])
         hashes=row["sha256"]
-        if not isinstance(hashes,dict) or set(hashes)!=set(PHASES):
-            raise ValueError("Incomplete collection digests")
+        if not isinstance(hashes,dict):
+            raise ValueError("Invalid collection digests")
+        phases=phase_set(hashes,legacy=True)
+        if data["schema"]==1 and phases!=LEGACY_PHASES:
+            raise ValueError("Historical snapshot must contain four originals per collection")
         for phase,sha in hashes.items():
             if not isinstance(sha,str) or len(sha)!=64 or any(c not in "0123456789abcdef" for c in sha):
                 raise ValueError("Invalid image digest")
@@ -101,7 +104,7 @@ def _metadata(z):
 
 def _images(z,row):
     result={}
-    for phase in PHASES:
+    for phase in phase_set(row["sha256"],legacy=True):
         data=z.read(row["id"]+"/"+phase+".image")
         if digest(data)!=row["sha256"][phase]:
             raise ValueError("Collection image digest mismatch")
@@ -139,7 +142,7 @@ def inspect_library(path, *, with_receipt=False, progress=None):
         before=archive_digest(handle,lambda done,total:notify("Comprobando archivo",done,total)) if progress is not None else archive_digest(handle)
         with zipfile.ZipFile(handle) as z:
             settings,rows=_metadata(z)
-            total=max(1,len(rows)*len(PHASES))
+            total=max(1,sum(len(row["sha256"]) for row in rows))
             done=0
             notify("Validando imágenes",done,total)
             for row in rows:
@@ -190,7 +193,7 @@ def _export_locked(root,expected,dest,*,progress=None):
                 for phase,data in images.items():
                     z.writestr(ident+"/"+phase+".image",data)
             notify(progress,"Escribiendo colecciones",len(ids),len(ids))
-            header={"schema":1,"product":"ShiftMe","kind":"full-library","settings":expected.encode(),"themes":rows}
+            header={"schema":2,"product":"ShiftMe","kind":"full-library","settings":expected.encode(),"themes":rows}
             z.writestr("manifest.json",json.dumps(header,ensure_ascii=False))
         with open(tmp,"rb+") as handle:
             handle.flush()
@@ -218,7 +221,7 @@ def stage_library(root,path,expected_digest=None,*,reuse_at_capacity=False,progr
                 raise ValueError("Snapshot changed after preview; reopen import")
             with zipfile.ZipFile(handle) as z:
                 settings,rows=_metadata(z)
-                sizes={row["id"]:sum(z.getinfo(row["id"]+"/"+p+".image").file_size for p in PHASES) for row in rows}
+                sizes={row["id"]:sum(z.getinfo(row["id"]+"/"+p+".image").file_size for p in row["sha256"]) for row in rows}
                 reused={}
                 try:
                     ensure_capacity(root,len(rows),sum(sizes.values()))
@@ -226,7 +229,7 @@ def stage_library(root,path,expected_digest=None,*,reuse_at_capacity=False,progr
                     if not reuse_at_capacity:
                         raise
                     # Only local generation recovery may reuse a live ID, and
-                    # only if its complete name and four original hashes match.
+                    # only if its complete name and exact original hashes match.
                     for row in rows:
                         try:
                             name,images=originals(root,row["id"])
@@ -245,7 +248,7 @@ def stage_library(root,path,expected_digest=None,*,reuse_at_capacity=False,progr
                         if name!=row["name"] or current!=images:
                             raise ValueError("Reused collection changed during recovery")
                     else:
-                        mapping[row["id"]]=create_theme(stage,row["name"],images)
+                        mapping[row["id"]]=create_theme(stage,row["name"],images,historical=len(images)==len(LEGACY_PHASES))
             notify(progress,"Preparando colecciones",len(rows),len(rows))
             after=archive_digest(handle,lambda d,t:notify(progress,"Comprobando integridad final",d,t)) if progress is not None else archive_digest(handle)
             if after!=before:

@@ -8,12 +8,12 @@ from .archive_publish import publish_new,new_destination,notify
 import uuid
 import zipfile
 import tempfile
-from .core import (Settings, PHASES, MAX_IMAGE, atomic_bytes, read_settings,
+from .core import (Settings, PHASES, LEGACY_PHASES, phase_set, MAX_IMAGE, atomic_bytes, read_settings,
                    load_settings, save_settings, _save_settings)
 from .library import durable_originals, create_theme, image_path, read_bounded, digest, normalize, theme_dir, manifest
 from .locking import exclusive
 
-LIMIT=4*MAX_IMAGE+65536
+LIMIT=len(PHASES)*MAX_IMAGE+65536
 SLOTS=("settings.json","settings.backup1.json","settings.backup2.json")
 
 def bounded_settings_bytes(path):
@@ -103,7 +103,7 @@ def export_selected(root,settings,destination,*,progress=None):
 def _export_selected_locked(root,settings,dest,progress):
     notify(progress,"Validando originales",0,1)
     name,images=("Horizon",{}) if settings.theme=="horizon" else durable_originals(root,settings.theme)
-    header={"schema":1,"product":"ShiftMe","name":name,"settings":settings.encode(),
+    header={"schema":2,"product":"ShiftMe","name":name,"settings":settings.encode(),
             "sha256":{phase:digest(data) for phase,data in images.items()}}
     fd,tmp=tempfile.mkstemp(prefix=".shiftme-export-",dir=dest.parent)
     os.close(fd)
@@ -134,12 +134,20 @@ def _verify_handle(handle):
             if any(x.file_size<1 or x.file_size>(65536 if x.filename=="manifest.json" else MAX_IMAGE) or x.flag_bits&1 or x.compress_type not in (zipfile.ZIP_STORED,zipfile.ZIP_DEFLATED) for x in infos):
                 raise ValueError("Bundle entry exceeds limit or is encrypted")
             header=json.loads(z.read("manifest.json"))
-            if not isinstance(header,dict) or type(header.get("schema")) is not int or header["schema"]!=1 or header.get("product")!="ShiftMe":
+            if not isinstance(header,dict) or type(header.get("schema")) is not int or header["schema"] not in (1,2) or header.get("product")!="ShiftMe":
                 raise ValueError("Unknown product or bundle schema")
             settings=Settings.decode(header["settings"])
             from .library import safe_name
             name=safe_name(header["name"])
-            expected=set() if settings.theme=="horizon" else set(PHASES)
+            hashes=header["sha256"]
+            if not isinstance(hashes,dict):
+                raise ValueError("Invalid bundle digests")
+            if settings.theme=="horizon":
+                expected=set()
+            else:
+                expected=set(phase_set(hashes,legacy=True))
+                if header["schema"]==1 and expected!=set(LEGACY_PHASES):
+                    raise ValueError("Historical bundle must contain four original images")
             if set(names)!={"manifest.json"}|{p+".image" for p in expected} or set(header["sha256"])!=expected:
                 raise ValueError("Incomplete bundle")
             images={p:z.read(p+".image") for p in expected}
@@ -193,7 +201,7 @@ def import_selected(root,path,expected,*,expected_digest=None,progress=None):
         if load_settings(root)!=expected:
             raise ValueError("Settings changed; reopen import")
         notify(progress,"Guardando colección verificada",0,1)
-        ident=create_theme(root,name,images) if images else "horizon"
+        ident=create_theme(root,name,images,historical=len(images)==len(LEGACY_PHASES)) if images else "horizon"
         restored=Settings(settings.schedule,ident,False,settings.display_mode)
         # As with full-library import, keep complete new collections if the
         # settings write fails; never delete user originals or a possibly active ID.

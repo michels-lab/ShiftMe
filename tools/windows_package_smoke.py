@@ -139,7 +139,7 @@ def exercise_gallery(exe,profile,out,artifact_digest):
             keyboard(key,0,2,0)
             keyboard(0x11,0,2,0)
             dialog=wait_window(process,"Colección de ShiftMe",15)
-            if not user.SetWindowPos(dialog,None,10,10,600,510,0x0040):
+            if not user.SetWindowPos(dialog,None,10,10,720,530,0x0040):
                 raise RuntimeError("Cannot place gallery editor")
             time.sleep(.4)
             results.append(capture(dialog,out,"gallery-editor",stage,artifact_digest))
