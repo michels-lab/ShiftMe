@@ -91,7 +91,7 @@ class App:
         self.hide_button=ttk.Button(header,text="Bandeja",command=self.hide,state="disabled")
         self.hide_button.pack(side="right",padx=(0,5))
         ttk.Label(panel,text="Your day. Your atmosphere.").pack(anchor="w")
-        self.status=tk.StringVar(value="Preferencias locales. Cambio automático opcional.")
+        self.status=tk.StringVar(value="Seis imágenes por colección. Cambio automático opcional.")
         self.live=tk.StringVar()
         ttk.Label(panel,textvariable=self.live).pack(anchor="w",pady=(5,0))
         gallery=ttk.Frame(panel)
@@ -296,6 +296,8 @@ class App:
         return next(k for k,v in DISPLAY_LABELS.items() if v==self.display_var.get())
 
     def apply_display(self,path):
+        from .library import require_complete
+        require_complete(self.root,self.settings.theme)
         self.display.apply(path,self.settings.display_mode)
 
     def reconcile_display(self):
@@ -339,8 +341,8 @@ class App:
 
     def commit(self,new):
         if new.theme!="horizon":
-            for p in PHASES:
-                self.resolve(new.theme,p)
+            from .library import require_complete
+            require_complete(self.root,new.theme)
         changed=new!=self._saved_settings or not (self.root/"settings.json").exists()
         if changed:
             save_settings(self.root,new,expected=self._saved_settings)

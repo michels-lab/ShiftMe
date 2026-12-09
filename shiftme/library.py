@@ -10,7 +10,7 @@ import shutil
 import tempfile
 import uuid
 from PIL import Image, ImageOps
-from .core import PHASES, LEGACY_PHASES, LEGACY_FALLBACK, phase_set, MAX_IMAGE, atomic_bytes, bmp_info, read_bmp, Settings
+from .core import PHASES, LEGACY_PHASES, NEW_PHASES, phase_set, MAX_IMAGE, atomic_bytes, bmp_info, read_bmp, Settings
 
 MAX_THEMES = 64
 MAX_TOTAL = 1024*1024*1024
@@ -96,7 +96,7 @@ def manifest(folder):
         if any((folder/(phase+".original")).exists() or (folder/(phase+".original")).is_symlink() for phase in PHASES):
             raise ValueError("Missing original-image manifest")
         # Historical unmanifested four-BMP layout only; never downgrade six-image data.
-        if any((folder/(p+".bmp")).exists() or (folder/(p+".bmp")).is_symlink() for p in LEGACY_FALLBACK):
+        if any((folder/(p+".bmp")).exists() or (folder/(p+".bmp")).is_symlink() for p in NEW_PHASES):
             raise ValueError("Missing six-image manifest")
         for phase in LEGACY_PHASES:
             p=folder/(phase+".bmp")
@@ -228,10 +228,16 @@ def image_path(root,ident,phase):
         raise ValueError("Invalid phase")
     folder=theme_dir(root,ident)
     obj=manifest(folder)
-    # Historical playback remains readable, without fabricating or storing originals.
-    if obj["schema"] in (0,1):
-        phase=LEGACY_FALLBACK.get(phase,phase)
+    # Historical previews expose only genuine originals; never synthesize missing phases.
+    if obj["schema"] in (0,1) and phase not in LEGACY_PHASES:
+        raise ValueError("Colección histórica 4/6: agrega la imagen faltante mediante Duplicar.")
     return folder/(phase+".bmp")
+
+def require_complete(root,ident):
+    if ident=="horizon":
+        return
+    if manifest(theme_dir(root,ident))["schema"]!=2:
+        raise ValueError("Colección histórica 4/6: completa las seis imágenes mediante Duplicar antes de activar.")
 
 def originals(root,ident):
     folder=theme_dir(root,ident)

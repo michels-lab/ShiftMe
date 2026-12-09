@@ -7,7 +7,7 @@ from datetime import datetime
 from pathlib import Path
 from shiftme.core import PHASES,LEGACY_PHASES,Schedule,Settings,load_settings,save_settings
 from shiftme.art import scene
-from shiftme.library import create_theme,originals,library_health,image_path,digest,manifest,theme_dir
+from shiftme.library import create_theme,originals,library_health,image_path,digest,manifest,theme_dir,require_complete
 from shiftme.theme_draft import ThemeDraft
 from shiftme.recovery import export_selected,import_selected,verify_bundle
 from shiftme.full_backup import export_library,import_library,inspect_library
@@ -55,8 +55,11 @@ class SixPhaseContract(unittest.TestCase):
         ident=create_theme(self.root,"Old",self.legacy,historical=True)
         self.assertEqual(manifest(theme_dir(self.root,ident))["schema"],1)
         self.assertEqual(library_health(self.root)[0][1].phase_count,4)
-        self.assertEqual(image_path(self.root,ident,"noon"),image_path(self.root,ident,"day"))
-        self.assertEqual(image_path(self.root,ident,"midnight"),image_path(self.root,ident,"night"))
+        for phase in ("noon","midnight"):
+            with self.assertRaisesRegex(ValueError,"4/6"):
+                image_path(self.root,ident,phase)
+        with self.assertRaisesRegex(ValueError,"4/6"):
+            require_complete(self.root,ident)
         draft=ThemeDraft.duplicate(self.root,ident)
         self.assertFalse(draft.ready())
         self.assertEqual(set(draft.images),set(LEGACY_PHASES))
@@ -67,6 +70,7 @@ class SixPhaseContract(unittest.TestCase):
         self.assertEqual(originals(self.root,ident)[1],self.legacy)
         self.assertEqual(originals(self.root,new)[1],self.images)
         self.assertEqual(manifest(theme_dir(self.root,new))["schema"],2)
+        require_complete(self.root,new)
     def test_old_selected_zip_and_mixed_full_backup(self):
         old=self.base/"old.shiftme"
         state={"schema":2,"times":["06:00","09:00","17:00","20:00"],"theme":"a"*32,"automatic":True,"display_mode":"system"}

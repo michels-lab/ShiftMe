@@ -14,7 +14,7 @@ LEGACY_PHASES = ("dawn", "day", "dusk", "night")
 PHASES = ("midnight", "dawn", "day", "noon", "dusk", "night")
 PHASE_LABELS = dict(zip(PHASES, ("Madrugada", "Amanecer", "Mañana", "Mediodía", "Tarde", "Noche")))
 DEFAULT_TIMES = ("00:00", "06:00", "09:00", "12:00", "17:00", "20:00")
-LEGACY_FALLBACK = {"midnight":"night", "noon":"day"}
+NEW_PHASES = ("midnight", "noon")
 
 
 def phase_set(keys, *, legacy=False):
