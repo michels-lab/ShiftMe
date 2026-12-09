@@ -13,7 +13,7 @@
 - M09: Unified stable release integrity — pending.
 - M10: Owner physical acceptance Windows and Android — pending.
 
-No stable release. Master synchronization required for this checkpoint. See PROJECT_LOG.md and machine-readable evidence.
+No stable release. Master synchronization verified. See PROJECT_LOG.md and machine-readable evidence.
 
 ## 2026-12-09 — Windows primary-display and native resume Granada
 
@@ -50,3 +50,5 @@ Candidate source 57d93f50aaa2cc7bb52653590ef8fa7f03ad9a94 passed all four exact 
 ## 2026-12-09 — Windows gallery and recovery Granada
 
 **30% → 30% (3/10).** [#19](https://github.com/michels-lab/ShiftMe/pull/19) exact reconciled 4/4 SUCCESS, merged `0bbb24bcda11ff75699f0eda0129ee7013588c4c`; main observed 48362275608 completed/success, 48362275794 completed/success, 48362275785 completed/success, 48362275756 completed/success. [#20](https://github.com/michels-lab/ShiftMe/pull/20) `4c0847b0a9a6fee310919cca63ce4fe9a650a7d7`: visual four-phase draft, immutable duplication, damaged collection recovery from four verified originals, selected backup exact preview, shared backup capacity limits and paused uncertain restores. Intermediate [packaged job](https://github.com/michels-lab/ShiftMe/actions/runs/48363087905/job/148514657179) actual 4 Home/About captures, 2 profile launches, 2 gallery-editor cancellation captures, 8 startup checks PASS; exact intermediate artifact digest 1c57ab06b2d26e1f1486aa71c416a8e1d3289009cc35266e2337c3ae3a0d2372. Native run 48363087869 PASS. Latest candidate 48363590894 queued/pending, 48363590860 queued/pending, 48363590617 in_progress/pending, 48363581083 queued/pending. Earlier malformed f-string corrected; superseded package failure not accepted. No actual Setup compiled or installed, approved legal text/mark absent, no release or Android. No independent analyst execution. Candidate log preserved on branch; progress-only commit does not touch PROJECT_LOG.md or implementation.
+
+Central checkpoint and released handoff verified: [d5b5bf07](https://github.com/michels-lab/Michel-Software-Standards/commit/d5b5bf07739a88bf424f811bd933f687903d6f42). Final candidate observations: 48363590860 queued/pending, 48363590617 completed/success, 48363590894 completed/success, 48363581083 queued/pending. Source receipt only; no installed Setup or physical acceptance.
