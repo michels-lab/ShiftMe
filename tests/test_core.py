@@ -17,7 +17,7 @@ class CoreTest(unittest.TestCase):
             self.assertEqual(s.phase(datetime(2026,12,9,h,m)),phase)
 
     def test_schedule_validation(self):
-        for times in [("09:00","06:00","17:00","20:00"),("6:00","09:00","17:00","20:00"),("06:00","06:00","17:00","20:00"),("06:00","09:00","17:00","24:00"),()]:
+        for times in [("00:00","09:00","06:00","12:00","17:00","20:00"),("00:00","6:00","09:00","12:00","17:00","20:00"),("00:00","06:00","06:00","12:00","17:00","20:00"),("00:00","06:00","09:00","12:00","17:00","24:00"),("06:00","09:00","17:00","20:00"),()]:
             with self.subTest(times=times),self.assertRaises(ValueError):
                 Schedule(times)
         self.assertEqual(Schedule(("00:00","01:00","02:00","03:00","04:00","05:00")).phase(datetime(2026,12,9,0,0)),"midnight")
