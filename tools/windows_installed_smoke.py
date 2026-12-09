@@ -1,0 +1,112 @@
+"""Actual Setup install/reinstall/uninstall gate; disposable hosted Windows only."""
+import argparse
+import json
+import os
+from pathlib import Path
+import subprocess
+import tempfile
+import time
+from shiftme.art import scene
+from shiftme.core import PHASES,Settings,save_settings,load_settings
+from shiftme.library import create_theme
+from shiftme.startup import Startup,command_for,registry_backend
+from tools.build_windows_setup import sha
+from tools.windows_package_smoke import wait_window,capture,user
+from tools.windows_profile_continuity import fingerprint
+
+def run(cmd,env,timeout=180):
+    p=subprocess.run([str(x) for x in cmd],env=env,timeout=timeout)
+    if p.returncode!=0:
+        raise RuntimeError(f"Process exited {p.returncode}: {Path(cmd[0]).name}")
+
+def installed_files(install,manifest):
+    for entry in manifest:
+        p=install/entry["path"]
+        if not p.is_file() or p.stat().st_size!=entry["bytes"] or sha(p)!=entry["sha256"]:
+            raise RuntimeError("Installed bundle mismatch: "+entry["path"])
+
+def launch(exe,env,out,stage,digest):
+    p=subprocess.Popen([str(exe)],cwd=exe.parent,env=env)
+    try:
+        home=wait_window(p,"ShiftMe",45)
+        time.sleep(2)
+        if p.poll() is not None:
+            raise RuntimeError("Installed process did not remain alive")
+        if not user.SetWindowPos(home,None,10,10,680,720,0x0040):
+            raise RuntimeError("Cannot place installed window")
+        time.sleep(1)
+        shot=capture(home,out,"home",stage,digest)
+        if not user.PostMessageW(home,0x0010,0,0) or p.wait(timeout=30)!=0:
+            raise RuntimeError("Installed app did not exit cleanly")
+        return shot
+    finally:
+        if p.poll() is None:
+            p.kill()
+            p.wait(timeout=10)
+
+def main():
+    cli=argparse.ArgumentParser()
+    cli.add_argument("--setup",type=Path,required=True)
+    cli.add_argument("--manifest",type=Path,required=True)
+    cli.add_argument("--out",type=Path,required=True)
+    args=cli.parse_args()
+    if os.name!="nt" or os.environ.get("GITHUB_ACTIONS")!="true" or os.environ.get("RUNNER_ENVIRONMENT")!="github-hosted":
+        raise SystemExit("Hosted Windows disposable runner only")
+    setup=args.setup.resolve(strict=True)
+    out=args.out.resolve()
+    out.mkdir(parents=True,exist_ok=False)
+    build=json.loads(args.manifest.read_text(encoding="utf-8"))
+    digest=sha(setup)
+    if build["schema"]!="shiftme-setup-build-v1" or build["source_commit"]!=os.environ.get("GITHUB_SHA") or build["setup_sha256"]!=digest:
+        raise ValueError("Build/source artifact binding mismatch")
+    evidence={"schema":"shiftme-installed-lifecycle-v1","source_commit":build["source_commit"],"setup_sha256":digest,"checks":[],"screenshots":[]}
+    with tempfile.TemporaryDirectory(prefix="shiftme-installed-") as tmp:
+        stage=Path(tmp)
+        profile=stage/"profile"; profile.mkdir()
+        install=stage/"Installed ShiftMe"
+        root=profile/"ShiftMe"
+        env={**os.environ,"LOCALAPPDATA":str(profile)}
+        images={p:scene(p,32,18) for p in PHASES}
+        ident=create_theme(root,"Installed continuity",images)
+        expected=Settings(theme=ident,automatic=False,display_mode="fill")
+        save_settings(root,expected)
+        before=fingerprint(root)
+        def preserved():
+            if fingerprint(root)!=before or load_settings(root)!=expected:
+                raise RuntimeError("Permanent profile data changed")
+        def setup_run(label):
+            run([setup,"/VERYSILENT","/SUPPRESSMSGBOXES","/NORESTART","/SP-","/TASKS=",f"/DIR={install}",f"/LOG={out/(label+'.log')}"],env)
+            installed_files(install,build["bundle"])
+            preserved()
+            evidence["checks"].append(label+"_PASS")
+        exe=install/"ShiftMe.exe"
+        startup=None
+        try:
+            setup_run("INSTALL")
+            evidence["screenshots"].append(launch(exe,env,out,"installed",digest))
+            evidence["checks"].append("LAUNCH_PASS")
+            startup=Startup(command_for(exe),*registry_backend())
+            if startup.state()!="off":
+                raise RuntimeError("Existing startup entry; refusing fixture mutation")
+            startup.set_enabled(True)
+            setup_run("REINSTALL")
+            if startup.state()!="on":
+                raise RuntimeError("Reinstall changed opt-in startup")
+            evidence["screenshots"].append(launch(exe,env,out,"reinstalled",digest))
+            preserved()
+            uninstaller=install/"unins000.exe"
+            if not uninstaller.is_file():
+                raise RuntimeError("Uninstaller missing")
+            run([uninstaller,"/VERYSILENT","/SUPPRESSMSGBOXES","/NORESTART",f"/LOG={out/'uninstall.log'}"],env)
+            if exe.exists() or startup.state()!="off":
+                raise RuntimeError("Uninstall failed to remove app/owned startup")
+            preserved()
+            evidence["checks"].extend(["UNINSTALL_PASS","PROFILE_PRESERVED_PASS","OWNED_STARTUP_CLEANUP_PASS"])
+        finally:
+            if startup is not None and startup.state()=="on":
+                startup.set_enabled(False)
+            (out/"installed-lifecycle.json").write_text(json.dumps(evidence,indent=2)+"\n",encoding="utf-8")
+    print("INSTALLED_LIFECYCLE_PASS",digest)
+
+if __name__=="__main__":
+    main()

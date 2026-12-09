@@ -4,3 +4,6 @@ Build the normal application with pinned PyInstaller 6.22.3 (Python 3.12, Window
 
 
 New continuity candidate launches the extracted executable twice (second location includes spaces), with synthetic paused custom settings and images, removes generated cache and checks permanent file hashes. This is not Setup, cross-version upgrade or physical startup. Exact CI pending.
+
+
+Windows Setup source is prepared but **blocked until actual owner-approved full ShiftMe LICENSE.txt and a matching packaging/windows/license-approval.json exist**. The approval record must contain schema 1, product ShiftMe, the exact license SHA-256 and explicit owner approval reference. Do not invent legal terms or copy another product's license. The normal per-user Inno Setup script includes welcome, EULA, optional desktop shortcut, bilingual optional taskbar help, app-presence mutex and safe owned-startup cleanup. It never deletes profile data. The manual hosted workflow checks approved license before compilation; verifies source and installed bundle, actual installed launch, same-version reinstall, uninstall and synthetic data preservation. Same-version reinstall is not cross-version upgrade; interactive wizard, signing, update feed and owner physical acceptance remain pending. No distribution artifact is uploaded by this workflow.

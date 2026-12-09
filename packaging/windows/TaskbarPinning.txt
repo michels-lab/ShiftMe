@@ -1,0 +1,16 @@
+ShiftMe — Pin to taskbar / Anclar a la barra de tareas
+
+English
+1. Open Start and search for ShiftMe.
+2. Right-click ShiftMe. Choose More > Pin to taskbar, when available.
+3. Alternatively open ShiftMe, right-click its running taskbar icon and choose Pin to taskbar.
+4. To undo, right-click the pinned icon and choose Unpin from taskbar.
+
+Español
+1. Abre Inicio y busca ShiftMe.
+2. Haz clic derecho sobre ShiftMe y selecciona Más > Anclar a la barra de tareas, si aparece.
+3. También puedes abrir ShiftMe, hacer clic derecho en su icono de la barra de tareas y elegir Anclar a la barra de tareas.
+4. Para desanclar, haz clic derecho sobre el icono y selecciona Desanclar de la barra de tareas.
+
+Windows controls whether the option is available. Setup does not pin anything automatically.
+Windows controla la disponibilidad de la opción. Setup no ancla nada automáticamente.

@@ -19,6 +19,7 @@ from .recovery import candidates, restore, export_selected, import_selected, val
 from .snapshots import create_generation,recovery_options,restore_generation
 from .locking import exclusive
 from .startup import installed_startup
+from .install_lifecycle import installer_presence,remove_owned_startup
 from .tray import NativeTray
 from .about import About
 from .full_backup import export_library,import_library,inspect_library
@@ -494,12 +495,20 @@ def recover_ui(window,root):
 
 def main(argv=None):
     cli=argparse.ArgumentParser(prog="ShiftMe")
-    cli.add_argument("--background",action="store_true")
+    modes=cli.add_mutually_exclusive_group()
+    modes.add_argument("--background",action="store_true")
+    modes.add_argument("--remove-owned-startup",action="store_true",help=argparse.SUPPRESS)
     args=cli.parse_args(argv)
+    if args.remove_owned_startup:
+        try:
+            remove_owned_startup(data_root(),installed_startup())
+            return 0
+        except ERRORS:
+            return 1
     window=tk.Tk()
     try:
         root=data_root()
-        with exclusive(root/"app.lock"):
+        with installer_presence(),exclusive(root/"app.lock"):
             try:
                 validate_theme(root,load_settings(root))
             except ERRORS:
@@ -515,6 +524,8 @@ def main(argv=None):
     except ERRORS as exc:
         messagebox.showerror("ShiftMe — inicio","No se iniciaron cambios automáticos.\n"+str(exc))
         window.destroy()
+        return 1
+    return 0
 
 if __name__=="__main__":
-    main()
+    raise SystemExit(main())
