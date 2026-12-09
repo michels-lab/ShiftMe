@@ -1,0 +1,173 @@
+"""Capture actual windows of the normal packaged executable on an isolated CI desktop."""
+import argparse
+import ctypes
+from ctypes import wintypes
+import hashlib
+import json
+import os
+from pathlib import Path
+import subprocess
+import tempfile
+import time
+from PIL import ImageGrab, ImageStat
+
+if os.name != "nt":
+    raise SystemExit("Windows host required")
+user=ctypes.WinDLL("user32",use_last_error=True)
+user.SetProcessDPIAware()
+ENUM=ctypes.WINFUNCTYPE(wintypes.BOOL,wintypes.HWND,wintypes.LPARAM)
+user.EnumWindows.argtypes=(ENUM,wintypes.LPARAM)
+user.EnumWindows.restype=wintypes.BOOL
+user.GetWindowThreadProcessId.argtypes=(wintypes.HWND,ctypes.POINTER(wintypes.DWORD))
+user.GetWindowThreadProcessId.restype=wintypes.DWORD
+user.GetWindowTextW.argtypes=(wintypes.HWND,wintypes.LPWSTR,ctypes.c_int)
+user.GetWindowTextW.restype=ctypes.c_int
+user.IsWindowVisible.argtypes=(wintypes.HWND,)
+user.IsWindowVisible.restype=wintypes.BOOL
+user.GetWindowRect.argtypes=(wintypes.HWND,ctypes.POINTER(wintypes.RECT))
+user.GetWindowRect.restype=wintypes.BOOL
+user.GetClientRect.argtypes=(wintypes.HWND,ctypes.POINTER(wintypes.RECT))
+user.GetClientRect.restype=wintypes.BOOL
+user.ClientToScreen.argtypes=(wintypes.HWND,ctypes.POINTER(wintypes.POINT))
+user.ClientToScreen.restype=wintypes.BOOL
+user.SetWindowPos.argtypes=(wintypes.HWND,wintypes.HWND,ctypes.c_int,ctypes.c_int,ctypes.c_int,ctypes.c_int,wintypes.UINT)
+user.SetWindowPos.restype=wintypes.BOOL
+user.SetForegroundWindow.argtypes=(wintypes.HWND,)
+user.SetForegroundWindow.restype=wintypes.BOOL
+user.GetForegroundWindow.restype=wintypes.HWND
+user.PostMessageW.argtypes=(wintypes.HWND,wintypes.UINT,wintypes.WPARAM,wintypes.LPARAM)
+user.PostMessageW.restype=wintypes.BOOL
+user.SetCursorPos.argtypes=(ctypes.c_int,ctypes.c_int)
+user.SetCursorPos.restype=wintypes.BOOL
+user.mouse_event.argtypes=(wintypes.DWORD,wintypes.DWORD,wintypes.DWORD,wintypes.DWORD,ctypes.c_size_t)
+user.mouse_event.restype=None
+
+def sha(path):
+    h=hashlib.sha256()
+    with Path(path).open("rb") as f:
+        while chunk:=f.read(1024*1024):
+            h.update(chunk)
+    return h.hexdigest()
+
+def title(hwnd):
+    buf=ctypes.create_unicode_buffer(512)
+    user.GetWindowTextW(hwnd,buf,len(buf))
+    return buf.value
+
+def find_window(pid,name):
+    matches=[]
+    @ENUM
+    def visit(hwnd,_):
+        owner=wintypes.DWORD()
+        user.GetWindowThreadProcessId(hwnd,ctypes.byref(owner))
+        if owner.value==pid and user.IsWindowVisible(hwnd) and title(hwnd)==name:
+            matches.append(hwnd)
+        return True
+    user.EnumWindows(visit,0)
+    if len(matches)>1:
+        raise RuntimeError("Ambiguous window title within candidate process")
+    return matches[0] if matches else None
+
+def wait_window(process,name,seconds=30):
+    end=time.monotonic()+seconds
+    while time.monotonic()<end:
+        if process.poll() is not None:
+            raise RuntimeError(f"Packaged process exited: {process.returncode}")
+        hwnd=find_window(process.pid,name)
+        if hwnd:
+            return hwnd
+        time.sleep(.2)
+    raise RuntimeError("Expected real window not visible: "+name)
+
+def rect(hwnd):
+    box=wintypes.RECT()
+    if not user.GetWindowRect(hwnd,ctypes.byref(box)):
+        raise ctypes.WinError(ctypes.get_last_error())
+    return box.left,box.top,box.right,box.bottom
+
+def activate(hwnd):
+    user.SetForegroundWindow(hwnd)
+    time.sleep(.3)
+    if user.GetForegroundWindow()!=hwnd:
+        raise RuntimeError("Candidate window is not foreground; refusing screenshot")
+
+def capture(hwnd,out,surface,viewport):
+    activate(hwnd)
+    box=rect(hwnd)
+    if box[0]<0 or box[1]<0 or box[2]>user.GetSystemMetrics(0) or box[3]>user.GetSystemMetrics(1):
+        raise RuntimeError("Candidate window clipped by display")
+    image=ImageGrab.grab(bbox=box).convert("RGB")
+    if image.width<250 or image.height<100 or max(ImageStat.Stat(image).stddev)<8:
+        raise RuntimeError("Nontrivial real UI image required")
+    dest=out/(surface+"-"+viewport+".png")
+    image.save(dest)
+    return {"surface":surface,"viewport":viewport,"path":dest.name,"sha256":sha(dest),"width":image.width,"height":image.height,"capture_method":"foreground Windows desktop pixels of actual packaged process"}
+
+def open_about(process,home):
+    # Click the actual visible header button. The UI must expose the real About dialog.
+    activate(home)
+    box=wintypes.RECT()
+    origin=wintypes.POINT(0,0)
+    if not user.GetClientRect(home,ctypes.byref(box)) or not user.ClientToScreen(home,ctypes.byref(origin)):
+        raise RuntimeError("Cannot locate actual client area")
+    if not user.SetCursorPos(origin.x+box.right-55,origin.y+33):
+        raise RuntimeError("Cannot reach About button")
+    user.mouse_event(0x0002,0,0,0,0)
+    user.mouse_event(0x0004,0,0,0,0)
+    return wait_window(process,"Acerca de ShiftMe",10)
+
+def main():
+    cli=argparse.ArgumentParser()
+    cli.add_argument("--exe",required=True,type=Path)
+    cli.add_argument("--out",required=True,type=Path)
+    args=cli.parse_args()
+    if os.environ.get("GITHUB_ACTIONS")!="true" or os.environ.get("RUNNER_ENVIRONMENT")!="github-hosted":
+        raise SystemExit("Only isolated GitHub-hosted QA is supported")
+    source=os.environ.get("GITHUB_SHA","")
+    if len(source)!=40 or any(x not in "0123456789abcdef" for x in source):
+        raise ValueError("Missing source identity")
+    exe=args.exe.resolve(strict=True)
+    out=args.out.resolve()
+    out.mkdir(parents=True,exist_ok=False)
+    bundle=[]
+    for p in sorted(exe.parent.rglob("*")):
+        if p.is_file():
+            bundle.append({"path":p.relative_to(exe.parent).as_posix(),"sha256":sha(p),"bytes":p.stat().st_size})
+    if len(bundle)<2:
+        raise RuntimeError("Missing packaged dependencies")
+    evidence={"schema":"shiftme-packaged-launch-v1","source_commit":source,"executable_sha256":sha(exe),"bundle":bundle,"screenshots":[],"acceptance":"internal packaged launch only; installer/identity/owner acceptance pending"}
+    with tempfile.TemporaryDirectory(prefix="shiftme-packaged-profile-") as tmp:
+        env={**os.environ,"LOCALAPPDATA":tmp}
+        process=subprocess.Popen([str(exe)],cwd=exe.parent,env=env)
+        try:
+            home=wait_window(process,"ShiftMe")
+            for viewport,w,h in (("compact",680,720),("wide",840,740)):
+                if w+20>user.GetSystemMetrics(0) or h+20>user.GetSystemMetrics(1):
+                    raise RuntimeError("Hosted desktop too small for required viewport")
+                if not user.SetWindowPos(home,None,10,10,w,h,0x0040):
+                    raise RuntimeError("Cannot resize packaged window")
+                time.sleep(1)
+                evidence["screenshots"].append(capture(home,out,"home",viewport))
+                dialog=open_about(process,home)
+                evidence["screenshots"].append(capture(dialog,out,"about",viewport))
+                user.PostMessageW(dialog,0x0010,0,0)
+                end=time.monotonic()+5
+                while find_window(process.pid,"Acerca de ShiftMe") and time.monotonic()<end:
+                    time.sleep(.1)
+                if find_window(process.pid,"Acerca de ShiftMe"):
+                    raise RuntimeError("About did not close")
+            # Source default is paused. Verify normal app wrote only disposable cache.
+            if (Path(tmp)/"ShiftMe"/"settings.json").exists():
+                raise RuntimeError("Startup unexpectedly wrote settings")
+            user.PostMessageW(home,0x0010,0,0)
+            if process.wait(timeout=15)!=0:
+                raise RuntimeError("Packaged application did not exit cleanly")
+        finally:
+            if process.poll() is None:
+                process.kill()
+                process.wait(timeout=10)
+    (out/"packaged-launch.json").write_text(json.dumps(evidence,indent=2)+"\n",encoding="utf-8")
+    print("PACKAGED_LAUNCH_CAPTURE_PASS",len(evidence["screenshots"]),evidence["executable_sha256"])
+
+if __name__=="__main__":
+    main()
