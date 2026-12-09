@@ -4,6 +4,7 @@ import json
 import os
 from pathlib import Path
 import tempfile
+from contextlib import contextmanager
 import zipfile
 from .core import PHASES, MAX_IMAGE, Settings, load_settings, _save_settings
 from .library import ID, originals, create_theme, safe_name, digest
@@ -114,72 +115,82 @@ def export_library(root,expected,dest):
     with exclusive(root/"settings.lock"):
         if load_settings(root)!=expected:
             raise ValueError("Settings changed; reopen export")
-        ids=_all_ids(root)
-        if expected.theme!="horizon" and expected.theme not in ids:
-            raise ValueError("Selected theme missing")
-        fd,tmp=tempfile.mkstemp(prefix=".shiftme-library-",dir=dest.parent)
-        os.close(fd)
-        try:
-            rows=[]
-            total=0
-            with zipfile.ZipFile(tmp,"w",compression=zipfile.ZIP_STORED) as z:
-                for ident in ids:
-                    # Validate even inactive collections; never silently omit damaged themes.
-                    name,images=originals(root,ident)
-                    total+=sum(len(data) for data in images.values())
-                    if total>MAX_TOTAL-MAX_MANIFEST:
-                        raise ValueError("Library exceeds portable snapshot byte limit")
-                    rows.append({"id":ident,"name":name,"sha256":{p:digest(data) for p,data in images.items()}})
-                    for phase,data in images.items():
-                        z.writestr(ident+"/"+phase+".image",data)
-                header={"schema":1,"product":"ShiftMe","kind":"full-library","settings":expected.encode(),"themes":rows}
-                z.writestr("manifest.json",json.dumps(header,ensure_ascii=False))
-            with open(tmp,"rb+") as handle:
-                handle.flush()
-                os.fsync(handle.fileno())
-            inspect_library(tmp)
-            if _all_ids(root)!=ids:
-                raise ValueError("Library changed during export; retry")
-            os.link(tmp,dest)
-        finally:
-            os.unlink(tmp)
+        _export_locked(root,expected,dest)
+
+def _export_locked(root,expected,dest):
+    """Internal writer; caller holds settings.lock and owns destination policy."""
+    ids=_all_ids(root)
+    if expected.theme!="horizon" and expected.theme not in ids:
+        raise ValueError("Selected theme missing")
+    fd,tmp=tempfile.mkstemp(prefix=".shiftme-library-",dir=dest.parent)
+    os.close(fd)
+    try:
+        rows=[]
+        total=0
+        with zipfile.ZipFile(tmp,"w",compression=zipfile.ZIP_STORED) as z:
+            for ident in ids:
+                # Validate even inactive collections; never silently omit damaged themes.
+                name,images=originals(root,ident)
+                total+=sum(len(data) for data in images.values())
+                if total>MAX_TOTAL-MAX_MANIFEST:
+                    raise ValueError("Library exceeds portable snapshot byte limit")
+                rows.append({"id":ident,"name":name,"sha256":{p:digest(data) for p,data in images.items()}})
+                for phase,data in images.items():
+                    z.writestr(ident+"/"+phase+".image",data)
+            header={"schema":1,"product":"ShiftMe","kind":"full-library","settings":expected.encode(),"themes":rows}
+            z.writestr("manifest.json",json.dumps(header,ensure_ascii=False))
+        with open(tmp,"rb+") as handle:
+            handle.flush()
+            os.fsync(handle.fileno())
+        inspect_library(tmp)
+        if _all_ids(root)!=ids:
+            raise ValueError("Library changed during export; retry")
+        os.link(tmp,dest)
+    finally:
+        os.unlink(tmp)
+
+@contextmanager
+def stage_library(root,path,expected_digest=None):
+    """Verify exact archive and decode every collection before promotion."""
+    root=Path(root)
+    path=Path(path)
+    if path.is_symlink() or path.stat().st_size>MAX_TOTAL+MAX_MANIFEST:
+        raise ValueError("Unsafe or oversized snapshot")
+    with tempfile.TemporaryDirectory(prefix=".library-import-",dir=root) as tmp:
+        stage=Path(tmp)
+        with path.open("rb") as handle:
+            before=archive_digest(handle)
+            if expected_digest is not None and before!=expected_digest:
+                raise ValueError("Snapshot changed after preview; reopen import")
+            with zipfile.ZipFile(handle) as z:
+                settings,rows=_metadata(z)
+                mapping={}
+                for row in rows:
+                    mapping[row["id"]]=create_theme(stage,row["name"],_images(z,row))
+            if archive_digest(handle)!=before:
+                raise ValueError("Snapshot changed during import; reopen preview")
+        selected="horizon" if settings.theme=="horizon" else mapping[settings.theme]
+        yield stage,mapping,Settings(settings.schedule,selected,False)
+
+def promote_library(root,stage,mapping):
+    """Append complete immutable directories; never overwrite existing collections."""
+    live=Path(root)/"themes"
+    live.mkdir(exist_ok=True)
+    if live.is_symlink() or (hasattr(live,"is_junction") and live.is_junction()):
+        raise ValueError("Unsafe library directory")
+    if any((live/i).exists() or (live/i).is_symlink() for i in mapping.values()):
+        raise ValueError("Collection ID collision")
+    for ident in mapping.values():
+        os.rename(stage/"themes"/ident,live/ident)
 
 def import_library(root,path,expected,*,expected_digest=None):
-    """Stage all collections before append-only publication; never overwrite existing IDs."""
     root=Path(root)
     root.mkdir(parents=True,exist_ok=True)
-    path=Path(path)
-    if path.stat().st_size>MAX_TOTAL+MAX_MANIFEST:
-        raise ValueError("Snapshot exceeds file limit")
     with exclusive(root/"settings.lock"):
         if load_settings(root)!=expected:
             raise ValueError("Settings changed; reopen import")
-        # A failed parse/decode has no visible effect on the existing profile.
-        with tempfile.TemporaryDirectory(prefix=".library-import-",dir=root) as tmp:
-            stage=Path(tmp)
-            with path.open("rb") as handle:
-                before=archive_digest(handle)
-                if expected_digest is not None and before!=expected_digest:
-                    raise ValueError("Snapshot changed after preview; reopen import")
-                with zipfile.ZipFile(handle) as z:
-                    settings,rows=_metadata(z)
-                    mapping={}
-                    for row in rows:
-                        mapping[row["id"]]=create_theme(stage,row["name"],_images(z,row))
-                if archive_digest(handle)!=before:
-                    raise ValueError("Snapshot changed during import; reopen preview")
-            live=root/"themes"
-            live.mkdir(exist_ok=True)
-            if live.is_symlink():
-                raise ValueError("Unsafe library directory")
-            if any((live/i).exists() or (live/i).is_symlink() for i in mapping.values()):
-                raise ValueError("Collection ID collision")
-            # Fresh immutable IDs; on interruption any promoted collection is intact,
-            # never replaces an old collection and is discoverable on the next launch.
-            for ident in mapping.values():
-                os.rename(stage/"themes"/ident,live/ident)
-            selected="horizon" if settings.theme=="horizon" else mapping[settings.theme]
-            restored=Settings(settings.schedule,selected,False)
+        with stage_library(root,path,expected_digest) as (stage,mapping,restored):
+            promote_library(root,stage,mapping)
             _save_settings(root,restored)
             if load_settings(root)!=restored:
                 raise OSError("Restored settings verification failed")

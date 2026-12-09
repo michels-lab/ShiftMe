@@ -12,7 +12,8 @@ from .core import (PHASES, Schedule, Settings, Controller, data_root,
 from .art import scene, preview_ppm
 from .windows import apply_wallpaper
 from .library import list_themes
-from .recovery import candidates, restore, export_selected, import_selected
+from .recovery import candidates, restore, export_selected, import_selected, validate_theme
+from .snapshots import create_generation,recovery_options,restore_generation
 from .locking import exclusive
 from .startup import installed_startup
 from .tray import NativeTray
@@ -99,9 +100,15 @@ class App:
         library.pack(fill="x",pady=(0,5))
         ttk.Button(library,text="Exportar biblioteca completa",command=self.export_all).pack(side="left",padx=(0,5))
         ttk.Button(library,text="Importar biblioteca",command=self.import_all).pack(side="left")
+        self.backup_status=tk.StringVar(value="Respaldo automático: pendiente")
+        ttk.Label(panel,textvariable=self.backup_status,wraplength=600).pack(anchor="w")
         ttk.Label(panel,textvariable=self.status,wraplength=600).pack(anchor="w")
         self.show_preview()
         self.update_live()
+        if (self.root/"settings.json").exists() or (self.root/"themes").exists():
+            self.backup_after_change()
+        else:
+            self.backup_status.set("Respaldo automático: aún no hay datos personalizados.")
         if self.tray is not None:
             try:
                 self.tray.start()
@@ -110,6 +117,16 @@ class App:
                 self.status.set("Bandeja no disponible: "+str(exc))
         if start_timer:
             self.tick()
+
+    def backup_after_change(self):
+        self.backup_status.set("Verificando respaldo automático de biblioteca…")
+        self.window.update_idletasks()
+        try:
+            count,damaged=create_generation(self.root)
+            self.backup_status.set(f"Respaldo automático: {count}/2 generaciones verificadas; {damaged} dañadas conservadas.")
+        except ERRORS as exc:
+            # A committed preference/import must not be described as failed or rolled back.
+            self.backup_status.set("Datos guardados; respaldo pendiente: "+str(exc))
 
     def refresh_gallery(self,selected=None):
         themes=list_themes(self.root)
@@ -154,9 +171,12 @@ class App:
         if new.theme!="horizon":
             for p in PHASES:
                 self.resolve(new.theme,p)
-        if new!=self.settings or not (self.root/"settings.json").exists():
+        changed=new!=self.settings or not (self.root/"settings.json").exists()
+        if changed:
             save_settings(self.root,new,expected=self.settings)
         self.settings=new
+        if changed:
+            self.backup_after_change()
         if not new.automatic:
             self.controller.last=None
         self.update_live()
@@ -188,6 +208,7 @@ class App:
         self.update_live()
         try:
             save_settings(self.root,paused,expected=old)
+            self.backup_after_change()
             self.status.set("Automatización pausada.")
         except ERRORS as exc:
             self.status.set("Pausado en esta sesión; no se guardó: "+str(exc))
@@ -280,6 +301,7 @@ class App:
         try:
             self.proposed()
             ident=import_theme(self.root,sources,name)
+            self.backup_after_change()
             self.refresh_gallery(ident)
             self.show_preview()
             self.status.set("Tema añadido. Guarda para activarlo.")
@@ -305,6 +327,7 @@ class App:
             return
         try:
             self.settings=import_selected(self.root,path,self.settings)
+            self.backup_after_change()
             self.controller.last=None
             for var,value in zip(self.timevars,self.settings.schedule.times):
                 var.set(value)
@@ -334,6 +357,7 @@ class App:
             if not messagebox.askyesno("ShiftMe",f"Agregar {len(names)} colecciones sin reemplazar las actuales, importar horarios y desactivar cambios automáticos?"):
                 return
             self.settings,count=import_library(self.root,path,self.settings,expected_digest=receipt)
+            self.backup_after_change()
             self.controller.last=None
             for var,value in zip(self.timevars,self.settings.schedule.times):
                 var.set(value)
@@ -375,6 +399,10 @@ def recover_ui(window,root):
         if messagebox.askyesno("Recuperación de ShiftMe",f"Respaldo {slot}\nHorarios: {', '.join(settings.schedule.times)}\nTema: {settings.theme}\nRestaurar con automatización desactivada?"):
             restore(root,slot,state)
             return True
+    for item,state in recovery_options(root):
+        if messagebox.askyesno("Recuperación de biblioteca",f"Generación: {item.path.name}\n{item.count} colecciones. Restaurar sin reemplazar las actuales y con cambios automáticos desactivados?"):
+            restore_generation(root,item,state)
+            return True
     return False
 
 def main(argv=None):
@@ -386,7 +414,7 @@ def main(argv=None):
         root=data_root()
         with exclusive(root/"app.lock"):
             try:
-                load_settings(root)
+                validate_theme(root,load_settings(root))
             except ERRORS:
                 if not recover_ui(window,root):
                     raise ValueError("Recuperación cancelada o no disponible. Originales conservados.")
