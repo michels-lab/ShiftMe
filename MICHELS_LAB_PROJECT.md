@@ -1,0 +1,2 @@
+# ShiftMe — Michel's Lab
+Independent product for dynamic desktop and mobile wallpapers. Shared policy authority: michels-lab/Michel-Software-Standards. Product-specific implementation and evidence belong here. Windows first. Android and synchronization are planned, not implemented. No release authorization in this onboarding. Public repository: do not vendor private master documentation or assets without checking their distribution authorization.

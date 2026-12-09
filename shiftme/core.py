@@ -1,0 +1,167 @@
+"""Deterministic schedule, durable preferences, theme validation."""
+from dataclasses import dataclass
+from datetime import datetime
+from pathlib import Path
+import json
+import os
+import re
+import shutil
+import struct
+import tempfile
+import uuid
+
+PHASES = ("dawn", "day", "dusk", "night")
+DEFAULT_TIMES = ("06:00", "09:00", "17:00", "20:00")
+MAX_IMAGE = 64 * 1024 * 1024
+
+def minutes(value):
+    if not isinstance(value, str) or not re.fullmatch(r"(?:[01]\d|2[0-3]):[0-5]\d", value):
+        raise ValueError("Use HH:MM (00:00–23:59)")
+    h, m = map(int, value.split(":"))
+    return h * 60 + m
+
+@dataclass(frozen=True)
+class Schedule:
+    times: tuple = DEFAULT_TIMES
+
+    def __post_init__(self):
+        if len(self.times) != 4:
+            raise ValueError("Exactly four phase start times are required")
+        points = tuple(map(minutes, self.times))
+        if any(a >= b for a, b in zip(points, points[1:])):
+            raise ValueError("Phase start times must be strictly increasing")
+        object.__setattr__(self, "times", tuple(self.times))
+
+    def phase(self, moment):
+        now = moment.hour * 60 + moment.minute
+        for phase, start in reversed(tuple(zip(PHASES, self.times))):
+            if now >= minutes(start):
+                return phase
+        return "night"
+
+@dataclass(frozen=True)
+class Settings:
+    schedule: Schedule = Schedule()
+    theme: str = "horizon"
+    automatic: bool = False
+
+    def __post_init__(self):
+        if not isinstance(self.schedule, Schedule):
+            raise ValueError("Invalid schedule")
+        if self.theme != "horizon" and not (isinstance(self.theme, str) and re.fullmatch(r"[0-9a-f]{32}", self.theme)):
+            raise ValueError("Invalid theme ID")
+        if type(self.automatic) is not bool:
+            raise ValueError("Invalid automatic setting")
+
+    def encode(self):
+        return {"schema": 1, "times": list(self.schedule.times), "theme": self.theme, "automatic": self.automatic}
+
+    @classmethod
+    def decode(cls, obj):
+        if not isinstance(obj, dict) or type(obj.get("schema")) is not int or obj["schema"] != 1:
+            raise ValueError("Unsupported settings schema")
+        if not isinstance(obj.get("times"), list):
+            raise ValueError("Invalid times")
+        return cls(Schedule(tuple(obj["times"])), obj["theme"], obj["automatic"])
+
+def data_root():
+    if os.name == "nt":
+        root = os.environ.get("LOCALAPPDATA")
+        if not root:
+            raise RuntimeError("LocalAppData is not available")
+        return Path(root) / "ShiftMe"
+    raise RuntimeError("ShiftMe desktop is currently Windows-only")
+
+def atomic_bytes(path, data):
+    path = Path(path)
+    path.parent.mkdir(parents=True, exist_ok=True)
+    fd, name = tempfile.mkstemp(prefix=".shiftme-", dir=path.parent)
+    try:
+        with os.fdopen(fd, "wb") as handle:
+            handle.write(data)
+            handle.flush()
+            os.fsync(handle.fileno())
+        os.replace(name, path)
+    finally:
+        if os.path.exists(name):
+            os.unlink(name)
+
+def read_settings(path):
+    path = Path(path)
+    if path.stat().st_size > 65536:
+        raise ValueError("Settings file too large")
+    return Settings.decode(json.loads(path.read_text(encoding="utf-8")))
+
+def load_settings(root):
+    p = Path(root) / "settings.json"
+    return read_settings(p) if p.exists() else Settings()
+
+def save_settings(root, settings):
+    p = Path(root) / "settings.json"
+    if p.exists():
+        read_settings(p)  # Never overwrite an unknown or corrupt primary.
+        previous = p.read_bytes()
+        b1, b2 = p.with_suffix(".backup1.json"), p.with_suffix(".backup2.json")
+        if b1.exists():
+            read_settings(b1)
+            atomic_bytes(b2, b1.read_bytes())
+        atomic_bytes(b1, previous)
+    atomic_bytes(p, (json.dumps(settings.encode(), indent=2) + "\n").encode("utf-8"))
+
+def bmp_info(data):
+    if len(data) < 54 or len(data) > MAX_IMAGE or data[:2] != b"BM":
+        raise ValueError("Expected a bounded BMP file")
+    total, _, _, offset = struct.unpack_from("<IHHI", data, 2)
+    dib, w, h, planes, bits, compression = struct.unpack_from("<IiiHHI", data, 14)
+    if dib != 40 or offset < 54 or total != len(data) or not (1 <= w <= 8192 and 1 <= h <= 8192) or planes != 1 or bits != 24 or compression != 0:
+        raise ValueError("Only bottom-up uncompressed 24-bit BMP images are supported")
+    stride = (w * 3 + 3) & ~3
+    if offset + stride * h > len(data):
+        raise ValueError("Truncated BMP pixels")
+    return w, h, offset, stride
+
+def read_bmp(path):
+    with Path(path).open("rb") as handle:
+        data = handle.read(MAX_IMAGE + 1)
+    bmp_info(data)
+    return data
+
+def import_theme(root, sources):
+    if set(sources) != set(PHASES):
+        raise ValueError("Choose one image for every phase")
+    themes = Path(root) / "themes"
+    themes.mkdir(parents=True, exist_ok=True)
+    identifier = uuid.uuid4().hex
+    stage = Path(tempfile.mkdtemp(prefix=".import-", dir=themes))
+    try:
+        for phase in PHASES:
+            atomic_bytes(stage / (phase + ".bmp"), read_bmp(sources[phase]))
+        os.replace(stage, themes / identifier)
+    finally:
+        if stage.exists():
+            shutil.rmtree(stage)
+    return identifier
+
+def theme_path(root, theme, phase):
+    Settings(theme=theme)
+    if phase not in PHASES or theme == "horizon":
+        raise ValueError("Expected a custom theme and valid phase")
+    return Path(root) / "themes" / theme / (phase + ".bmp")
+
+class Controller:
+    """Only record a phase as applied after the platform adapter succeeds."""
+    def __init__(self, adapter, resolve):
+        self.adapter = adapter
+        self.resolve = resolve
+        self.last = None
+
+    def tick(self, settings, now=None, force=False):
+        if not settings.automatic and not force:
+            return False
+        phase = settings.schedule.phase(now or datetime.now())
+        key = (settings.theme, phase)
+        if not force and key == self.last:
+            return False
+        self.adapter(self.resolve(*key))
+        self.last = key
+        return True

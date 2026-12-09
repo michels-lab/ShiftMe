@@ -1,0 +1,2 @@
+# Infrastructure audit
+2026-12-09: source repository public, initial main README only. Candidate CI defines Linux source tests and Windows Tk UI smoke with a fake wallpaper adapter. No production secrets, cloud services, telemetry, signing or distribution workflow. Actual Windows wallpaper and installed runtime are unverified. Master registration, managed policy/identity assets, update channel, installer and recovery/concurrent writer controls remain pending. No release authorized.
