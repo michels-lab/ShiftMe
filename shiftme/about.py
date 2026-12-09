@@ -79,8 +79,12 @@ def glyph(network):
     return image.resize((34,34),Image.Resampling.LANCZOS)
 
 class About:
-    def __init__(self,parent,*,opener=webbrowser.open,assets=None):
+    def __init__(self,parent,*,opener=webbrowser.open,assets=None,on_close=None):
         self.profile=load_profile(assets)
+        portrait=asset_image("michel_duarte_avatar.jpg",(130,160),assets)
+        studio_source=asset_image("michels-lab-lockup.png",(250,100),assets)
+        self.closed=False
+        self.on_close=on_close
         self.window=tk.Toplevel(parent)
         self.window.withdraw()
         self.window.title("Acerca de ShiftMe")
@@ -112,10 +116,11 @@ class About:
         author.grid(row=0,column=0,sticky="nsew")
         studio=tk.Frame(paired,bg=CARD)
         studio.grid(row=0,column=1,sticky="nsew")
-        self.portrait=self.picture(author,asset_image("michel_duarte_avatar.jpg",(130,160),assets),bg=CARD)
+        self.portrait=self.picture(author,portrait,bg=CARD)
         self.label(author,self.profile["developer"],font=("Segoe UI",12,"bold"),bg=CARD)
         self.label(author,"Desarrollador",color=MUTED,bg=CARD,font=("Segoe UI",10))
-        self.studio_logo=self.picture(studio,asset_image("michels-lab-lockup.png",(min(250,width//2-36),100),assets),bg=CARD)
+        studio_source.thumbnail((min(250,width//2-36),100),Image.Resampling.LANCZOS)
+        self.studio_logo=self.picture(studio,studio_source,bg=CARD)
         self.label(studio,self.profile["studio"],font=("Segoe UI",12,"bold"),bg=CARD)
         self.label(studio,self.profile["studioSlogan"],font=("Segoe UI",10,"bold"),bg=CARD)
         contacts=tk.Frame(panel,bg=BG)
@@ -133,12 +138,33 @@ class About:
             self.required.append(button); self.links.append(button)
         self.label(panel,self.profile["copyright"],color=MUTED,font=("Segoe UI",9))
         self.label(panel,"Canal estable y licencia de distribución pendientes.",color=MUTED,font=("Segoe UI",9))
-        close=ttk.Button(panel,text="Cerrar",command=self.window.destroy)
+        close=ttk.Button(panel,text="Cerrar",command=self.close)
         close.pack(anchor="e",pady=(6,0))
         self.required.append(close)
-        self.window.protocol("WM_DELETE_WINDOW",self.window.destroy)
+        self.window.protocol("WM_DELETE_WINDOW",self.close)
         self.window.deiconify()
         self.window.update_idletasks()
+
+    def close(self):
+        """Destroy Tk-owned images and callbacks on the creating GUI thread."""
+        if self.closed:
+            return
+        self.closed=True
+        callback,self.on_close=self.on_close,None
+        # Detach every Tcl image before dropping Python PhotoImage ownership.
+        for widget in self.required:
+            try:
+                if "image" in widget.keys():
+                    widget.configure(image="")
+            except tk.TclError:
+                pass
+        self.photos.clear()
+        self.required.clear()
+        self.links.clear()
+        self.portrait=self.studio_logo=None
+        self.window.destroy()
+        if callback is not None:
+            callback(self)
 
     def label(self,parent,text,*,font=("Segoe UI",10),color=TEXT,bg=BG,pady=(0,0)):
         widget=tk.Label(parent,text=text,font=font,fg=color,bg=bg)

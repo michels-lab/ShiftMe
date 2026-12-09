@@ -1,4 +1,6 @@
 import os
+import gc
+import weakref
 import unittest
 import tempfile
 from pathlib import Path
@@ -45,9 +47,20 @@ class AboutRuntime(unittest.TestCase):
                         profile=dialog.profile
                         self.assertEqual(called,[profile[k] if k!="email" else "mailto:"+profile[k] for _,k in NETWORKS])
                     finally:
-                        dialog.window.destroy()
+                        dialog.close()
+                        self.assertTrue(dialog.closed)
+                        self.assertEqual(dialog.photos,[])
+                    ref=weakref.ref(dialog)
+                    del dialog
+                    gc.collect()
+                    self.assertIsNone(ref())
                 app.about(); win.update()
                 self.assertTrue(app.about_dialog.validate_layout())
-                app.about_dialog.window.destroy()
+                app.about_dialog.close()
+                self.assertIsNone(app.about_dialog)
+                app.about(); win.update()
+                self.assertTrue(app.about_dialog.validate_layout())
             finally:
-                win.destroy()
+                app.quit()
+                del app,win
+                gc.collect()  # Tk roots must be collected on their owner thread before native worker tests.

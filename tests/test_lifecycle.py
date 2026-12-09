@@ -1,4 +1,5 @@
 import os
+import gc
 from pathlib import Path
 from queue import Queue
 import tempfile
@@ -88,5 +89,6 @@ class UILifecycle(unittest.TestCase):
                 self.assertFalse(app.tray_ready)
                 app.quit(); self.assertTrue(tray.closed)
             finally:
-                try: window.destroy()
-                except tk.TclError: pass
+                if not app.closing: app.quit()
+                del app,window
+                gc.collect()
