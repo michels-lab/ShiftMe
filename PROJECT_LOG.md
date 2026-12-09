@@ -1,4 +1,9 @@
 # ShiftMe project log
+
+## 2026-12-09 — About convergence and Windows resume candidate
+
+**30% → 30% (3/10).** [#15](https://github.com/michels-lab/ShiftMe/pull/15) exact corrected 78944c354fdecb8d3c218ed79ca93010ed141e2d passed all four runs 48350484959/48350485244/48350485196/48350462177, including real Windows wallpaper apply/readback/restore and extracted package Home/About capture with canonical gate. Merged `5f43ca4cf4dd6b76d7151a803051f8a243d1abb3`; four post-merge runs 48352798944/48352798487/48352799521/48352798685 SUCCESS. [#17](https://github.com/michels-lab/ShiftMe/pull/17) `c905ea70b8b0e2b0c203aecefad84703c1d9e91d` adds opt-in timer-gap and clock-jump reconciliation, bounded retry, seven deterministic tests, and portable profile relocation/cache-removal continuity. Candidate CI queued at observation, not merged. No independent analyst log located in observed trees; prior handoff and source reviewed, no external agent execution claimed. No approved product mark/license, actual Setup/update/physical login/power/off-device acceptance or release. M04 and M05 not closed; Android/sync deferred.
+
 ## 2026-12-09 — initial Windows foundation integrated
 PR #1 merged e6230269ce5dbd50a9f487056a92ed43d397567f. Candidate CI push 48328754913 and PR 48328777948 SUCCESS; post-merge main 48328911135 SUCCESS. Source and Tk real-window smoke with fake wallpaper adapter; actual OS wallpaper and packaging not proven. M01 1/10 (10%). Public repo; no private master material. The managed contract is adopted from an already-public identical block verified against master; role profiles are product-local definitions, not executed agents. Candidate missing-primary guard prevents silent defaults when recovery generations exist; its exact CI is pending at preparation. Master registration remains pending.
 

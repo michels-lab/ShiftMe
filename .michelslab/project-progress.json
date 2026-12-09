@@ -7,10 +7,10 @@
   "progress_percent": 30,
   "verified_milestones": 3,
   "total_milestones": 10,
-  "previous_progress_percent": 20,
-  "current_phase": "M03 verified on synthetic source/runtime profiles; Windows tray/startup implemented and hosted-tested; canonical About and exact combined CI pending; installed Setup, approved product mark/license and physical acceptance remain.",
-  "source_merge_sha": "14f780fe3ca6dbfe662c079ed8a82c41e13db761",
-  "candidate_source_sha": "78944c354fdecb8d3c218ed79ca93010ed141e2d",
+  "previous_progress_percent": 30,
+  "current_phase": "M03 verified; canonical About and hosted package/native checks integrated. Scheduler resume and portable profile continuity candidate #17 awaiting CI. Approved mark/license, installed Setup and physical acceptance remain.",
+  "source_merge_sha": "5f43ca4cf4dd6b76d7151a803051f8a243d1abb3",
+  "candidate_source_sha": "c905ea70b8b0e2b0c203aecefad84703c1d9e91d",
   "owner_acceptance": false,
   "milestones": [
     {
@@ -97,9 +97,55 @@
     }
   ],
   "master_sync_status": "pending",
-  "master_sync_reason": "New 30% milestone receipt to synchronize in master",
-  "next_action": "Converge #15 exact corrected About/GUI lifecycle and packaged render evidence; then approved product logo/license, real Setup, upgrade/uninstall, startup/login/resume/physical wallpaper and independent off-device recovery. Windows first.",
+  "master_sync_reason": "30% checkpoint with #15 merged and #17 open; central receipt required.",
+  "next_action": "Verify exact #17 CI (including portable profile continuity), reconcile current base and merge only when green; approved product mark/license, actual Setup/updater and installed startup/login/power/resume, physical wallpaper and off-device recovery remain Windows-first.",
   "last_granada": {
+    "date": "2026-12-09",
+    "progress_before": 30,
+    "progress_after": 30,
+    "merged_prs": [
+      {
+        "pr": 15,
+        "sha": "5f43ca4cf4dd6b76d7151a803051f8a243d1abb3",
+        "candidate": "78944c354fdecb8d3c218ed79ca93010ed141e2d",
+        "runs": [
+          48350484959,
+          48350485244,
+          48350485196,
+          48350462177
+        ],
+        "main_runs": [
+          48352798944,
+          48352798487,
+          48352799521,
+          48352798685
+        ]
+      }
+    ],
+    "candidate": {
+      "pr": 17,
+      "sha": "c905ea70b8b0e2b0c203aecefad84703c1d9e91d",
+      "branch": "feat/windows-resume-package-persistence",
+      "runs": [
+        48353449467,
+        48353449366,
+        48353449350,
+        48353449458,
+        48353430877
+      ],
+      "status": "queued at observation",
+      "scope": "Timer gap/clock jumps, bounded retry and pause, seven deterministic tests, portable profile continuity"
+    },
+    "release_published": false,
+    "owner_acceptance": false,
+    "blockers": [
+      "#17 exact candidate checks pending",
+      "Approved product mark and complete distribution license absent",
+      "Actual Setup/upgrade/uninstall/updater, installed startup/login/resume and physical/off-device acceptance pending"
+    ],
+    "independent_review": "Reviewed owning log and previous handoff; no independent analyst log located in observed source tree/master tree; no external analyst run claimed."
+  },
+  "prior_granada": {
     "date": "2026-12-09",
     "progress_before": 20,
     "progress_after": 30,
