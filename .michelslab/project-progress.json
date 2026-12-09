@@ -4,13 +4,13 @@
   "repository": "michels-lab/ShiftMe",
   "state": "measured",
   "scope": "Initial finite Windows-first ShiftMe Windows/Android synchronized stable product route",
-  "progress_percent": 10,
-  "verified_milestones": 1,
+  "progress_percent": 20,
+  "verified_milestones": 2,
   "total_milestones": 10,
-  "previous_progress_percent": 0,
-  "current_phase": "M01 source and integration verified. Windows runtime and recovery next.",
-  "source_merge_sha": "e6230269ce5dbd50a9f487056a92ed43d397567f",
-  "candidate_source_sha": null,
+  "previous_progress_percent": 10,
+  "current_phase": "M02 verified on reconciled exact native/GUI candidate and merged source; full library recovery and packaged launch convergence pending.",
+  "source_merge_sha": "ca6fffc85f5c73a0c1781ac25f02c21624fe9867",
+  "candidate_source_sha": "b9462134309d5fa8f4502b78f187c572e48d358e",
   "owner_acceptance": false,
   "milestones": [
     {
@@ -26,8 +26,16 @@
     {
       "id": "M02",
       "goal": "Windows preview/import and automatic scheduling source/runtime QA",
-      "verified": false,
-      "evidence": []
+      "verified": true,
+      "evidence": [
+        "https://github.com/michels-lab/ShiftMe/pull/8",
+        "https://github.com/michels-lab/ShiftMe/pull/10",
+        "https://github.com/michels-lab/ShiftMe/actions/runs/48332503900",
+        "https://github.com/michels-lab/ShiftMe/actions/runs/48340111317",
+        "https://github.com/michels-lab/ShiftMe/actions/runs/48340112294",
+        "https://github.com/michels-lab/ShiftMe/actions/runs/48341217874",
+        "https://github.com/michels-lab/ShiftMe/commit/ca6fffc85f5c73a0c1781ac25f02c21624fe9867"
+      ]
     },
     {
       "id": "M03",
@@ -79,6 +87,107 @@
     }
   ],
   "master_sync_status": "pending",
-  "master_sync_reason": "Onboarding registration and central progress PR pending.",
-  "next_action": "Complete Windows source runtime, recovery, theme library, branding, startup and installer before Android."
+  "master_sync_reason": "Registration merged in master #166; new 20% milestone receipt to synchronize.",
+  "next_action": "Resume #11 exact combined CI, reconcile #12 with integrated library and native gate, inspect actual package captures, finish installer/license/identity/startup and physical recovery before Android.",
+  "last_granada": {
+    "date": "2026-12-09",
+    "progress_before": 10,
+    "progress_after": 20,
+    "merged_prs": [
+      {
+        "pr": 8,
+        "sha": "7d392abe0fdfd9abaa1f11b4673f67e8ba79f4cf",
+        "candidate": "e0605c760870516f13d9c6467098339428c8bff2",
+        "runs": [
+          48332503900,
+          48332483204
+        ]
+      },
+      {
+        "pr": 9,
+        "sha": "aa71c7d4015bbfdf0a7559a904ccd111998bc917",
+        "candidate": "9939842715a7bcc4776c1049d01c7631d66f36c9",
+        "runs": [
+          48339238949,
+          48339239389,
+          48339221739
+        ]
+      },
+      {
+        "pr": 10,
+        "sha": "ca6fffc85f5c73a0c1781ac25f02c21624fe9867",
+        "candidate": "247d4845bced5ccf4ffee858870b879a29b1edbf",
+        "runs": [
+          48340112294,
+          48340111317,
+          48340091907
+        ]
+      }
+    ],
+    "master_registration": {
+      "pr": 166,
+      "sha": "fbd39beb282f04425da1211e136caed4ce695748",
+      "checks": "6/6 success"
+    },
+    "file_steward": {
+      "audited_sha": "aa71c7d4015bbfdf0a7559a904ccd111998bc917",
+      "run": 48340028432,
+      "observed_report_head": "750033c92edf65070dc0b00e11b1cc3696b1204e",
+      "state": "REPORT_ONLY_DRIFT_VERIFIED at observed report head only",
+      "classified": 42,
+      "tracked": 42,
+      "findings": 2
+    },
+    "native_test": {
+      "run": 48340111317,
+      "job": 148431885946,
+      "actual_executed": true,
+      "successful": true,
+      "physical": false
+    },
+    "main_source_ci": 48341217874,
+    "main_native_ci": 48341218047,
+    "main_audit": 48341217916,
+    "main_native_and_audit_state": "queued at observation",
+    "pending": [
+      {
+        "pr": 11,
+        "head": "b9462134309d5fa8f4502b78f187c572e48d358e",
+        "prior_pass": 48340453475,
+        "exact_runs": [
+          48341490922,
+          48341491079,
+          48341469755
+        ],
+        "status": "queued"
+      },
+      {
+        "pr": 12,
+        "head": "0d827ea5fece8e08b4c9e2b0ba796a4508003783",
+        "package_run": 48341037417,
+        "package_success": true,
+        "exe_sha256": "e693ce309c548bfdc317d9a396a339ff897de98d829d70daccd92b4e47df6dfb",
+        "artifact": 16303567214,
+        "artifact_sha256": "ccf88784d71499504dcd8c25d1018292bccec0d1857722b0dedb853bbd467ffb",
+        "captures": 4,
+        "other_runs": [
+          48341037840,
+          48341016211
+        ],
+        "status": "not integrated; reconcile with latest #11 and main; screenshots not independently reviewed"
+      }
+    ],
+    "release_published": false,
+    "physical_owner_acceptance": false,
+    "independent_review": "No persistent unexplained failure identified; not invoked.",
+    "blockers": [
+      "Exact combined #11 and #12 checks and reconciliation pending",
+      "Owner-approved complete product license absent; no compliant Setup yet",
+      "Approved identity assets, installed startup/tray, physical Windows and full data recovery pending"
+    ],
+    "decisions": [
+      "Pillow 13.0.0 pinned for JPEG/PNG decoding, PyInstaller 6.22.3 for normal executable packaging; internal capture only",
+      "Full library snapshot bounded to 64 collections and about 1 GiB originals; append-only import, not multi-directory ACID"
+    ]
+  }
 }
