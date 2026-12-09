@@ -51,3 +51,41 @@ class ArchivePublicationTests(unittest.TestCase):
         self.assertEqual(inspect_library(library)[0],self.settings)
         self.assertEqual(inspect_selected(selected)[0],self.settings)
         self.assertFalse(list(self.folder.glob(".shiftme-*")))
+
+    def test_stale_selected_settings_never_publish(self):
+        dest=self.folder/"stale.shiftme"
+        with self.assertRaisesRegex(ValueError,"Settings changed"):
+            export_selected(self.root,Settings(automatic=True),dest)
+        self.assertFalse(dest.exists())
+
+    def test_dangling_destination_is_not_followed(self):
+        target=self.folder/"unintended"
+        for writer,suffix in ((export_selected,".shiftme"),(export_library,".shiftmelibrary")):
+            link=self.folder/("link"+suffix)
+            try:
+                link.symlink_to(target)
+            except (OSError,NotImplementedError):
+                self.skipTest("Filesystem or OS denies symlink creation")
+            with self.assertRaises((ValueError,FileExistsError)):
+                writer(self.root,self.settings,link)
+            self.assertTrue(link.is_symlink())
+            self.assertFalse(target.exists())
+
+    def test_selected_and_full_progress_and_roundtrip(self):
+        from shiftme.full_backup import import_library
+        from shiftme.recovery import import_selected
+        from shiftme.core import load_settings
+        for export,inspect,restore,suffix in (
+            (export_selected,inspect_selected,import_selected,".shiftme"),
+            (export_library,lambda p:inspect_library(p,with_receipt=True),import_library,".shiftmelibrary")):
+            dest=self.folder/("progress"+suffix)
+            events=[]
+            export(self.root,self.settings,dest,progress=lambda *args:events.append(args))
+            self.assertIn(("Publicando archivo verificado",0,1),events)
+            receipt=inspect(dest)[-1]
+            target=self.folder/("target"+suffix)
+            target.mkdir()
+            events=[]
+            restore(target,dest,Settings(),expected_digest=receipt,progress=lambda *args:events.append(args))
+            self.assertFalse(load_settings(target).automatic)
+            self.assertTrue(any("Guardando" in x[0] for x in events))

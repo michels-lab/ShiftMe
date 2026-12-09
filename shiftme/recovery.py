@@ -4,7 +4,7 @@ from dataclasses import replace
 import hashlib
 import json
 import os
-from .archive_publish import publish_new
+from .archive_publish import publish_new,new_destination,notify
 import uuid
 import zipfile
 import tempfile
@@ -86,14 +86,19 @@ def restore(root,slot,expected):
             raise OSError("Recovery verification failed")
         return restored
 
-def export_selected(root,settings,destination):
+def export_selected(root,settings,destination,*,progress=None):
     """No overwrites; verify ZIP before exclusive publication. No extraction paths."""
     root=Path(root).resolve()
-    dest=Path(destination).resolve()
-    if dest.is_relative_to(root):
-        raise ValueError("Choose an independent destination outside ShiftMe data")
-    if dest.exists():
-        raise FileExistsError("Choose a new file")
+    dest=new_destination(root,destination)
+    # Export selected immutable originals under the same settings lock as full export.
+    with exclusive(root/"settings.lock"):
+        if load_settings(root)!=settings:
+            raise ValueError("Settings changed; reopen export")
+        _export_selected_locked(root,settings,dest,progress)
+
+
+def _export_selected_locked(root,settings,dest,progress):
+    notify(progress,"Validando originales",0,1)
     name,images=("Horizon",{}) if settings.theme=="horizon" else durable_originals(root,settings.theme)
     header={"schema":1,"product":"ShiftMe","name":name,"settings":settings.encode(),
             "sha256":{phase:digest(data) for phase,data in images.items()}}
@@ -102,12 +107,15 @@ def export_selected(root,settings,destination):
     try:
         with zipfile.ZipFile(tmp,"w",compression=zipfile.ZIP_STORED) as z:
             z.writestr("manifest.json",json.dumps(header,ensure_ascii=False))
-            for phase,data in images.items():
+            for index,(phase,data) in enumerate(images.items()):
+                notify(progress,"Escribiendo imágenes",index,len(images))
                 z.writestr(phase+".image",data)
         with open(tmp,"rb+") as h:
             h.flush()
             os.fsync(h.fileno())
+        notify(progress,"Verificando archivo",0,1)
         verify_bundle(tmp)
+        notify(progress,"Publicando archivo verificado",0,1)
         publish_new(tmp,dest)
     finally:
         Path(tmp).unlink(missing_ok=True)
@@ -168,16 +176,20 @@ def _read_exact(path,expected_digest=None):
 def verify_bundle(path):
     return _read_exact(path)[:3]
 
-def inspect_selected(path):
+def inspect_selected(path,*,progress=None):
+    notify(progress,"Validando colección",0,1)
     settings,name,_,digest=_read_exact(path)
+    notify(progress,"Colección verificada",1,1)
     return settings,name,digest
 
-def import_selected(root,path,expected,*,expected_digest=None):
+def import_selected(root,path,expected,*,expected_digest=None,progress=None):
+    notify(progress,"Verificando respaldo confirmado",0,1)
     settings,name,images,_=_read_exact(path,expected_digest)
     root=Path(root)
     with exclusive(root/"settings.lock"):
         if load_settings(root)!=expected:
             raise ValueError("Settings changed; reopen import")
+        notify(progress,"Guardando colección verificada",0,1)
         ident=create_theme(root,name,images) if images else "horizon"
         restored=Settings(settings.schedule,ident,False,settings.display_mode)
         # As with full-library import, keep complete new collections if the

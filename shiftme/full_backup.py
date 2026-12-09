@@ -11,7 +11,7 @@ from .library import (ID, originals, durable_originals, create_theme, safe_name,
                       CapacityError,
                       MAX_THEMES,MAX_TOTAL,MAX_MANIFEST,library_usage,ensure_capacity)
 from .locking import exclusive
-from .archive_publish import publish_new
+from .archive_publish import publish_new,new_destination,notify
 
 
 def content_identity(settings,rows):
@@ -43,11 +43,10 @@ def verified_source_identity(root,settings):
 
 
 def _archive_path(root,dest):
-    root=Path(root).resolve()
-    dest=Path(dest).resolve()
-    if dest.is_relative_to(root) or dest.exists():
-        raise ValueError("Choose a new destination outside ShiftMe data")
-    return dest
+    try:
+        return new_destination(root,dest)
+    except FileExistsError as exc:
+        raise ValueError("Choose a new destination outside ShiftMe data") from exc
 
 def _all_ids(root):
     parent=Path(root)/"themes"
@@ -157,15 +156,18 @@ def inspect_library(path, *, with_receipt=False, progress=None):
         result=(settings,tuple(row["name"] for row in rows))
         return (*result,before) if with_receipt else result
 
-def export_library(root,expected,dest):
+def export_library(root,expected,dest,*,progress=None):
     root=Path(root)
     dest=_archive_path(root,dest)
     with exclusive(root/"settings.lock"):
         if load_settings(root)!=expected:
             raise ValueError("Settings changed; reopen export")
-        _export_locked(root,expected,dest)
+        if progress is None:
+            _export_locked(root,expected,dest)
+        else:
+            _export_locked(root,expected,dest,progress=progress)
 
-def _export_locked(root,expected,dest):
+def _export_locked(root,expected,dest,*,progress=None):
     """Internal writer; caller holds settings.lock and owns destination policy."""
     ids=_all_ids(root)
     if expected.theme!="horizon" and expected.theme not in ids:
@@ -176,7 +178,8 @@ def _export_locked(root,expected,dest):
         rows=[]
         total=0
         with zipfile.ZipFile(tmp,"w",compression=zipfile.ZIP_STORED) as z:
-            for ident in ids:
+            for index,ident in enumerate(ids):
+                notify(progress,"Escribiendo colecciones",index,len(ids))
                 # Validate every original, even when a regenerable BMP is damaged.
                 # A missing/corrupt original still blocks publication.
                 name,images=durable_originals(root,ident)
@@ -186,20 +189,22 @@ def _export_locked(root,expected,dest):
                 rows.append({"id":ident,"name":name,"sha256":{p:digest(data) for p,data in images.items()}})
                 for phase,data in images.items():
                     z.writestr(ident+"/"+phase+".image",data)
+            notify(progress,"Escribiendo colecciones",len(ids),len(ids))
             header={"schema":1,"product":"ShiftMe","kind":"full-library","settings":expected.encode(),"themes":rows}
             z.writestr("manifest.json",json.dumps(header,ensure_ascii=False))
         with open(tmp,"rb+") as handle:
             handle.flush()
             os.fsync(handle.fileno())
-        inspect_library(tmp)
+        inspect_library(tmp,progress=progress)
         if _all_ids(root)!=ids:
             raise ValueError("Library changed during export; retry")
+        notify(progress,"Publicando archivo verificado",0,1)
         publish_new(tmp,dest)
     finally:
         Path(tmp).unlink(missing_ok=True)
 
 @contextmanager
-def stage_library(root,path,expected_digest=None,*,reuse_at_capacity=False):
+def stage_library(root,path,expected_digest=None,*,reuse_at_capacity=False,progress=None):
     """Verify exact archive and decode every collection before promotion."""
     root=Path(root)
     path=Path(path)
@@ -208,7 +213,7 @@ def stage_library(root,path,expected_digest=None,*,reuse_at_capacity=False):
     with tempfile.TemporaryDirectory(prefix=".library-import-",dir=root) as tmp:
         stage=Path(tmp)
         with path.open("rb") as handle:
-            before=archive_digest(handle)
+            before=archive_digest(handle,lambda d,t:notify(progress,"Verificando respaldo confirmado",d,t)) if progress is not None else archive_digest(handle)
             if expected_digest is not None and before!=expected_digest:
                 raise ValueError("Snapshot changed after preview; reopen import")
             with zipfile.ZipFile(handle) as z:
@@ -232,7 +237,8 @@ def stage_library(root,path,expected_digest=None,*,reuse_at_capacity=False):
                     new_rows=[row for row in rows if row["id"] not in reused]
                     ensure_capacity(root,len(new_rows),sum(sizes[row["id"]] for row in new_rows))
                 mapping={}
-                for row in rows:
+                for index,row in enumerate(rows):
+                    notify(progress,"Preparando colecciones",index,len(rows))
                     images=_images(z,row)
                     if row["id"] in reused:
                         name,current=originals(root,row["id"])
@@ -240,7 +246,9 @@ def stage_library(root,path,expected_digest=None,*,reuse_at_capacity=False):
                             raise ValueError("Reused collection changed during recovery")
                     else:
                         mapping[row["id"]]=create_theme(stage,row["name"],images)
-            if archive_digest(handle)!=before:
+            notify(progress,"Preparando colecciones",len(rows),len(rows))
+            after=archive_digest(handle,lambda d,t:notify(progress,"Comprobando integridad final",d,t)) if progress is not None else archive_digest(handle)
+            if after!=before:
                 raise ValueError("Snapshot changed during import; reopen preview")
         selected="horizon" if settings.theme=="horizon" else (mapping|reused)[settings.theme]
         yield stage,mapping,Settings(settings.schedule,selected,False,settings.display_mode)
@@ -260,13 +268,14 @@ def promote_library(root,stage,mapping):
     for ident in mapping.values():
         os.rename(stage/"themes"/ident,live/ident)
 
-def import_library(root,path,expected,*,expected_digest=None):
+def import_library(root,path,expected,*,expected_digest=None,progress=None):
     root=Path(root)
     root.mkdir(parents=True,exist_ok=True)
     with exclusive(root/"settings.lock"):
         if load_settings(root)!=expected:
             raise ValueError("Settings changed; reopen import")
-        with stage_library(root,path,expected_digest) as (stage,mapping,restored):
+        with stage_library(root,path,expected_digest,progress=progress) as (stage,mapping,restored):
+            notify(progress,"Guardando colecciones verificadas",0,1)
             promote_library(root,stage,mapping)
             _save_settings(root,restored)
             if load_settings(root)!=restored:

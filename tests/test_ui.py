@@ -179,3 +179,180 @@ class UISmoke(unittest.TestCase):
                 job.cancel()
             win.destroy()
             gc.collect()
+
+    def test_archive_scope_pause_immediate_then_persist_and_reject_resume(self):
+        import tkinter as tk
+        from threading import Event
+        from shiftme.__main__ import App
+        from shiftme.core import Settings,save_settings,load_settings
+        from shiftme.locking import exclusive
+        with tempfile.TemporaryDirectory() as tmp:
+            root=Path(tmp); win=tk.Tk(); app=None
+            release=Event()
+            try:
+                save_settings(root,Settings(automatic=True))
+                app=App(win,root,adapter=lambda _:self.fail("No wallpaper expected"),start_timer=False)
+                entered=Event()
+                observed=[]
+                def work(report):
+                    with exclusive(root/"settings.lock"):
+                        entered.set()
+                        if not release.wait(5):
+                            raise RuntimeError("UI timer never released writer")
+                        report("Commit",1,1)
+                    return "complete"
+                def request_pause():
+                    if not entered.is_set():
+                        win.after(20,request_pause)
+                        return
+                    try:
+                        app.pause()
+                        observed.append((app.settings.automatic,load_settings(root).automatic))
+                        app.resume()
+                        observed.append(app.settings.automatic)
+                    finally:
+                        release.set()
+                with app.archive_scope() as active:
+                    self.assertTrue(active)
+                    win.after(100,request_pause)
+                    self.assertEqual(app.run_archive_job(work,heading="Synthetic confirmed operation"),"complete")
+                self.assertEqual(observed,[(False,True),False])
+                self.assertFalse(load_settings(root).automatic)
+                self.assertFalse(app._archive_active)
+            finally:
+                release.set()
+                if app is not None: app.quit()
+                else: win.destroy()
+                del app,win
+                gc.collect()
+
+    def test_confirmed_worker_exit_waits_and_does_not_cancel_publication(self):
+        import tkinter as tk
+        from threading import Event
+        from shiftme.__main__ import App
+        with tempfile.TemporaryDirectory() as tmp:
+            root=Path(tmp); win=tk.Tk(); app=None
+            release=Event()
+            try:
+                app=App(win,root,adapter=lambda _:None,start_timer=False)
+                entered=Event()
+                def work(report):
+                    entered.set()
+                    if not release.wait(5):
+                        raise RuntimeError("UI timer did not run")
+                    (root/"synthetic-published").write_bytes(b"complete")
+                    report("Published",1,1)
+                observed=[]
+                def request_quit():
+                    if not entered.is_set():
+                        win.after(20,request_quit)
+                        return
+                    try:
+                        app.quit()
+                        observed.append((app.closing,app._archive_job.cancelling))
+                    finally:
+                        release.set()
+                with app.archive_scope() as active:
+                    self.assertTrue(active)
+                    win.after(100,request_quit)
+                    app.run_archive_job(work,heading="Synthetic confirmed write")
+                    self.assertFalse(app.closing)
+                self.assertEqual(observed,[(False,False)])
+                self.assertEqual((root/"synthetic-published").read_bytes(),b"complete")
+                # The deferred close is queued, not executed inside a writer callback.
+                self.assertFalse(app.closing)
+                app.quit()
+                self.assertTrue(app.closing)
+            finally:
+                release.set()
+                if app is not None and not app.closing: app.quit()
+                elif app is None: win.destroy()
+                del app,win
+                gc.collect()
+
+    def test_withdrawn_tray_archive_worker_does_not_map_or_wait_for_modal(self):
+        import tkinter as tk
+        from threading import Event
+        from shiftme.archive_preview import PreviewJob,wait_preview
+        win=tk.Tk()
+        win.withdraw()
+        release=Event()
+        observations=[]
+        try:
+            def work(report):
+                report("Guardando",0,1)
+                if not release.wait(5):
+                    raise RuntimeError("Hidden window timer did not run")
+                report("Guardando",1,1)
+                return "complete"
+            job=PreviewJob(work,cancellable=False)
+            def release_writer():
+                observations.append((win.state(),len(win.winfo_children())))
+                release.set()
+            win.after(250,release_writer)
+            self.assertEqual(wait_preview(win,job,on_progress=lambda *v:observations.append(v[:3])),"complete")
+            self.assertIn(("withdrawn",0),observations)
+            self.assertTrue(any(x==("Guardando",0,1) for x in observations))
+            self.assertEqual(win.state(),"withdrawn")
+        finally:
+            release.set()
+            win.destroy()
+            gc.collect()
+
+    def test_real_selected_and_full_archive_ui_roundtrip(self):
+        import tkinter as tk
+        from unittest.mock import patch
+        from shiftme.__main__ import App
+        from shiftme.core import PHASES,Settings,save_settings,load_settings
+        from shiftme.art import scene
+        from shiftme.library import create_theme,originals,library_health
+        with tempfile.TemporaryDirectory() as tmp:
+            base=Path(tmp); root=base/"profile"; win=tk.Tk(); app=None
+            try:
+                images={p:scene(p,16,16) for p in PHASES}
+                ident=create_theme(root,"Original",images)
+                save_settings(root,Settings(theme=ident,automatic=True))
+                app=App(win,root,adapter=lambda _:self.fail("Archive must not change wallpaper"),start_timer=False)
+                selected=base/"selected.shiftme"
+                full=base/"full.shiftmelibrary"
+                with patch("shiftme.__main__.messagebox.showerror",side_effect=AssertionError("Unexpected archive error")):
+                    with patch("shiftme.__main__.filedialog.asksaveasfilename",return_value=str(selected)):
+                        app.export()
+                    with patch("shiftme.__main__.filedialog.asksaveasfilename",return_value=str(full)):
+                        app.export_all()
+                    self.assertTrue(selected.is_file() and full.is_file())
+                    before={p:p.read_bytes() for p in root.rglob("*") if p.is_file()}
+                    with patch("shiftme.__main__.filedialog.askopenfilename",return_value=str(full)), patch("shiftme.__main__.messagebox.askyesno",return_value=False):
+                        app.import_all()
+                    self.assertEqual({p:p.read_bytes() for p in root.rglob("*") if p.is_file()},before)
+                    with patch("shiftme.__main__.filedialog.askopenfilename",return_value=str(selected)), patch("shiftme.__main__.messagebox.askyesno",return_value=True):
+                        app.import_backup()
+                    self.assertFalse(load_settings(root).automatic)
+                    self.assertNotEqual(app.settings.theme,ident)
+                    self.assertEqual(originals(root,app.settings.theme)[1],images)
+                    with patch("shiftme.__main__.filedialog.askopenfilename",return_value=str(full)), patch("shiftme.__main__.messagebox.askyesno",return_value=True):
+                        app.import_all()
+                    self.assertFalse(load_settings(root).automatic)
+                    self.assertEqual(originals(root,ident),("Original",images))
+                    self.assertEqual(len(library_health(root)[0]),4)
+                    self.assertIn("colecciones agregadas",app.status.get())
+                    self.assertFalse(app._archive_active)
+            finally:
+                if app is not None: app.quit()
+                else: win.destroy()
+                del app,win
+                gc.collect()
+
+    def test_minimized_parent_routes_to_hidden_worker(self):
+        import tkinter as tk
+        from unittest.mock import patch
+        from shiftme.archive_preview import PreviewJob,wait_preview
+        win=tk.Tk()
+        try:
+            job=PreviewJob(lambda _:1,cancellable=False)
+            with patch.object(win,"state",return_value="iconic"), patch("shiftme.archive_preview.wait_hidden",return_value=1) as hidden:
+                self.assertEqual(wait_preview(win,job),1)
+                hidden.assert_called_once_with(win,job,None)
+        finally:
+            win.destroy()
+            gc.collect()

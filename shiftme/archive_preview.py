@@ -1,4 +1,4 @@
-"""Cooperative, read-only portable-library preview; Tk stays on its own thread."""
+"""Archive workers and modal progress; Tk stays on its own thread."""
 from queue import Queue, Empty
 from threading import Event, Lock, Thread
 from time import monotonic
@@ -8,13 +8,14 @@ class PreviewCancelled(ValueError):
 
 class PreviewJob:
     """One worker, one terminal result; progress replaces rather than queues."""
-    def __init__(self,operation):
+    def __init__(self,operation,*,cancellable=True):
         self.operation=operation
+        self.cancellable=cancellable
         self._cancel=Event()
         self._lock=Lock()
         self._result=Queue(maxsize=1)
         self._progress=("Preparando comprobación",0,1,monotonic())
-        self._thread=Thread(target=self._run,name="shiftme-library-preview")
+        self._thread=Thread(target=self._run,name="shiftme-archive-operation")
         self._started=False
 
     def start(self):
@@ -24,7 +25,8 @@ class PreviewJob:
         self._thread.start()
 
     def cancel(self):
-        self._cancel.set()
+        if self.cancellable:
+            self._cancel.set()
 
     @property
     def cancelling(self):
@@ -58,30 +60,76 @@ class PreviewJob:
         self._thread.join()
         return result
 
-def wait_preview(parent,job):
-    """Run a read-only preview with a modal, cancellable progress surface.
+def wait_hidden(parent,job,on_progress=None):
+    """Run a tray-initiated operation without mapping a hidden parent.
 
-    The worker has no Tk objects or profile write access. A cancellation
-    waits for the next bounded archive read/decode checkpoint.
+    Tk's event loop still processes timers and tray messages. No grab or
+    visibility wait is possible while the dashboard is withdrawn.
+    """
+    import tkinter as tk
+    done=tk.BooleanVar(master=parent,value=False)
+    result=[]
+    def update():
+        terminal=job.poll()
+        if terminal is not None:
+            result.append(terminal)
+            done.set(True)
+            return
+        if on_progress is not None:
+            on_progress(*job.snapshot())
+        parent.after(100,update)
+    job.start()
+    parent.after(100,update)
+    try:
+        parent.wait_variable(done)
+    finally:
+        if not result:
+            job.cancel()
+            job._thread.join()
+            terminal=job.poll()
+            if terminal is not None:
+                result.append(terminal)
+    if not result:
+        raise RuntimeError("Archive worker did not return a terminal result")
+    success,value=result[0]
+    if job.cancelling:
+        raise PreviewCancelled("Vista previa cancelada")
+    if not success:
+        raise value
+    return value
+
+
+def wait_preview(parent,job,*,title="Comprobar biblioteca ShiftMe",
+                 heading="Validando el respaldo antes de importar",
+                 note="Todavía no se han modificado los datos de ShiftMe.",on_progress=None):
+    """Show an operation on the GUI thread until its worker has settled.
+
+    Only read-only jobs are cancellable. Confirmed writers never report
+    cancellation after promotion. Restore an existing editor's modal grab.
     """
     import tkinter as tk
     from tkinter import ttk
+    if parent.state() in ("withdrawn","iconic"):
+        return wait_hidden(parent,job,on_progress)
+    previous_grab=parent.grab_current()
     window=tk.Toplevel(parent)
-    window.title("Comprobar biblioteca ShiftMe")
+    window.title(title)
     window.transient(parent)
     window.resizable(False,False)
     frame=ttk.Frame(window,padding=18)
     frame.pack(fill="both",expand=True)
-    ttk.Label(frame,text="Validando el respaldo antes de importar",font=("Segoe UI",12,"bold")).pack(anchor="w")
+    ttk.Label(frame,text=heading,font=("Segoe UI",12,"bold")).pack(anchor="w")
     status=ttk.Label(frame,text="Preparando comprobación",wraplength=400)
     status.pack(anchor="w",pady=(10,6))
     bar=ttk.Progressbar(frame,mode="determinate",length=400,maximum=100)
     bar.pack(fill="x")
-    ttk.Label(frame,text="Todavía no se han modificado los datos de ShiftMe.",wraplength=400).pack(anchor="w",pady=8)
-    button=ttk.Button(frame,text="Cancelar")
+    ttk.Label(frame,text=note,wraplength=400).pack(anchor="w",pady=8)
+    button=ttk.Button(frame,text="Cancelar" if job.cancellable else "En curso",state="normal" if job.cancellable else "disabled")
     button.pack(anchor="e")
     result=[]
     def cancel():
+        if not job.cancellable:
+            return
         job.cancel()
         button.configure(state="disabled")
         status.configure(text="Cancelando al terminar la lectura actual…")
@@ -113,8 +161,18 @@ def wait_preview(parent,job):
     job.start()
     window.after(100,update)
     parent.wait_window(window)
+    if previous_grab is not None and previous_grab.winfo_exists():
+        previous_grab.grab_set()
     if not result:
         job.cancel()
+        # Never return while a confirmed writer still owns the profile lock.
+        job._thread.join()
+        terminal=job.poll()
+        if not job.cancellable and terminal is not None:
+            success,value=terminal
+            if success:
+                return value
+            raise value
         raise PreviewCancelled("Vista previa interrumpida")
     success,value=result[0]
     if job.cancelling:

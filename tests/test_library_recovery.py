@@ -70,6 +70,7 @@ class LibraryRecovery(unittest.TestCase):
         with self.assertRaises(ValueError): verify_bundle(dest)
         self.assertFalse(self.root.exists())
         s=Settings(theme=self.theme())
+        save_settings(self.root,s)
         dest.unlink()
         export_selected(self.root,s,dest)
         with zipfile.ZipFile(dest,"a") as z:

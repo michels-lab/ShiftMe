@@ -21,7 +21,7 @@ from .derived_repair import inspect_repair,repair_derived
 from .recovery import candidates, restore, export_selected, import_selected, inspect_selected, validate_theme
 from .snapshots import create_generation,recovery_options,restore_generation
 from .locking import exclusive,BusyError
-from contextlib import ExitStack
+from contextlib import ExitStack,contextmanager
 from .activation import activation_receiver,notify_existing
 from .startup import installed_startup
 from .install_lifecycle import installer_presence,remove_owned_startup
@@ -57,7 +57,13 @@ class App:
         self.activation=activation
         self.about_dialog=None
         self.theme_editor=None
-        self._library_preview=None
+        self._archive_active=False
+        self._archive_job=None
+        self._archive_quit=False
+        self._exit_pending=False
+        self._archive_pause=False
+        self._pause_serial=0
+        self._archive_ready=False
         self.window.protocol("WM_DELETE_WINDOW",self.quit)
         self.window.title("ShiftMe")
         self.window.geometry("820x760")
@@ -161,12 +167,79 @@ class App:
             self._activation_after=self.window.after(200,self.poll_activation)
         if start_timer:
             self.tick()
+        self._archive_ready=True
+
+    @contextmanager
+    def archive_scope(self):
+        """Serialize UI archive actions, including dialogs and backup follow-up."""
+        if getattr(self,"_archive_active",False) or getattr(self,"_exit_pending",False):
+            yield False
+            return
+        self._archive_active=True
+        self._archive_quit=False
+        self._archive_pause=False
+        try:
+            yield True
+        finally:
+            closing=self._archive_quit
+            deferred_pause=self._archive_pause
+            self._archive_active=False
+            self._archive_job=None
+            self._archive_quit=False
+            self._archive_pause=False
+            if deferred_pause and self.settings.automatic:
+                self._pause_session()
+            if deferred_pause and self._saved_settings!=self.settings:
+                try:
+                    save_settings(self.root,self.settings,expected=self._saved_settings)
+                    self._saved_settings=self.settings
+                    self.backup_status.set("Pausa guardada; verificando nueva generación…")
+                    self.backup_after_change()
+                    self.status.set("Automatización pausada.")
+                except ERRORS as exc:
+                    self.status.set("Pausado en esta sesión; no se guardó: "+str(exc))
+            if closing and not self.closing:
+                self.window.after(1,self.quit)
+
+    def run_archive_job(self,operation,*,heading=None,note=None,cancellable=False):
+        if not self._archive_active or self._archive_job is not None:
+            raise RuntimeError("Ya hay una operación de respaldo en curso.")
+        job=PreviewJob(operation,cancellable=cancellable)
+        self._archive_job=job
+        try:
+            if heading is None:
+                return wait_preview(self.window,job)
+            def report_hidden(label,done,total,changed):
+                self.backup_status.set(f"{label}: {done}/{total}")
+            return wait_preview(self.window,job,title="Operación de respaldo ShiftMe",
+                                heading=heading,note=note or "Espera a que termine la operación verificada.",
+                                on_progress=report_hidden)
+        finally:
+            self._archive_job=None
 
     def backup_after_change(self):
         self.backup_status.set("Verificando respaldo automático de biblioteca…")
         self.window.update_idletasks()
         try:
-            count,damaged=create_generation(self.root)
+            root=self.root
+            if not getattr(self,"_archive_ready",False) or getattr(self,"_exit_pending",False) and not self._archive_active:
+                # Startup remains synchronous so background launch and recovery
+                # cannot expose an unexpected modal before the tray is ready.
+                count,damaged=create_generation(root)
+            else:
+                def work(progress):
+                    return create_generation(root,progress=progress)
+                if self._archive_active:
+                    count,damaged=self.run_archive_job(work,heading="Respaldo automático")
+                else:
+                    with self.archive_scope() as entered:
+                        if not entered:
+                            raise RuntimeError("Otra operación de respaldo está activa")
+                        count,damaged=self.run_archive_job(work,heading="Respaldo automático")
+                        self.backup_status.set(f"Respaldo automático: {count}/2 generaciones verificadas; {damaged} dañadas conservadas.")
+                    # A deferred pause may have created a newer generation and
+                    # published its own result when the scope exited.
+                    return
             self.backup_status.set(f"Respaldo automático: {count}/2 generaciones verificadas; {damaged} dañadas conservadas.")
         except ERRORS as exc:
             # A committed preference/import must not be described as failed or rolled back.
@@ -266,11 +339,13 @@ class App:
             self.scheduler.reset()
         if changed:
             self.backup_after_change()
-        if not new.automatic:
+        if not self.settings.automatic:
             self.scheduler.reset()
         self.update_live()
 
     def save(self):
+        if getattr(self,"_archive_active",False) or getattr(self,"_exit_pending",False):
+            return False
         try:
             self.commit(self.proposed())
             self.status.set("Preferencias guardadas.")
@@ -280,34 +355,45 @@ class App:
             return False
 
     def apply(self):
-        if self.save():
+        serial=getattr(self,"_pause_serial",0)
+        if self.save() and serial==getattr(self,"_pause_serial",0) and not getattr(self,"_exit_pending",False):
             try:
                 self.scheduler.apply_now(self.settings)
                 self.status.set("Fondo actual aplicado.")
             except ERRORS as exc:
                 self.status.set("No se pudo aplicar: "+str(exc))
 
-    def pause(self):
-        # Invalid unsaved edits must not prevent an immediate safety pause.
-        old=self.settings
-        paused=replace(old,automatic=False)
-        self.settings=paused
+    def _pause_session(self):
+        self.settings=replace(self.settings,automatic=False)
         self.enabled.set(False)
         self.scheduler.reset()
         self.update_live()
+
+    def pause(self):
+        # Invalid unsaved edits and in-flight archive locks must not prevent
+        # an immediate session safety pause.
+        self._pause_serial=getattr(self,"_pause_serial",0)+1
+        self._pause_session()
+        if getattr(self,"_archive_active",False):
+            self._archive_pause=True
+            self.status.set("Pausado ahora; se guardará al terminar el respaldo.")
+            return
         try:
-            save_settings(self.root,paused,expected=self._saved_settings)
-            self._saved_settings=paused
+            save_settings(self.root,self.settings,expected=self._saved_settings)
+            self._saved_settings=self.settings
             self.backup_after_change()
             self.status.set("Automatización pausada.")
         except ERRORS as exc:
             self.status.set("Pausado en esta sesión; no se guardó: "+str(exc))
 
     def resume(self):
+        if getattr(self,"_archive_active",False) or getattr(self,"_exit_pending",False):
+            self.status.set("Termina el respaldo antes de reactivar la automatización.")
+            return
         try:
             self.commit(replace(self.settings,automatic=True))
-            self.enabled.set(True)
-            self.status.set("Automatización reactivada.")
+            self.enabled.set(self.settings.automatic)
+            self.status.set("Automatización reactivada." if self.settings.automatic else "Automatización pausada.")
         except ERRORS as exc:
             self.status.set("No se reactivó: "+str(exc))
 
@@ -334,7 +420,7 @@ class App:
             self.refresh_startup()
 
     def hide(self):
-        if getattr(self,"_library_preview",None) is not None:
+        if getattr(self,"_archive_active",False):
             self.show()
             return
         if self.tray_ready:
@@ -400,10 +486,13 @@ class App:
     def quit(self):
         if self.closing:
             return
-        job=getattr(self,"_library_preview",None)
-        if job is not None:
-            job.cancel()
-            self.status.set("Cancelando vista previa; vuelve a pulsar Salir cuando termine.")
+        if getattr(self,"_archive_active",False):
+            self._exit_pending=True
+            self._archive_quit=True
+            job=self._archive_job
+            if job is not None:
+                job.cancel()
+            self.status.set("ShiftMe se cerrará al terminar la operación actual.")
             return
         self.closing=True
         for pending in (self._tray_after,self._timer_after,self._activation_after,self._preview_after):
@@ -440,6 +529,8 @@ class App:
             self.status.set("Colección guardada; vuelve a abrir la galería: "+str(exc))
 
     def _open_editor(self,draft_factory):
+        if getattr(self,"_archive_active",False):
+            return
         if self.theme_editor is not None and not self.theme_editor.closed:
             self.theme_editor.window.lift()
             return
@@ -455,6 +546,8 @@ class App:
         self._open_editor(lambda:ThemeDraft.duplicate(self.root,self.selected_theme()))
 
     def recover_theme(self):
+        if getattr(self,"_archive_active",False):
+            return
         if self.theme_editor is not None:
             self.theme_editor.window.lift()
             return
@@ -494,99 +587,98 @@ class App:
             messagebox.showerror("ShiftMe",str(exc),parent=self.window)
 
     def reset_theme(self):
+        if getattr(self,"_archive_active",False):
+            return
         self.refresh_gallery("horizon")
         self.show_preview()
 
     def export(self):
-        dest=filedialog.asksaveasfilename(defaultextension=".shiftme",filetypes=[("ShiftMe","*.shiftme")])
-        if dest:
+        self._export_archive(False)
+
+    def export_all(self):
+        self._export_archive(True)
+
+    def _export_archive(self,full):
+        with self.archive_scope() as entered:
+            if not entered:
+                return
+            dest=filedialog.asksaveasfilename(
+                defaultextension=".shiftmelibrary" if full else ".shiftme",
+                filetypes=[("Biblioteca ShiftMe","*.shiftmelibrary")] if full else [("ShiftMe","*.shiftme")])
+            if not dest or self._archive_quit:
+                return
             try:
-                export_selected(self.root,self.settings,dest)
-                self.status.set("Respaldo de tema activo y horarios verificado.")
+                root,settings=self.root,self._saved_settings
+                writer=export_library if full else export_selected
+                self.run_archive_job(lambda progress:writer(root,settings,dest,progress=progress),
+                                     heading="Exportando biblioteca" if full else "Exportando colección",
+                                     note="Se verificará el archivo antes de publicarlo. No se reemplazarán archivos existentes.")
+                self.status.set("Biblioteca completa exportada y verificada." if full else "Respaldo de tema activo y horarios verificado.")
             except ERRORS as exc:
-                messagebox.showerror("ShiftMe",str(exc))
+                messagebox.showerror("ShiftMe",str(exc),parent=self.window)
 
     def _pause_uncertain_import(self):
-        # A confirmed restore may have reached disk before a later error.
-        self.settings=replace(self.settings,automatic=False)
-        self.enabled.set(False)
-        self.scheduler.reset()
-        self.update_live()
+        self._pause_session()
         self.status.set("Importación no confirmada. Automatización pausada en esta sesión; revisa los datos o reabre ShiftMe.")
 
     def import_backup(self):
-        path=filedialog.askopenfilename(filetypes=[("ShiftMe","*.shiftme")])
-        if not path:
-            return
-        attempted=False
-        try:
-            settings,name,digest=inspect_selected(path)
-            summary=f"Colección: {name}\nHorarios: {', '.join(settings.schedule.times)}\nPantalla: {DISPLAY_LABELS[settings.display_mode]}\n\nImportar sin reemplazar originales y con automatización desactivada?"
-            if not messagebox.askyesno("ShiftMe",summary,parent=self.window):
-                return
-            attempted=True
-            self.settings=import_selected(self.root,path,self._saved_settings,expected_digest=digest)
-            self._saved_settings=self.settings
-            self.backup_after_change()
-            self.scheduler.reset()
-            for var,value in zip(self.timevars,self.settings.schedule.times):
-                var.set(value)
-            self.enabled.set(False)
-            self.display_var.set(DISPLAY_LABELS[self.settings.display_mode])
-            self.refresh_gallery()
-            self.show_preview()
-            self.update_live()
-            self.status.set("Respaldo importado. Automatización desactivada.")
-        except ERRORS as exc:
-            if attempted:
-                self._pause_uncertain_import()
-            messagebox.showerror("ShiftMe",str(exc),parent=self.window)
-
-    def export_all(self):
-        dest=filedialog.asksaveasfilename(defaultextension=".shiftmelibrary",filetypes=[("Biblioteca ShiftMe","*.shiftmelibrary")])
-        if dest:
-            try:
-                export_library(self.root,self.settings,dest)
-                self.status.set("Biblioteca completa exportada y verificada.")
-            except ERRORS as exc:
-                messagebox.showerror("ShiftMe",str(exc))
+        self._import_archive(False)
 
     def import_all(self):
-        if getattr(self,"_library_preview",None) is not None:
-            return
-        path=filedialog.askopenfilename(filetypes=[("Biblioteca ShiftMe","*.shiftmelibrary")])
-        if not path:
-            return
-        attempted=False
-        try:
-            job=PreviewJob(lambda progress:inspect_library(path,with_receipt=True,progress=progress))
-            self._library_preview=job
-            try:
-                settings,names,receipt=wait_preview(self.window,job)
-            finally:
-                self._library_preview=None
-            summary=f"Agregar {len(names)} colecciones sin reemplazar las actuales.\nHorarios: {', '.join(settings.schedule.times)}\nPantalla: {DISPLAY_LABELS[settings.display_mode]}\n\nLa automatización quedará desactivada. ¿Continuar?"
-            if not messagebox.askyesno("ShiftMe",summary,parent=self.window):
+        self._import_archive(True)
+
+    def _import_archive(self,full):
+        with self.archive_scope() as entered:
+            if not entered:
                 return
-            attempted=True
-            self.settings,count=import_library(self.root,path,self._saved_settings,expected_digest=receipt)
-            self._saved_settings=self.settings
-            self.backup_after_change()
-            self.scheduler.reset()
-            for var,value in zip(self.timevars,self.settings.schedule.times):
-                var.set(value)
-            self.enabled.set(False)
-            self.display_var.set(DISPLAY_LABELS[self.settings.display_mode])
-            self.refresh_gallery()
-            self.show_preview()
-            self.update_live()
-            self.status.set(f"{count} colecciones agregadas. Automatización desactivada.")
-        except PreviewCancelled:
-            self.status.set("Vista previa cancelada. No se importaron colecciones.")
-        except ERRORS as exc:
-            if attempted:
-                self._pause_uncertain_import()
-            messagebox.showerror("ShiftMe",str(exc),parent=self.window)
+            path=filedialog.askopenfilename(
+                filetypes=[("Biblioteca ShiftMe","*.shiftmelibrary")] if full else [("ShiftMe","*.shiftme")])
+            if not path or self._archive_quit:
+                return
+            attempted=False
+            try:
+                if full:
+                    settings,names,receipt=self.run_archive_job(
+                        lambda progress:inspect_library(path,with_receipt=True,progress=progress),cancellable=True)
+                    label=f"Agregar {len(names)} colecciones sin reemplazar las actuales."
+                else:
+                    settings,name,receipt=self.run_archive_job(
+                        lambda progress:inspect_selected(path,progress=progress),cancellable=True)
+                    label=f"Colección: {name}. No se reemplazarán originales."
+                if self._archive_quit:
+                    return
+                summary=f"{label}\nHorarios: {', '.join(settings.schedule.times)}\nPantalla: {DISPLAY_LABELS[settings.display_mode]}\n\nLa automatización quedará desactivada. ¿Continuar?"
+                if not messagebox.askyesno("ShiftMe",summary,parent=self.window) or self._archive_quit:
+                    return
+                attempted=True
+                self._pause_session()
+                root,expected=self.root,self._saved_settings
+                if full:
+                    restored,count=self.run_archive_job(
+                        lambda progress:import_library(root,path,expected,expected_digest=receipt,progress=progress),
+                        heading="Importando biblioteca",note="La restauración confirmada no puede interrumpirse durante la escritura.")
+                else:
+                    restored=self.run_archive_job(
+                        lambda progress:import_selected(root,path,expected,expected_digest=receipt,progress=progress),
+                        heading="Importando colección",note="La restauración confirmada no puede interrumpirse durante la escritura.")
+                    count=1
+                self.settings=self._saved_settings=restored
+                self.scheduler.reset()
+                for var,value in zip(self.timevars,self.settings.schedule.times):
+                    var.set(value)
+                self.enabled.set(False)
+                self.display_var.set(DISPLAY_LABELS[self.settings.display_mode])
+                self.refresh_gallery()
+                self.show_preview()
+                self.update_live()
+                self.backup_after_change()
+                self.status.set(f"{count} colecciones agregadas. Automatización desactivada." if full else "Respaldo importado. Automatización desactivada.")
+            except PreviewCancelled:
+                self.status.set("Vista previa cancelada. No se importaron colecciones.")
+            except ERRORS as exc:
+                if attempted:
+                    self._pause_uncertain_import()
+                messagebox.showerror("ShiftMe",str(exc),parent=self.window)
 
     def update_live(self,now=None):
         now=now or datetime.now()
@@ -596,7 +688,7 @@ class App:
         self.live.set("Ahora: "+LABELS[current]+"  ·  Próximo: "+LABELS[next_phase[0]]+" "+next_phase[1]+"  ·  "+("Automático" if self.settings.automatic else "Pausado"))
 
     def tick(self):
-        if self.closing:
+        if self.closing or getattr(self,"_exit_pending",False):
             return
         try:
             now=datetime.now()
