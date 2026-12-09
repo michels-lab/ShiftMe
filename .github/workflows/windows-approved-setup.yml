@@ -1,14 +1,38 @@
 name: Windows approved Setup and installed lifecycle
 on:
   workflow_dispatch:
+  pull_request:
+    branches: [main]
+    paths:
+      - 'LICENSE*.txt'
+      - 'packaging/windows/**'
+      - 'tools/build_windows_setup.py'
+      - 'tools/collect_third_party.py'
+      - 'tools/windows_installed_smoke.py'
+      - 'tools/windows_setup_wizard.py'
+      - '.github/workflows/windows-approved-setup.yml'
+  push:
+    branches: [main]
+    paths:
+      - 'LICENSE*.txt'
+      - 'packaging/windows/**'
+      - 'tools/build_windows_setup.py'
+      - 'tools/collect_third_party.py'
+      - 'tools/windows_installed_smoke.py'
+      - 'tools/windows_setup_wizard.py'
+      - '.github/workflows/windows-approved-setup.yml'
 permissions:
   contents: read
 jobs:
   approved-setup:
     runs-on: windows-latest
     timeout-minutes: 25
+    env:
+      CANDIDATE_SHA: ${{ github.event.pull_request.head.sha || github.sha }}
     steps:
       - uses: actions/checkout@v4
+        with:
+          ref: ${{ github.event.pull_request.head.sha || github.sha }}
       - uses: actions/setup-python@v5
         with:
           python-version: '3.12'
@@ -20,16 +44,20 @@ jobs:
           python -m tools.build_product_icon
           if ($LASTEXITCODE -ne 0) { exit $LASTEXITCODE }
           python -m PyInstaller --noconfirm --clean --onedir --windowed --name ShiftMe --paths . --icon build/product-brand/ShiftMe.ico --add-data "branding;branding" packaging/windows/launch.py
+      - name: Gather actual third-party notices and bundled binary inventory
+        run: python -m tools.collect_third_party --bundle dist/ShiftMe
       - name: Compile approved Setup and bind exact artifact
         shell: pwsh
         run: |
           $iscc = Join-Path ${env:ProgramFiles(x86)} 'Inno Setup 6\ISCC.exe'
           if (!(Test-Path -LiteralPath $iscc)) { throw 'Inno Setup 6 compiler unavailable' }
-          python -m tools.build_windows_setup --iscc $iscc --source $env:GITHUB_SHA
+          python -m tools.build_windows_setup --iscc $iscc --source $env:CANDIDATE_SHA
           if ($LASTEXITCODE -ne 0) { throw 'Setup compilation failed' }
       - name: Install launch reinstall launch uninstall and verify data
         shell: pwsh
         run: ./tools/windows_installed_smoke.ps1 -Setup dist/setup/ShiftMe-Setup.exe -Manifest dist/setup/setup-build.json -Evidence installed-evidence
+      - name: Check actual localized installer wizard
+        run: python -m tools.windows_setup_wizard --setup dist/setup/ShiftMe-Setup.exe --out wizard-evidence
       - uses: actions/upload-artifact@v4
         if: always()
         with:
@@ -37,5 +65,7 @@ jobs:
           path: |
             dist/setup/setup-build.json
             installed-evidence/
+            wizard-evidence/
+            dist/ShiftMe/third-party-notices/
           if-no-files-found: warn
           retention-days: 14

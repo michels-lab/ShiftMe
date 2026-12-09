@@ -57,7 +57,7 @@ def main():
     out.mkdir(parents=True,exist_ok=False)
     build=json.loads(args.manifest.read_text(encoding="utf-8"))
     digest=sha(setup)
-    if build["schema"]!="shiftme-setup-build-v1" or build["source_commit"]!=os.environ.get("GITHUB_SHA") or build["setup_sha256"]!=digest:
+    if build["schema"]!="shiftme-setup-build-v1" or build["source_commit"]!=os.environ.get("CANDIDATE_SHA",os.environ.get("GITHUB_SHA")) or build["setup_sha256"]!=digest:
         raise ValueError("Build/source artifact binding mismatch")
     evidence={"schema":"shiftme-installed-lifecycle-v1","source_commit":build["source_commit"],"setup_sha256":digest,"checks":[],"screenshots":[]}
     with tempfile.TemporaryDirectory(prefix="shiftme-installed-") as tmp:
@@ -75,8 +75,11 @@ def main():
             if fingerprint(root)!=before or load_settings(root)!=expected:
                 raise RuntimeError("Permanent profile data changed")
         def setup_run(label):
-            run([setup,"/VERYSILENT","/SUPPRESSMSGBOXES","/NORESTART","/SP-","/TASKS=",f"/DIR={install}",f"/LOG={out/(label+'.log')}"],env)
+            run([setup,"/VERYSILENT","/SUPPRESSMSGBOXES","/NORESTART","/SP-","/TASKS=",f"/DIR={install}","/LANG="+("spanish" if label=="INSTALL" else "english"),f"/LOG={out/(label+'.log')}"],env)
             installed_files(install,build["bundle"])
+            for name,expected_hash in (("LICENSE.txt",build["license_sha256"]),("LICENSE.es.txt",build["localized_license_sha256"]["es"]),("LICENSE.en.txt",build["localized_license_sha256"]["en"])):
+                if sha(install/name)!=expected_hash:
+                    raise RuntimeError("Installed license differs: "+name)
             preserved()
             evidence["checks"].append(label+"_PASS")
         exe=install/"ShiftMe.exe"
