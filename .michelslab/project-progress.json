@@ -8,7 +8,7 @@
   "verified_milestones": 3,
   "total_milestones": 10,
   "previous_progress_percent": 30,
-  "current_phase": "M03 verified. #24 integrated after exact candidate 4/4 PASS (117 Windows tests, 2 skipped); responsive startup verification/backup/recovery; missing-primary and missing-collection detection, decoded historical recovery, exact settings receipt and packaged recovery proof. Setup and physical acceptance pending.",
+  "current_phase": "M03 verified. #24 integrated after exact candidate and post-merge 4/4 PASS (117 Windows tests, 2 skipped); responsive startup verification/backup/recovery; missing-primary and missing-collection detection, decoded historical recovery, exact settings receipt and packaged recovery proof. Setup and physical acceptance pending.",
   "source_merge_sha": "e07c43d79669747d62f358c7c6784673c4dcc601",
   "candidate_source_sha": "6fbefea2dcfaec286bccaaca6ffe54275fbbd32e",
   "owner_acceptance": false,
@@ -96,9 +96,9 @@
       "evidence": []
     }
   ],
-  "master_sync_status": "pending",
-  "master_sync_reason": "Reconcile #22–24 into existing central PR #189 on current master main.",
-  "next_action": "Confirm #24 post-merge CI; approved full product license and mark, installed Setup/upgrade and update integrity, physical login/power/multi-monitor and independent removable-media recovery. No Android before Windows acceptance.",
+  "master_sync_status": "blocked",
+  "master_sync_reason": "MASTER_SYNC_BLOCKED: #189 passed exact governance CI 48410322729, but GitHub rejected merge (405, base branch modified); reconciled again at 76f2b9a0cf6a1e7278faa1bce5b09a622cb9d7e9. New exact validation/merge receipt pending.",
+  "next_action": "approved full product license and mark, installed Setup/upgrade and update integrity, physical login/power/multi-monitor and independent removable-media recovery. No Android before Windows acceptance.",
   "last_granada": {
     "date": "2026-12-09",
     "progress_before": 30,
@@ -116,26 +116,26 @@
         ],
         "main_runs": [
           {
+            "id": 48409968008,
+            "name": "File Steward - tracked-tree audit",
+            "status": "completed",
+            "conclusion": "success"
+          },
+          {
             "id": 48409968026,
             "name": "Windows actual wallpaper readback",
-            "status": "in_progress",
-            "conclusion": null
+            "status": "completed",
+            "conclusion": "success"
           },
           {
             "id": 48409967933,
             "name": "Windows packaged executable launch and capture",
-            "status": "in_progress",
-            "conclusion": null
+            "status": "completed",
+            "conclusion": "success"
           },
           {
             "id": 48409967890,
             "name": "ShiftMe CI",
-            "status": "in_progress",
-            "conclusion": null
-          },
-          {
-            "id": 48409968008,
-            "name": "File Steward - tracked-tree audit",
             "status": "completed",
             "conclusion": "success"
           }
@@ -171,7 +171,7 @@
       "Managed shared contract public-copy authorization unresolved"
     ],
     "independent_review": "Canonical BITACORA_CLAUDE_ES.md absent (404); no independent agent execution claimed.",
-    "coordination": "Exclusive master claim registered at 11747d437460c5f5cca3bcb233781e452e1b6231; structured handoff at closure."
+    "coordination": "Exclusive claim 11747d437460c5f5cca3bcb233781e452e1b6231 registered; structured release at 0bbbe81b920515b2d5e523181658440a26ec0e0c; no active ShiftMe claim at observation: true"
   },
   "prior_granada": {
     "date": "2026-12-09",
