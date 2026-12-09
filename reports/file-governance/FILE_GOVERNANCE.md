@@ -5,7 +5,7 @@ No file is auto-deleted or declared unused.
 
 ## Coverage
 
-Tracked: 76; classified: 71; readable documents: 10; above read cap: 0; findings: 1.
+Tracked: 86; classified: 81; readable documents: 10; above read cap: 0; findings: 2.
 
 ## File roles
 
@@ -14,17 +14,19 @@ Tracked: 76; classified: 71; readable documents: 10; above read cap: 0; findings
 | agent | 10 |
 | asset | 2 |
 | bitacora | 1 |
+| build_script | 1 |
 | config | 6 |
 | document | 7 |
 | index | 2 |
-| source | 22 |
-| test | 15 |
-| text_metadata | 1 |
-| workflow | 5 |
+| source | 28 |
+| test | 16 |
+| text_metadata | 2 |
+| workflow | 6 |
 
 ## Findings (human review required)
 
-- **REVIEW / POTENTIAL_UNLOGGED_CHANGES** docs/INFRASTRUCTURE_AUDIT.md: 21 implementation/config paths changed since this log's last commit; examples: .github/workflows/windows-package-smoke.yml, .michelslab/project-progress.json, branding/developer-profile.json, shiftme/__main__.py, shiftme/about.py, shiftme/core.py. Next: Inspect diffs and reconcile only meaningful decisions/results in the canonical log (ID 1c7abef231122ba5)
+- **REVIEW / POTENTIAL_UNLOGGED_CHANGES** PROJECT_LOG.md: 1 implementation/config paths changed since this log's last commit; examples: .michelslab/project-progress.json. Next: Inspect diffs and reconcile only meaningful decisions/results in the canonical log (ID 882c5f9a5b9b640c)
+- **REVIEW / POTENTIAL_UNLOGGED_CHANGES** docs/INFRASTRUCTURE_AUDIT.md: 33 implementation/config paths changed since this log's last commit; examples: .github/workflows/windows-approved-setup.yml, .github/workflows/windows-package-smoke.yml, .gitignore, .michelslab/project-progress.json, branding/developer-profile.json, packaging/windows/ShiftMe.iss. Next: Inspect diffs and reconcile only meaningful decisions/results in the canonical log (ID 107fb7a5fac9c0b3)
 
 Complete path → purpose/role/certainty list lives in FILE_GOVERNANCE.json. SUMMARY.json has counts only for master polling.
 A dated file, duplicate, or suspicious name is an **investigation candidate**, not unwanted material.
