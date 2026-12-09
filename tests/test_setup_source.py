@@ -14,19 +14,34 @@ class SetupSourceTests(unittest.TestCase):
             root=Path(tmp); receipt=root/APPROVAL
             receipt.parent.mkdir(parents=True)
             with self.assertRaises(ValueError): license_digest(root)
-            # Synthetic in-memory test fixture; never the product license.
-            fixture=b"ShiftMe COPYRIGHT synthetic test only. "+b"fixture "*50
-            (root/"LICENSE.txt").write_bytes(fixture)
+            # Synthetic test-only content, not a license grant.
+            texts={}
+            for lang in ("es","en"):
+                header="ShiftMe — "+("Acuerdo de licencia de usuario final" if lang=="es" else "End User License Agreement")
+                version="Versión 2.0" if lang=="es" else "Version 2.0"
+                text=header+"\n"+version+"\nCopyright © 2026 Michel Armando Duarte Flores\n"
+                text+="".join(f"{n}. SYNTHETIC SECTION\n"+"test fixture only "*12+"\n" for n in range(1,18))
+                texts[lang]=text.encode("utf-8")
+                (root/("LICENSE."+lang+".txt")).write_bytes(texts[lang])
+            full=texts["es"]+b"\n----------------------------------------\n\n"+texts["en"]
+            (root/"LICENSE.txt").write_bytes(full)
             with self.assertRaises(ValueError): license_digest(root)
-            approval={"schema":1,"product":"ShiftMe","license_sha256":hashlib.sha256(fixture).hexdigest(),"owner_approval_reference":"TEST FIXTURE ONLY"}
+            sha=lambda data:hashlib.sha256(data).hexdigest()
+            approval={"schema":2,"product":"ShiftMe","repository":"michels-lab/ShiftMe","profile":"personal-use",
+                      "version":"2.0","template_commit":"a"*40,"license_sha256":sha(full),
+                      "localized_sha256":{k:sha(v) for k,v in texts.items()},"owner_approval_reference":"SYNTHETIC TEST ONLY"}
             receipt.write_text(json.dumps(approval))
             self.assertEqual(license_digest(root),approval["license_sha256"])
-            (root/"LICENSE.txt").write_bytes(fixture+b"changed")
-            with self.assertRaises(ValueError): license_digest(root)
-            (root/"LICENSE.txt").write_bytes(fixture)
-            receipt.write_text(json.dumps({**approval,"product":"Other"}))
-            with self.assertRaises(ValueError): license_digest(root)
-            receipt.write_text(json.dumps({**approval,"owner_approval_reference":""}))
+            for name in ("LICENSE.txt","LICENSE.es.txt","LICENSE.en.txt"):
+                path=root/name; before=path.read_bytes()
+                path.write_bytes(before+b"changed")
+                with self.assertRaises(ValueError): license_digest(root)
+                path.write_bytes(before)
+            for key,value in (("product","Other"),("profile","controlled"),("owner_approval_reference","pending"),("schema",1),("version","3.0")):
+                receipt.write_text(json.dumps({**approval,key:value}))
+                with self.assertRaises(ValueError): license_digest(root)
+            receipt.write_text(json.dumps(approval))
+            (root/"LICENSE.es.txt").unlink()
             with self.assertRaises(ValueError): license_digest(root)
 
     def test_bundle_identity_and_missing_dependencies(self):
@@ -47,6 +62,8 @@ class SetupSourceTests(unittest.TestCase):
                       "AppMutex="+APP_MUTEX,"Flags: unchecked","Tasks: desktopicon",
                       "postinstall skipifsilent unchecked","--remove-owned-startup","Overlaps("):
             self.assertIn(token,script)
+        self.assertIn(r'Name: "english"; MessagesFile: "compiler:Default.isl"; LicenseFile: "..\..\LICENSE.en.txt"',script)
+        self.assertIn(r'Name: "spanish"; MessagesFile: "compiler:Languages\Spanish.isl"; LicenseFile: "..\..\LICENSE.es.txt"',script)
         self.assertNotIn("[UninstallDelete]",script)
         self.assertNotIn("[Registry]",script)
         self.assertNotIn("[InstallDelete]",script)

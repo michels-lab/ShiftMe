@@ -1,0 +1,14 @@
+{
+  "schema": 2,
+  "product": "ShiftMe",
+  "repository": "michels-lab/ShiftMe",
+  "profile": "personal-use",
+  "version": "2.0",
+  "template_commit": "08f38df5abe1a2c4a71a2f5d1043842964f8a660",
+  "owner_approval_reference": "2026-12-09 — Michel Armando Duarte Flores, explicit owner approval in ShiftMe ChatGPT conversation: «Apruebo expresamente la licencia completa ShiftMe EULA v2.0 generada desde el estándar maestro, con SHA-256 b25895f48ec26b4b25517ae6351b30af32f0bcf208ea13638c3be8427a81d30c, incluyendo ambas traducciones. Autorizo su integración pública en ShiftMe, los avisos de terceros y las pruebas reales del instalador Windows.»",
+  "license_sha256": "b25895f48ec26b4b25517ae6351b30af32f0bcf208ea13638c3be8427a81d30c",
+  "localized_sha256": {
+    "es": "f31dace867f98ae19e30e122de746363ead06ba645e16b93f9ac075b50d474fd",
+    "en": "56e551fd2674f58ca9c5f2e966f7ba0bc1f60189a86250d24b78bb10a0f896f5"
+  }
+}

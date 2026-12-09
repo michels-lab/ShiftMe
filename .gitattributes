@@ -4,3 +4,9 @@
 branding/horizon.svg text eol=lf
 branding/horizon-lockup.svg text eol=lf
 branding/horizon.png -text
+
+# Exact approved legal bytes must retain LF checkout.
+/LICENSE.txt text eol=lf
+/LICENSE.es.txt text eol=lf
+/LICENSE.en.txt text eol=lf
+/packaging/windows/license-approval.json text eol=lf

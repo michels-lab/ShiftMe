@@ -142,7 +142,7 @@ class About:
             button.grid(row=n//3,column=n%3,sticky="ew",padx=3,pady=2)
             self.required.append(button); self.links.append(button)
         self.label(panel,self.profile["copyright"],color=MUTED,font=("Segoe UI",9))
-        self.label(panel,"Canal estable y licencia de distribución pendientes.",color=MUTED,font=("Segoe UI",9))
+        self.label(panel,"Licencia de uso personal v2.0 · Canal estable pendiente.",color=MUTED,font=("Segoe UI",9))
         close=ttk.Button(panel,text="Cerrar",command=self.close)
         close.pack(anchor="e",pady=(6,0))
         self.required.append(close)

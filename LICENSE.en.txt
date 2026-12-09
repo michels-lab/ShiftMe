@@ -1,0 +1,59 @@
+ShiftMe — End User License Agreement
+Michel's Lab — Proprietary license
+Version 2.0
+Copyright © 2026 Michel Armando Duarte Flores / Michel's Lab.
+All rights reserved.
+
+1. OWNERSHIP AND SCOPE
+ShiftMe is a software product of Michel Armando Duarte Flores (the Licensor), under the identity of Michel Duarte / Michel's Lab. The software and proprietary components are licensed, not sold as intellectual property. This Agreement governs copies distributed or authorized by the Licensor.
+
+2. PERMITTED USE
+A free, limited, non-exclusive, personal, non-transferable and non-sublicensable permission is granted to download, install and use unmodified officially distributed versions, on devices under lawful control, exclusively for personal non-commercial purposes.
+Copies necessary for authorized use, installation and reasonable personal backup are permitted to the extent applicable to the granted permission and law. No intellectual property rights are transferred and no sublicenses are granted.
+
+3. LIMITS OF USE
+Commercial, business or institutional use is not authorized. Free availability of an authorized version does not require future versions or services to be free.
+Uses outside the granted permissions require prior written authorization from the Licensor. Public access to source code does not make the product open-source software.
+
+4. RESTRICTIONS
+Except with express permission or where applicable law grants rights that cannot be restricted, no permission is granted to copy or reuse proprietary components, modify, translate, decompile, disassemble, reverse-engineer, create derivative works, redistribute, republish, sell, rent, sublicense or incorporate proprietary components into other products; nor to remove authorship notices, circumvent security controls or represent unauthorized versions as official. Normal permitted customization features are not prohibited modifications. Unlawful use and infringement of third-party rights are not authorized.
+
+5. INTELLECTUAL PROPERTY AND IDENTITY
+The Licensor retains all legally recognized rights in original code, design, interfaces, documentation and resources. Names, marks and identities of ShiftMe and Michel's Lab may not be used to impersonate the developer or imply nonexistent affiliation or sponsorship. Rights not expressly granted are reserved, subject to legal rights and third-party licenses.
+
+6. USER CONTENT AND DATA
+Users retain their rights in their own files, images, settings, results and other content. Users must have sufficient permissions for third-party content. Processing by the application alone does not transfer ownership of these data to the Licensor. Termination of this license does not remove users' rights to their content.
+
+7. PRIVACY
+Personal data processing, where present, is governed by the product-specific current privacy notice and applicable law. This license does not by itself authorize collection, sale or disclosure of personal data. Privacy statements must reflect the actual behavior of each version and distribution channel.
+
+8. BACKUPS AND RECOVERY
+Users are encouraged to maintain independent backups of important data. Backup, export or restoration features, where present, do not guarantee recovery from every failure, physical damage or storage loss. Applicable obligations and liability shall be determined under the law.
+
+9. UPDATES AND AVAILABILITY
+The Licensor may distribute new versions and fixes. Indefinite support, perpetual updates and universal compatibility are not guaranteed. Terms of new versions or services may differ, subject to communication and acceptance where required. Changes shall not retroactively alter rights legitimately acquired under earlier versions.
+
+10. THIRD-PARTY COMPONENTS
+Third-party libraries, tools, dependencies and other components retain their own licenses and notices. This Agreement does not replace or restrict rights granted under those licenses. Required notices and other required materials must accompany the applicable distribution.
+
+11. WARRANTIES
+To the extent legally permitted, the software is provided as is and as available, without additional voluntary warranties of uninterrupted operation, absence of errors or compatibility with all user needs. Mandatory warranties, consumer rights and other legal obligations are not excluded.
+
+12. LIABILITY
+Liability shall be determined under applicable law and the circumstances of the case. To the extent legally permitted, the Licensor is not liable for damage attributable exclusively to unauthorized use, third-party modifications, unlawful content or circumstances beyond reasonable control. Nothing in this Agreement limits liability that cannot lawfully be limited.
+
+13. TERMINATION
+Users may discontinue use and uninstall the software. The Licensor may terminate the license following material breach, subject to applicable legal requirements. When permission ends, users must discontinue unauthorized use and delete unauthorized copies; users may retain their own data. Provisions intended by their nature to survive termination remain applicable.
+
+14. GOVERNING LAW AND SEVERABILITY
+This Agreement shall be interpreted under the laws of the United Mexican States, without prejudice to mandatory provisions and rights applicable in the user's jurisdiction. Disputes are subject to legally competent authorities. Invalidity of one provision does not invalidate the remaining provisions to the extent legally permitted.
+
+15. LANGUAGE
+The Agreement is provided in Spanish and English. In case of discrepancy, Spanish prevails unless mandatory law provides otherwise.
+
+16. CONTACT
+Authorization requests, special licensing and intellectual property inquiries: realmichelduarte@gmail.com.
+Developer profile: https://github.com/realmichelduarte.
+
+17. ACCEPTANCE
+By accepting the Agreement in the installer or applicable acceptance mechanism, users express consent to these terms. Users who do not accept must cancel installation or refrain from use subject to this license, without prejudice to their legal rights.

@@ -19,25 +19,57 @@ def sha(path):
             h.update(chunk)
     return h.hexdigest()
 
-def license_digest(root):
+def approved_licenses(root):
     root=Path(root)
-    path=root/"LICENSE.txt"
-    receipt=root/APPROVAL
-    for p in (path,receipt):
+    names={"es":"LICENSE.es.txt","en":"LICENSE.en.txt"}
+    def read(name):
+        p=root/name
         if p.is_symlink() or not p.is_file() or p.stat().st_size>1024*1024:
-            raise ValueError("BLOCKED: missing/invalid approved ShiftMe license or approval record: "+p.name)
-    text=path.read_text(encoding="utf-8-sig")
-    if len(text.strip())<300 or "shiftme" not in text.lower() or not ("copyright" in text.lower() or "©" in text):
-        raise ValueError("BLOCKED: abbreviated or wrong-product license")
-    data=json.loads(receipt.read_text(encoding="utf-8"))
-    if not isinstance(data,dict) or set(data)!={"schema","product","license_sha256","owner_approval_reference"} or type(data["schema"]) is not int or data["schema"]!=1 or data["product"]!="ShiftMe":
-        raise ValueError("BLOCKED: invalid approval record")
-    if not isinstance(data["owner_approval_reference"],str) or not data["owner_approval_reference"].strip():
+            raise ValueError("BLOCKED: missing/invalid approved legal input: "+name)
+        return p.read_bytes()
+    def unique(pairs):
+        out={}
+        for key,value in pairs:
+            if key in out:
+                raise ValueError("BLOCKED: duplicate receipt key")
+            out[key]=value
+        return out
+    data=json.loads(read(APPROVAL).decode("utf-8"),object_pairs_hook=unique)
+    fields={"schema","product","repository","profile","version","template_commit",
+            "owner_approval_reference","license_sha256","localized_sha256"}
+    if not isinstance(data,dict) or set(data)!=fields or type(data["schema"]) is not int or data["schema"]!=2:
+        raise ValueError("BLOCKED: expected v2 approval receipt")
+    if (data["product"],data["repository"],data["profile"])!=("ShiftMe","michels-lab/ShiftMe","personal-use"):
+        raise ValueError("BLOCKED: wrong product or permission profile")
+    for key,pattern in (("version",r"[0-9]+\.[0-9]+"),("template_commit",r"[0-9a-f]{40}"),("license_sha256",r"[0-9a-f]{64}")):
+        if not isinstance(data[key],str) or not re.fullmatch(pattern,data[key]):
+            raise ValueError("BLOCKED: malformed "+key)
+    ref=data["owner_approval_reference"]
+    if not isinstance(ref,str) or not ref.strip() or ref.strip().casefold() in {"pending","draft","tbd","todo","placeholder","unapproved"}:
         raise ValueError("BLOCKED: explicit owner approval reference required")
-    digest=sha(path)
-    if data["license_sha256"]!=digest:
-        raise ValueError("BLOCKED: license bytes differ from approved digest")
-    return digest
+    local=data["localized_sha256"]
+    if not isinstance(local,dict) or set(local)!=set(names):
+        raise ValueError("BLOCKED: both language digests required")
+    texts={}
+    for lang,name in names.items():
+        raw=read(name)
+        text=raw.decode("utf-8")
+        header="ShiftMe — "+("Acuerdo de licencia de usuario final" if lang=="es" else "End User License Agreement")
+        version=("Versión " if lang=="es" else "Version ")+data["version"]
+        if not text.startswith(header+"\n") or version not in text.splitlines()[:5] or len(text)<1500 or "\r" in text or "{{" in text or "}}" in text or "Michel Armando Duarte Flores" not in text or "Copyright" not in text or not text.endswith("\n"):
+            raise ValueError("BLOCKED: incomplete or wrong-product "+lang+" license")
+        if re.findall(r"(?m)^([0-9]+)\. [^\n]+$",text)!=[str(n) for n in range(1,18)]:
+            raise ValueError("BLOCKED: missing full license sections")
+        if not isinstance(local[lang],str) or hashlib.sha256(raw).hexdigest()!=local[lang]:
+            raise ValueError("BLOCKED: "+lang+" license digest mismatch")
+        texts[lang]=raw
+    full=read("LICENSE.txt")
+    if full!=texts["es"]+b"\n----------------------------------------\n\n"+texts["en"] or hashlib.sha256(full).hexdigest()!=data["license_sha256"]:
+        raise ValueError("BLOCKED: canonical bilingual license mismatch")
+    return data
+
+def license_digest(root):
+    return approved_licenses(root)["license_sha256"]
 
 def bundle_manifest(bundle):
     bundle=Path(bundle)
@@ -68,14 +100,15 @@ def main():
     parser.add_argument("--source",default=os.environ.get("GITHUB_SHA",""))
     args=parser.parse_args()
     try:
-        digest=license_digest(ROOT)
+        approval=approved_licenses(ROOT)
+        digest=approval["license_sha256"]
         if args.check_only:
             print("APPROVED_LICENSE_INPUT_PRESENT",digest)
             return 0
         if os.name!="nt" or not args.iscc or not args.iscc.is_file():
             raise ValueError("Windows Inno Setup compiler required")
         verify_source(args.source)
-        for rel in ("LICENSE.txt",APPROVAL):
+        for rel in ("LICENSE.txt","LICENSE.es.txt","LICENSE.en.txt",APPROVAL):
             subprocess.run(["git","ls-files","--error-unmatch",rel],cwd=ROOT,check=True,stdout=subprocess.DEVNULL)
         bundle=args.bundle.resolve(strict=True)
         manifest=bundle_manifest(bundle)
@@ -85,10 +118,10 @@ def main():
         cmd=[str(args.iscc),"/DAppVersion="+__version__,"/DBundleDir="+str(bundle),
              "/DVerifiedLicenseDigest="+digest,str(ROOT/"packaging/windows/ShiftMe.iss")]
         subprocess.run(cmd,cwd=ROOT,check=True)
-        if not output.is_file() or bundle_manifest(bundle)!=manifest or license_digest(ROOT)!=digest:
+        if not output.is_file() or bundle_manifest(bundle)!=manifest or approved_licenses(ROOT)!=approval:
             raise ValueError("Setup or source inputs changed during build")
         evidence={"schema":"shiftme-setup-build-v1","source_commit":args.source,
-                  "version":__version__,"setup_sha256":sha(output),"license_sha256":digest,"bundle":manifest}
+                  "version":__version__,"setup_sha256":sha(output),"license_sha256":digest,"localized_license_sha256":approval["localized_sha256"],"license_version":approval["version"],"bundle":manifest}
         (output.parent/"setup-build.json").write_text(json.dumps(evidence,indent=2)+"\n",encoding="utf-8")
         print("SETUP_BUILD_PASS",evidence["setup_sha256"])
         return 0
