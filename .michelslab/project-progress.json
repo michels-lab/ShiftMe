@@ -8,7 +8,7 @@
   "verified_milestones": 3,
   "total_milestones": 10,
   "previous_progress_percent": 30,
-  "current_phase": "M03 verified. #22 integrated after exact candidate 4/4 PASS (97 Windows tests, 2 skipped); responsive read-only backup preview, efficient verified generations, portable Windows archive publication. Post-merge CI separately tracked; Setup and physical acceptance pending.",
+  "current_phase": "M03 verified. #22 integrated after exact candidate and post-merge 4/4 PASS. 97 Windows tests (2 skipped); responsive read-only preview, efficient generations, no-hardlink portable export. Setup and physical acceptance pending.",
   "source_merge_sha": "a22983958c23d68fc0561af880590ffe3ab370d4",
   "candidate_source_sha": "76010dc19cadd4785825db4a31c925f8810c17dd",
   "owner_acceptance": false,
@@ -96,9 +96,9 @@
       "evidence": []
     }
   ],
-  "master_sync_status": "pending",
-  "master_sync_reason": "New #22 merge and candidate evidence await central dashboard receipt.",
-  "next_action": "Verify #22 exact post-merge runs; approved full license and mark, installed Setup/upgrade and update integrity, physical login/power/multi-monitor and independent removable-media recovery; confirmed import/export and changed-profile backup remain synchronous. No Android before Windows acceptance.",
+  "master_sync_status": "blocked",
+  "master_sync_reason": "MASTER_SYNC_BLOCKED: PR #189 reconciled against current master main, exact governance CI or merge not verified at close.",
+  "next_action": "approved full license and mark, installed Setup/upgrade and update integrity, physical login/power/multi-monitor and independent removable-media recovery; confirmed import/export and changed-profile backup remain synchronous. No Android before Windows acceptance.",
   "last_granada": {
     "date": "2026-12-09",
     "progress_before": 30,
@@ -116,18 +116,6 @@
         ],
         "main_runs": [
           {
-            "id": 48377102820,
-            "name": "Windows packaged executable launch and capture",
-            "status": "in_progress",
-            "conclusion": null
-          },
-          {
-            "id": 48377102718,
-            "name": "ShiftMe CI",
-            "status": "in_progress",
-            "conclusion": null
-          },
-          {
             "id": 48377102843,
             "name": "File Steward - tracked-tree audit",
             "status": "completed",
@@ -136,6 +124,18 @@
           {
             "id": 48377102808,
             "name": "Windows actual wallpaper readback",
+            "status": "completed",
+            "conclusion": "success"
+          },
+          {
+            "id": 48377102718,
+            "name": "ShiftMe CI",
+            "status": "completed",
+            "conclusion": "success"
+          },
+          {
+            "id": 48377102820,
+            "name": "Windows packaged executable launch and capture",
             "status": "completed",
             "conclusion": "success"
           }
@@ -313,5 +313,6 @@
         "conclusion": "success"
       }
     ]
-  }
+  },
+  "master_sync_pr": "https://github.com/michels-lab/Michel-Software-Standards/pull/189"
 }
