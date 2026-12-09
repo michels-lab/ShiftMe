@@ -106,6 +106,8 @@ def wait_preview(parent,job):
         status.configure(text=text)
         bar.configure(value=max(0,min(100,100*done/total)))
         window.after(100,update)
+    if not window.winfo_viewable():
+        window.wait_visibility()
     window.grab_set()
     button.focus_set()
     job.start()
