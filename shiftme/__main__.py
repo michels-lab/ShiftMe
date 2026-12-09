@@ -33,6 +33,7 @@ class App:
     def __init__(self,window,root,adapter=apply_wallpaper,start_timer=True,*,tray=None,startup=None,background=False):
         self.window,self.root=window,Path(root)
         self.settings=load_settings(self.root)
+        self._saved_settings=self.settings
         self.display=DisplayAdapter(self.root,adapter,self.display_size)
         self._display_size=None
         self.controller=Controller(self.apply_display,self.resolve)
@@ -205,9 +206,10 @@ class App:
         if new.theme!="horizon":
             for p in PHASES:
                 self.resolve(new.theme,p)
-        changed=new!=self.settings or not (self.root/"settings.json").exists()
+        changed=new!=self._saved_settings or not (self.root/"settings.json").exists()
         if changed:
-            save_settings(self.root,new,expected=self.settings)
+            save_settings(self.root,new,expected=self._saved_settings)
+            self._saved_settings=new
         mode_changed=new.display_mode!=self.settings.display_mode
         self.settings=new
         if mode_changed:
@@ -244,7 +246,8 @@ class App:
         self.scheduler.reset()
         self.update_live()
         try:
-            save_settings(self.root,paused,expected=old)
+            save_settings(self.root,paused,expected=self._saved_settings)
+            self._saved_settings=paused
             self.backup_after_change()
             self.status.set("Automatización pausada.")
         except ERRORS as exc:
@@ -385,7 +388,8 @@ class App:
         if not path or not messagebox.askyesno("ShiftMe","Importar tema y horarios del respaldo, con cambios automáticos desactivados?"):
             return
         try:
-            self.settings=import_selected(self.root,path,self.settings)
+            self.settings=import_selected(self.root,path,self._saved_settings)
+            self._saved_settings=self.settings
             self.backup_after_change()
             self.scheduler.reset()
             for var,value in zip(self.timevars,self.settings.schedule.times):
@@ -416,7 +420,8 @@ class App:
             settings,names,receipt=inspect_library(path,with_receipt=True)
             if not messagebox.askyesno("ShiftMe",f"Agregar {len(names)} colecciones sin reemplazar las actuales, importar horarios y desactivar cambios automáticos?"):
                 return
-            self.settings,count=import_library(self.root,path,self.settings,expected_digest=receipt)
+            self.settings,count=import_library(self.root,path,self._saved_settings,expected_digest=receipt)
+            self._saved_settings=self.settings
             self.backup_after_change()
             self.scheduler.reset()
             for var,value in zip(self.timevars,self.settings.schedule.times):

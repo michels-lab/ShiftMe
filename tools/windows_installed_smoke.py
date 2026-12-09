@@ -98,6 +98,9 @@ def main():
             if not uninstaller.is_file():
                 raise RuntimeError("Uninstaller missing")
             run([uninstaller,"/VERYSILENT","/SUPPRESSMSGBOXES","/NORESTART",f"/LOG={out/'uninstall.log'}"],env)
+            deadline=time.monotonic()+20
+            while exe.exists() and time.monotonic()<deadline:
+                time.sleep(.2)
             if exe.exists() or startup.state()!="off":
                 raise RuntimeError("Uninstall failed to remove app/owned startup")
             preserved()

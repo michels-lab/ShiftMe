@@ -45,3 +45,5 @@ Master synchronization verified: [receipt `cb3882a4c2e9694b02ab5033baa845ffdce68
 
 ## 2026-12-09 — Windows installed lifecycle candidate
 #18 post-merge four workflows SUCCESS. Prepare normal per-user Setup with full owner-approved license required, optional desktop/taskbar help, app-presence guard, exact owned-startup cleanup, source-bound build and installed/reinstall/uninstall smoke. License absent; actual installer build/launch is blocked and not claimed. Source regressions pending.
+
+Packaged runtime (not Setup) now tests actual HKCU startup command on a disposable hosted runner, hidden tray launch, native mutex presence, busy removal refusal, tray reopening, clean exit, owned-entry deletion, preservation of a foreign fixture and unchanged profile hashes. Pause retains separate last-known durable settings so a transient save failure does not permanently prevent subsequent saves; recovery never enables automation implicitly. Exact candidate CI required.

@@ -125,3 +125,29 @@ class UILifecycle(unittest.TestCase):
                 if not app.closing: app.quit()
                 del app,window
                 gc.collect()
+
+    def test_failed_pause_is_safe_and_can_be_saved_later(self):
+        import tkinter as tk
+        from unittest.mock import patch
+        from shiftme.__main__ import App
+        from shiftme.core import Settings,save_settings,load_settings
+        with tempfile.TemporaryDirectory() as tmp:
+            root=Path(tmp)
+            save_settings(root,Settings(automatic=True))
+            win=tk.Tk(); app=None
+            try:
+                app=App(win,root,adapter=lambda _:self.fail("Paused application changed wallpaper"),start_timer=False)
+                with patch("shiftme.__main__.save_settings",side_effect=OSError("temporary failure")):
+                    app.pause()
+                self.assertFalse(app.settings.automatic)
+                self.assertTrue(load_settings(root).automatic)
+                self.assertIn("no se guardó",app.status.get())
+                app.tick()
+                self.assertTrue(app.save())
+                self.assertFalse(load_settings(root).automatic)
+                self.assertEqual(app._saved_settings,load_settings(root))
+            finally:
+                if app is not None: app.quit()
+                else: win.destroy()
+                del app,win
+                gc.collect()

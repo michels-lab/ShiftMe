@@ -75,6 +75,8 @@ def main():
         if os.name!="nt" or not args.iscc or not args.iscc.is_file():
             raise ValueError("Windows Inno Setup compiler required")
         verify_source(args.source)
+        for rel in ("LICENSE.txt",APPROVAL):
+            subprocess.run(["git","ls-files","--error-unmatch",rel],cwd=ROOT,check=True,stdout=subprocess.DEVNULL)
         bundle=args.bundle.resolve(strict=True)
         manifest=bundle_manifest(bundle)
         output=ROOT/"dist/setup/ShiftMe-Setup.exe"

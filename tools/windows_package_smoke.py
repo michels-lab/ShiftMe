@@ -13,6 +13,7 @@ import tempfile
 import time
 from PIL import ImageGrab, ImageStat
 from tools.windows_profile_continuity import exercise_profile
+from tools.windows_packaged_startup import exercise_startup
 
 if os.name != "nt":
     raise SystemExit("Windows host required")
@@ -57,13 +58,13 @@ def title(hwnd):
     user.GetWindowTextW(hwnd,buf,len(buf))
     return buf.value
 
-def find_window(pid,name):
+def find_window(pid,name,visible=True):
     matches=[]
     @ENUM
     def visit(hwnd,_):
         owner=wintypes.DWORD()
         user.GetWindowThreadProcessId(hwnd,ctypes.byref(owner))
-        if owner.value==pid and user.IsWindowVisible(hwnd) and title(hwnd)==name:
+        if owner.value==pid and (not visible or user.IsWindowVisible(hwnd)) and title(hwnd)==name:
             matches.append(hwnd)
         return True
     user.EnumWindows(visit,0)
@@ -186,6 +187,8 @@ def main():
                 process.kill()
                 process.wait(timeout=10)
         evidence["profile_continuity"]=exercise_profile(extracted,exe.name,profile,wait_window,lambda hwnd:user.PostMessageW(hwnd,0x0010,0,0))
+        evidence["startup_lifecycle"]=exercise_startup(packaged_exe,profile,wait_window,find_window,
+            lambda pid:find_window(pid,"ShiftMe tray",visible=False),user.PostMessageW)
     (out/"packaged-launch.json").write_text(json.dumps(evidence,indent=2)+"\n",encoding="utf-8")
     visual={"schema":"michelslab-rendered-ui-v1","source_commit":source,
             "artifact_sha256":evidence["artifact_sha256"],"screenshots":evidence["screenshots"]}
@@ -193,6 +196,7 @@ def main():
     print("PACKAGED_LAUNCH_CAPTURE_PASS",len(evidence["screenshots"]),evidence["executable_sha256"])
     print("PACKAGED_ARTIFACT_SHA256",artifact_digest)
     print("PACKAGED_PROFILE_CONTINUITY_PASS",len(evidence["profile_continuity"]))
+    print("PACKAGED_STARTUP_LIFECYCLE_PASS",",".join(evidence["startup_lifecycle"]))
 
 if __name__=="__main__":
     main()
