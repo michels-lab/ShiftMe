@@ -75,3 +75,20 @@ class ArchivePreviewTests(unittest.TestCase):
                 inspect_library(path,with_receipt=True,progress=stop)
             self.assertEqual(path.read_bytes(),archive)
             self.assertEqual({p:p.read_bytes() for p in root.rglob("*") if p.is_file()},before)
+
+    def test_confirmed_writer_ignores_cancel_and_returns_real_result(self):
+        entered=Event()
+        release=Event()
+        self.addCleanup(release.set)
+        def operation(report):
+            entered.set()
+            release.wait(3)
+            report("Commit",1,1)
+            return "published"
+        job=PreviewJob(operation,cancellable=False)
+        job.start()
+        self.assertTrue(entered.wait(2))
+        job.cancel()
+        self.assertFalse(job.cancelling)
+        release.set()
+        self.assertEqual(self.wait(job),(True,"published"))
