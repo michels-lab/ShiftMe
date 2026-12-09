@@ -1,0 +1,6 @@
+
+
+# Canonical Horizon SVG must preserve exact LF bytes on Windows.
+branding/horizon.svg text eol=lf
+branding/horizon-lockup.svg text eol=lf
+branding/horizon.png -text

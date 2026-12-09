@@ -18,6 +18,7 @@ jobs:
       - name: Build normal executable
         run: |
           python -m tools.build_product_icon
+          if ($LASTEXITCODE -ne 0) { exit $LASTEXITCODE }
           python -m PyInstaller --noconfirm --clean --onedir --windowed --name ShiftMe --paths . --icon build/product-brand/ShiftMe.ico --add-data "branding;branding" packaging/windows/launch.py
       - name: Compile approved Setup and bind exact artifact
         shell: pwsh

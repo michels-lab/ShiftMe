@@ -42,6 +42,7 @@ jobs:
       - name: Build the normal Windows executable
         run: |
           python -m tools.build_product_icon
+          if ($LASTEXITCODE -ne 0) { exit $LASTEXITCODE }
           python -m PyInstaller --noconfirm --clean --onedir --windowed --name ShiftMe --paths . --icon build/product-brand/ShiftMe.ico --add-data "branding;branding" packaging/windows/launch.py
       - name: Launch packaged executable and capture actual Home and About
         run: python -m tools.windows_package_smoke --exe dist/ShiftMe/ShiftMe.exe --out packaged-evidence
