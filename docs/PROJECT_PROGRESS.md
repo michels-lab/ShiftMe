@@ -1,11 +1,11 @@
 # ShiftMe initial acceptance route
 
-30% (3/10 verified), from 20%. M03 accepts synthetic recovery/migration/concurrency and portable archive implementation plus exact-head tests; no installed upgrade or physical off-device proof. M04 and M05 remain pending because approved product mark, final rendered candidate, installed startup and actual power/resume acceptance are not complete.
+40% (4/10 verified), from 30%. M04 closes with the owner-selected Horizon canonical identity and exact packaged Home/About QA. M05 and later milestones remain pending: actual installed startup/Setup, updates, physical acceptance, Android and sync.
 
 - M01: Schedule/core source tests and integration — verified.
 - M02: Windows preview/import and automatic scheduling source/runtime QA — verified.
 - M03: Durable recovery, migration, concurrency and export/import — verified.
-- M04: Approved identity and About rendered QA — pending.
+- M04: Approved identity and About rendered QA — verified.
 - M05: Windows installed startup, tray and power/resume — pending.
 - M06: Windows installer/updater/physical wallpaper acceptance — pending.
 - M07: Android features and installed device QA — pending.
@@ -13,7 +13,7 @@
 - M09: Unified stable release integrity — pending.
 - M10: Owner physical acceptance Windows and Android — pending.
 
-No stable release. Master synchronization verified. See PROJECT_LOG.md and machine-readable evidence.
+No stable release. Master brand registry verified; progress synchronization tracked separately. See PROJECT_LOG.md and machine-readable evidence.
 
 ## 2026-12-09 — Windows primary-display and native resume Granada
 
@@ -84,3 +84,7 @@ Central checkpoint and released handoff verified: [d5b5bf07](https://github.com/
 ### Post-merge confirmation
 
 #24 exact main `e07c43d79669747d62f358c7c6784673c4dcc601`: 4/4 SUCCESS (48409968008/48409968026/48409967933/48409967890). [Windows job](https://github.com/michels-lab/ShiftMe/actions/runs/48409967890/job/148682542337). Claim released with [structured handoff](https://github.com/michels-lab/Michel-Software-Standards/commit/0bbbe81b920515b2d5e523181658440a26ec0e0c), no active claim: true. MASTER_SYNC_BLOCKED: #189 passed exact governance CI 48410322729, but GitHub rejected merge (405, base branch modified); reconciled again at 76f2b9a0cf6a1e7278faa1bce5b09a622cb9d7e9. New exact validation/merge receipt pending. [Central PR #189](https://github.com/michels-lab/Michel-Software-Standards/pull/189). 30% (3/10); no release or physical acceptance.
+
+## 2026-12-09 — Horizon approved identity and rendered QA
+
+**30% → 40% (4/10), M04 verified.** Owner selected Option A — Horizon. [Master #199](https://github.com/michels-lab/Michel-Software-Standards/pull/199) merged `af35ea2d17ba218aa1f0e9f94f55d9adcb169425`; exact SVG Git blob c30f0f49422138e621dcc8a9de625e738dea2a5e and 256px derivative verified. [ShiftMe #25](https://github.com/michels-lab/ShiftMe/pull/25) candidate `e8869771a216a81eb21b3d3dbe052b82e66d72bf` 4/4 SUCCESS (48416155947/48416166565/48416166416/48416166456); merged `9ba9f4915c79c8c646ea773ee0cf7676ee22bb23`. Windows [job](https://github.com/michels-lab/ShiftMe/actions/runs/48416155947/job/148704680237): 120 tests, 2 skipped, actual About layouts, seven-size ICO and asset integrity. [Packaged job](https://github.com/michels-lab/ShiftMe/actions/runs/48416166456/job/148704717947): four Home/About captures and canonical rendered gate, normal extracted executable, artifact digest d21aa65724f7f6dd678f948338131cfeef8bc33635b0a582857a2a0798924b7e, existing profile/repair/startup regressions PASS. Horizon on Home, window and native tray; executable icon and Setup source use generated ICO; actual Setup not built because legal approval absent. Vector is a faithful editable reconstruction, not pixel-identical to concept raster; no silent redesign. First candidate exposed CRLF hash mismatch; fixed exact LF checkout and fail-fast build. No release, actual installed upgrade, owner physical acceptance or Android. Post-merge CI at observation: 48416514385 in_progress/pending; 48416514392 in_progress/pending; 48416514301 completed/success; 48416514605 completed/success. Master progress synchronization separate from verified brand registry.
