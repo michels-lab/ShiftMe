@@ -54,3 +54,54 @@ class UISmoke(unittest.TestCase):
                 app.quit()
                 del app,win
                 gc.collect()
+
+    def test_visual_editor_cancel_and_duplicate_preserve_active(self):
+        import tkinter as tk
+        from shiftme.__main__ import App
+        from shiftme.theme_draft import ThemeDraft
+        from shiftme.art import scene
+        from shiftme.core import PHASES,Settings,load_settings
+        from shiftme.library import library_health,originals
+        with tempfile.TemporaryDirectory() as tmp:
+            root=Path(tmp); win=tk.Tk(); app=None
+            try:
+                app=App(win,root,adapter=lambda _:self.fail("Editor must not change wallpaper"),start_timer=False)
+                app.import_custom()
+                dialog=app.theme_editor
+                self.assertEqual(str(dialog.save_button["state"]),"disabled")
+                dialog.name.set("Draft")
+                for p in PHASES:
+                    dialog.draft.replace(p,scene(p,32,18),p)
+                    dialog.paint(p)
+                dialog.changed()
+                win.update()
+                self.assertEqual(str(dialog.save_button["state"]),"normal")
+                self.assertEqual(len(dialog.photos),4)
+                dialog.close()
+                self.assertIsNone(app.theme_editor)
+                self.assertEqual(len(library_health(root)[0]),1)
+                app.import_custom()
+                dialog=app.theme_editor
+                dialog.name.set("Collection")
+                for p in PHASES:
+                    dialog.draft.replace(p,scene(p,32,18),p)
+                    dialog.paint(p)
+                dialog.changed(); dialog.save()
+                ident=app.selected_theme()
+                self.assertNotEqual(ident,"horizon")
+                self.assertEqual(load_settings(root),Settings())
+                app.duplicate_theme()
+                dialog=app.theme_editor
+                self.assertEqual(len(dialog.photos),4)
+                dialog.name.set("Copy")
+                dialog.save()
+                copy=app.selected_theme()
+                self.assertNotEqual(copy,ident)
+                self.assertEqual(originals(root,copy)[1],originals(root,ident)[1])
+                self.assertEqual(load_settings(root),Settings())
+                self.assertEqual(len(library_health(root)[0]),3)
+            finally:
+                if app is not None: app.quit()
+                else: win.destroy()
+                del app,win
+                gc.collect()

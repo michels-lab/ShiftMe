@@ -5,17 +5,19 @@ from queue import Empty
 import argparse
 from pathlib import Path
 import tkinter as tk
-from tkinter import ttk, filedialog, messagebox, simpledialog
+from tkinter import ttk, filedialog, messagebox
 from . import __version__
 from .core import (PHASES, Schedule, Settings, Controller, data_root,
-                   load_settings, save_settings, theme_path, import_theme, read_bmp, atomic_bytes, minutes)
+                   load_settings, save_settings, theme_path, read_bmp, atomic_bytes, minutes)
 from .art import scene, preview_ppm
 from .windows import apply_wallpaper,primary_display_size
 import os
 from .runtime import RuntimeScheduler,TICK_SECONDS
 from .display import DisplayAdapter,preview as display_preview
-from .library import list_themes
-from .recovery import candidates, restore, export_selected, import_selected, validate_theme
+from .library import library_health
+from .theme_draft import ThemeDraft
+from .theme_editor import ThemeEditor
+from .recovery import candidates, restore, export_selected, import_selected, inspect_selected, validate_theme
 from .snapshots import create_generation,recovery_options,restore_generation
 from .locking import exclusive,BusyError
 from contextlib import ExitStack
@@ -50,6 +52,7 @@ class App:
         self._activation_after=None
         self.activation=activation
         self.about_dialog=None
+        self.theme_editor=None
         self.window.protocol("WM_DELETE_WINDOW",self.quit)
         self.window.title("ShiftMe")
         self.window.geometry("820x760")
@@ -80,8 +83,11 @@ class App:
         self.gallery=ttk.Combobox(gallery,textvariable=self.theme_var,state="readonly",width=35)
         self.gallery.pack(side="left",fill="x",expand=True)
         self.gallery.bind("<<ComboboxSelected>>",lambda _:self.show_preview())
-        ttk.Button(gallery,text="Importar tema",command=self.import_custom).pack(side="left",padx=6)
+        ttk.Button(gallery,text="Nueva",command=self.import_custom).pack(side="left",padx=4)
+        ttk.Button(gallery,text="Duplicar",command=self.duplicate_theme).pack(side="left")
+        self.health=tk.StringVar(master=window)
         self.refresh_gallery()
+        ttk.Label(panel,textvariable=self.health,wraplength=600).pack(anchor="w")
         self.preview=ttk.Label(panel)
         self.preview.pack(pady=6)
         self.preview_phase=tk.StringVar(value=LABELS[self.settings.schedule.phase(datetime.now())])
@@ -153,7 +159,8 @@ class App:
             self.backup_status.set("Datos guardados; respaldo pendiente: "+str(exc))
 
     def refresh_gallery(self,selected=None):
-        themes=list_themes(self.root)
+        themes,damaged=library_health(self.root)
+        self.health.set(f"{len(themes)-1} colecciones personales"+(f" · {len(damaged)} dañadas conservadas (no disponibles)" if damaged else ""))
         self.choices={f"{t.name} [{t.id[:8]}]":t.id for t in themes}
         target=selected or self.settings.theme
         if target not in self.choices.values():
@@ -362,33 +369,41 @@ class App:
             self.tray.stop()
         if self.about_dialog is not None:
             self.about_dialog.close()
+        if self.theme_editor is not None:
+            self.theme_editor.close()
         # Release Tcl variables/images on the GUI thread, before destroying Tk.
         self.preview.configure(image="")
         self.photo=None
         self.timevars.clear()
-        for name in ("status","live","theme_var","preview_phase","enabled","startup_var","backup_status","display_var"):
+        for name in ("status","live","theme_var","preview_phase","enabled","startup_var","backup_status","display_var","health"):
             setattr(self,name,None)
         self.window.destroy()
 
-    def import_custom(self):
-        name=simpledialog.askstring("ShiftMe","Nombre de la colección",parent=self.window)
-        if name is None:
+    def _editor_closed(self,editor):
+        if self.theme_editor is editor:
+            self.theme_editor=None
+
+    def _editor_saved(self,draft):
+        ident=draft.commit(self.root)
+        self.backup_after_change()
+        self.refresh_gallery(ident)
+        self.show_preview()
+        self.status.set("Colección guardada. Pulsa Guardar para activarla.")
+
+    def _open_editor(self,draft_factory):
+        if self.theme_editor is not None and not self.theme_editor.closed:
+            self.theme_editor.window.lift()
             return
-        sources={}
-        for phase in PHASES:
-            path=filedialog.askopenfilename(title=LABELS[phase],filetypes=[("Imágenes","*.png *.jpg *.jpeg *.bmp")])
-            if not path:
-                return
-            sources[phase]=path
         try:
-            self.proposed()
-            ident=import_theme(self.root,sources,name)
-            self.backup_after_change()
-            self.refresh_gallery(ident)
-            self.show_preview()
-            self.status.set("Tema añadido. Guarda para activarlo.")
+            self.theme_editor=ThemeEditor(self.window,draft_factory(),self._editor_saved,self._editor_closed)
         except ERRORS as exc:
-            messagebox.showerror("ShiftMe",str(exc))
+            messagebox.showerror("ShiftMe",str(exc),parent=self.window)
+
+    def import_custom(self):
+        self._open_editor(ThemeDraft)
+
+    def duplicate_theme(self):
+        self._open_editor(lambda:ThemeDraft.duplicate(self.root,self.selected_theme()))
 
     def reset_theme(self):
         self.refresh_gallery("horizon")
@@ -405,10 +420,14 @@ class App:
 
     def import_backup(self):
         path=filedialog.askopenfilename(filetypes=[("ShiftMe","*.shiftme")])
-        if not path or not messagebox.askyesno("ShiftMe","Importar tema y horarios del respaldo, con cambios automáticos desactivados?"):
+        if not path:
             return
         try:
-            self.settings=import_selected(self.root,path,self._saved_settings)
+            settings,name,digest=inspect_selected(path)
+            summary=f"Colección: {name}\nHorarios: {\", \".join(settings.schedule.times)}\nPantalla: {DISPLAY_LABELS[settings.display_mode]}\n\nImportar sin reemplazar originales y con automatización desactivada?"
+            if not messagebox.askyesno("ShiftMe",summary,parent=self.window):
+                return
+            self.settings=import_selected(self.root,path,self._saved_settings,expected_digest=digest)
             self._saved_settings=self.settings
             self.backup_after_change()
             self.scheduler.reset()

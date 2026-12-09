@@ -79,7 +79,7 @@ def theme_dir(root, ident):
         raise ValueError("Built-in theme has no custom directory")
     parent=Path(root)/"themes"
     folder=parent/ident
-    if parent.is_symlink() or folder.is_symlink():
+    if parent.is_symlink() or folder.is_symlink() or any(hasattr(p,"is_junction") and p.is_junction() for p in (parent,folder)):
         raise ValueError("Unsafe theme directory")
     return folder
 
@@ -117,22 +117,30 @@ def manifest(folder):
                 bmp_info(value)
     return obj
 
-def list_themes(root):
+def library_health(root):
+    """Return valid collections and IDs of damaged/unsafe entries; never remove them."""
     result=[Theme("horizon","Horizon")]
+    damaged=[]
     parent=Path(root)/"themes"
     if not parent.exists():
-        return result
-    if parent.is_symlink():
+        return result,damaged
+    if parent.is_symlink() or (hasattr(parent,"is_junction") and parent.is_junction()):
         raise ValueError("Unsafe library root")
     for item in sorted(parent.iterdir()):
-        if ID.fullmatch(item.name) and item.is_dir() and not item.is_symlink():
-            try:
-                obj=manifest(item)
-                result.append(Theme(item.name,obj["name"]))
-            except (ValueError,OSError,KeyError,TypeError):
-                # Preserve damaged files; never delete or select them silently.
-                continue
-    return result
+        if not ID.fullmatch(item.name):
+            continue
+        if not item.is_dir() or item.is_symlink() or (hasattr(item,"is_junction") and item.is_junction()):
+            damaged.append(item.name)
+            continue
+        try:
+            obj=manifest(item)
+            result.append(Theme(item.name,obj["name"]))
+        except (ValueError,OSError,KeyError,TypeError):
+            damaged.append(item.name)
+    return result,damaged
+
+def list_themes(root):
+    return library_health(root)[0]
 
 def create_theme(root,name,images):
     name=safe_name(name)
@@ -140,7 +148,7 @@ def create_theme(root,name,images):
         raise ValueError("Choose four images")
     parent=Path(root)/"themes"
     parent.mkdir(parents=True,exist_ok=True)
-    if parent.is_symlink():
+    if parent.is_symlink() or (hasattr(parent,"is_junction") and parent.is_junction()):
         raise ValueError("Unsafe library root")
     ident=uuid.uuid4().hex
     stage=Path(tempfile.mkdtemp(prefix=".import-",dir=parent))

@@ -1,0 +1,53 @@
+"""An in-memory, exact-byte theme draft. No profile writes until explicit commit."""
+from dataclasses import dataclass
+from pathlib import Path
+from .art import preview_ppm,scene
+from .core import PHASES,bmp_info
+from .library import normalize,read_bounded,safe_name,create_theme,originals
+
+@dataclass(frozen=True)
+class PhaseImage:
+    data: bytes
+    thumbnail: bytes
+    dimensions: tuple
+    label: str
+
+class ThemeDraft:
+    def __init__(self,name=""):
+        self.name=name
+        self.images={}
+    @classmethod
+    def duplicate(cls,root,ident):
+        if ident=="horizon":
+            name="Horizon"
+            images={p:scene(p) for p in PHASES}
+        else:
+            name,images=originals(root,ident)
+        draft=cls(name[:72]+" — copia")
+        for phase in PHASES:
+            draft.replace(phase,images[phase],"Original de colección")
+        return draft
+    def replace(self,phase,data,label):
+        if phase not in PHASES or not isinstance(data,bytes):
+            raise ValueError("Fase o imagen inválida")
+        bmp=normalize(data)
+        w,h,*_=bmp_info(bmp)
+        # Store only original bytes plus a small preview, not full duplicate BMPs.
+        item=PhaseImage(data,preview_ppm(bmp,200,112),(w,h),str(label))
+        self.images[phase]=item
+        return item
+    def choose(self,phase,path):
+        path=Path(path)
+        if not path.is_file():
+            raise ValueError("Selecciona un archivo de imagen")
+        return self.replace(phase,read_bounded(path),path.name)
+    def ready(self):
+        try:
+            safe_name(self.name)
+        except ValueError:
+            return False
+        return set(self.images)==set(PHASES)
+    def commit(self,root):
+        if not self.ready():
+            raise ValueError("Nombre y cuatro imágenes requeridos")
+        return create_theme(root,self.name,{p:self.images[p].data for p in PHASES})

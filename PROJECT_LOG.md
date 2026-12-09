@@ -55,3 +55,6 @@ Packaged runtime (not Setup) now tests actual HKCU startup command on a disposab
 Single-instance activation: a second ordinary launch signals only a profile-scoped Windows event, reopens the existing dashboard on its GUI thread and exits without changing preferences; a repeated background launch is a no-op. App lock remains the authority for a single session. Actual packaged smoke launches the same executable a second time in both modes. Native event test covers distinct profiles and auto-reset. No installer or physical login acceptance inferred.
 
 Base reconciliation: preserved main progress receipt and candidate append-only entries; no functional source changed.
+
+## 2026-12-09 — Windows gallery editor and selected restore candidate
+#19 exact reconciled four workflows passed, merged 0bbb24bc. Implement visual four-phase memory-only draft, duplicate immutable collections, damaged collection count, exact selected archive preview and locked import with failure preservation. Candidate CI pending. No actual Setup, approved license or release.
