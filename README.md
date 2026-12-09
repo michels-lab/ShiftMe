@@ -54,3 +54,7 @@ Windows startup recovery: before a scheduler exists, profile validation, initial
 
 
 Horizon identity: the checked-in SVG is the selected canonical vector. Its 256-pixel indexed PNG derivative drives dashboard, window, About and tray; the Windows build generates a seven-size ICO for the executable and the gated Setup. No runtime dependence on the private master repository. Android remains deferred.
+
+### Localized Windows license v2.0
+
+Setup requires the complete owner-approved bilingual text, both language files and schema-2 receipt with their SHA-256 hashes. The installer displays the full selected language and installs all three files. The previous short-license approval is not approval of the v2.0 draft. No actual Setup build or release until exact final text is approved and third-party inventory verified. Interactive wizard QA is distinct from silent install.
