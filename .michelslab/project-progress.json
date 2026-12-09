@@ -4,20 +4,24 @@
   "repository": "michels-lab/ShiftMe",
   "state": "measured",
   "scope": "Initial finite Windows-first ShiftMe Windows/Android synchronized stable product route",
-  "progress_percent": 0,
-  "verified_milestones": 0,
+  "progress_percent": 10,
+  "verified_milestones": 1,
   "total_milestones": 10,
   "previous_progress_percent": 0,
-  "current_phase": "Initial source candidate, exact-head CI and integration pending",
-  "source_merge_sha": null,
+  "current_phase": "M01 source and integration verified. Windows runtime and recovery next.",
+  "source_merge_sha": "e6230269ce5dbd50a9f487056a92ed43d397567f",
   "candidate_source_sha": null,
   "owner_acceptance": false,
   "milestones": [
     {
       "id": "M01",
       "goal": "Schedule/core source tests and integration",
-      "verified": false,
-      "evidence": []
+      "verified": true,
+      "evidence": [
+        "https://github.com/michels-lab/ShiftMe/pull/1",
+        "https://github.com/michels-lab/ShiftMe/commit/e6230269ce5dbd50a9f487056a92ed43d397567f",
+        "https://github.com/michels-lab/ShiftMe/actions/runs/48328911135"
+      ]
     },
     {
       "id": "M02",
@@ -75,6 +79,6 @@
     }
   ],
   "master_sync_status": "pending",
-  "master_sync_reason": "Initial onboarding not yet admitted",
-  "next_action": "Verify candidate CI and integration; register governed project, then Windows-first QA."
+  "master_sync_reason": "Onboarding registration and central progress PR pending.",
+  "next_action": "Complete Windows source runtime, recovery, theme library, branding, startup and installer before Android."
 }
