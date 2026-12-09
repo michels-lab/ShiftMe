@@ -17,6 +17,7 @@ from .snapshots import create_generation,recovery_options,restore_generation
 from .locking import exclusive
 from .startup import installed_startup
 from .tray import NativeTray
+from .about import About
 from .full_backup import export_library,import_library,inspect_library
 import zipfile
 
@@ -391,7 +392,20 @@ class App:
                 self.window.after(10000,self.tick)
 
     def about(self):
-        messagebox.showinfo("Acerca de ShiftMe","ShiftMe "+__version__+"\nMichel's Lab\nTOOLS WITH IDENTITY.\nIdentidad visual definitiva pendiente.")
+        try:
+            existing=getattr(self,"about_dialog",None)
+            if existing is not None and existing.window.winfo_exists():
+                existing.window.lift()
+                return
+            dialog=About(self.window)
+            try:
+                dialog.validate_layout()
+            except ERRORS:
+                dialog.window.destroy()
+                raise
+            self.about_dialog=dialog
+        except ERRORS as exc:
+            messagebox.showerror("Acerca de — no disponible",str(exc))
 
 def recover_ui(window,root):
     options=candidates(root)

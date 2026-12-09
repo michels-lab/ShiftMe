@@ -7,6 +7,8 @@ import json
 import os
 from pathlib import Path
 import subprocess
+import shutil
+import zipfile
 import tempfile
 import time
 from PIL import ImageGrab, ImageStat
@@ -91,7 +93,7 @@ def activate(hwnd):
     if user.GetForegroundWindow()!=hwnd:
         raise RuntimeError("Candidate window is not foreground; refusing screenshot")
 
-def capture(hwnd,out,surface,viewport):
+def capture(hwnd,out,surface,viewport,artifact_digest):
     activate(hwnd)
     box=rect(hwnd)
     if box[0]<0 or box[1]<0 or box[2]>user.GetSystemMetrics(0) or box[3]>user.GetSystemMetrics(1):
@@ -101,7 +103,7 @@ def capture(hwnd,out,surface,viewport):
         raise RuntimeError("Nontrivial real UI image required")
     dest=out/(surface+"-"+viewport+".png")
     image.save(dest)
-    return {"surface":surface,"viewport":viewport,"path":dest.name,"sha256":sha(dest),"width":image.width,"height":image.height,"capture_method":"foreground Windows desktop pixels of actual packaged process"}
+    return {"surface":surface,"viewport":viewport,"path":dest.name,"sha256":sha(dest),"width":image.width,"height":image.height,"capture_method":"running-desktop-app","platform":"desktop","candidate_artifact_sha256":artifact_digest}
 
 def open_about(process,home):
     # Click the actual visible header button. The UI must expose the real About dialog.
@@ -137,8 +139,24 @@ def main():
         raise RuntimeError("Missing packaged dependencies")
     evidence={"schema":"shiftme-packaged-launch-v1","source_commit":source,"executable_sha256":sha(exe),"bundle":bundle,"screenshots":[],"acceptance":"internal packaged launch only; installer/identity/owner acceptance pending"}
     with tempfile.TemporaryDirectory(prefix="shiftme-packaged-profile-") as tmp:
-        env={**os.environ,"LOCALAPPDATA":tmp}
-        process=subprocess.Popen([str(exe)],cwd=exe.parent,env=env)
+        stage=Path(tmp)
+        archive=Path(shutil.make_archive(str(stage/"ShiftMe-candidate"),"zip",root_dir=exe.parent))
+        artifact_digest=sha(archive)
+        extracted=stage/"package"
+        with zipfile.ZipFile(archive) as z:
+            z.extractall(extracted)  # locally generated archive from candidate only
+        actual=[{"path":p.relative_to(extracted).as_posix(),"sha256":sha(p),"bytes":p.stat().st_size}
+                for p in sorted(extracted.rglob("*")) if p.is_file()]
+        if actual!=bundle:
+            raise RuntimeError("Extracted package differs from built candidate")
+        packaged_exe=extracted/exe.name
+        if sha(packaged_exe)!=evidence["executable_sha256"]:
+            raise RuntimeError("Packaged executable hash mismatch")
+        evidence["artifact_sha256"]={"desktop":artifact_digest}
+        profile=stage/"profile"
+        profile.mkdir()
+        env={**os.environ,"LOCALAPPDATA":str(profile)}
+        process=subprocess.Popen([str(packaged_exe)],cwd=extracted,env=env)
         try:
             home=wait_window(process,"ShiftMe")
             for viewport,w,h in (("compact",680,720),("wide",840,740)):
@@ -147,9 +165,9 @@ def main():
                 if not user.SetWindowPos(home,None,10,10,w,h,0x0040):
                     raise RuntimeError("Cannot resize packaged window")
                 time.sleep(1)
-                evidence["screenshots"].append(capture(home,out,"home",viewport))
+                evidence["screenshots"].append(capture(home,out,"home",viewport,artifact_digest))
                 dialog=open_about(process,home)
-                evidence["screenshots"].append(capture(dialog,out,"about",viewport))
+                evidence["screenshots"].append(capture(dialog,out,"about",viewport,artifact_digest))
                 user.PostMessageW(dialog,0x0010,0,0)
                 end=time.monotonic()+5
                 while find_window(process.pid,"Acerca de ShiftMe") and time.monotonic()<end:
@@ -157,7 +175,7 @@ def main():
                 if find_window(process.pid,"Acerca de ShiftMe"):
                     raise RuntimeError("About did not close")
             # Source default is paused. Verify normal app wrote only disposable cache.
-            if (Path(tmp)/"ShiftMe"/"settings.json").exists():
+            if (profile/"ShiftMe"/"settings.json").exists():
                 raise RuntimeError("Startup unexpectedly wrote settings")
             user.PostMessageW(home,0x0010,0,0)
             if process.wait(timeout=15)!=0:
@@ -167,7 +185,11 @@ def main():
                 process.kill()
                 process.wait(timeout=10)
     (out/"packaged-launch.json").write_text(json.dumps(evidence,indent=2)+"\n",encoding="utf-8")
+    visual={"schema":"michelslab-rendered-ui-v1","source_commit":source,
+            "artifact_sha256":evidence["artifact_sha256"],"screenshots":evidence["screenshots"]}
+    (out/"visual-evidence.json").write_text(json.dumps(visual,indent=2)+"\n",encoding="utf-8")
     print("PACKAGED_LAUNCH_CAPTURE_PASS",len(evidence["screenshots"]),evidence["executable_sha256"])
+    print("PACKAGED_ARTIFACT_SHA256",artifact_digest)
 
 if __name__=="__main__":
     main()
