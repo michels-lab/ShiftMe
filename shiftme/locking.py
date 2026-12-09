@@ -3,6 +3,9 @@ from contextlib import contextmanager
 from pathlib import Path
 import os
 
+class BusyError(RuntimeError):
+    """Another process holds an advisory lock."""
+
 @contextmanager
 def exclusive(path):
     path = Path(path)
@@ -20,7 +23,7 @@ def exclusive(path):
                 import fcntl
                 fcntl.flock(handle.fileno(), fcntl.LOCK_EX | fcntl.LOCK_NB)
         except OSError as exc:
-            raise RuntimeError("ShiftMe is busy in another process; retry after it exits.") from exc
+            raise BusyError("ShiftMe is busy in another process; retry after it exits.") from exc
         try:
             yield
         finally:

@@ -17,7 +17,9 @@ from .display import DisplayAdapter,preview as display_preview
 from .library import list_themes
 from .recovery import candidates, restore, export_selected, import_selected, validate_theme
 from .snapshots import create_generation,recovery_options,restore_generation
-from .locking import exclusive
+from .locking import exclusive,BusyError
+from contextlib import ExitStack
+from .activation import activation_receiver,notify_existing
 from .startup import installed_startup
 from .install_lifecycle import installer_presence,remove_owned_startup
 from .tray import NativeTray
@@ -30,7 +32,7 @@ DISPLAY_LABELS={"system":"Windows","fit":"Ajustar","fill":"Rellenar"}
 ERRORS=(OSError,ValueError,RuntimeError,KeyError,TypeError,tk.TclError,zipfile.BadZipFile)
 
 class App:
-    def __init__(self,window,root,adapter=apply_wallpaper,start_timer=True,*,tray=None,startup=None,background=False):
+    def __init__(self,window,root,adapter=apply_wallpaper,start_timer=True,*,tray=None,startup=None,background=False,activation=None):
         self.window,self.root=window,Path(root)
         self.settings=load_settings(self.root)
         self._saved_settings=self.settings
@@ -45,6 +47,8 @@ class App:
         self.closing=False
         self._tray_after=None
         self._timer_after=None
+        self._activation_after=None
+        self.activation=activation
         self.about_dialog=None
         self.window.protocol("WM_DELETE_WINDOW",self.quit)
         self.window.title("ShiftMe")
@@ -133,6 +137,8 @@ class App:
                 self._tray_after=self.window.after(100,self.poll_tray)
             except ERRORS as exc:
                 self.status.set("Bandeja no disponible: "+str(exc))
+        if activation is not None:
+            self._activation_after=self.window.after(200,self.poll_activation)
         if start_timer:
             self.tick()
 
@@ -329,15 +335,29 @@ class App:
         if not self.closing:
             self._tray_after=self.window.after(100,self.poll_tray)
 
+    def poll_activation(self):
+        if self.closing:
+            return
+        self._activation_after=None
+        try:
+            if self.activation():
+                self.background_requested=False
+                self.show()
+        except OSError as exc:
+            self.status.set("No se pudo recibir la activación: "+str(exc))
+        finally:
+            if not self.closing:
+                self._activation_after=self.window.after(200,self.poll_activation)
+
     def quit(self):
         if self.closing:
             return
         self.closing=True
-        for pending in (self._tray_after,self._timer_after):
+        for pending in (self._tray_after,self._timer_after,self._activation_after):
             if pending is not None:
                 try: self.window.after_cancel(pending)
                 except tk.TclError: pass
-        self._tray_after=self._timer_after=None
+        self._tray_after=self._timer_after=self._activation_after=None
         if self.tray is not None:
             self.tray.stop()
         if self.about_dialog is not None:
@@ -510,10 +530,19 @@ def main(argv=None):
             return 0
         except ERRORS:
             return 1
-    window=tk.Tk()
+    window=None
     try:
         root=data_root()
-        with installer_presence(),exclusive(root/"app.lock"):
+        with ExitStack() as stack:
+            stack.enter_context(installer_presence())
+            try:
+                stack.enter_context(exclusive(root/"app.lock"))
+            except BusyError:
+                if notify_existing(root,show=not args.background):
+                    return 0
+                raise RuntimeError("La instancia activa no está lista; vuelve a abrir ShiftMe.")
+            activation=stack.enter_context(activation_receiver(root))
+            window=tk.Tk()
             try:
                 validate_theme(root,load_settings(root))
             except ERRORS:
@@ -524,11 +553,17 @@ def main(argv=None):
                 startup=installed_startup()
             except ERRORS:
                 pass
-            App(window,root,tray=NativeTray(),startup=startup,background=args.background)
+            App(window,root,tray=NativeTray(),startup=startup,background=args.background,activation=activation)
             window.mainloop()
     except ERRORS as exc:
-        messagebox.showerror("ShiftMe — inicio","No se iniciaron cambios automáticos.\n"+str(exc))
-        window.destroy()
+        try:
+            if window is None:
+                window=tk.Tk()
+                window.withdraw()
+            messagebox.showerror("ShiftMe — inicio","No se iniciaron cambios automáticos.\n"+str(exc),parent=window)
+            window.destroy()
+        except tk.TclError:
+            pass
         return 1
     return 0
 

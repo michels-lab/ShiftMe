@@ -75,6 +75,21 @@ class NativeLifecycle(unittest.TestCase):
         finally:
             tray.stop()
 
+    def test_native_profile_activation_event(self):
+        from shiftme.activation import activation_receiver,notify_existing
+        with tempfile.TemporaryDirectory() as tmp:
+            root=Path(tmp)/"profile"
+            other=Path(tmp)/"different"
+            with activation_receiver(root) as poll:
+                self.assertFalse(poll())
+                self.assertFalse(notify_existing(other,seconds=0))
+                self.assertTrue(notify_existing(root,show=False))
+                self.assertFalse(poll())
+                self.assertTrue(notify_existing(root))
+                self.assertTrue(poll())
+                self.assertFalse(poll())
+            self.assertFalse(notify_existing(root,seconds=0))
+
     def test_actual_notification_icon_registration(self):
         from shiftme.tray import NativeTray
         tray=NativeTray(); tray.start()

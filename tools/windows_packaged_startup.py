@@ -62,14 +62,20 @@ def exercise_startup(exe,profile,wait_window,find_window,find_tray,post):
         if startup.state()!="on":
             raise RuntimeError("Busy app startup entry changed")
         checks.append("BUSY_CLEANUP_REFUSED")
-        if not post(tray,0x8000+37,0,0x0203):
-            raise RuntimeError("Could not invoke native tray open message")
+        duplicate=subprocess.run([str(exe),"--background"],cwd=exe.parent,env=env,timeout=20)
+        if duplicate.returncode!=0 or find_window(process.pid,"ShiftMe"):
+            raise RuntimeError("Duplicate background launch changed visibility")
+        checks.append("DUPLICATE_BACKGROUND_NOOP_PASS")
+        duplicate=subprocess.run([str(exe)],cwd=exe.parent,env=env,timeout=20)
+        if duplicate.returncode!=0:
+            raise RuntimeError("Duplicate foreground launch did not exit successfully")
         home=wait_window(process,"ShiftMe",15)
+        checks.append("DUPLICATE_FOREGROUND_REOPEN_PASS")
         if not post(home,0x0010,0,0) or process.wait(timeout=30)!=0:
             raise RuntimeError("Could not close reopened app")
         if mutex_present():
             raise RuntimeError("App presence leaked after process exit")
-        checks.append("TRAY_REOPEN_AND_CLEAN_EXIT_PASS")
+        checks.append("REOPEN_AND_CLEAN_EXIT_PASS")
         cleanup(0)
         if read() is not None:
             raise RuntimeError("Owned startup entry was not removed")
