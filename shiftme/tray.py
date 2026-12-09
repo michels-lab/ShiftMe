@@ -4,6 +4,9 @@ All Tk operations remain on the GUI thread; native callbacks enqueue actions.
 from queue import Queue
 import os
 import threading
+import tempfile
+from pathlib import Path
+from .product_brand import write_ico
 
 class NativeTray:
     def __init__(self):
@@ -73,7 +76,9 @@ class NativeTray:
         dispatch=bind(user,"DispatchMessageW",(c.POINTER(w.MSG),),L)
         post=bind(user,"PostMessageW",(w.HWND,w.UINT,w.WPARAM,w.LPARAM),w.BOOL)
         notify=bind(shell,"Shell_NotifyIconW",(w.DWORD,c.POINTER(NID)),w.BOOL)
-        icon=bind(user,"LoadIconW",(H,c.c_void_p),H)(None,c.c_void_p(32512))
+        load_image=bind(user,"LoadImageW",(H,w.LPCWSTR,w.UINT,c.c_int,c.c_int,w.UINT),H)
+        destroy_icon=bind(user,"DestroyIcon",(H,),w.BOOL)
+        metrics=bind(user,"GetSystemMetrics",(c.c_int,),c.c_int)
         menu_create=bind(user,"CreatePopupMenu",(),H)
         menu_add=bind(user,"AppendMenuW",(H,w.UINT,c.c_size_t,w.LPCWSTR),w.BOOL)
         menu_track=bind(user,"TrackPopupMenu",(H,w.UINT,c.c_int,c.c_int,c.c_int,w.HWND,c.c_void_p),w.BOOL)
@@ -82,8 +87,13 @@ class NativeTray:
         foreground=bind(user,"SetForegroundWindow",(w.HWND,),w.BOOL)
         taskbar=bind(user,"RegisterWindowMessageW",(w.LPCWSTR,),w.UINT)("TaskbarCreated")
         callback=0x8000+37
-        if not module or not icon or not taskbar:
+        if not module or not taskbar:
             raise OSError("No se pudo preparar la bandeja.")
+        with tempfile.TemporaryDirectory(prefix="shiftme-tray-icon-") as folder:
+            ico=write_ico(Path(folder)/"ShiftMe.ico")
+            icon=load_image(None,str(ico),1,metrics(49),metrics(50),0x10)
+            if not icon:
+                raise OSError("No se pudo cargar el icono Horizon.")
         nid=NID(); nid.size=c.sizeof(NID); nid.id=1; nid.flags=7
         nid.message=callback; nid.icon=icon; nid.tip="ShiftMe"
         registered=False
@@ -130,7 +140,10 @@ class NativeTray:
             return default(hwnd,msg,wp,lp)
         name="ShiftMeTray_"+uuid.uuid4().hex
         wc=WC(); wc.proc=wndproc; wc.instance=module; wc.name=name
-        if not register(c.byref(wc)): raise c.WinError(c.get_last_error())
+        if not register(c.byref(wc)):
+            error=c.get_last_error()
+            destroy_icon(icon)
+            raise c.WinError(error)
         hwnd=None
         try:
             hwnd=create(0,name,"ShiftMe tray",0,0,0,0,0,None,None,module,None)
@@ -151,3 +164,4 @@ class NativeTray:
             if registered: notify(2,c.byref(nid)); registered=False
             if hwnd: destroy(hwnd)
             unregister(name,module)
+            destroy_icon(icon)

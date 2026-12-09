@@ -23,6 +23,7 @@ LicenseFile=..\..\LICENSE.txt
 AppMutex=Local\MichelLab.ShiftMe.InstallGuard.v1
 CloseApplications=no
 RestartApplications=no
+SetupIconFile=..\..\build\product-brand\ShiftMe.ico
 UninstallDisplayIcon={app}\ShiftMe.exe
 OutputDir=..\..\dist\setup
 OutputBaseFilename=ShiftMe-Setup

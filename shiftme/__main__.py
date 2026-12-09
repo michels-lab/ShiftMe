@@ -27,6 +27,7 @@ from .startup import installed_startup
 from .install_lifecycle import installer_presence,remove_owned_startup
 from .tray import NativeTray
 from .about import About
+from .product_brand import tk_product_icon
 from .full_backup import export_library,import_library,inspect_library,_all_ids
 from .archive_preview import PreviewJob,PreviewCancelled,wait_preview
 from .archive_publish import notify
@@ -82,7 +83,10 @@ class App:
         panel.pack(fill="both",expand=True)
         header=ttk.Frame(panel)
         header.pack(fill="x")
-        ttk.Label(header,text="ShiftMe",font=("Segoe UI",24,"bold")).pack(side="left")
+        self._product_icon=tk_product_icon(window,44)
+        self.window.iconphoto(True,self._product_icon)
+        self.product_header=ttk.Label(header,text="ShiftMe",image=self._product_icon,compound="left",font=("Segoe UI",24,"bold"))
+        self.product_header.pack(side="left")
         ttk.Button(header,text="Acerca de",command=self.about).pack(side="right")
         self.hide_button=ttk.Button(header,text="Bandeja",command=self.hide,state="disabled")
         self.hide_button.pack(side="right",padx=(0,5))
@@ -515,6 +519,8 @@ class App:
         # Release Tcl variables/images on the GUI thread, before destroying Tk.
         self.preview.configure(image="")
         self.photo=None
+        self.product_header.configure(image="")
+        self._product_icon=None
         self.timevars.clear()
         for name in ("status","live","theme_var","preview_phase","enabled","startup_var","backup_status","display_var","health"):
             setattr(self,name,None)
@@ -843,6 +849,8 @@ def main(argv=None):
             activation=stack.enter_context(activation_receiver(root))
             window=tk.Tk()
             window.title("ShiftMe — preparación")
+            startup_icon=tk_product_icon(window,48)
+            window.iconphoto(True,startup_icon)
             window.geometry("480x160")
             if args.background:
                 window.withdraw()
