@@ -7,10 +7,10 @@
   "progress_percent": 40,
   "verified_milestones": 4,
   "total_milestones": 10,
-  "previous_progress_percent": 30,
-  "current_phase": "M04 verified: owner-selected Horizon canonical product identity registered in master #199 and Windows implementation #25 integrated after exact candidate and post-merge 4/4 PASS (120 Windows tests, 2 skipped; four packaged Home/About captures). Installed Setup, update/signing and physical acceptance pending.",
-  "source_merge_sha": "9ba9f4915c79c8c646ea773ee0cf7676ee22bb23",
-  "candidate_source_sha": "e8869771a216a81eb21b3d3dbe052b82e66d72bf",
+  "previous_progress_percent": 40,
+  "current_phase": "M04 verified. #26 integrated after exact 5/5 candidate PASS: approved EULA v2.0 (canonical + localized SHA-256), actual compiled Setup, silent install/launch/same-version reinstall/uninstall with profile and startup preservation, actual Spanish/English wizard text and consent/cancel QA. Exact main CI still in progress at observation. M05/M06 remain pending installed power/resume, cross-version update, complete third-party audit and physical acceptance.",
+  "source_merge_sha": "b739a7da360c7c2ccc86335c652600128d09f161",
+  "candidate_source_sha": "a448b2c44edacc82b1f474de8fd7e32cc17c04e8",
   "owner_acceptance": false,
   "milestones": [
     {
@@ -105,9 +105,103 @@
     }
   ],
   "master_sync_status": "blocked",
-  "master_sync_reason": "MASTER_SYNC_BLOCKED: #189 reconciled to 40% at a5b9e36e70524d43d5c6a21771ec0dea3d3b2613; current mergeability false and governance CI 48416929646 completed/success. Canonical brand #199 already integrated; only progress dashboard remains pending.",
-  "next_action": "approved full product license, actual installed Setup/upgrade and updater integrity, physical login/power/multi-monitor and independent removable-media recovery. No Android before Windows acceptance.",
+  "master_sync_reason": "MASTER_SYNC_BLOCKED: #189 remains unmerged due concurrent central changes; child #26 exact source and evidence updated; central dashboard remains stale. No legal approval blocker for ShiftMe EULA.",
+  "next_action": "Verify complete native/static third-party redistribution obligations; actual interactive accept/install and shortcut choice, installed startup/power/resume, cross-version upgrade and signed update integrity; physical login/multi-monitor/removable-media acceptance. No Android before Windows acceptance.",
   "last_granada": {
+    "date": "2026-12-09",
+    "progress_before": 40,
+    "progress_after": 40,
+    "merged_prs": [
+      {
+        "pr": 26,
+        "sha": "b739a7da360c7c2ccc86335c652600128d09f161",
+        "candidate": "a448b2c44edacc82b1f474de8fd7e32cc17c04e8",
+        "runs": [
+          48425493345,
+          48425505905,
+          48425506137,
+          48425505982,
+          48425505995
+        ],
+        "main_runs": [
+          {
+            "id": 48425797923,
+            "name": "Windows approved Setup and installed lifecycle",
+            "status": "in_progress",
+            "conclusion": null
+          },
+          {
+            "id": 48425797990,
+            "name": "ShiftMe CI",
+            "status": "in_progress",
+            "conclusion": null
+          },
+          {
+            "id": 48425798045,
+            "name": "Windows actual wallpaper readback",
+            "status": "completed",
+            "conclusion": "success"
+          },
+          {
+            "id": 48425797907,
+            "name": "File Steward - tracked-tree audit",
+            "status": "completed",
+            "conclusion": "success"
+          },
+          {
+            "id": 48425798020,
+            "name": "Windows packaged executable launch and capture",
+            "status": "completed",
+            "conclusion": "success"
+          }
+        ]
+      }
+    ],
+    "verified": {
+      "candidate_windows": {
+        "run": 48425493345,
+        "job": 148737864525,
+        "total": 120,
+        "skipped": 2
+      },
+      "approved_license": {
+        "version": "2.0",
+        "sha256": "b25895f48ec26b4b25517ae6351b30af32f0bcf208ea13638c3be8427a81d30c",
+        "localized_sha256": {
+          "es": "f31dace867f98ae19e30e122de746363ead06ba645e16b93f9ac075b50d474fd",
+          "en": "56e551fd2674f58ca9c5f2e966f7ba0bc1f60189a86250d24b78bb10a0f896f5"
+        },
+        "master_template": "08f38df5abe1a2c4a71a2f5d1043842964f8a660",
+        "approval": "2026-12-09 explicit owner approval of exact canonical hash and both translations for public integration"
+      },
+      "candidate_setup": {
+        "run": 48425505995,
+        "job": 148737908122,
+        "artifact": 16343843380,
+        "setup_sha256": "281776a0c41d499f6a7575ea2b86bcd291302e4fac7e7a99a3aee728224793e9",
+        "notice_files": 5,
+        "binary_inventory": 74,
+        "installed_lifecycle": true,
+        "localized_wizard": [
+          "english",
+          "spanish"
+        ],
+        "wizard_boundary": "full text, disabled Next until affirmative acceptance, enabled Next after acceptance, cancel before copying; installation exercised separately in silent mode"
+      },
+      "scope": "Owner-approved public EULA; byte-bound v2 receipt; per-language Inno license; actual compiled Setup and hosted lifecycle, real localized license wizard; collected upstream notices and native inventory with review outstanding."
+    },
+    "release_published": false,
+    "owner_acceptance": false,
+    "blockers": [
+      "Third-party collection exists, but all native/static component obligations and Microsoft runtime/installer redistribution must be independently reviewed before release",
+      "Actual installed startup/login/power/resume and multi-monitor physical acceptance remain pending",
+      "Same-version reinstall is not cross-version upgrade; secure updater/feed/signing and interactive end-to-end accept/install/shortcut QA remain pending",
+      "Independent removable-media acceptance and managed shared contract public-copy authorization remain pending"
+    ],
+    "independent_review": "No independent external analyst execution claimed; recommend focused native dependency redistribution review before public release.",
+    "coordination": "No new persistent claim; isolated existing PR branch, exact expected-head merge and no force."
+  },
+  "prior_granada": {
     "date": "2026-12-09",
     "progress_before": 30,
     "progress_after": 40,
@@ -186,80 +280,6 @@
     ],
     "coordination": "Claim registered at 6b9d1c15138c454ef861aa357c6e39a985421ab7; released with structured handoff at 8434783ad0876f4c29f357d772a501eb81efad43; no active ShiftMe claim at observation: true",
     "independent_review": "No independent analyst execution claimed."
-  },
-  "prior_granada": {
-    "date": "2026-12-09",
-    "progress_before": 30,
-    "progress_after": 30,
-    "merged_prs": [
-      {
-        "pr": 24,
-        "sha": "e07c43d79669747d62f358c7c6784673c4dcc601",
-        "candidate": "6fbefea2dcfaec286bccaaca6ffe54275fbbd32e",
-        "runs": [
-          48409591978,
-          48409605009,
-          48409605171,
-          48409604962
-        ],
-        "main_runs": [
-          {
-            "id": 48409968008,
-            "name": "File Steward - tracked-tree audit",
-            "status": "completed",
-            "conclusion": "success"
-          },
-          {
-            "id": 48409968026,
-            "name": "Windows actual wallpaper readback",
-            "status": "completed",
-            "conclusion": "success"
-          },
-          {
-            "id": 48409967933,
-            "name": "Windows packaged executable launch and capture",
-            "status": "completed",
-            "conclusion": "success"
-          },
-          {
-            "id": 48409967890,
-            "name": "ShiftMe CI",
-            "status": "completed",
-            "conclusion": "success"
-          }
-        ]
-      }
-    ],
-    "verified": {
-      "candidate_windows": {
-        "run": 48409591978,
-        "job": 148681206221,
-        "total": 117,
-        "skipped": 2
-      },
-      "candidate_package": {
-        "run": 48409605171,
-        "job": 148681253674,
-        "digest": "0b6c786bd3d3ad56a8cbe0d42a13244df32f2bfa12efb32fe7883a6a1a2fda55",
-        "home_about": 4,
-        "profile_launches": 2,
-        "editor_cancel": 2,
-        "derived_repair": true,
-        "missing_primary_recovery": true,
-        "startup_checks": 8
-      },
-      "scope": "Responsive startup profile and generation verification, consent-bound recovery, missing-primary and lost-collection protection, cancellable generation decoding and missing modern manifest rejection."
-    },
-    "release_published": false,
-    "owner_acceptance": false,
-    "blockers": [
-      "No approved full ShiftMe license and approval receipt; actual Setup not built or installed",
-      "Approved product mark, updater/signing and interactive wizard remain pending",
-      "Physical login/power/multi-monitor and independent removable-media acceptance remain",
-      "Managed shared contract public-copy authorization unresolved"
-    ],
-    "independent_review": "Canonical BITACORA_CLAUDE_ES.md absent (404); no independent agent execution claimed.",
-    "coordination": "Exclusive claim 11747d437460c5f5cca3bcb233781e452e1b6231 registered; structured release at 0bbbe81b920515b2d5e523181658440a26ec0e0c; no active ShiftMe claim at observation: true"
   },
   "master_sync_pr": "https://github.com/michels-lab/Michel-Software-Standards/pull/189"
 }
