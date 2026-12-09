@@ -19,8 +19,8 @@ class GenerationTests(unittest.TestCase):
         save_settings(self.root,self.settings)
 
     def test_rotation_and_deduplication(self):
-        self.assertEqual(create_generation(self.root),(1,0))
         self.assertEqual(create_generation(self.root),(2,0))
+        self.assertEqual(len(inventory(self.root)[0]),2)
         before=[g.sha256 for g in inventory(self.root)[0]]
         self.assertEqual(create_generation(self.root),(2,0))
         self.assertEqual([g.sha256 for g in inventory(self.root)[0]],before)
@@ -31,6 +31,24 @@ class GenerationTests(unittest.TestCase):
         self.assertEqual(valid[0].settings,Settings())
         self.assertEqual(valid[1].settings,self.settings)
         self.assertEqual(valid[0].count,1)
+
+    def test_failed_second_seed_preserves_first_and_retry_completes(self):
+        from shiftme.full_backup import _export_locked
+        calls=[]
+        def write(*args):
+            calls.append(1)
+            if len(calls)==2:
+                raise OSError("second archive disk full")
+            return _export_locked(*args)
+        with patch("shiftme.snapshots._export_locked",side_effect=write):
+            with self.assertRaisesRegex(OSError,"second archive"):
+                create_generation(self.root)
+        valid,damaged=inventory(self.root)
+        self.assertEqual((len(valid),len(damaged)),(1,0))
+        first=valid[0]
+        self.assertEqual(create_generation(self.root),(2,0))
+        self.assertIn(first.sha256,[g.sha256 for g in inventory(self.root)[0]])
+        self.assertEqual(load_settings(self.root),self.settings)
 
     def test_bad_source_or_disk_failure_keeps_previous_generations(self):
         create_generation(self.root); create_generation(self.root)
