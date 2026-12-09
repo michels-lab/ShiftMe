@@ -20,11 +20,11 @@
     "workflow": 6
   },
   "finding_counts": {
-    "POTENTIAL_UNLOGGED_CHANGES": 2
+    "POTENTIAL_UNLOGGED_CHANGES": 1
   },
-  "finding_total": 2,
-  "inventory_fingerprint": "bb3488ff4ed637d59bf584d69cf4748cc4bccbecf35b35bb9ff6c9fb858bcc08",
-  "evidence_fingerprint": "202ce07de90977a66f0551ea5c8d1a55da5147d8aabc919ccef30416447ce2a0",
+  "finding_total": 1,
+  "inventory_fingerprint": "b223e0018c0f2705c014162a5b0390afd9c57d393dc21cd9333332c09ae2f0b7",
+  "evidence_fingerprint": "03cecbd93880336bcc5fa458150e8a9a4a106f29c0f6523e22ffd3f93caf0397",
   "files": [
     {
       "path": ".github/agents/app-maintainer.agent.md",
@@ -150,7 +150,7 @@
       "role": "config",
       "purpose": "machine-readable configuration",
       "certainty": "rule",
-      "blob": "4f2c328d448837e1a9e3406bc2790426a935fe39"
+      "blob": "5224cac3661ed1dcd693d57800cbeb357fc291e1"
     },
     {
       "path": ".michelslab/project.yml",
@@ -178,7 +178,7 @@
       "role": "bitacora",
       "purpose": "technical/audit change history",
       "certainty": "rule",
-      "blob": "0aff9be5338a6af996ad0333d50a5f5d011f24e1"
+      "blob": "b0678d7ee482b4ff175ba7d8918f9f91ce3d435f"
     },
     {
       "path": "README.md",
@@ -241,7 +241,7 @@
       "role": "document",
       "purpose": "manual/decision/report/historical note",
       "certainty": "inferred",
-      "blob": "848ed348672d9fb07eceb2940cef3745b3b00ebd"
+      "blob": "c03a8b2d81ecbbc0edd0a47a62160893d734e4c9"
     },
     {
       "path": "docs/WINDOWS_PACKAGING.md",
@@ -658,15 +658,6 @@
     }
   ],
   "findings": [
-    {
-      "id": "5f162bc054eef344",
-      "code": "POTENTIAL_UNLOGGED_CHANGES",
-      "severity": "review",
-      "path": "PROJECT_LOG.md",
-      "observation": "10 implementation/config paths changed since this log's last commit; examples: shiftme/__main__.py, shiftme/archive_preview.py, shiftme/archive_publish.py, shiftme/full_backup.py, shiftme/recovery.py, shiftme/snapshots.py",
-      "recommendation": "Inspect diffs and reconcile only meaningful decisions/results in the canonical log",
-      "state": "REVIEW_REQUIRED"
-    },
     {
       "id": "42aa219f7f10b6a8",
       "code": "POTENTIAL_UNLOGGED_CHANGES",
