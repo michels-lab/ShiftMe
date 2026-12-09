@@ -18,8 +18,8 @@ from .library import library_health,library_usage,MAX_THEMES
 from .theme_draft import ThemeDraft
 from .theme_editor import ThemeEditor,RecoveryPicker
 from .derived_repair import inspect_repair,repair_derived
-from .recovery import candidates, restore, export_selected, import_selected, inspect_selected, validate_theme
-from .snapshots import create_generation,recovery_options,restore_generation
+from .recovery import candidates, restore, export_selected, import_selected, inspect_selected, validate_theme, receipt
+from .snapshots import create_generation,recovery_options,restore_generation,inventory
 from .locking import exclusive,BusyError
 from contextlib import ExitStack,contextmanager
 from .activation import activation_receiver,notify_existing
@@ -29,6 +29,7 @@ from .tray import NativeTray
 from .about import About
 from .full_backup import export_library,import_library,inspect_library
 from .archive_preview import PreviewJob,PreviewCancelled,wait_preview
+from .archive_publish import notify
 import zipfile
 
 LABELS=dict(zip(PHASES,("Amanecer","Día","Atardecer","Noche")))
@@ -36,9 +37,11 @@ DISPLAY_LABELS={"system":"Windows","fit":"Ajustar","fill":"Rellenar"}
 ERRORS=(OSError,ValueError,RuntimeError,KeyError,TypeError,tk.TclError,zipfile.BadZipFile)
 
 class App:
-    def __init__(self,window,root,adapter=apply_wallpaper,start_timer=True,*,tray=None,startup=None,background=False,activation=None):
+    def __init__(self,window,root,adapter=apply_wallpaper,start_timer=True,*,tray=None,startup=None,background=False,activation=None,initial_backup=None,verified_settings=None):
         self.window,self.root=window,Path(root)
         self.settings=load_settings(self.root)
+        if verified_settings is not None and self.settings!=verified_settings:
+            raise ValueError("Los ajustes cambiaron durante el arranque; vuelve a abrir ShiftMe.")
         self._saved_settings=self.settings
         self.display=DisplayAdapter(self.root,adapter,self.display_size)
         self._display_size=None
@@ -153,7 +156,9 @@ class App:
         window.bind("<Configure>",self.resize_preview,add="+")
         self.show_preview()
         self.update_live()
-        if (self.root/"settings.json").exists() or (self.root/"themes").exists():
+        if initial_backup is not None:
+            self.backup_status.set(initial_backup)
+        elif (self.root/"settings.json").exists() or (self.root/"themes").exists():
             self.backup_after_change()
         else:
             self.backup_status.set("Respaldo automático: aún no hay datos personalizados.")
@@ -162,6 +167,7 @@ class App:
                 self.tray.start()
                 self._tray_after=self.window.after(100,self.poll_tray)
             except ERRORS as exc:
+                self.show()
                 self.status.set("Bandeja no disponible: "+str(exc))
         if activation is not None:
             self._activation_after=self.window.after(200,self.poll_activation)
@@ -731,26 +737,83 @@ class App:
         except ERRORS as exc:
             messagebox.showerror("Acerca de — no disponible",str(exc))
 
+def startup_profile(root,progress=None):
+    """Verify before the scheduler exists; never silently reset lost settings."""
+    root=Path(root)
+    notify(progress,"Comprobando preferencias",0,1)
+    settings=load_settings(root)
+    if not (root/"settings.json").exists():
+        # A library-only profile legitimately has default settings. Historical
+        # nondefault or unreadable generations instead require explicit recovery.
+        valid,damaged=inventory(root,progress=progress)
+        if damaged or any(item.settings!=Settings() for item in valid):
+            raise ValueError("Faltan los ajustes principales; existen respaldos históricos. Recuperación requerida.")
+    notify(progress,"Comprobando colección activa",0,1)
+    validate_theme(root,settings)
+    notify(progress,"Perfil verificado",1,1)
+    return settings
+
+
+def startup_job(window,operation,heading,*,cancellable=True):
+    if window is None:
+        return operation(None)
+    job=PreviewJob(operation,cancellable=cancellable)
+    window.protocol("WM_DELETE_WINDOW",job.cancel)
+    try:
+        return wait_preview(window,job,title="ShiftMe — inicio y recuperación",
+                            heading=heading,note=("Todavía no se han modificado tus datos." if cancellable else
+                            "Operación confirmada. Se verificará antes de continuar."))
+    finally:
+        # The temporary startup surface must not destroy the root between jobs.
+        window.protocol("WM_DELETE_WINDOW",lambda:None)
+
+
+def startup_backup(window,root):
+    root=Path(root)
+    if not (root/"settings.json").exists() and not (root/"themes").exists():
+        return "Respaldo automático: aún no hay datos personalizados."
+    try:
+        count,damaged=startup_job(window,lambda p:create_generation(root,progress=p),
+                                  "Verificando respaldo automático",cancellable=False)
+        return f"Respaldo automático: {count}/2 generaciones verificadas; {damaged} dañadas conservadas."
+    except ERRORS as exc:
+        return "Datos guardados; respaldo pendiente: "+str(exc)
+
+
 def recover_ui(window,root):
     # Prefer preserving current settings and ID when only a derived image failed.
+    def inspect_current(progress):
+        notify(progress,"Comprobando originales de la colección activa",0,1)
+        try:
+            current=load_settings(root)
+            state=receipt(root)
+            plan=inspect_repair(root,current.theme) if current.theme!="horizon" else None
+            if receipt(root)!=state:
+                raise ValueError("Los ajustes cambiaron durante la revisión")
+            return current,plan,state
+        except ERRORS:
+            return None,None,None
     try:
-        current=load_settings(root)
-        plan=inspect_repair(root,current.theme) if current.theme!="horizon" else None
-    except ERRORS:
-        plan=None
-    if plan is not None and plan.damaged:
-        if messagebox.askyesno("Reparación de ShiftMe",f"Reparar {len(plan.damaged)} imágenes derivadas, conservar originales y horarios actuales, y pausar la automatización?",parent=window):
-            repair_derived(root,plan,current)
-            return True
-    options=candidates(root)
-    for slot,settings,state in options:
-        if messagebox.askyesno("Recuperación de ShiftMe",f"Respaldo {slot}\nHorarios: {', '.join(settings.schedule.times)}\nTema: {settings.theme}\nRestaurar con automatización desactivada?"):
-            restore(root,slot,state)
-            return True
-    for item,state in recovery_options(root):
-        if messagebox.askyesno("Recuperación de biblioteca",f"Generación: {item.path.name}\n{item.count} colecciones. Restaurar sin reemplazar las actuales y con cambios automáticos desactivados? Si falta capacidad, solo se reutilizarán colecciones idénticas verificadas."):
-            restore_generation(root,item,state)
-            return True
+        current,plan,state=startup_job(window,inspect_current,"Buscando reparación exacta")
+        if plan is not None and plan.damaged:
+            if messagebox.askyesno("Reparación de ShiftMe",f"Reparar {len(plan.damaged)} imágenes derivadas, conservar originales y horarios actuales, y pausar la automatización?",parent=window):
+                startup_job(window,lambda p:repair_derived(root,plan,current,expected_receipt=state,progress=p),
+                            "Reparando imágenes derivadas",cancellable=False)
+                return True
+        options=startup_job(window,lambda p:candidates(root,progress=p),"Buscando ajustes recuperables")
+        for slot,settings,state in options:
+            if messagebox.askyesno("Recuperación de ShiftMe",f"Respaldo {slot}\\nHorarios: {', '.join(settings.schedule.times)}\\nTema: {settings.theme}\\nRestaurar con automatización desactivada?",parent=window):
+                startup_job(window,lambda p:restore(root,slot,state,progress=p),
+                            "Restaurando ajustes",cancellable=False)
+                return True
+        options=startup_job(window,lambda p:recovery_options(root,progress=p),"Verificando generaciones históricas")
+        for item,state in options:
+            if messagebox.askyesno("Recuperación de biblioteca",f"Generación: {item.path.name}\\n{item.count} colecciones. Restaurar sin reemplazar las actuales y con cambios automáticos desactivados? Si falta capacidad, solo se reutilizarán colecciones idénticas verificadas.",parent=window):
+                startup_job(window,lambda p:restore_generation(root,item,state,progress=p),
+                            "Restaurando biblioteca",cancellable=False)
+                return True
+    except PreviewCancelled:
+        return False
     return False
 
 def main(argv=None):
@@ -778,17 +841,33 @@ def main(argv=None):
                 raise RuntimeError("La instancia activa no está lista; vuelve a abrir ShiftMe.")
             activation=stack.enter_context(activation_receiver(root))
             window=tk.Tk()
+            window.title("ShiftMe — preparación")
+            window.geometry("480x160")
+            if args.background:
+                window.withdraw()
             try:
-                validate_theme(root,load_settings(root))
+                verified=startup_job(window,lambda p:startup_profile(root,p),"Comprobando perfil")
+            except PreviewCancelled:
+                window.destroy()
+                return 1
             except ERRORS:
+                # An unattended login may not consent to a destructive recovery.
+                # Show the explicit recovery UI, with no scheduler running.
+                window.deiconify()
                 if not recover_ui(window,root):
                     raise ValueError("Recuperación cancelada o no disponible. Originales conservados.")
+                verified=startup_job(window,lambda p:startup_profile(root,p),"Verificando perfil recuperado")
+                if verified.automatic:
+                    raise ValueError("La recuperación no confirmó la pausa de automatización.")
+            backup_state=startup_backup(window,root)
             startup=None
             try:
                 startup=installed_startup()
             except ERRORS:
                 pass
-            App(window,root,tray=NativeTray(),startup=startup,background=args.background,activation=activation)
+            App(window,root,tray=NativeTray(),startup=startup,background=args.background,activation=activation,initial_backup=backup_state,verified_settings=verified)
+            if not args.background:
+                window.deiconify()
             window.mainloop()
     except ERRORS as exc:
         try:

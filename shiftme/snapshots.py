@@ -25,11 +25,12 @@ class Generation:
     sha256: str
     content_id: str
 
-def directory(root):
+def directory(root,*,create=True):
     path=Path(root)/"snapshots"
     if path.is_symlink() or (hasattr(path,"is_junction") and path.is_junction()):
         raise ValueError("Unsafe snapshot directory")
-    path.mkdir(parents=True,exist_ok=True)
+    if create:
+        path.mkdir(parents=True,exist_ok=True)
     return path
 
 def inspect(path):
@@ -49,7 +50,9 @@ def inspect(path):
     return Generation(path,settings,len(rows),before,identity)
 
 def inventory(root,*,progress=None):
-    folder=directory(root)
+    folder=directory(root,create=False)
+    if not folder.exists():
+        return [],[]
     paths=sorted((p for p in folder.iterdir() if NAME.fullmatch(p.name)),reverse=True)
     if len(paths)>MAX_GENERATION_FILES:
         raise ValueError("Too many historical generations; manual review required")
@@ -136,12 +139,14 @@ def create_generation(root,*,progress=None):
         _retain_two(valid,progress=progress)
         return min(len(valid),2),len(damaged)
 
-def recovery_options(root):
-    valid,_=inventory(root)
+def recovery_options(root,*,progress=None):
     state=receipt(root)
+    valid,_=inventory(root,progress=progress)
+    if receipt(root)!=state:
+        raise ValueError("Settings changed during recovery review")
     return [(item,state.copy()) for item in valid]
 
-def restore_generation(root,item,expected_state):
+def restore_generation(root,item,expected_state,*,progress=None):
     """Explicitly restore a damaged/missing active profile; append new IDs.
 
     A readable primary with intact theme is never overwritten here.
@@ -163,11 +168,12 @@ def restore_generation(root,item,expected_state):
                 pass
             else:
                 raise ValueError("Primary is healthy; use explicit library import instead")
-        with stage_library(root,path,item.sha256,reuse_at_capacity=True) as (stage,mapping,restored):
+        with stage_library(root,path,item.sha256,reuse_at_capacity=True,progress=progress) as (stage,mapping,restored):
             if receipt(root)!=expected_state:
                 raise ValueError("Settings changed during restore")
             if primary.exists():
                 atomic_bytes(root/"recovery"/(uuid.uuid4().hex+".json"),bounded_settings_bytes(primary))
+            notify(progress,"Restaurando biblioteca verificada",0,1)
             promote_library(root,stage,mapping)
             atomic_bytes(primary,(json.dumps(restored.encode(),indent=2)+"\n").encode())
             if load_settings(root)!=restored:
