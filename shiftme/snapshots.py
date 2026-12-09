@@ -88,6 +88,17 @@ def create_generation(root):
                 valid.insert(0,new)
         else:
             valid.insert(0,new)
+        # On first durable change seed a second independently readable archive,
+        # rather than relying on a later launch/change. A failed second write
+        # preserves the first archive and all previous healthy evidence.
+        if len(valid)==1 and len(damaged)+len(valid)<MAX_GENERATION_FILES:
+            stamp=datetime.now(timezone.utc).strftime("%Y%m%dT%H%M%S%fZ")
+            second=directory(root)/("generation-"+stamp+"-"+uuid.uuid4().hex+".shiftmelibrary")
+            _export_locked(root,settings,second)
+            seeded=inspect(second)
+            if seeded.content_id!=valid[0].content_id:
+                raise ValueError("Source changed while seeding second generation; retention stopped")
+            valid.insert(0,seeded)
         # Recheck both survivors before deleting only older verified generated archives.
         if len(valid)>=2:
             for item in valid[:2]:
