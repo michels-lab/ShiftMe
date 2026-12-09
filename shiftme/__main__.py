@@ -1,5 +1,8 @@
 """Windows dashboard: gallery, live status, explicit recovery and portability."""
 from datetime import datetime
+from dataclasses import replace
+from queue import Empty
+import argparse
 from pathlib import Path
 import tkinter as tk
 from tkinter import ttk, filedialog, messagebox, simpledialog
@@ -11,6 +14,8 @@ from .windows import apply_wallpaper
 from .library import list_themes
 from .recovery import candidates, restore, export_selected, import_selected
 from .locking import exclusive
+from .startup import installed_startup
+from .tray import NativeTray
 from .full_backup import export_library,import_library,inspect_library
 import zipfile
 
@@ -18,11 +23,16 @@ LABELS=dict(zip(PHASES,("Amanecer","Día","Atardecer","Noche")))
 ERRORS=(OSError,ValueError,RuntimeError,KeyError,TypeError,tk.TclError,zipfile.BadZipFile)
 
 class App:
-    def __init__(self,window,root,adapter=apply_wallpaper,start_timer=True):
+    def __init__(self,window,root,adapter=apply_wallpaper,start_timer=True,*,tray=None,startup=None,background=False):
         self.window,self.root=window,Path(root)
         self.settings=load_settings(self.root)
         self.controller=Controller(adapter,self.resolve)
         self.timer_enabled=start_timer
+        self.tray,self.startup=tray,startup
+        self.tray_ready=False
+        self.background_requested=background
+        self.closing=False
+        self.window.protocol("WM_DELETE_WINDOW",self.quit)
         self.window.title("ShiftMe")
         self.window.geometry("820x760")
         self.window.minsize(650,690)
@@ -39,6 +49,8 @@ class App:
         header.pack(fill="x")
         ttk.Label(header,text="ShiftMe",font=("Segoe UI",24,"bold")).pack(side="left")
         ttk.Button(header,text="Acerca de",command=self.about).pack(side="right")
+        self.hide_button=ttk.Button(header,text="Bandeja",command=self.hide,state="disabled")
+        self.hide_button.pack(side="right",padx=(0,5))
         ttk.Label(panel,text="Your day. Your atmosphere.").pack(anchor="w")
         self.status=tk.StringVar(value="Preferencias locales. Cambio automático opcional.")
         self.live=tk.StringVar()
@@ -68,7 +80,13 @@ class App:
             self.timevars.append(var)
             ttk.Entry(times,textvariable=var,width=9).grid(row=1,column=i,sticky="w",padx=(0,12))
         self.enabled=tk.BooleanVar(value=self.settings.automatic)
-        ttk.Checkbutton(panel,text="Cambio automático mientras ShiftMe está abierto",variable=self.enabled).pack(anchor="w")
+        options=ttk.Frame(panel)
+        options.pack(fill="x")
+        ttk.Checkbutton(options,text="Cambio automático",variable=self.enabled).pack(side="left")
+        self.startup_var=tk.BooleanVar(value=False)
+        self.startup_button=ttk.Checkbutton(options,text="Iniciar con Windows",variable=self.startup_var,command=self.toggle_startup,state="disabled")
+        self.startup_button.pack(side="right")
+        self.refresh_startup()
         buttons=ttk.Frame(panel)
         buttons.pack(fill="x",pady=7)
         for title,cmd in (("Guardar",self.save),("Aplicar ahora",self.apply),("Pausar",self.pause),("Tema original",self.reset_theme)):
@@ -84,6 +102,12 @@ class App:
         ttk.Label(panel,textvariable=self.status,wraplength=600).pack(anchor="w")
         self.show_preview()
         self.update_live()
+        if self.tray is not None:
+            try:
+                self.tray.start()
+                self.window.after(100,self.poll_tray)
+            except ERRORS as exc:
+                self.status.set("Bandeja no disponible: "+str(exc))
         if start_timer:
             self.tick()
 
@@ -155,8 +179,93 @@ class App:
                 self.status.set("No se pudo aplicar: "+str(exc))
 
     def pause(self):
+        # Invalid unsaved edits must not prevent an immediate safety pause.
+        old=self.settings
+        paused=replace(old,automatic=False)
+        self.settings=paused
         self.enabled.set(False)
-        self.save()
+        self.controller.last=None
+        self.update_live()
+        try:
+            save_settings(self.root,paused,expected=old)
+            self.status.set("Automatización pausada.")
+        except ERRORS as exc:
+            self.status.set("Pausado en esta sesión; no se guardó: "+str(exc))
+
+    def resume(self):
+        try:
+            self.commit(replace(self.settings,automatic=True))
+            self.enabled.set(True)
+            self.status.set("Automatización reactivada.")
+        except ERRORS as exc:
+            self.status.set("No se reactivó: "+str(exc))
+
+    def refresh_startup(self):
+        if self.startup is None: return
+        try:
+            state=self.startup.state()
+            self.startup_var.set(state=="on")
+            self.startup_button.configure(state="disabled" if state=="conflict" else "normal")
+            if state=="conflict":
+                self.status.set("Otra entrada de inicio de ShiftMe está presente; se conservó.")
+        except ERRORS as exc:
+            self.startup_button.configure(state="disabled")
+            self.status.set("Inicio no disponible: "+str(exc))
+
+    def toggle_startup(self):
+        if self.startup is None: return
+        try:
+            self.startup.set_enabled(bool(self.startup_var.get()))
+            self.status.set("Preferencia de inicio con Windows verificada.")
+        except ERRORS as exc:
+            self.status.set("No se modificó el inicio: "+str(exc))
+        finally:
+            self.refresh_startup()
+
+    def hide(self):
+        if self.tray_ready:
+            self.window.withdraw()
+        else:
+            self.show()
+            self.status.set("Bandeja no disponible; ShiftMe sigue visible.")
+
+    def show(self):
+        self.window.deiconify()
+        self.window.lift()
+
+    def poll_tray(self):
+        if self.closing: return
+        try:
+            while True:
+                event,detail=self.tray.events.get_nowait()
+                if event=="ready":
+                    self.tray_ready=True
+                    self.hide_button.configure(state="normal")
+                    if self.background_requested:
+                        self.background_requested=False
+                        self.hide()
+                elif event in ("error","stopped"):
+                    self.tray_ready=False
+                    self.background_requested=False
+                    self.hide_button.configure(state="disabled")
+                    self.show()
+                    self.status.set("Bandeja no disponible: "+(detail or "se detuvo"))
+                elif event=="open": self.show()
+                elif event=="pause": self.pause()
+                elif event=="resume": self.resume()
+                elif event=="quit":
+                    self.quit()
+                    return
+        except Empty:
+            pass
+        if not self.closing:
+            self.window.after(100,self.poll_tray)
+
+    def quit(self):
+        self.closing=True
+        if self.tray is not None:
+            self.tray.stop()
+        self.window.destroy()
 
     def import_custom(self):
         name=simpledialog.askstring("ShiftMe","Nombre de la colección",parent=self.window)
@@ -244,6 +353,8 @@ class App:
         self.live.set("Ahora: "+LABELS[current]+"  ·  Próximo: "+LABELS[next_phase[0]]+" "+next_phase[1]+"  ·  "+("Automático" if self.settings.automatic else "Pausado"))
 
     def tick(self):
+        if self.closing:
+            return
         try:
             now=datetime.now()
             self.update_live(now)
@@ -252,7 +363,8 @@ class App:
         except ERRORS as exc:
             self.status.set("Cambio pendiente: "+str(exc))
         finally:
-            self.window.after(10000,self.tick)
+            if not self.closing:
+                self.window.after(10000,self.tick)
 
     def about(self):
         messagebox.showinfo("Acerca de ShiftMe","ShiftMe "+__version__+"\nMichel's Lab\nTOOLS WITH IDENTITY.\nIdentidad visual definitiva pendiente.")
@@ -265,7 +377,10 @@ def recover_ui(window,root):
             return True
     return False
 
-def main():
+def main(argv=None):
+    cli=argparse.ArgumentParser(prog="ShiftMe")
+    cli.add_argument("--background",action="store_true")
+    args=cli.parse_args(argv)
     window=tk.Tk()
     try:
         root=data_root()
@@ -275,7 +390,12 @@ def main():
             except ERRORS:
                 if not recover_ui(window,root):
                     raise ValueError("Recuperación cancelada o no disponible. Originales conservados.")
-            App(window,root)
+            startup=None
+            try:
+                startup=installed_startup()
+            except ERRORS:
+                pass
+            App(window,root,tray=NativeTray(),startup=startup,background=args.background)
             window.mainloop()
     except ERRORS as exc:
         messagebox.showerror("ShiftMe — inicio","No se iniciaron cambios automáticos.\n"+str(exc))
