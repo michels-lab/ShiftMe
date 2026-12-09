@@ -128,3 +128,54 @@ class UISmoke(unittest.TestCase):
                 else: win.destroy()
                 del app,win
                 gc.collect()
+
+    def test_read_only_preview_modal_repaints_and_cancel_is_responsive(self):
+        import tkinter as tk
+        from threading import Event
+        from shiftme.archive_preview import PreviewJob,PreviewCancelled,wait_preview
+        win=tk.Tk()
+        release=Event()
+        events=[]
+        job=None
+        try:
+            def operation(report):
+                report("Validando imágenes",1,4)
+                release.wait(5)
+                report("Validando imágenes",2,4)
+                return 7
+            job=PreviewJob(operation)
+            def observe():
+                # Real Tk timer must run while the worker is blocked.
+                events.append("gui-tick")
+                dialogs=[w for w in win.winfo_children() if isinstance(w,tk.Toplevel)]
+                if not dialogs:
+                    win.after(30,observe)
+                    return
+                dialog=dialogs[0]
+                if not dialog.winfo_viewable():
+                    win.after(30,observe)
+                    return
+                events.append("visible")
+                def descendants(widget):
+                    for child in widget.winfo_children():
+                        yield child
+                        yield from descendants(child)
+                for widget in descendants(dialog):
+                    if widget.winfo_class()=="TButton" and widget.cget("text")=="Cancelar":
+                        widget.invoke()
+                        events.append("cancel-click")
+                        break
+                release.set()
+            win.after(150,observe)
+            with self.assertRaises(PreviewCancelled):
+                wait_preview(win,job)
+            self.assertIn("gui-tick",events)
+            self.assertIn("visible",events)
+            self.assertIn("cancel-click",events)
+            self.assertFalse(any(isinstance(w,tk.Toplevel) for w in win.winfo_children()))
+        finally:
+            release.set()
+            if job is not None:
+                job.cancel()
+            win.destroy()
+            gc.collect()
