@@ -1,0 +1,3 @@
+# Approved studio and developer assets
+
+The portrait and studio lockup are byte-for-byte the existing approved public assets of Michel's Lab, transferred from the public LouderMe source repository and verified against the master asset registry. Git blobs: portrait `18fe1a68722850c3d8f918dc0799f46ffeb6dbaf`, studio lockup `7fd48093968b31ddacd3098f5b15d962de580652`. The published developer profile fields match master `brand/developer-profile.json`; no private master documents are included. Images are sized at render time only. ShiftMe has no approved product mark yet; its text title is not a canonical logo or a release-ready substitute.

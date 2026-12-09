@@ -1,4 +1,5 @@
 import os
+import gc
 import tempfile
 import unittest
 from pathlib import Path
@@ -43,4 +44,6 @@ class UISmoke(unittest.TestCase):
                 self.assertEqual(load_settings(tmp).theme,ident)
                 self.assertEqual(len(calls),1)
             finally:
-                win.destroy()
+                app.quit()
+                del app,win
+                gc.collect()

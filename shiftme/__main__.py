@@ -17,6 +17,7 @@ from .snapshots import create_generation,recovery_options,restore_generation
 from .locking import exclusive
 from .startup import installed_startup
 from .tray import NativeTray
+from .about import About
 from .full_backup import export_library,import_library,inspect_library
 import zipfile
 
@@ -33,6 +34,9 @@ class App:
         self.tray_ready=False
         self.background_requested=background
         self.closing=False
+        self._tray_after=None
+        self._timer_after=None
+        self.about_dialog=None
         self.window.protocol("WM_DELETE_WINDOW",self.quit)
         self.window.title("ShiftMe")
         self.window.geometry("820x760")
@@ -112,7 +116,7 @@ class App:
         if self.tray is not None:
             try:
                 self.tray.start()
-                self.window.after(100,self.poll_tray)
+                self._tray_after=self.window.after(100,self.poll_tray)
             except ERRORS as exc:
                 self.status.set("Bandeja no disponible: "+str(exc))
         if start_timer:
@@ -256,6 +260,10 @@ class App:
 
     def poll_tray(self):
         if self.closing: return
+        if self._tray_after is not None:
+            try: self.window.after_cancel(self._tray_after)
+            except tk.TclError: pass
+            self._tray_after=None
         try:
             while True:
                 event,detail=self.tray.events.get_nowait()
@@ -280,12 +288,27 @@ class App:
         except Empty:
             pass
         if not self.closing:
-            self.window.after(100,self.poll_tray)
+            self._tray_after=self.window.after(100,self.poll_tray)
 
     def quit(self):
+        if self.closing:
+            return
         self.closing=True
+        for pending in (self._tray_after,self._timer_after):
+            if pending is not None:
+                try: self.window.after_cancel(pending)
+                except tk.TclError: pass
+        self._tray_after=self._timer_after=None
         if self.tray is not None:
             self.tray.stop()
+        if self.about_dialog is not None:
+            self.about_dialog.close()
+        # Release Tcl variables/images on the GUI thread, before destroying Tk.
+        self.preview.configure(image="")
+        self.photo=None
+        self.timevars.clear()
+        for name in ("status","live","theme_var","preview_phase","enabled","startup_var","backup_status"):
+            setattr(self,name,None)
         self.window.destroy()
 
     def import_custom(self):
@@ -388,10 +411,27 @@ class App:
             self.status.set("Cambio pendiente: "+str(exc))
         finally:
             if not self.closing:
-                self.window.after(10000,self.tick)
+                self._timer_after=self.window.after(10000,self.tick)
+
+    def _about_closed(self,dialog):
+        if self.about_dialog is dialog:
+            self.about_dialog=None
 
     def about(self):
-        messagebox.showinfo("Acerca de ShiftMe","ShiftMe "+__version__+"\nMichel's Lab\nTOOLS WITH IDENTITY.\nIdentidad visual definitiva pendiente.")
+        try:
+            existing=getattr(self,"about_dialog",None)
+            if existing is not None and not existing.closed and existing.window.winfo_exists():
+                existing.window.lift()
+                return
+            dialog=About(self.window,on_close=self._about_closed)
+            try:
+                dialog.validate_layout()
+            except ERRORS:
+                dialog.close()
+                raise
+            self.about_dialog=dialog
+        except ERRORS as exc:
+            messagebox.showerror("Acerca de — no disponible",str(exc))
 
 def recover_ui(window,root):
     options=candidates(root)
