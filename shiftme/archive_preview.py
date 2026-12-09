@@ -60,9 +60,48 @@ class PreviewJob:
         self._thread.join()
         return result
 
+def wait_hidden(parent,job,on_progress=None):
+    """Run a tray-initiated operation without mapping a hidden parent.
+
+    Tk's event loop still processes timers and tray messages. No grab or
+    visibility wait is possible while the dashboard is withdrawn.
+    """
+    import tkinter as tk
+    done=tk.BooleanVar(master=parent,value=False)
+    result=[]
+    def update():
+        terminal=job.poll()
+        if terminal is not None:
+            result.append(terminal)
+            done.set(True)
+            return
+        if on_progress is not None:
+            on_progress(*job.snapshot())
+        parent.after(100,update)
+    job.start()
+    parent.after(100,update)
+    try:
+        parent.wait_variable(done)
+    finally:
+        if not result:
+            job.cancel()
+            job._thread.join()
+            terminal=job.poll()
+            if terminal is not None:
+                result.append(terminal)
+    if not result:
+        raise RuntimeError("Archive worker did not return a terminal result")
+    success,value=result[0]
+    if job.cancelling:
+        raise PreviewCancelled("Vista previa cancelada")
+    if not success:
+        raise value
+    return value
+
+
 def wait_preview(parent,job,*,title="Comprobar biblioteca ShiftMe",
                  heading="Validando el respaldo antes de importar",
-                 note="Todavía no se han modificado los datos de ShiftMe."):
+                 note="Todavía no se han modificado los datos de ShiftMe.",on_progress=None):
     """Show an operation on the GUI thread until its worker has settled.
 
     Only read-only jobs are cancellable. Confirmed writers never report
@@ -70,6 +109,8 @@ def wait_preview(parent,job,*,title="Comprobar biblioteca ShiftMe",
     """
     import tkinter as tk
     from tkinter import ttk
+    if parent.state()=="withdrawn":
+        return wait_hidden(parent,job,on_progress)
     previous_grab=parent.grab_current()
     window=tk.Toplevel(parent)
     window.title(title)
