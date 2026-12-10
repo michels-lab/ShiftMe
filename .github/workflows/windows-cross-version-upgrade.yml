@@ -1,0 +1,84 @@
+name: Windows actual cross-version upgrade
+on:
+  workflow_dispatch:
+  pull_request:
+    branches: [main]
+    paths:
+      - 'shiftme/**'
+      - 'packaging/windows/**'
+      - 'requirements.txt'
+      - 'LICENSE*.txt'
+      - 'branding/**'
+      - 'tools/**'
+      - '.github/workflows/windows-cross-version-upgrade.yml'
+  push:
+    branches: [main]
+    paths:
+      - 'shiftme/**'
+      - 'packaging/windows/**'
+      - 'requirements.txt'
+      - 'LICENSE*.txt'
+      - 'branding/**'
+      - 'tools/**'
+      - '.github/workflows/windows-cross-version-upgrade.yml'
+permissions:
+  contents: read
+jobs:
+  upgrade:
+    runs-on: windows-latest
+    timeout-minutes: 40
+    env:
+      CANDIDATE_SHA: ${{ github.event.pull_request.head.sha || github.sha }}
+    steps:
+      - uses: actions/checkout@v4
+        with:
+          ref: ${{ github.event.pull_request.head.sha || github.sha }}
+      - uses: actions/checkout@v4
+        with:
+          ref: b739a7da360c7c2ccc86335c652600128d09f161
+          path: baseline-source
+      - uses: actions/setup-python@v5
+        with:
+          python-version: '3.12'
+      - run: python -m pip install -r requirements.txt -r packaging/windows/requirements-build.txt
+      - name: Build historical exact Setup
+        working-directory: baseline-source
+        shell: pwsh
+        run: |
+          python -m pip install -r requirements.txt -r packaging/windows/requirements-build.txt
+          if ($LASTEXITCODE -ne 0) { exit $LASTEXITCODE }
+          python -m tools.build_product_icon
+          if ($LASTEXITCODE -ne 0) { exit $LASTEXITCODE }
+          python -m PyInstaller --noconfirm --clean --onedir --windowed --name ShiftMe --paths . --icon build/product-brand/ShiftMe.ico --add-data "branding;branding" packaging/windows/launch.py
+          if ($LASTEXITCODE -ne 0) { exit $LASTEXITCODE }
+          python -m tools.collect_third_party --bundle dist/ShiftMe
+          if ($LASTEXITCODE -ne 0) { exit $LASTEXITCODE }
+          $iscc = Join-Path ${env:ProgramFiles(x86)} 'Inno Setup 6\ISCC.exe'
+          python -m tools.build_windows_setup --iscc $iscc --source b739a7da360c7c2ccc86335c652600128d09f161
+          if ($LASTEXITCODE -ne 0) { exit $LASTEXITCODE }
+      - name: Build exact candidate Setup
+        shell: pwsh
+        run: |
+          python -m pip install -r requirements.txt -r packaging/windows/requirements-build.txt
+          if ($LASTEXITCODE -ne 0) { exit $LASTEXITCODE }
+          python -m tools.build_product_icon
+          if ($LASTEXITCODE -ne 0) { exit $LASTEXITCODE }
+          python -m PyInstaller --noconfirm --clean --onedir --windowed --name ShiftMe --paths . --icon build/product-brand/ShiftMe.ico --add-data "branding;branding" packaging/windows/launch.py
+          if ($LASTEXITCODE -ne 0) { exit $LASTEXITCODE }
+          python -m tools.collect_third_party --bundle dist/ShiftMe
+          if ($LASTEXITCODE -ne 0) { exit $LASTEXITCODE }
+          $iscc = Join-Path ${env:ProgramFiles(x86)} 'Inno Setup 6\ISCC.exe'
+          python -m tools.build_windows_setup --iscc $iscc --source $env:CANDIDATE_SHA
+          if ($LASTEXITCODE -ne 0) { exit $LASTEXITCODE }
+      - name: Install old, upgrade actual installed app, verify migration and uninstall
+        run: python -m tools.windows_upgrade_smoke --baseline baseline-source --candidate dist/setup --out upgrade-evidence
+      - uses: actions/upload-artifact@v4
+        if: always()
+        with:
+          name: shiftme-cross-version-evidence
+          path: |
+            upgrade-evidence/
+            baseline-source/dist/setup/setup-build.json
+            dist/setup/setup-build.json
+          if-no-files-found: warn
+          retention-days: 14
