@@ -104,9 +104,9 @@
       "evidence": []
     }
   ],
-  "master_sync_status": "MASTER_SYNC_BLOCKED",
-  "master_sync_reason": "Latest child evidence committed; central #218 reconciliation and exact governance merge not yet verified.",
-  "next_action": "Reconcile central #218; independent redistribution and production trust review, then authorized physical Windows acceptance. No Android or stable release before applicable gates.",
+  "master_sync_status": "merged_checkpoint",
+  "master_sync_reason": "Master #218 merged on current dashboard after exact candidate governance 48574665736 PASS; merged row verified on master ade3543b, post-merge governance 48574871769 queued at observation.",
+  "next_action": "independent redistribution and production trust review, then authorized physical Windows acceptance. No Android or stable release before applicable gates.",
   "last_granada": {
     "date": "2026-12-10",
     "progress_before": 40,
@@ -499,5 +499,5 @@
     ],
     "release_published": false
   },
-  "master_sync_commit": "ed782460a58a102fa6359f49591aa5190470bceb"
+  "master_sync_commit": "ade3543be19c3161112671a38965da8b944c77a4"
 }

@@ -155,3 +155,7 @@ Master [#217](https://github.com/michels-lab/Michel-Software-Standards/pull/217)
 ### Post-merge confirmation
 
 #39 exact main `c3ed87d76f0174869620b350f0d578ed1916615f` 4/4 PASS (48573935840/48573935852/48573936189/48573935771). Actual [Setup job](https://github.com/michels-lab/ShiftMe/actions/runs/48573936189/job/149249195315) confirms EXACT_INSTALLED_TREE_PASS INSTALL/REINSTALL, SIGNED_EXACT_INSTALLED_TREE_PASS, REAL_EPHEMERAL_SIGNED_HANDOFF_PASS; [upgrade job](https://github.com/michels-lab/ShiftMe/actions/runs/48573935852/job/149249193454) confirms expected 1,021 + 2 installer generated, 0 unexpected. All four PRs exact candidate and merged checks green. 40% (4/10); production/physical/legal gates unchanged.
+
+### Central convergence
+
+[Master #218](https://github.com/michels-lab/Michel-Software-Standards/pull/218) exact governance 48574665736 PASS, merged `ade3543be19c3161112671a38965da8b944c77a4`. Verified current ShiftMe row 40%, latest source c3ed87d7, all four PRs candidate and main PASS; other project rows preserved. Central post-merge governance 48574871769 queued at observation.
