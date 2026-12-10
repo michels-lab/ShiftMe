@@ -9,8 +9,8 @@
   "total_milestones": 10,
   "previous_progress_percent": 40,
   "current_phase": "M04 verified. #37 bounded local diagnostic/monitor preflight; #35 native signed fixture handoff solved; #38 embedded provenance; #39 exact installed tree and actual compiler provenance merged. Physical Windows, production trust and full redistribution review pending. Interactive preview and paused one-off phase application candidate prepared; exact QA pending.",
-  "source_merge_sha": "c3ed87d76f0174869620b350f0d578ed1916615f",
-  "candidate_source_sha": "5f5bc9bfe883b0cd7e90ef4515de809e09415bc6",
+  "source_merge_sha": "c3908894238b18e80f675a6c1b4bf434e805c712",
+  "candidate_source_sha": "0e721a6fb4bd97c9b3794e1f149d23d9e514c6eb",
   "owner_acceptance": false,
   "milestones": [
     {
@@ -104,10 +104,89 @@
       "evidence": []
     }
   ],
-  "master_sync_status": "pending",
-  "master_sync_reason": "New product candidate not yet integrated; previous central checkpoint preserved.",
-  "next_action": "Validate and integrate interactive six-phase preview candidate; independent redistribution and production trust review, then authorized physical Windows acceptance.",
+  "master_sync_status": "MASTER_SYNC_BLOCKED",
+  "master_sync_reason": "Master #224 is open and conflicts with current main while modifying the same central progress reports. Do not overwrite concurrent report edits; reconcile after #224.",
+  "next_action": "Complete exact #41/#42 candidate CI; integrate only passing current heads, reconcile base changes; refresh central row after concurrent #224 is resolved. Production trust, redistribution and physical acceptance remain.",
   "last_granada": {
+    "date": "2026-12-10",
+    "progress_before": 40,
+    "progress_after": 40,
+    "merged_prs": [
+      {
+        "pr": 40,
+        "sha": "c3908894238b18e80f675a6c1b4bf434e805c712",
+        "candidate": "0e721a6fb4bd97c9b3794e1f149d23d9e514c6eb",
+        "runs": [
+          48576957249,
+          48577002263,
+          48577002428,
+          48577002429,
+          48577002323,
+          48577002630
+        ],
+        "main_runs": [
+          48578061048,
+          48578061353,
+          48578061095,
+          48578061457,
+          48578061109,
+          48578061080
+        ],
+        "main_status": "6/6 PASS"
+      }
+    ],
+    "open_candidates": [
+      {
+        "pr": 41,
+        "sha": "2345d4f8d651e871305abae9af254905c66f6d20",
+        "original": "78366adcce2338bfb9ce239cb794637accf156d2",
+        "original_runs": [
+          48577555435,
+          48577571984,
+          48577572149,
+          48577572253,
+          48577571932,
+          48577572224
+        ],
+        "original_status": "6/6 PASS",
+        "current_success": [
+          48578753835,
+          48578753883
+        ],
+        "current_pending": [
+          48578753981,
+          48578753960,
+          48578753806
+        ]
+      },
+      {
+        "pr": 42,
+        "sha": "c5b59be3255fcb7160bb63b33ee042ca6039ade8",
+        "current_success": [
+          48578618769,
+          48578618894
+        ],
+        "current_pending": [
+          48578618770,
+          48578618819,
+          48578618751
+        ]
+      }
+    ],
+    "verified": {
+      "scope": "Merged six-phase interactive preview; Windows 183 tests with 3 native-separated skips; current candidates native and legal viewer gates partially verified.",
+      "windows_job": 149260108848
+    },
+    "release_published": false,
+    "owner_acceptance": false,
+    "blockers": [
+      "Approved production signer/feed and real production signed updater acceptance",
+      "Complete native/static third-party redistribution review",
+      "Physical login/power/mixed-monitor/removable-media acceptance",
+      "Managed shared contract public-copy authorization unresolved"
+    ]
+  },
+  "prior_granada": {
     "date": "2026-12-10",
     "progress_before": 40,
     "progress_after": 40,
@@ -334,7 +413,65 @@
     ],
     "independent_review": "No ShiftMe-specific independent analyst evidence located. Independent redistribution and production trust review remains recommended; no execution claimed."
   },
-  "prior_granada": {
+  "master_sync_pr": 218,
+  "last_six_phase_integration": {
+    "pr": 27,
+    "sha": "973da76fe9767e9f7b08db54dd22ac5b6f150f32",
+    "candidate": "6355a090de960d81e177e4bd2ba401ba5328dc6e",
+    "runs": [
+      48432402090,
+      48432402065,
+      48432402043,
+      48432401995,
+      48432401950
+    ],
+    "release_published": false
+  },
+  "master_sync_commit": "ade3543be19c3161112671a38965da8b944c77a4",
+  "current_granada_candidate": {
+    "status": "#40 merged; #41 and #42 open; exact current candidate gates pending",
+    "open_candidates": [
+      {
+        "pr": 41,
+        "sha": "2345d4f8d651e871305abae9af254905c66f6d20",
+        "original": "78366adcce2338bfb9ce239cb794637accf156d2",
+        "original_runs": [
+          48577555435,
+          48577571984,
+          48577572149,
+          48577572253,
+          48577571932,
+          48577572224
+        ],
+        "original_status": "6/6 PASS",
+        "current_success": [
+          48578753835,
+          48578753883
+        ],
+        "current_pending": [
+          48578753981,
+          48578753960,
+          48578753806
+        ]
+      },
+      {
+        "pr": 42,
+        "sha": "c5b59be3255fcb7160bb63b33ee042ca6039ade8",
+        "current_success": [
+          48578618769,
+          48578618894
+        ],
+        "current_pending": [
+          48578618770,
+          48578618819,
+          48578618751
+        ]
+      }
+    ],
+    "progress_before": 40,
+    "progress_after": 40
+  },
+  "prior_granada_history_20261210": {
     "date": "2026-12-10",
     "progress_before": 40,
     "progress_after": 40,
@@ -484,28 +621,5 @@
       "Physical login/power/mixed-monitor/removable-media acceptance",
       "Managed shared contract public-copy authorization unresolved"
     ]
-  },
-  "master_sync_pr": 218,
-  "last_six_phase_integration": {
-    "pr": 27,
-    "sha": "973da76fe9767e9f7b08db54dd22ac5b6f150f32",
-    "candidate": "6355a090de960d81e177e4bd2ba401ba5328dc6e",
-    "runs": [
-      48432402090,
-      48432402065,
-      48432402043,
-      48432401995,
-      48432401950
-    ],
-    "release_published": false
-  },
-  "master_sync_commit": "ade3543be19c3161112671a38965da8b944c77a4",
-  "current_granada_candidate": {
-    "branch": "feat/windows-phase-preview-controls",
-    "base_sha": "e00673c7e1e99bc0b5f67e85dcdf718b3765a138",
-    "scope": "Six-phase live following, next-boundary countdown, explicit paused one-off wallpaper, regression tests",
-    "status": "candidate validation pending",
-    "progress_before": 40,
-    "progress_after": 40
   }
 }
