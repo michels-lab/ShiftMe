@@ -478,6 +478,10 @@ class App:
                 elif event in ("system-resume","display-change"):
                     self.reconcile_display()
                     if event=="display-change": self.show_preview()
+                    # Reconcile promptly on the GUI thread; coalesce repeated native events.
+                    if self.timer_enabled and self.settings.automatic and self._timer_after is not None:
+                        self.window.after_cancel(self._timer_after)
+                        self._timer_after=self.window.after_idle(self.tick)
                 elif event=="open": self.show()
                 elif event=="pause": self.pause()
                 elif event=="resume": self.resume()

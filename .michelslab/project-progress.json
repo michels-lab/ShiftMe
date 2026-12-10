@@ -8,9 +8,9 @@
   "verified_milestones": 4,
   "total_milestones": 10,
   "previous_progress_percent": 40,
-  "current_phase": "M04 verified. #26 integrated after exact 5/5 candidate PASS: approved EULA v2.0 (canonical + localized SHA-256), actual compiled Setup, silent install/launch/same-version reinstall/uninstall with profile and startup preservation, actual Spanish/English wizard text and consent/cancel QA. Exact main 5/5 PASS. M05/M06 remain pending installed power/resume, cross-version update, complete third-party audit and physical acceptance.",
-  "source_merge_sha": "b739a7da360c7c2ccc86335c652600128d09f161",
-  "candidate_source_sha": "a448b2c44edacc82b1f474de8fd7e32cc17c04e8",
+  "current_phase": "M04 verified; #27 six-image end-to-end integrated after exact candidate 5/5 PASS; M05/M06 pending installed resume/startup, actual cross-version upgrade and physical acceptance.",
+  "source_merge_sha": "973da76fe9767e9f7b08db54dd22ac5b6f150f32",
+  "candidate_source_sha": "6355a090de960d81e177e4bd2ba401ba5328dc6e",
   "owner_acceptance": false,
   "milestones": [
     {
@@ -105,8 +105,8 @@
     }
   ],
   "master_sync_status": "blocked",
-  "master_sync_reason": "MASTER_SYNC_BLOCKED: #189 remains unmerged due concurrent central changes; child #26 exact source and evidence updated; central dashboard remains stale. No legal approval blocker for ShiftMe EULA.",
-  "next_action": "Verify complete native/static third-party redistribution obligations; actual interactive accept/install and shortcut choice, installed startup/power/resume, cross-version upgrade and signed update integrity; physical login/multi-monitor/removable-media acceptance. No Android before Windows acceptance.",
+  "master_sync_reason": "MASTER_SYNC_BLOCKED: central dashboard #189 unmerged; child #27 source merged, exact candidate 5/5, main verification ongoing.",
+  "next_action": "Verify exact main #27 and follow-up installed native-message and interactive Setup; cross-version upgrade, signed updater and physical acceptance remain.",
   "last_granada": {
     "date": "2026-12-09",
     "progress_before": 40,
@@ -291,5 +291,18 @@
     "coordination": "Claim registered at 6b9d1c15138c454ef861aa357c6e39a985421ab7; released with structured handoff at 8434783ad0876f4c29f357d772a501eb81efad43; no active ShiftMe claim at observation: true",
     "independent_review": "No independent analyst execution claimed."
   },
-  "master_sync_pr": "https://github.com/michels-lab/Michel-Software-Standards/pull/189"
+  "master_sync_pr": "https://github.com/michels-lab/Michel-Software-Standards/pull/189",
+  "last_six_phase_integration": {
+    "pr": 27,
+    "sha": "973da76fe9767e9f7b08db54dd22ac5b6f150f32",
+    "candidate": "6355a090de960d81e177e4bd2ba401ba5328dc6e",
+    "runs": [
+      48432402090,
+      48432402065,
+      48432402043,
+      48432401995,
+      48432401950
+    ],
+    "release_published": false
+  }
 }

@@ -77,10 +77,10 @@ def click(hwnd):
 def norm(value):
     return value.replace("\r\n","\n").replace("\r","\n").lstrip("\ufeff").strip()
 
-def exercise(setup,lang,out,digest,folder):
+def exercise(setup,lang,out,digest,folder,*,install=False):
     wanted=Path("LICENSE."+("es" if lang=="spanish" else "en")+".txt").read_text(encoding="utf-8")
     other=Path("LICENSE."+("en" if lang=="spanish" else "es")+".txt").read_text(encoding="utf-8")
-    target=folder/lang
+    target=folder/(lang+("-install" if install else "-cancel"))
     if top("TWizardForm"):
         raise RuntimeError("Another installer window already exists")
     p=subprocess.Popen([str(setup),"/LANG="+lang,"/NORESTART","/DIR="+str(target)])
@@ -102,7 +102,7 @@ def exercise(setup,lang,out,digest,folder):
         nxt=wait(lambda:button(hwnd,next_labels))
         if user.IsWindowEnabled(nxt):
             raise RuntimeError("License Next not blocked before acceptance")
-        shot1=capture(hwnd,out,"license-"+lang,"declined",digest)
+        shot1=capture(hwnd,out,("install-license-" if install else "license-")+lang,"declined",digest)
         radios=[h for h in children(hwnd) if "radio" in cls(h).casefold()]
         yes=[h for h in radios if text(h).replace("&","").strip().casefold().startswith(("i accept","acepto"))]
         if len(yes)!=1:
@@ -110,7 +110,34 @@ def exercise(setup,lang,out,digest,folder):
         click(yes[0])
         if not user.IsWindowEnabled(nxt):
             raise RuntimeError("Next not enabled after affirmative acceptance")
-        shot2=capture(hwnd,out,"license-"+lang,"accepted",digest)
+        shot2=capture(hwnd,out,("install-license-" if install else "license-")+lang,"accepted",digest)
+        if install:
+            click(nxt)
+            install_labels={"install","instalar"}
+            finish_labels={"finish","finalizar"}
+            for _ in range(8):
+                control=wait(lambda:button(hwnd,install_labels) or button(hwnd,next_labels))
+                if not user.IsWindowEnabled(control):
+                    raise RuntimeError("Interactive wizard navigation blocked")
+                if text(control).replace("&","").strip().casefold() in install_labels:
+                    click(control)
+                    break
+                click(control)
+            else:
+                raise RuntimeError("Interactive Install action not reached")
+            finish=wait(lambda:button(hwnd,finish_labels),120)
+            shot3=capture(hwnd,out,"install-"+lang,"finished",digest)
+            click(finish)
+            if p.wait(timeout=30)!=0 or not (target/"ShiftMe.exe").is_file():
+                raise RuntimeError("Interactive accepted installation failed")
+            uninstall=target/"unins000.exe"
+            if not uninstall.is_file():
+                raise RuntimeError("Interactive uninstaller missing")
+            rc=subprocess.run([str(uninstall),"/VERYSILENT","/SUPPRESSMSGBOXES","/NORESTART"],timeout=120).returncode
+            if rc!=0:
+                raise RuntimeError("Interactive fixture uninstall failed")
+            wait(lambda:not (target/"ShiftMe.exe").exists(),30)
+            return {"language":lang,"interactive_install":True,"uninstall":True,"screenshots":[shot1,shot2,shot3]}
         # Cancel before copying, verify absence of target program.
         cancel=wait(lambda:button(hwnd,{"cancel","cancelar"}))
         click(cancel)
@@ -147,6 +174,8 @@ def main():
             for lang in ("english","spanish"):
                 result.append(exercise(setup,lang,out,digest,Path(tmp)))
                 print("LOCALIZED_WIZARD_PASS",lang,flush=True)
+            result.append(exercise(setup,"english",out,digest,Path(tmp),install=True))
+            print("INTERACTIVE_INSTALL_PASS",flush=True)
     finally:
         (out/"wizard-evidence.json").write_text(json.dumps({"setup_sha256":digest,"results":result},indent=2)+"\n",encoding="utf-8")
 

@@ -118,3 +118,7 @@ Local generation recovery may reuse existing verified identical collection IDs o
 ### Post-merge verification — approved Setup
 
 Exact main `b739a7da360c7c2ccc86335c652600128d09f161` 5/5 SUCCESS: 48425798045/48425797907/48425798020/48425797990/48425797923. [Main Setup job](https://github.com/michels-lab/ShiftMe/actions/runs/48425797923/job/148738955111) confirmed the approved license digest, both localized wizard checks and actual installed lifecycle. Setup SHA-256 `348671998765f6d49a18151587f77db62103e16458934bfa3e27f3fa311b0e02`. No stable release; 40% (4/10) pending installed power/resume, cross-version update, complete third-party review, interactive end-to-end installation and physical acceptance.
+
+## 2026-12-09 — Six-image convergence and installed runtime Granada
+
+40% → 40% (4/10). #27 exact candidate `6355a090de960d81e177e4bd2ba401ba5328dc6e` passed five workflows 48432402090/48432402065/48432402043/48432401995/48432401950; merged `973da76fe9767e9f7b08db54dd22ac5b6f150f32`. Six editable phases, safe historical four-image preservation and full archive/gallery migration integrated. Native runtime and File Steward main passed at initial observation; other exact main workflows pending. Follow-up candidate: version 0.2.0, GUI-thread immediate coalesced native reconciliation, installed startup and opt-in/paused native-message wallpaper tests, interactive accepted Setup. Candidate CI required, no claim of physical sleep/login, release, or signing. No independent analyst execution. Master dashboard reconciliation pending.

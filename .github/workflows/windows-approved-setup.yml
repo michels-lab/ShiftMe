@@ -14,6 +14,8 @@ on:
       - 'tools/build_windows_setup.py'
       - 'tools/collect_third_party.py'
       - 'tools/windows_installed_smoke.py'
+      - 'tools/windows_installed_resume.py'
+      - 'tools/windows_packaged_startup.py'
       - 'tools/windows_setup_wizard.py'
       - '.github/workflows/windows-approved-setup.yml'
   push:
@@ -29,6 +31,8 @@ on:
       - 'tools/build_windows_setup.py'
       - 'tools/collect_third_party.py'
       - 'tools/windows_installed_smoke.py'
+      - 'tools/windows_installed_resume.py'
+      - 'tools/windows_packaged_startup.py'
       - 'tools/windows_setup_wizard.py'
       - '.github/workflows/windows-approved-setup.yml'
 permissions:
@@ -36,7 +40,7 @@ permissions:
 jobs:
   approved-setup:
     runs-on: windows-latest
-    timeout-minutes: 25
+    timeout-minutes: 35
     env:
       CANDIDATE_SHA: ${{ github.event.pull_request.head.sha || github.sha }}
     steps:

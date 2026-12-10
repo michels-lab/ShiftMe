@@ -11,7 +11,9 @@ from shiftme.core import PHASES,Settings,save_settings,load_settings
 from shiftme.library import create_theme
 from shiftme.startup import Startup,command_for,registry_backend
 from tools.build_windows_setup import sha
-from tools.windows_package_smoke import wait_window,capture,user
+from tools.windows_package_smoke import wait_window,capture,user,find_window
+from tools.windows_packaged_startup import exercise_startup
+from tools.windows_installed_resume import exercise_resume
 from tools.windows_profile_continuity import fingerprint
 
 def run(cmd,env,timeout=180):
@@ -88,6 +90,10 @@ def main():
             setup_run("INSTALL")
             evidence["screenshots"].append(launch(exe,env,out,"installed",digest))
             evidence["checks"].append("LAUNCH_PASS")
+            evidence["startup_lifecycle"]=exercise_startup(exe,profile,wait_window,find_window,
+                lambda pid:find_window(pid,"ShiftMe tray",visible=False),user.PostMessageW)
+            evidence["native_message_lifecycle"]=exercise_resume(exe,stage,out,digest)
+            preserved()
             startup=Startup(command_for(exe),*registry_backend())
             if startup.state()!="off":
                 raise RuntimeError("Existing startup entry; refusing fixture mutation")

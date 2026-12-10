@@ -100,3 +100,7 @@ Central checkpoint and released handoff verified: [d5b5bf07](https://github.com/
 ### Post-merge verification — approved Setup
 
 Exact main `b739a7da360c7c2ccc86335c652600128d09f161` 5/5 SUCCESS: 48425798045/48425797907/48425798020/48425797990/48425797923. [Main Setup job](https://github.com/michels-lab/ShiftMe/actions/runs/48425797923/job/148738955111) confirmed the approved license digest, both localized wizard checks and actual installed lifecycle. Setup SHA-256 `348671998765f6d49a18151587f77db62103e16458934bfa3e27f3fa311b0e02`. No stable release; 40% (4/10) pending installed power/resume, cross-version update, complete third-party review, interactive end-to-end installation and physical acceptance.
+
+## Six-image convergence — 2026-12-09
+
+40% (4/10) unchanged. #27 merged at `973da76fe9767e9f7b08db54dd22ac5b6f150f32` after 5/5 exact candidate checks. Installed native-message and interactive Setup follow-up candidate requires its own CI. M05/M06 remain pending; no release or owner physical acceptance. MASTER_SYNC_BLOCKED: central dashboard #189 remains unmerged.

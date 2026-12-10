@@ -61,3 +61,7 @@ Setup requires the complete owner-approved bilingual text, both language files a
 
 
 Six-image package contract: 00:00 madrugada, 06:00 amanecer, 09:00 mañana, 12:00 mediodía, 17:00 tarde, 20:00 noche by default, all editable. Existing four-image collections are marked 4/6; duplicate them to supply the two missing originals. The six states correspond to Dawn / Morning / Noon / Afternoon / Night / Late Night. Historical collections are previewable only for their real four phases; wallpaper activation is blocked until completion. Old settings are read paused; preserve their original four boundaries where a six-slot schedule fits, otherwise propose defaults. Historical bytes remain until explicit save. New collections require six independently supplied images; archive readers retain historical four-image originals, never silently manufacture two.
+
+## Installed six-phase migration candidate
+
+Version 0.2.0 is an internal source version, not a published release. The installed lifecycle gate exercises actual registered startup and injects native resume/display messages on an isolated Windows desktop. Interactive English installation is exercised separately from localized consent/cancel flow. Physical sleep, actual login, mixed-monitor, signed update and third-party review remain pending; no release is implied.
