@@ -121,12 +121,54 @@ class WorldPipelineTests(unittest.TestCase):
         for phase in PHASES:
             file = entry["images"][phase]["file"]
             self.assertEqual((output / "branding" / "wallpaper-packs" / "forest" / file).read_bytes(), snapshot[file])
+        # Native portable artifact goes through the exact same parser and
+        # import transaction as the Windows application.
+        from shiftme.recovery import verify_bundle, import_selected, inspect_selected
+        from shiftme.core import Settings, load_settings
+        from shiftme.library import originals
+        archive = output / "forest.shiftme"
+        archive_settings, archive_name, archive_images = verify_bundle(archive)
+        self.assertEqual(archive_name, "Forest")
+        self.assertFalse(archive_settings.automatic)
+        self.assertEqual(archive_images, {p: snapshot[entry["images"][p]["file"]] for p in PHASES})
+        self.assertEqual(receipt["portable_archive"]["sha256"], worlds.sha(archive.read_bytes()))
+        self.assertFalse(receipt["portable_archive"]["automation"])
+        profile = self.root / "separate-user-profile"
+        profile.mkdir()
+        _, _, digest = inspect_selected(archive)
+        restored = import_selected(profile, archive, Settings(), expected_digest=digest)
+        self.assertFalse(restored.automatic)
+        self.assertEqual(load_settings(profile), restored)
+        self.assertEqual(originals(profile, restored.theme), ("Forest", archive_images))
+        viewer = (output / "review.html").read_text(encoding="utf-8")
+        self.assertIn("branding/wallpaper-packs/forest/midnight.png", viewer)
+        self.assertIn("Comparar encuadre", viewer)
         self.assertFalse((self.repo / "branding").exists())
         self.assertFalse((self.repo / "settings.json").exists())
         with self.assertRaisesRegex(ValueError, "cannot modify"):
             worlds.prepare(self.repo, "forest", "concept-01", directory / "nested", "origin", "main", "Forest", "Test", "QA")
         with self.assertRaises(FileExistsError):
             worlds.prepare(self.repo, "forest", "concept-01", output, "origin", "main", "Forest", "Test", "QA")
+
+    def test_draft_review_preserves_six_separate_images_without_approval(self):
+        directory = self.capture()
+        _, snapshot = worlds.verify_directory(directory, "forest", "concept-01")
+        out = self.root / "review"
+        worlds.review(self.repo, "forest", "concept-01", out)
+        self.assertEqual({p.name:p.read_bytes() for p in (out / "originals").iterdir()}, snapshot)
+        html = (out / "review.html").read_text(encoding="utf-8")
+        self.assertIn("Borrador de arte", html)
+        self.assertIn("Comparar encuadre", html)
+        self.assertIn("Reproducir ciclo", html)
+        for phase in PHASES:
+            self.assertIn("originals/" + phase + ".png", html)
+        self.assertNotIn("https://", html)
+        self.assertFalse((out / "forest.shiftme").exists())
+        with self.assertRaises(FileExistsError):
+            worlds.review(self.repo, "forest", "concept-01", out)
+        with self.assertRaises(ValueError):
+            worlds.review(self.repo, "forest", "concept-01", directory / "nested")
+        self.assertEqual(worlds.verify_directory(directory, "forest", "concept-01")[1], snapshot)
 
     def test_remote_lfs_pointer_is_not_backup(self):
         directory = self.capture()
