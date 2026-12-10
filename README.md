@@ -94,6 +94,10 @@ Verificar respaldo reads and decodes a portable .shiftme or .shiftmelibrary file
 
 The Diagnóstico action exports an explicit JSON snapshot of the last 128 meaningful session events, startup/tray state and monitor geometry/compatibility; no network, paths, names, monitor IDs, images or raw exceptions. Pantallas checks whether static wallpaper can be restored and the Windows placement supports per-monitor fit/fill, without mutation. Reports assist physical acceptance but never certify actual login or sleep on their own.
 
+## Version-bound signed update verification
+
+The verifier now uses native WinVerifyTrust and the leaf certificate from its verified provider state, with cached-only revocation checks (fail closed), no PowerShell or network retrieval. Native version resources must agree; only the compiler's observed ASCII-space padding is normalized. The signed installer PE resource must identify ShiftMe and exactly match the stable release version. Hosted QA uses a short-lived self-signed code-signing fixture in the disposable Windows certificate store (noninteractive trust installation, with a bounded CI step), signs a copy of the source-bound Setup and verifies real Authenticode, negative cases, protected launch/install and profile preservation. The unsigned original is unchanged; the certificate and signed copy are removed, and only evidence is uploaded. No production signer is approved or enabled.
+
 ## Embedded package provenance
 
 Windows Setup builds now enumerate the exact PyInstaller CArchive and PYZ module names plus base_library.zip, bind them to executable/archive SHA-256, map module roots to CPython/product or installed distribution candidates, and record actual Pillow feature versions. Unclassified and ambiguous candidates stay visible; no legal clearance is inferred. The report joins the native import graph and upstream notices in the installed bundle.

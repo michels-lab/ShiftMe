@@ -14,7 +14,7 @@ from .archive_publish import new_destination, notify
 from .core import load_settings
 from .full_backup import export_library, inspect_library, verified_source_identity
 from .locking import exclusive
-from .updates import HASH, MAX_INSTALLER, RELEASES, SIGNER_SHA256, verify_installer, version, authenticode
+from .updates import HASH, MAX_INSTALLER, RELEASES, SIGNER_SHA256, verify_installer, version, authenticode, installer_identity
 
 @dataclass(frozen=True)
 class PreparedUpdate:
@@ -58,8 +58,8 @@ def copy_candidate(source,dest,release,progress=None):
     if count!=release.asset_size or h.hexdigest()!=release.asset_sha256:
         raise ValueError("Installer digest or size mismatch")
 
-def prepare(root,release,source,backup,*,signer_pin=SIGNER_SHA256,signature=authenticode,progress=None):
-    eligible(release,signer_pin)
+def prepare(root,release,source,backup,*,signer_pin=SIGNER_SHA256,signature=authenticode,identity=installer_identity,progress=None,current=__version__):
+    eligible(release,signer_pin,current)
     root=Path(root).resolve(strict=True)
     backup=new_destination(root,backup)
     if getattr(sys,"frozen",False) and backup.is_relative_to(Path(sys.executable).resolve().parent):
@@ -75,17 +75,17 @@ def prepare(root,release,source,backup,*,signer_pin=SIGNER_SHA256,signature=auth
     try:
         copy_candidate(source,candidate,release,progress)
         notify(progress,"Verificando firma del instalador",0,1)
-        verify_installer(candidate,release,signer_pin=signer_pin,signature=signature)
+        verify_installer(candidate,release,signer_pin=signer_pin,signature=signature,identity=identity)
         expected=load_settings(root)
         with exclusive(root/"settings.lock"):
-            identity=verified_source_identity(root,expected)
+            profile_identity=verified_source_identity(root,expected)
         export_library(root,expected,backup,progress=progress)
         archived,_,digest,archived_identity=inspect_library(backup,with_receipt=True,with_identity=True,progress=progress)
         with exclusive(root/"settings.lock"):
-            if archived!=expected or archived_identity!=identity or verified_source_identity(root,expected)!=identity:
+            if archived!=expected or archived_identity!=profile_identity or verified_source_identity(root,expected)!=profile_identity:
                 raise ValueError("Profile changed while preparing update; backup preserved")
         notify(progress,"Respaldo verificado e instalador preparado",1,1)
-        return PreparedUpdate(release,candidate,backup,digest,identity)
+        return PreparedUpdate(release,candidate,backup,digest,profile_identity)
     except BaseException:
         # Remove only files in the newly allocated staging directory. A published
         # user backup remains available even when preparation fails or is canceled.
@@ -126,11 +126,11 @@ def protect_executable(path):
     finally:
         close(handle)
 
-def handoff(root,prepared,*,signer_pin=SIGNER_SHA256,signature=authenticode,protect=protect_executable,launch=subprocess.Popen):
+def handoff(root,prepared,*,signer_pin=SIGNER_SHA256,signature=authenticode,identity=installer_identity,protect=protect_executable,launch=subprocess.Popen,current=__version__):
     """Called only after the app has closed normally and released installer mutex.
     A successful return means installer process launched, NOT update installed.
     """
-    eligible(prepared.release,signer_pin)
+    eligible(prepared.release,signer_pin,current)
     root=Path(root).resolve(strict=True)
     path=prepared.installer
     cache=safe_dir(root/"update-staging")
@@ -145,6 +145,6 @@ def handoff(root,prepared,*,signer_pin=SIGNER_SHA256,signature=authenticode,prot
         if digest!=prepared.backup_sha256 or archived!=current or archived_identity!=prepared.profile_identity:
             raise ValueError("Backup changed; prepare again")
         with protect(path):
-            verify_installer(path,prepared.release,signer_pin=signer_pin,signature=signature)
+            verify_installer(path,prepared.release,signer_pin=signer_pin,signature=signature,identity=identity)
             # Interactive Windows Setup owns the final confirmation and install.
             return launch([str(path)],cwd=str(folder),shell=False)
