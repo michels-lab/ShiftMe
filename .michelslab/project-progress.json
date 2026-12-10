@@ -8,9 +8,9 @@
   "verified_milestones": 4,
   "total_milestones": 10,
   "previous_progress_percent": 40,
-  "current_phase": "M04 verified. #34 six-image batch editor exact candidate/main PASS; #36 portable verifier integrated after 6/6 candidate PASS. #35 signed PE product/version and real disposable Authenticode candidate reconciled, not accepted. Physical Windows and production signer remain pending.",
-  "source_merge_sha": "5f5e56b3b457828559357350fb38468a74e3c296",
-  "candidate_source_sha": "c2aad81d3dd658a4030e9cbeb15f98bfff7b791f",
+  "current_phase": "M04 verified. #37 bounded local diagnostic/monitor preflight; #35 native signed fixture handoff solved; #38 embedded provenance; #39 exact installed tree and actual compiler provenance merged. Physical Windows, production trust and full redistribution review pending.",
+  "source_merge_sha": "c3ed87d76f0174869620b350f0d578ed1916615f",
+  "candidate_source_sha": "5f5bc9bfe883b0cd7e90ef4515de809e09415bc6",
   "owner_acceptance": false,
   "milestones": [
     {
@@ -104,10 +104,235 @@
       "evidence": []
     }
   ],
-  "master_sync_status": "merged_checkpoint",
-  "master_sync_reason": "Master #217 merged; governance candidate 48565857487 and main 48565973065 PASS. Central checkpoint includes both integrated features and open signature PR; newer exact signature candidate and any final #36 runs are documented here pending next refresh.",
-  "next_action": "Verify exact #35 signed fixture; preserve production signer/feed hold. Complete redistribution review and physical Windows login/power/mixed-monitor/removable-media acceptance before Android.",
+  "master_sync_status": "MASTER_SYNC_BLOCKED",
+  "master_sync_reason": "Latest child evidence committed; central #218 reconciliation and exact governance merge not yet verified.",
+  "next_action": "Confirm #39 exact main checks, reconcile central #218, obtain independent native/static redistribution and production trust review, then authorized physical Windows acceptance. No Android or stable release before applicable gates.",
   "last_granada": {
+    "date": "2026-12-10",
+    "progress_before": 40,
+    "progress_after": 40,
+    "merged_prs": [
+      {
+        "pr": 37,
+        "sha": "6765016927b612d237e41f8e97759a3c36e63068",
+        "candidate": "ff65569afc940b38bb978dcc22191bacae48acbd",
+        "runs": [
+          48570094845,
+          48570094848,
+          48570094739,
+          48570094780,
+          48570094852,
+          48570081178
+        ],
+        "main_runs": [
+          {
+            "id": 48570897234,
+            "name": "File Steward - tracked-tree audit",
+            "status": "completed",
+            "conclusion": "success"
+          },
+          {
+            "id": 48570897222,
+            "name": "Windows actual wallpaper readback",
+            "status": "completed",
+            "conclusion": "success"
+          },
+          {
+            "id": 48570897143,
+            "name": "Windows actual cross-version upgrade",
+            "status": "completed",
+            "conclusion": "success"
+          },
+          {
+            "id": 48570897207,
+            "name": "Windows packaged executable launch and capture",
+            "status": "completed",
+            "conclusion": "success"
+          },
+          {
+            "id": 48570897128,
+            "name": "Windows approved Setup and installed lifecycle",
+            "status": "completed",
+            "conclusion": "success"
+          },
+          {
+            "id": 48570896863,
+            "name": "ShiftMe CI",
+            "status": "completed",
+            "conclusion": "success"
+          }
+        ],
+        "main_status": "6/6 PASS"
+      },
+      {
+        "pr": 35,
+        "sha": "1f582c9e9195ea35613cec53cff80cb67c73f123",
+        "candidate": "2109d060319e25b508e521017899450fb425f125",
+        "runs": [
+          48571189347,
+          48571189368,
+          48571189565,
+          48571189608,
+          48571189548,
+          48571167624
+        ],
+        "main_runs": [
+          {
+            "id": 48572200577,
+            "name": "Windows actual cross-version upgrade",
+            "status": "completed",
+            "conclusion": "success"
+          },
+          {
+            "id": 48572200568,
+            "name": "ShiftMe CI",
+            "status": "completed",
+            "conclusion": "success"
+          },
+          {
+            "id": 48572200559,
+            "name": "Windows approved Setup and installed lifecycle",
+            "status": "completed",
+            "conclusion": "success"
+          },
+          {
+            "id": 48572200675,
+            "name": "Windows actual wallpaper readback",
+            "status": "completed",
+            "conclusion": "success"
+          },
+          {
+            "id": 48572200526,
+            "name": "File Steward - tracked-tree audit",
+            "status": "completed",
+            "conclusion": "success"
+          },
+          {
+            "id": 48572200547,
+            "name": "Windows packaged executable launch and capture",
+            "status": "completed",
+            "conclusion": "success"
+          }
+        ],
+        "main_status": "6/6 PASS"
+      },
+      {
+        "pr": 38,
+        "sha": "2615fe9016a5e0f29ae3bd43c1e05e32d8cf8ab6",
+        "candidate": "d62f40e694f7d29e62e0bb7c03898ec654c2cfd1",
+        "runs": [
+          48572304169,
+          48572304221,
+          48572304516,
+          48572279963
+        ],
+        "main_runs": [
+          {
+            "id": 48572996208,
+            "name": "File Steward - tracked-tree audit",
+            "status": "completed",
+            "conclusion": "success"
+          },
+          {
+            "id": 48572996068,
+            "name": "Windows actual cross-version upgrade",
+            "status": "completed",
+            "conclusion": "success"
+          },
+          {
+            "id": 48572996121,
+            "name": "ShiftMe CI",
+            "status": "completed",
+            "conclusion": "success"
+          },
+          {
+            "id": 48572996035,
+            "name": "Windows approved Setup and installed lifecycle",
+            "status": "completed",
+            "conclusion": "success"
+          }
+        ],
+        "main_status": "4/4 PASS"
+      },
+      {
+        "pr": 39,
+        "sha": "c3ed87d76f0174869620b350f0d578ed1916615f",
+        "candidate": "5f5bc9bfe883b0cd7e90ef4515de809e09415bc6",
+        "runs": [
+          48573101838,
+          48573101716,
+          48573101809,
+          48573086587
+        ],
+        "main_runs": [
+          {
+            "id": 48573936189,
+            "name": "Windows approved Setup and installed lifecycle",
+            "status": "in_progress",
+            "conclusion": null
+          },
+          {
+            "id": 48573935771,
+            "name": "ShiftMe CI",
+            "status": "in_progress",
+            "conclusion": null
+          },
+          {
+            "id": 48573935840,
+            "name": "File Steward - tracked-tree audit",
+            "status": "completed",
+            "conclusion": "success"
+          },
+          {
+            "id": 48573935852,
+            "name": "Windows actual cross-version upgrade",
+            "status": "completed",
+            "conclusion": "success"
+          }
+        ],
+        "main_status": "2/4 PASS"
+      }
+    ],
+    "verified": {
+      "scope": "Bounded session diagnostics and monitor preflight; native real disposable Authenticode signed handoff; embedded payload provenance; complete exact installed file tree on fresh install, reinstall, upgrade and signed fixture.",
+      "signed": {
+        "candidate_job": 149239356472,
+        "main_job": 149242967253,
+        "marker": "REAL_EPHEMERAL_SIGNED_HANDOFF_PASS",
+        "production_signer": false
+      },
+      "payload": {
+        "main_job": 149245829577,
+        "pyz": 260,
+        "base_library": 155,
+        "stdlib": 305,
+        "distribution_candidates": 80,
+        "product": 30
+      },
+      "installed_tree": {
+        "candidate_job": 149246206172,
+        "upgrade_job": 149246205448,
+        "expected_verified": 1021,
+        "actual_files": 1023,
+        "unexpected": 0,
+        "compiler_engine": "6.7.1"
+      },
+      "resolved_failures": [
+        "PowerShell exit 1 replaced with native WinVerifyTrust; observed Inno PE product trailing ASCII spaces normalized with negative tests.",
+        "ISCC launcher PE version 0.0.0.0 separated from actual compiler engine banner 6.7.1."
+      ]
+    },
+    "release_published": false,
+    "owner_acceptance": false,
+    "blockers": [
+      "Approved production signer/feed and real production signed updater acceptance",
+      "Complete native/static third-party redistribution review",
+      "Physical login/power/mixed-monitor/removable-media acceptance",
+      "Managed shared contract public-copy authorization unresolved"
+    ],
+    "independent_review": "No ShiftMe-specific independent analyst evidence located. Independent redistribution and production trust review remains recommended; no execution claimed."
+  },
+  "prior_granada": {
     "date": "2026-12-10",
     "progress_before": 40,
     "progress_after": 40,
@@ -258,264 +483,7 @@
       "Managed shared contract public-copy authorization unresolved"
     ]
   },
-  "prior_granada": {
-    "date": "2026-12-09",
-    "progress_before": 40,
-    "progress_after": 40,
-    "merged_prs": [
-      {
-        "pr": 27,
-        "sha": "973da76fe9767e9f7b08db54dd22ac5b6f150f32",
-        "candidate": "6355a090de960d81e177e4bd2ba401ba5328dc6e",
-        "runs": [
-          48432402090,
-          48432402065,
-          48432402043,
-          48432401995,
-          48432401950
-        ],
-        "main_runs": [
-          48452368576,
-          48452368506,
-          48452368497,
-          48452368479,
-          48452368416
-        ]
-      },
-      {
-        "pr": 28,
-        "sha": "9f0f2b0ada9cbe731cd461d58257ef213987f217",
-        "candidate": "3bbc901f3116e143086c331b9de76fa26f91742e",
-        "runs": [
-          48453138294,
-          48453138105,
-          48453138099,
-          48453138035,
-          48453138009
-        ],
-        "main_runs": [
-          48453565293,
-          48453565224,
-          48453565165,
-          48453564998,
-          48453564944,
-          48453564918
-        ]
-      },
-      {
-        "pr": 29,
-        "sha": "e24b90dccced8c35aeeabe80de1833d2da24420f",
-        "candidate": "fb73eab270a3b2d010568b080ed3c193ccce1045",
-        "runs": [
-          48454170300,
-          48454169457,
-          48454168650,
-          48454168574,
-          48454168726,
-          48454162573
-        ],
-        "main_runs": [
-          48455070936,
-          48455070878,
-          48455071015,
-          48455071033,
-          48455071036,
-          48455070942
-        ]
-      },
-      {
-        "pr": 30,
-        "sha": "4fff382611612304f4344ce06f3b39c54bef2ca7",
-        "candidate": "85dd94f730e97d8c81008a0eace8ea45522d1ecd",
-        "runs": [
-          48455117652,
-          48455117787,
-          48455117618,
-          48455108376
-        ],
-        "main_observed_runs": [
-          48455491933,
-          48455491866,
-          48455491857,
-          48455491914
-        ],
-        "main_status": "4/4 completed success"
-      },
-      {
-        "pr": 31,
-        "sha": "569b6b75d0eb314f32ae30fa754345a4b2675820",
-        "candidate": "39079797786006d240ebed92e65e3063f89668ab",
-        "runs": [
-          48469733104,
-          48469732752,
-          48469732747,
-          48469732737,
-          48469732680,
-          48469725849
-        ],
-        "main_status": "6/6 PASS",
-        "main_runs": [
-          48470085075,
-          48470083974,
-          48470083926,
-          48470083925,
-          48470083904,
-          48470083884
-        ]
-      },
-      {
-        "pr": 32,
-        "sha": "2c13489849cd333587a075d6cb1884e3af17e2d6",
-        "candidate": "8a8a80984fce7a99820ee43a2e9bf1cf9bfa61d5",
-        "runs": [
-          48470630109,
-          48470630076,
-          48470630001,
-          48470630047,
-          48470630081,
-          48470623090
-        ],
-        "main_runs": [
-          {
-            "id": 48470975416,
-            "name": "File Steward - tracked-tree audit",
-            "status": "completed",
-            "conclusion": "success"
-          },
-          {
-            "id": 48470975422,
-            "name": "Windows actual wallpaper readback",
-            "status": "completed",
-            "conclusion": "success"
-          },
-          {
-            "id": 48470975401,
-            "name": "Windows packaged executable launch and capture",
-            "status": "completed",
-            "conclusion": "success"
-          },
-          {
-            "id": 48470975428,
-            "name": "Windows actual cross-version upgrade",
-            "status": "completed",
-            "conclusion": "success"
-          },
-          {
-            "id": 48470975427,
-            "name": "ShiftMe CI",
-            "status": "completed",
-            "conclusion": "success"
-          },
-          {
-            "id": 48470975536,
-            "name": "Windows approved Setup and installed lifecycle",
-            "status": "completed",
-            "conclusion": "success"
-          }
-        ],
-        "main_status": "6/6 PASS",
-        "native_monitor_job": 148893636089,
-        "windows_tests": 156,
-        "windows_skipped": 3
-      },
-      {
-        "pr": 33,
-        "sha": "26235d6e4bdcbf1649d671dc76bb0009ed9137c9",
-        "candidate": "8e85f69a1db66c3c99449e2832320f2a342eeb31",
-        "runs": [
-          48471320450,
-          48471320526,
-          48471320893
-        ],
-        "main_runs": [
-          {
-            "id": 48471616548,
-            "name": "File Steward - tracked-tree audit",
-            "status": "completed",
-            "conclusion": "success"
-          },
-          {
-            "id": 48471616527,
-            "name": "Windows approved Setup and installed lifecycle",
-            "status": "completed",
-            "conclusion": "success"
-          },
-          {
-            "id": 48471616653,
-            "name": "Windows actual cross-version upgrade",
-            "status": "completed",
-            "conclusion": "success"
-          },
-          {
-            "id": 48471616604,
-            "name": "ShiftMe CI",
-            "status": "completed",
-            "conclusion": "success"
-          }
-        ],
-        "main_status": "4/4 PASS",
-        "setup_job": 148895964029
-      }
-    ],
-    "verified": {
-      "installed_setup_job": 148834160001,
-      "cross_version_upgrade_job": 148834159917,
-      "scope": "Hosted Windows signed-update preparation, actual per-monitor API and bilingual interactive installer; no physical owner hardware, production signed handoff or legal clearance.",
-      "update_prepare": {
-        "pr": 31,
-        "exact_candidate": "39079797786006d240ebed92e65e3063f89668ab",
-        "main": "569b6b75d0eb314f32ae30fa754345a4b2675820",
-        "production_signer": false
-      },
-      "monitor": {
-        "pr": 32,
-        "windows_tests": 156,
-        "skipped": 3,
-        "native_job": 148893636089,
-        "hosted_monitors": 1,
-        "synthetic_mixed_orientation": true,
-        "physical": false
-      },
-      "bilingual_setup": {
-        "pr": 33,
-        "job": 148895964029,
-        "english_desktop": false,
-        "spanish_desktop": true,
-        "installed_launch": true,
-        "uninstall": true,
-        "setup_sha256": "9f73db83b883ace0d6eeee6a609fab3a00756dd1c8fc1f0a82c3a4b67e962902"
-      }
-    },
-    "release_published": false,
-    "owner_acceptance": false,
-    "blockers": [
-      "Approved production signer/feed and real signed updater acceptance",
-      "Complete native/static third-party redistribution review",
-      "Physical login/power/mixed-monitor/removable-media acceptance",
-      "Managed shared contract public-copy authorization unresolved"
-    ],
-    "candidates": [
-      {
-        "pr": 30,
-        "initial": "db0882bb5ba5b2af1c96a8aeab7e5633645071c6",
-        "initial_runs": [
-          48454569589,
-          48454569367,
-          48454569017,
-          48454560580
-        ],
-        "reconciled": "85dd94f730e97d8c81008a0eace8ea45522d1ecd",
-        "observed_runs": [
-          48455117618,
-          48455117652,
-          48455117787,
-          48455108376
-        ],
-        "state": "merged"
-      }
-    ]
-  },
-  "master_sync_pr": 217,
+  "master_sync_pr": 218,
   "last_six_phase_integration": {
     "pr": 27,
     "sha": "973da76fe9767e9f7b08db54dd22ac5b6f150f32",

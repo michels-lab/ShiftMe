@@ -14,10 +14,14 @@ Hosted exact source QA performs actual compiled Setup, silent install/launch/rei
 
 Public stable metadata is origin/size bounded; automatic network check is opt-in and throttled. Local official Setup preparation requires an independently approved trusted Authenticode SHA-256 pin and exact stable asset hash/size. Unique staging, full independent verified library backup, separate confirmation and post-close profile/backup revalidation precede interactive handoff. No production pin is approved; action stays disabled. Handoff is not installation success. No public release or signed feed exists.
 
+Actual native Authenticode and protected signed Setup handoff passed on disposable Windows with a temporary trusted fixture, including wrong pin/version and tampered/unsigned rejection, independent backup, installation and profile preservation. Production pin remains absent. [Exact main job](https://github.com/michels-lab/ShiftMe/actions/runs/48572200559/job/149242967253).
+
 ## Third-party provenance
 
 Actual build notice collector records five upstream notices and 74 native binaries in the observed #33 job; 30 exact source-byte matches, zero unresolved/ambiguous direct/delay PE import names. This is not runtime DLL resolution proof or legal clearance. Static Pillow/wheel dependencies, embedded bootloader code, Microsoft runtime/Inno redistribution, source offers and exact license terms require independent review. Inventory and notices are included in the actual candidate. Do not authorize release from this inventory alone.
 
+The actual merged embedded inventory contains 260 PYZ modules and 155 base-library entries; 305 stdlib, 80 distribution candidates and 30 product. The build manifest binds every installed expected file and four static inputs; actual engine banner 6.7.1 and six compiler inputs are recorded separately from PE launcher version. Candidate verified 1,021 expected files plus two explicit Inno lifecycle files and zero unexpected on installation, reinstall, historical upgrade and signed fixture. [Evidence](https://github.com/michels-lab/ShiftMe/actions/runs/48573101809/job/149246206172). No legal clearance inferred.
+
 ## Remaining release gates
 
-Approved production signer and feed, actual signed updater acceptance, complete third-party redistribution review, physical Windows login/power/mixed-monitor/removable-media acceptance and applicable master release gates. Android remains deferred. No stable release has been published.
+Approved production signer and feed, production signed updater acceptance, complete third-party redistribution review, physical Windows login/power/mixed-monitor/removable-media acceptance and applicable master release gates. Android remains deferred. No stable release has been published.
