@@ -62,6 +62,8 @@ jobs:
           python -m tools.build_product_icon
           if ($LASTEXITCODE -ne 0) { exit $LASTEXITCODE }
           python -m PyInstaller --noconfirm --clean --onedir --windowed --name ShiftMe --paths . --icon build/product-brand/ShiftMe.ico --add-data "branding;branding" packaging/windows/launch.py
+      - name: Verify packaged artwork against approved source
+        run: python -m tools.living_worlds_catalog_gate --bundle dist/ShiftMe
       - name: Include approved local EULA and actual build notices in portable candidate
         run: |
           python -m tools.build_windows_setup --check-only
