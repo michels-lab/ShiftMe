@@ -8,9 +8,9 @@
   "verified_milestones": 4,
   "total_milestones": 10,
   "previous_progress_percent": 40,
-  "current_phase": "M04 verified. #37 bounded local diagnostic/monitor preflight; #35 native signed fixture handoff solved; #38 embedded provenance; #39 exact installed tree and actual compiler provenance merged. Physical Windows, production trust and full redistribution review pending. Interactive preview and paused one-off phase application candidate prepared; exact QA pending.",
-  "source_merge_sha": "c3908894238b18e80f675a6c1b4bf434e805c712",
-  "candidate_source_sha": "0e721a6fb4bd97c9b3794e1f149d23d9e514c6eb",
+  "current_phase": "M04 verified. #41 verified native wallpaper and #42 local legal viewer merged. #44 collection transaction pipeline and #45 tray registration lifecycle candidates pending exact integration. Production signer, redistribution and physical Windows acceptance remain open.",
+  "source_merge_sha": "a2a44a88268e4bbbddc26ce7a4d3ca50ff1a100c",
+  "candidate_source_sha": "67e192c20ad036dc6ad2108a2c570f8563c4a5d2",
   "owner_acceptance": false,
   "milestones": [
     {
@@ -105,77 +105,92 @@
     }
   ],
   "master_sync_status": "MASTER_SYNC_BLOCKED",
-  "master_sync_reason": "Master #224 is open and conflicts with current main while modifying the same central progress reports. Do not overwrite concurrent report edits; reconcile after #224.",
-  "next_action": "Complete exact #41/#42 candidate CI; integrate only passing current heads, reconcile base changes; refresh central row after concurrent #224 is resolved. Production trust, redistribution and physical acceptance remain.",
+  "master_sync_reason": "Concurrent master #224 and #225 both edit central progress files; observed central main 598fecbe230969a7808988c6f821a52dc91ce70d. No overlapping write.",
+  "next_action": "Converge #44 and #45 on exact current base, verify post-merge Windows workflows, then reconcile central ShiftMe row. No Android or stable release until Windows gates.",
   "last_granada": {
     "date": "2026-12-10",
     "progress_before": 40,
     "progress_after": 40,
     "merged_prs": [
       {
-        "pr": 40,
-        "sha": "c3908894238b18e80f675a6c1b4bf434e805c712",
-        "candidate": "0e721a6fb4bd97c9b3794e1f149d23d9e514c6eb",
+        "pr": 41,
+        "sha": "5897dfc2ce56e3532e9280cb48ea4839d94679f7",
+        "candidate": "2345d4f8d651e871305abae9af254905c66f6d20",
         "runs": [
-          48576957249,
-          48577002263,
-          48577002428,
-          48577002429,
-          48577002323,
-          48577002630
+          48578733528,
+          48578753835,
+          48578753883,
+          48578753806,
+          48578753981,
+          48578753960
         ],
         "main_runs": [
-          48578061048,
-          48578061353,
-          48578061095,
-          48578061457,
-          48578061109,
-          48578061080
+          48585139387,
+          48585137913,
+          48585138699,
+          48584856456,
+          48584847124,
+          48584846659
         ],
         "main_status": "6/6 PASS"
+      },
+      {
+        "pr": 42,
+        "sha": "a2a44a88268e4bbbddc26ce7a4d3ca50ff1a100c",
+        "candidate": "67e192c20ad036dc6ad2108a2c570f8563c4a5d2",
+        "runs": [
+          48585262911,
+          48585258520,
+          48585258597,
+          48585258389,
+          48585258881
+        ],
+        "main_runs": [
+          48586794117,
+          48586793439,
+          48586793357,
+          48586793168,
+          48586793196,
+          48586793297
+        ],
+        "main_status": "queued at observation"
       }
     ],
     "open_candidates": [
       {
-        "pr": 41,
-        "sha": "2345d4f8d651e871305abae9af254905c66f6d20",
-        "original": "78366adcce2338bfb9ce239cb794637accf156d2",
-        "original_runs": [
-          48577555435,
-          48577571984,
-          48577572149,
-          48577572253,
-          48577571932,
-          48577572224
-        ],
-        "original_status": "6/6 PASS",
-        "current_success": [
-          48578753835,
-          48578753883
-        ],
-        "current_pending": [
-          48578753981,
-          48578753960,
-          48578753806
+        "pr": 44,
+        "sha": "e21ee965256cb2e7a54e602da6a934e9a83cc134",
+        "branch": "feat/windows-library-transaction-pipeline",
+        "original": "6434320d232ed93a13bb8bc0ce38b84dd8a18d7d",
+        "original_windows_job": 149293360886,
+        "original_windows_result": "194 tests, 3 skipped, 6 new cases PASS",
+        "current_runs": [
+          48587029589,
+          48587029271,
+          48587029363,
+          48587029425,
+          48587029540,
+          48587009611
         ]
       },
       {
-        "pr": 42,
-        "sha": "c5b59be3255fcb7160bb63b33ee042ca6039ade8",
-        "current_success": [
-          48578618769,
-          48578618894
-        ],
-        "current_pending": [
-          48578618770,
-          48578618819,
-          48578618751
+        "pr": 45,
+        "sha": "030ddc441da10c3529bf7fb561dea8c686bd87e8",
+        "branch": "fix/windows-tray-registration-lifecycle",
+        "current_runs": [
+          48586635633,
+          48586635450,
+          48586635654,
+          48586635607,
+          48586635834,
+          48586620287
         ]
       }
     ],
     "verified": {
-      "scope": "Merged six-phase interactive preview; Windows 183 tests with 3 native-separated skips; current candidates native and legal viewer gates partially verified.",
-      "windows_job": 149260108848
+      "scope": "Integrated verified wallpaper and bilingual local legal viewer, root library transaction pipeline with single verified original read, and native tray recovery candidate.",
+      "legal_viewer_job": 149289793553,
+      "legal_documents": 7
     },
     "release_published": false,
     "owner_acceptance": false,
@@ -429,42 +444,35 @@
   },
   "master_sync_commit": "ade3543be19c3161112671a38965da8b944c77a4",
   "current_granada_candidate": {
-    "status": "#40 merged; #41 and #42 open; exact current candidate gates pending",
+    "status": "#44/#45 open; exact current head verification pending",
     "open_candidates": [
       {
-        "pr": 41,
-        "sha": "2345d4f8d651e871305abae9af254905c66f6d20",
-        "original": "78366adcce2338bfb9ce239cb794637accf156d2",
-        "original_runs": [
-          48577555435,
-          48577571984,
-          48577572149,
-          48577572253,
-          48577571932,
-          48577572224
-        ],
-        "original_status": "6/6 PASS",
-        "current_success": [
-          48578753835,
-          48578753883
-        ],
-        "current_pending": [
-          48578753981,
-          48578753960,
-          48578753806
+        "pr": 44,
+        "sha": "e21ee965256cb2e7a54e602da6a934e9a83cc134",
+        "branch": "feat/windows-library-transaction-pipeline",
+        "original": "6434320d232ed93a13bb8bc0ce38b84dd8a18d7d",
+        "original_windows_job": 149293360886,
+        "original_windows_result": "194 tests, 3 skipped, 6 new cases PASS",
+        "current_runs": [
+          48587029589,
+          48587029271,
+          48587029363,
+          48587029425,
+          48587029540,
+          48587009611
         ]
       },
       {
-        "pr": 42,
-        "sha": "c5b59be3255fcb7160bb63b33ee042ca6039ade8",
-        "current_success": [
-          48578618769,
-          48578618894
-        ],
-        "current_pending": [
-          48578618770,
-          48578618819,
-          48578618751
+        "pr": 45,
+        "sha": "030ddc441da10c3529bf7fb561dea8c686bd87e8",
+        "branch": "fix/windows-tray-registration-lifecycle",
+        "current_runs": [
+          48586635633,
+          48586635450,
+          48586635654,
+          48586635607,
+          48586635834,
+          48586620287
         ]
       }
     ],
@@ -616,6 +624,85 @@
     "owner_acceptance": false,
     "blockers": [
       "#35 exact signed fixture candidate pending",
+      "Approved production signer/feed and real production signed updater acceptance",
+      "Complete native/static third-party redistribution review",
+      "Physical login/power/mixed-monitor/removable-media acceptance",
+      "Managed shared contract public-copy authorization unresolved"
+    ]
+  },
+  "history_interaction_granada_20261210": {
+    "date": "2026-12-10",
+    "progress_before": 40,
+    "progress_after": 40,
+    "merged_prs": [
+      {
+        "pr": 40,
+        "sha": "c3908894238b18e80f675a6c1b4bf434e805c712",
+        "candidate": "0e721a6fb4bd97c9b3794e1f149d23d9e514c6eb",
+        "runs": [
+          48576957249,
+          48577002263,
+          48577002428,
+          48577002429,
+          48577002323,
+          48577002630
+        ],
+        "main_runs": [
+          48578061048,
+          48578061353,
+          48578061095,
+          48578061457,
+          48578061109,
+          48578061080
+        ],
+        "main_status": "6/6 PASS"
+      }
+    ],
+    "open_candidates": [
+      {
+        "pr": 41,
+        "sha": "2345d4f8d651e871305abae9af254905c66f6d20",
+        "original": "78366adcce2338bfb9ce239cb794637accf156d2",
+        "original_runs": [
+          48577555435,
+          48577571984,
+          48577572149,
+          48577572253,
+          48577571932,
+          48577572224
+        ],
+        "original_status": "6/6 PASS",
+        "current_success": [
+          48578753835,
+          48578753883
+        ],
+        "current_pending": [
+          48578753981,
+          48578753960,
+          48578753806
+        ]
+      },
+      {
+        "pr": 42,
+        "sha": "c5b59be3255fcb7160bb63b33ee042ca6039ade8",
+        "current_success": [
+          48578618769,
+          48578618894
+        ],
+        "current_pending": [
+          48578618770,
+          48578618819,
+          48578618751
+        ]
+      }
+    ],
+    "verified": {
+      "scope": "Merged six-phase interactive preview; Windows 183 tests with 3 native-separated skips; current candidates native and legal viewer gates partially verified.",
+      "windows_job": 149260108848
+    },
+    "release_published": false,
+    "owner_acceptance": false,
+    "blockers": [
       "Approved production signer/feed and real production signed updater acceptance",
       "Complete native/static third-party redistribution review",
       "Physical login/power/mixed-monitor/removable-media acceptance",

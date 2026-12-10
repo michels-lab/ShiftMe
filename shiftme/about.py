@@ -9,6 +9,7 @@ import webbrowser
 from PIL import Image,ImageDraw,ImageFont,ImageTk
 from . import __version__
 from .product_brand import product_image
+from .legal import open_viewer
 
 ASSET_HASHES={
     "michel_duarte_avatar.jpg":"f17d80e7755d1f73d3425da4211cdafebfc3a425877e950e4d204f96c743b214",
@@ -95,6 +96,7 @@ class About:
         self.required=[]
         self.photos=[]
         self.links=[]
+        self.legal_window=None
         self.opener=opener
         parent.update_idletasks()
         width=max(600,min(820,parent.winfo_width()-32))
@@ -143,12 +145,24 @@ class About:
             self.required.append(button); self.links.append(button)
         self.label(panel,self.profile["copyright"],color=MUTED,font=("Segoe UI",9))
         self.label(panel,"Licencia de uso personal v2.0 · Canal estable pendiente.",color=MUTED,font=("Segoe UI",9))
-        close=ttk.Button(panel,text="Cerrar",command=self.close)
-        close.pack(anchor="e",pady=(6,0))
-        self.required.append(close)
+        footer=ttk.Frame(panel)
+        footer.pack(fill="x",pady=(6,0))
+        self.legal_button=ttk.Button(footer,text="Licencias y avisos",command=self.open_legal)
+        self.legal_button.pack(side="left")
+        close=ttk.Button(footer,text="Cerrar",command=self.close)
+        close.pack(side="right")
+        self.required.extend((self.legal_button,close))
+        self.window.bind("<Control-l>",lambda _:self.open_legal())
         self.window.protocol("WM_DELETE_WINDOW",self.close)
         self.window.deiconify()
         self.window.update_idletasks()
+
+    def open_legal(self):
+        if self.legal_window is not None and self.legal_window.winfo_exists():
+            self.legal_window.lift()
+            return self.legal_window
+        self.legal_window=open_viewer(self.window)
+        return self.legal_window
 
     def close(self):
         """Destroy Tk-owned images and callbacks on the creating GUI thread."""
@@ -167,6 +181,8 @@ class About:
         self.required.clear()
         self.links.clear()
         self.portrait=self.studio_logo=self.product_logo=None
+        self.legal_window=None
+        self.legal_button=None
         self.window.destroy()
         if callback is not None:
             callback(self)
