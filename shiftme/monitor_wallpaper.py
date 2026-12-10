@@ -7,7 +7,7 @@ import os
 import re
 from .core import read_bmp
 from .display import render, bounded_size
-from .render_cache import CachePreparation
+from .render_cache import CachePreparation,verified_target
 
 MAX_MONITORS=8
 MAX_BATCH_BYTES=256*1024*1024
@@ -98,9 +98,11 @@ class MonitorAdapter:
                     "windows_status":status,"windows_position":position,"per_monitor":reason}
 
     def apply(self,source,mode,*,before_apply=None):
+        return self.apply_bitmap(read_bmp(source),mode,before_apply=before_apply)
+
+    def apply_bitmap(self,raw,mode,*,before_apply=None):
         if mode not in ALL_MODES:
             raise ValueError("Invalid per-monitor mode")
-        raw=read_bmp(source)
         with CachePreparation() as preparation, self.backend() as desktop:
             rows=topology(desktop.monitors())
             previous,position=restorable(desktop,rows)
@@ -113,21 +115,7 @@ class MonitorAdapter:
             targets={}
             for size in sizes:
                 data=render(raw,size,ALL_MODES[mode])
-                dest=cache/(sha256(data).hexdigest()+".bmp")
-                if dest.is_symlink() or (dest.exists() and not dest.is_file()):
-                    raise ValueError("Unsafe monitor cache file")
-                if not dest.exists() and len([p for p in cache.iterdir() if MANAGED.fullmatch(p.name)])>=MAX_CACHE_FILES:
-                    raise OSError("Monitor cache full; preserve active images and review generated files")
-                try:
-                    valid=read_bmp(dest)==data
-                except (OSError,ValueError):
-                    valid=False
-                if not valid:
-                    # If Windows already uses this path, never overwrite a corrupt
-                    # active file while preparing a different application.
-                    if any(same_path(v,str(dest)) for v in previous.values()):
-                        raise ValueError("Active monitor cache file is damaged")
-                    preparation.write(dest,data)
+                dest=verified_target(cache,data,preparation,limit=MAX_CACHE_FILES)
                 targets[size]=dest.resolve(strict=True)
             plan={m.device:targets[bounded_size(m.size)] for m in rows}
             if topology(desktop.monitors())!=rows or desktop.position()!=position or desktop.status()!=1:
