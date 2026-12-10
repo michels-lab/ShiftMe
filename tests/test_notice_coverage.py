@@ -3,7 +3,7 @@ import hashlib
 import tempfile
 import unittest
 from pathlib import Path,PurePosixPath
-from tools.notice_coverage import NoticeCollector,collect_candidates
+from tools.notice_coverage import NoticeCollector,collect_candidates,component_name
 from shiftme.legal import catalog,document_text
 import json
 
@@ -39,23 +39,47 @@ class NoticeCoverage(unittest.TestCase):
             collector=NoticeCollector(dest)
             coverage=collector.distributions(embedded,native,distribution=dists.__getitem__)
             by={r["name"]:r for r in coverage}
-            self.assertEqual(set(by),set(dists))
-            self.assertEqual(by["Missing"]["status"],"missing")
-            self.assertEqual(by["Native-extra"]["evidence"],["exact-native-source-match"])
+            self.assertEqual(set(by),{component_name(name) for name in dists})
+            self.assertEqual(by["missing"]["status"],"missing")
+            self.assertEqual(by["native-extra"]["evidence"],["exact-native-source-match"])
             self.assertEqual(len(by["Pillow"]["evidence"]),2)
             self.assertEqual(len(collector.notices),4)
             for row in collector.notices:
                 raw=(dest/row["file"]).read_bytes()
                 self.assertEqual(row["sha256"],hashlib.sha256(raw).hexdigest())
-                self.assertEqual(raw,(row["component"]+" original license").encode())
+                self.assertEqual(raw,(by[row["component"]]["distribution_name"]+" original license").encode())
             (dest/"inventory.json").write_text(json.dumps({"notices":collector.notices,"distribution_notice_coverage":coverage}),encoding="utf-8")
             docs,status=catalog(bundle)
             self.assertEqual(len(docs),6)
             self.assertIn("1 componente",status)
             self.assertTrue(all(document_text(d).endswith("original license") for d in docs[2:]))
-            by["Example"]["notice_files"]=["Missing/fake.txt"]
+            by["example"]["notice_files"]=["missing/fake.txt"]
             (dest/"inventory.json").write_text(json.dumps({"notices":collector.notices,"distribution_notice_coverage":coverage}),encoding="utf-8")
             self.assertEqual(len(catalog(bundle)[0]),2)
+
+    def test_install_paths_are_stable_across_metadata_casing(self):
+        self.assertEqual(component_name("Pillow"),"Pillow")
+        self.assertEqual(component_name("pillow"),"Pillow")
+        self.assertEqual(component_name("PyInstaller"),"pyinstaller")
+        self.assertEqual(component_name("PYINSTALLER"),"pyinstaller")
+        self.assertEqual(component_name("Native_Extra"),component_name("native-extra"))
+        with tempfile.TemporaryDirectory() as tmp:
+            root=Path(tmp)
+            names=("pillow","pyinstaller")
+            dists={}
+            for name in names:
+                directory=root/name
+                rel=f"{name}.dist-info/licenses/LICENSE.txt"
+                dists[name]=Dist(directory,name,"1",[rel])
+                p=directory/rel; p.parent.mkdir(parents=True); p.write_bytes(b"exact upstream")
+            dest=root/"bundle"; dest.mkdir()
+            collector=NoticeCollector(dest)
+            coverage=collector.distributions(
+                {"distribution_candidates":[{"name":name,"version":"1"} for name in names]},
+                {"binaries":[]},distribution=dists.__getitem__)
+            self.assertEqual({x["file"] for x in collector.notices},
+                             {"Pillow/001-LICENSE.txt","pyinstaller/001-LICENSE.txt"})
+            self.assertEqual({x["name"] for x in coverage},{"Pillow","pyinstaller"})
 
     def test_conflicting_version_and_required_absent_fail_closed(self):
         embedded,native=self.evidence()

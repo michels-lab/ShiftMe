@@ -9,11 +9,18 @@ NAME=re.compile(r"[A-Za-z0-9][A-Za-z0-9._-]{0,79}\Z")
 MAX_NOTICE=2*1024*1024
 MAX_NOTICES=128
 REQUIRED={"pillow","pyinstaller"}
+# Installed paths are a product compatibility contract, not a display
+# spelling from wheel metadata. Preserve the historical directory names.
+HISTORICAL_COMPONENTS={"pillow":"Pillow","pyinstaller":"pyinstaller"}
 
 def normalize(name):
     if not isinstance(name,str) or not NAME.fullmatch(name):
         raise ValueError("Unsafe distribution name")
     return re.sub(r"[-_.]+","-",name).casefold()
+
+def component_name(name):
+    key=normalize(name)
+    return HISTORICAL_COMPONENTS.get(key,key)
 
 def collect_candidates(embedded,native):
     """Union exact native-source distribution matches and embedded candidates.
@@ -76,6 +83,7 @@ class NoticeCollector:
         coverage=[]
         for candidate in collect_candidates(embedded,native):
             name=candidate["name"]
+            component=component_name(name)
             dist=distribution(name)
             if normalize(dist.metadata.get("Name") or name)!=normalize(name) or dist.version!=candidate["version"]:
                 raise ValueError("Distribution identity changed during collection")
@@ -87,11 +95,11 @@ class NoticeCollector:
                 if not source.is_file():
                     absent.append(str(rel).replace("\\","/"))
                     continue
-                row=self.save(name,source,f"{index:03d}-{rel.name}")
+                row=self.save(component,source,f"{index:03d}-{rel.name}")
                 rows.append(row["file"])
             status="collected" if rows and not absent else "partial" if rows else "missing"
             if normalize(name) in REQUIRED and status!="collected":
                 raise ValueError("Required upstream notices unavailable: "+name)
-            coverage.append({**candidate,"status":status,"notice_files":rows,
+            coverage.append({**candidate,"distribution_name":name,"name":component,"status":status,"notice_files":rows,
                 "missing_records":absent})
         return coverage
