@@ -29,6 +29,7 @@ from .install_lifecycle import installer_presence,remove_owned_startup
 from .tray import NativeTray
 from .about import About
 from .update_ui import UpdateUI
+from .update_install import prepare as prepare_update, handoff as handoff_update, discard as discard_update
 from .product_brand import tk_product_icon
 from .full_backup import export_library,import_library,inspect_library,_all_ids
 from .archive_preview import PreviewJob,PreviewCancelled,wait_preview
@@ -97,7 +98,8 @@ class App:
         ttk.Button(header,text="Acerca de",command=self.about).pack(side="right")
         self.hide_button=ttk.Button(header,text="Bandeja",command=self.hide,state="disabled")
         self.hide_button.pack(side="right",padx=(0,5))
-        self.updates=UpdateUI(window,header,self.root)
+        self.prepared_update=None
+        self.updates=UpdateUI(window,header,self.root,install=self.install_update)
         ttk.Label(panel,text="Your day. Your atmosphere.").pack(anchor="w")
         self.status=tk.StringVar(value=("Horario anterior migrado a seis fases; automatización pausada. Revisa y guarda los horarios." if self._schedule_migration else "Seis imágenes por colección. Cambio automático opcional."))
         self.live=tk.StringVar()
@@ -514,6 +516,33 @@ class App:
             if not self.closing:
                 self._activation_after=self.window.after(200,self.poll_activation)
 
+    def install_update(self,release):
+        if self.closing or self._archive_active or self._exit_pending or self.theme_editor is not None:
+            return
+        self.updates.close_dialog()
+        source=filedialog.askopenfilename(parent=self.window,title="Selecciona el instalador oficial descargado",filetypes=[("Instalador Windows","*.exe")])
+        if not source: return
+        backup=filedialog.asksaveasfilename(parent=self.window,title="Respaldo previo a la actualización",defaultextension=".shiftmelibrary",filetypes=[("Biblioteca ShiftMe","*.shiftmelibrary")],initialfile="ShiftMe-previo-actualizacion.shiftmelibrary")
+        if not backup: return
+        if not messagebox.askyesno("Preparar actualización","Se verificará la firma y se creará un respaldo completo. No se instalará nada todavía. ¿Continuar?",parent=self.window): return
+        prepared=None
+        try:
+            with self.archive_scope() as entered:
+                if not entered: return
+                prepared=self.run_archive_job(lambda progress:prepare_update(self.root,release,source,backup,progress=progress),heading="Verificando actualización y respaldo",cancellable=True)
+            if self._exit_pending or self.closing:
+                discard_update(self.root,prepared)
+                return
+            if not messagebox.askyesno("Instalador verificado","El respaldo está guardado. ¿Cerrar ShiftMe y abrir el instalador interactivo?",parent=self.window):
+                discard_update(self.root,prepared)
+                return
+            self.prepared_update=prepared
+            self.quit()
+        except PreviewCancelled:
+            self.status.set("Preparación cancelada; no se ejecutó ningún instalador.")
+        except Exception as exc:
+            messagebox.showerror("Actualización no preparada",str(exc),parent=self.window)
+
     def quit(self):
         if self.closing:
             return
@@ -896,10 +925,17 @@ def main(argv=None):
                 startup=installed_startup()
             except ERRORS:
                 pass
-            App(window,root,tray=NativeTray(),startup=startup,background=args.background,activation=activation,initial_backup=backup_state,verified_settings=verified)
+            app=App(window,root,tray=NativeTray(),startup=startup,background=args.background,activation=activation,initial_backup=backup_state,verified_settings=verified)
             if not args.background:
                 window.deiconify()
             window.mainloop()
+            prepared=app.prepared_update
+        if prepared is not None:
+            try:
+                handoff_update(root,prepared)
+            except Exception as exc:
+                window=None
+                raise RuntimeError("No se abrió el instalador. El respaldo se conserva. "+str(exc)) from exc
     except ERRORS as exc:
         try:
             if window is None:
