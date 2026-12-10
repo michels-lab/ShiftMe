@@ -185,3 +185,8 @@ Master [#217](https://github.com/michels-lab/Michel-Software-Standards/pull/217)
 ### Central convergence
 
 [Master #218](https://github.com/michels-lab/Michel-Software-Standards/pull/218) exact governance 48574665736 PASS, merged `ade3543be19c3161112671a38965da8b944c77a4`. Verified current ShiftMe row 40%, latest source c3ed87d7, all four PRs candidate and main PASS; other project rows preserved. Central post-merge governance 48574871769 queued at observation.
+
+
+## 2026-12-10 — Six-phase interactive Windows preview candidate
+
+40% (4/10) unchanged. Isolated branch `feat/windows-phase-preview-controls` from `e00673c7e1e99bc0b5f67e85dcdf718b3765a138`: current-phase following, next transition countdown (including wrap), explicit paused one-off application of a selected phase/collection/display mode without preference promotion, and accurate anonymous session journal outcomes. Incomplete historical collections, live/persisted automatic mode and changed settings block one-off application. Source/Tk regression tests added; no hosted result, merge, physical acceptance, legal clearance or release claimed at creation. Existing production signer/feed and redistribution gates remain.

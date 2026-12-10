@@ -68,6 +68,15 @@ class Schedule:
                 return phase
         return "night"
 
+    def next_transition(self, moment):
+        """Next strictly future phase and minutes until its boundary (local clock)."""
+        point=moment.hour*60+moment.minute
+        for phase,start in zip(PHASES,self.times):
+            delta=minutes(start)-point
+            if delta>0:
+                return phase,start,delta
+        return PHASES[0],self.times[0],1440-point+minutes(self.times[0])
+
 @dataclass(frozen=True)
 class Settings:
     schedule: Schedule = Schedule()

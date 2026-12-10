@@ -105,3 +105,7 @@ Windows Setup builds now enumerate the exact PyInstaller CArchive and PYZ module
 ## Exact installed tree validation
 
 Normal Setup manifests bind every bundled file plus the approved bilingual licenses and taskbar guide to exact SHA-256 and byte size. The actual compiler engine banner version and separate launcher PE resource version and selected engine file hashes are recorded for review. Clean install, reinstall and historical upgrade verify the complete installed tree, allowing only explicit Inno-generated lifecycle files, and fail on unexpected stale/extra files. No user files are automatically deleted. Historical receipts without static hashes remain explicitly unbound.
+
+## Six-phase live preview and one-off wallpaper
+
+The dashboard follows the saved schedule's current phase automatically until a phase is selected manually; Ahora resumes following it. The next boundary includes a local-clock minute countdown, including midnight wrap. Aplicar vista explicitly applies the selected collection/phase/display mode while both live and saved automation are paused. It does not activate the collection, save drafts, change the schedule or enable automation. Historical 4/6 collections cannot be applied. The session journal distinguishes selected-preview outcomes from scheduled changes without collecting paths or collection IDs. Exact candidate validation is required before integration.
