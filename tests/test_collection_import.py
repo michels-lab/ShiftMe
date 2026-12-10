@@ -10,7 +10,7 @@ from shiftme.art import scene
 from shiftme.collection_import import inspect_collection, add_collection
 from shiftme.core import PHASES, LEGACY_PHASES, Schedule, Settings, save_settings, load_settings
 from shiftme.library import create_theme, originals, theme_dir
-from shiftme.recovery import export_selected
+from shiftme.recovery import export_selected, export_collection, verify_bundle
 
 
 class CollectionImportTests(unittest.TestCase):
@@ -95,6 +95,31 @@ class CollectionImportTests(unittest.TestCase):
         with self.assertRaisesRegex(ValueError, "seis"):
             inspect_collection(path)
 
+    def test_share_nonactive_pack_uses_neutral_defaults_and_exact_originals(self):
+        preview = inspect_collection(self.path)
+        added = add_collection(self.root, self.path, self.current, expected_digest=preview.archive_sha256)
+        before = self.preferences()
+        dest = self.base / "shared.shiftme"
+        export_collection(self.root, added.ident, self.current, dest)
+        settings, name, data = verify_bundle(dest)
+        self.assertEqual(settings, Settings(theme=added.ident))
+        self.assertEqual(name, preview.name)
+        self.assertEqual(data, self.images)
+        self.assertEqual(self.preferences(), before)
+        old = dest.read_bytes()
+        with self.assertRaises(FileExistsError):
+            export_collection(self.root, added.ident, self.current, dest)
+        self.assertEqual(dest.read_bytes(), old)
+        with self.assertRaises(ValueError):
+            export_collection(self.root, "horizon", self.current, self.base / "horizon.shiftme")
+        with self.assertRaises(ValueError):
+            export_collection(self.root, added.ident, Settings(), self.base / "stale.shiftme")
+        legacy = create_theme(self.root, "Old", {p:self.images[p] for p in LEGACY_PHASES}, historical=True)
+        with self.assertRaisesRegex(ValueError, "seis"):
+            export_collection(self.root, legacy, self.current, self.base / "legacy.shiftme")
+        self.assertFalse((self.base / "legacy.shiftme").exists())
+        self.assertEqual(self.preferences(), before)
+
     def test_empty_profile_remains_default_without_settings_file(self):
         root = self.base / "new"
         preview = inspect_collection(self.path)
@@ -144,6 +169,17 @@ class CollectionImportUI(unittest.TestCase):
                 self.assertEqual(len(list((root/"themes").iterdir())),2)
                 self.assertEqual(app.settings,settings)
                 self.assertEqual(app.selected_theme(),active)
+                self.assertEqual((root/"settings.json").read_bytes(),before)
+                self.assertEqual(calls,[])
+                shared=base/"shared.shiftme"
+                app.theme_var.set(next(k for k,v in app.choices.items() if v!=active and v!="horizon"))
+                with patch("shiftme.__main__.filedialog.asksaveasfilename",return_value=str(shared)):
+                    app.share_collection()
+                packed,name,data=verify_bundle(shared)
+                self.assertEqual(name,"Living World")
+                self.assertEqual(data,images)
+                self.assertFalse(packed.automatic)
+                self.assertEqual(app.settings,settings)
                 self.assertEqual((root/"settings.json").read_bytes(),before)
                 self.assertEqual(calls,[])
             finally:
