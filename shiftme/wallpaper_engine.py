@@ -10,11 +10,11 @@ from functools import lru_cache
 from pathlib import Path
 from queue import Queue,Empty
 from threading import Thread,Lock
-from .core import PHASES,Settings,read_bmp,atomic_bytes,load_settings
+from .core import PHASES,Settings,load_settings
 from .art import scene,preview_ppm
-from .library import preview_bitmap,image_path
+from .library import preview_bitmap,activation_bitmap
 from .display import preview as display_preview
-from .monitor_wallpaper import ALL_MODES,safe_folder
+from .monitor_wallpaper import ALL_MODES
 from .windows import primary_display_size
 
 class OperationCancelled(Exception):
@@ -128,23 +128,23 @@ class ApplyRequest:
 def builtin_bitmap(phase):
     return scene(phase)
 
-def source_path(root,theme,phase):
-    if phase not in PHASES:
+def verified_source(root,request,gate):
+    """Capture immutable, hash-bound bytes without blocking profile writes.
+
+    Published collections are immutable. A read-only snapshot must not hold
+    the profile write lock while decoding/validating a large collection:
+    an immediate safety pause can persist and cancel preparation meanwhile.
+    The mutation boundary checks the persisted profile again.
+    """
+    gate.check()
+    if request.phase not in PHASES:
         raise ValueError("Invalid phase")
-    if theme!="horizon":
-        return image_path(root,theme,phase,complete=True)
-    cache=safe_folder(Path(root)/"generated")
-    path=cache/("v2-"+phase+".bmp")
-    if path.is_symlink():
-        raise ValueError("Unsafe generated wallpaper path")
-    expected=builtin_bitmap(phase)
-    try:
-        valid=read_bmp(path)==expected
-    except (OSError,ValueError):
-        valid=False
-    if not valid:
-        atomic_bytes(path,expected)
-    return path
+    if load_settings(root)!=request.expected:
+        raise ValueError("Las preferencias cambiaron; vuelve a abrir ShiftMe.")
+    raw=(builtin_bitmap(request.phase) if request.settings.theme=="horizon"
+         else activation_bitmap(root,request.settings.theme,request.phase,check=gate.check))
+    gate.check()
+    return raw
 
 def render_preview(root,request,gate):
     gate.check()
@@ -165,8 +165,7 @@ def render_preview(root,request,gate):
 def apply_request(root,display,monitor,request,gate,*,wall=datetime.now):
     gate.check()
     settings=request.settings
-    path=source_path(root,settings.theme,request.phase)
-    gate.check()
+    raw=verified_source(root,request,gate)
     def begin():
         # Bind to persisted preferences even for a paused one-off audition.
         if load_settings(root)!=request.expected:
@@ -177,6 +176,6 @@ def apply_request(root,display,monitor,request,gate,*,wall=datetime.now):
     if settings.display_mode in ALL_MODES:
         if monitor is None:
             raise ValueError("La adaptación por monitor requiere Windows.")
-        return monitor.apply(path,settings.display_mode,before_apply=begin)
+        return monitor.apply_bitmap(raw,settings.display_mode,before_apply=begin)
     else:
-        return display.apply(path,settings.display_mode,size=request.size,before_apply=begin)
+        return display.apply_bitmap(raw,settings.display_mode,size=request.size,before_apply=begin)
