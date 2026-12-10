@@ -1,8 +1,8 @@
 {
   "schema_version": 1,
   "audit_kind": "deterministic_full_tracked_tree",
-  "tracked_files_total": 121,
-  "classified_files_total": 116,
+  "tracked_files_total": 124,
+  "classified_files_total": 119,
   "docs_content_inspected": 10,
   "large_docs_skipped": 0,
   "excluded_reports": 5,
@@ -14,8 +14,8 @@
     "config": 8,
     "document": 7,
     "index": 2,
-    "source": 43,
-    "test": 27,
+    "source": 44,
+    "test": 29,
     "text_metadata": 5,
     "workflow": 7
   },
@@ -23,8 +23,8 @@
     "POTENTIAL_UNLOGGED_CHANGES": 1
   },
   "finding_total": 1,
-  "inventory_fingerprint": "be12a789bb649b4a5c0cf5432902412a33d691e7a17bd065d26bfc62d79b0e26",
-  "evidence_fingerprint": "2fe38e870bf202a5f9fb4a8e61c37f50dd2763db426214e068166a414943395d",
+  "inventory_fingerprint": "ecca1b09dc77fe142be4d8d3d47540246bec7bd2c53c6b0bb9de4ed96556753d",
+  "evidence_fingerprint": "65d3d56995329e7bed6797cee3f9edcae796cbe34084fc8726099ed531ede14c",
   "files": [
     {
       "path": ".gitattributes",
@@ -101,7 +101,7 @@
       "role": "workflow",
       "purpose": "GitHub Actions automation",
       "certainty": "rule",
-      "blob": "09ab2d9b129eaff3c88c4d12a48a80e10ba60f4f"
+      "blob": "0b4f4e65456da76138a2b2e102f51ed94273b559"
     },
     {
       "path": ".github/workflows/windows-package-smoke.yml",
@@ -164,7 +164,7 @@
       "role": "config",
       "purpose": "machine-readable configuration",
       "certainty": "rule",
-      "blob": "4cadf3ccc8ab012794f8d8dee7b318fff76f6393"
+      "blob": "8d257d92daa1de9eb36184295356138a21f1e170"
     },
     {
       "path": ".michelslab/project.yml",
@@ -213,14 +213,14 @@
       "role": "bitacora",
       "purpose": "technical/audit change history",
       "certainty": "rule",
-      "blob": "509f260df1330bd004cb28750aa2acf5bfc4ddde"
+      "blob": "861bd302745cc6680df1b14573d055724493a769"
     },
     {
       "path": "README.md",
       "role": "index",
       "purpose": "navigation/onboarding",
       "certainty": "rule",
-      "blob": "51877b1101fa3c5cd7eb8fb8ac9cf4db13e5bbbf"
+      "blob": "deb54257157241e9e2bd2bc27f39adc12ef11482"
     },
     {
       "path": "branding/README.md",
@@ -297,7 +297,7 @@
       "role": "document",
       "purpose": "manual/decision/report/historical note",
       "certainty": "inferred",
-      "blob": "7159704d2383145f0128e2fa9b06097937104c27"
+      "blob": "c61841dd03551e6a3d6cc8809f178ba0529598b6"
     },
     {
       "path": "docs/WINDOWS_PACKAGING.md",
@@ -367,7 +367,7 @@
       "role": "source",
       "purpose": "code/test implementation",
       "certainty": "rule",
-      "blob": "597b97521e3e170492d78a3109c63e2c51ed1db3"
+      "blob": "e2d13ec060ba2ecee339f5b4ecb114527ba22b13"
     },
     {
       "path": "shiftme/about.py",
@@ -409,7 +409,7 @@
       "role": "source",
       "purpose": "code/test implementation",
       "certainty": "rule",
-      "blob": "75d4de6910a704ebd5066da3986e39388e9306aa"
+      "blob": "17f96444d0e9c9978ff9b17034d6aa6f2935d854"
     },
     {
       "path": "shiftme/derived_repair.py",
@@ -452,6 +452,13 @@
       "purpose": "code/test implementation",
       "certainty": "rule",
       "blob": "cf8caf14a9a722e0d9c442254d00309379eaa5c1"
+    },
+    {
+      "path": "shiftme/monitor_wallpaper.py",
+      "role": "source",
+      "purpose": "code/test implementation",
+      "certainty": "rule",
+      "blob": "664dd9dca83b2b31ba711ab7eb1dbe95588deb48"
     },
     {
       "path": "shiftme/product_brand.py",
@@ -608,6 +615,13 @@
       "blob": "f41f9f9f84025cae7508b4352aeddbbbf3bb7b13"
     },
     {
+      "path": "tests/test_monitor_wallpaper.py",
+      "role": "test",
+      "purpose": "code/test implementation",
+      "certainty": "rule",
+      "blob": "80a29f3ecff3264db3824e11131036e210b83a53"
+    },
+    {
       "path": "tests/test_native_dependency_inventory.py",
       "role": "test",
       "purpose": "code/test implementation",
@@ -699,11 +713,18 @@
       "blob": "6750a5792c37fea8565da25496a7732e6e04dac5"
     },
     {
+      "path": "tests/test_windows_monitor_native.py",
+      "role": "test",
+      "purpose": "code/test implementation",
+      "certainty": "rule",
+      "blob": "8f7eb06439ae4e130f36623dba03530a68269097"
+    },
+    {
       "path": "tests/test_windows_native.py",
       "role": "test",
       "purpose": "code/test implementation",
       "certainty": "rule",
-      "blob": "b915b9a465457d88ce5e5d2a702e9a5a5561bb7b"
+      "blob": "83c4bc56db362b6a73d4ce6577b94a7c8f2e5297"
     },
     {
       "path": "tools/build_product_icon.py",
@@ -841,11 +862,11 @@
   ],
   "findings": [
     {
-      "id": "1cd4f01d3171d7b4",
+      "id": "0ff5e452abd2ae32",
       "code": "POTENTIAL_UNLOGGED_CHANGES",
       "severity": "review",
       "path": "docs/INFRASTRUCTURE_AUDIT.md",
-      "observation": "72 implementation/config paths changed since this log's last commit; examples: .gitattributes, .github/workflows/windows-approved-setup.yml, .github/workflows/windows-cross-version-upgrade.yml, .github/workflows/windows-package-smoke.yml, .gitignore, .michelslab/project-progress.json",
+      "observation": "76 implementation/config paths changed since this log's last commit; examples: .gitattributes, .github/workflows/windows-approved-setup.yml, .github/workflows/windows-cross-version-upgrade.yml, .github/workflows/windows-native-runtime.yml, .github/workflows/windows-package-smoke.yml, .gitignore",
       "recommendation": "Inspect diffs and reconcile only meaningful decisions/results in the canonical log",
       "state": "REVIEW_REQUIRED"
     }

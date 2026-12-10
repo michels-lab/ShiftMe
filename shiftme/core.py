@@ -82,7 +82,7 @@ class Settings:
             raise ValueError("Invalid theme ID")
         if type(self.automatic) is not bool:
             raise ValueError("Invalid automatic setting")
-        if self.display_mode not in ("system", "fit", "fill"):
+        if self.display_mode not in ("system", "fit", "fill", "fit_all", "fill_all"):
             raise ValueError("Invalid display mode")
 
     def encode(self):

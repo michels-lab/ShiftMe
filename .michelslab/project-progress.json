@@ -8,9 +8,9 @@
   "verified_milestones": 4,
   "total_milestones": 10,
   "previous_progress_percent": 40,
-  "current_phase": "M04 verified; #27–30 exact candidate and main PASS. Signed update preparation/restore-point/handoff candidate; physical Windows and production signer/feed pending.",
-  "source_merge_sha": "4fff382611612304f4344ce06f3b39c54bef2ca7",
-  "candidate_source_sha": "85dd94f730e97d8c81008a0eace8ea45522d1ecd",
+  "current_phase": "M04 verified; #27–32 integrated after exact candidate PASS. #31 signed local staging/restore/handoff disabled until approved signer; #32 native one-monitor and synthetic mixed monitor PASS. #33 bilingual interactive installer candidate reconciled; physical Windows acceptance and signer pending.",
+  "source_merge_sha": "2c13489849cd333587a075d6cb1884e3af17e2d6",
+  "candidate_source_sha": "8a8a80984fce7a99820ee43a2e9bf1cf9bfa61d5",
   "owner_acceptance": false,
   "milestones": [
     {
@@ -105,8 +105,8 @@
     }
   ],
   "master_sync_status": "blocked",
-  "master_sync_reason": "MASTER_SYNC_BLOCKED: central source checkpoint #29; #30 exact main verified; candidate update preparation in progress. Reconcile on fresh master without concurrent overwrite.",
-  "next_action": "Verify signed preparation candidate; obtain approved signer/feed and full dependency obligations review; physical Windows acceptance before Android.",
+  "master_sync_reason": "MASTER_SYNC_BLOCKED: central #215 pending, current main evidence through #32 and #33 candidate not yet synchronized.",
+  "next_action": "Verify exact #32 main and reconciled #33; approve signer/feed and complete native/static redistribution review; physical login/power/mixed-monitor/removable-media acceptance before Android.",
   "last_granada": {
     "date": "2026-12-09",
     "progress_before": 40,
@@ -189,6 +189,83 @@
           48455491914
         ],
         "main_status": "4/4 completed success"
+      },
+      {
+        "pr": 31,
+        "sha": "569b6b75d0eb314f32ae30fa754345a4b2675820",
+        "candidate": "39079797786006d240ebed92e65e3063f89668ab",
+        "runs": [
+          48469733104,
+          48469732752,
+          48469732747,
+          48469732737,
+          48469732680,
+          48469725849
+        ],
+        "main_status": "6/6 PASS",
+        "main_runs": [
+          48470085075,
+          48470083974,
+          48470083926,
+          48470083925,
+          48470083904,
+          48470083884
+        ]
+      },
+      {
+        "pr": 32,
+        "sha": "2c13489849cd333587a075d6cb1884e3af17e2d6",
+        "candidate": "8a8a80984fce7a99820ee43a2e9bf1cf9bfa61d5",
+        "runs": [
+          48470630109,
+          48470630076,
+          48470630001,
+          48470630047,
+          48470630081,
+          48470623090
+        ],
+        "main_runs": [
+          {
+            "id": 48470975416,
+            "name": "File Steward - tracked-tree audit",
+            "status": "completed",
+            "conclusion": "success"
+          },
+          {
+            "id": 48470975422,
+            "name": "Windows actual wallpaper readback",
+            "status": "completed",
+            "conclusion": "success"
+          },
+          {
+            "id": 48470975401,
+            "name": "Windows packaged executable launch and capture",
+            "status": "completed",
+            "conclusion": "success"
+          },
+          {
+            "id": 48470975428,
+            "name": "Windows actual cross-version upgrade",
+            "status": "completed",
+            "conclusion": "success"
+          },
+          {
+            "id": 48470975427,
+            "name": "ShiftMe CI",
+            "status": "completed",
+            "conclusion": "success"
+          },
+          {
+            "id": 48470975536,
+            "name": "Windows approved Setup and installed lifecycle",
+            "status": "completed",
+            "conclusion": "success"
+          }
+        ],
+        "main_status": "6/6 PASS",
+        "native_monitor_job": 148893636089,
+        "windows_tests": 156,
+        "windows_skipped": 3
       }
     ],
     "verified": {
@@ -199,8 +276,10 @@
     "release_published": false,
     "owner_acceptance": false,
     "blockers": [
-      "Physical installed login/power/monitor/removable-media acceptance",
-      "Approved signer/feed, signed installer handoff and full third-party obligations review",
+      "Approved production signer/feed and real signed updater acceptance",
+      "Complete native/static third-party redistribution review",
+      "Physical login/power/mixed-monitor/removable-media acceptance",
+      "Exact #32 main / reconciled #33 and central final evidence verification",
       "Managed shared contract public-copy authorization unresolved"
     ],
     "candidates": [
@@ -222,7 +301,18 @@
         ],
         "state": "merged"
       }
-    ]
+    ],
+    "current_candidate": {
+      "pr": 33,
+      "initial_sha": "d762752619dca1bfb123a0d34c6934eae940368b",
+      "initial_runs": [
+        48470830691,
+        48470830711,
+        48470830718
+      ],
+      "status": "initial 3/3 PASS; reconciliation required",
+      "setup_job": 148894307962
+    }
   },
   "prior_granada": {
     "date": "2026-12-09",
@@ -304,7 +394,7 @@
     "coordination": "Claim registered at 6b9d1c15138c454ef861aa357c6e39a985421ab7; released with structured handoff at 8434783ad0876f4c29f357d772a501eb81efad43; no active ShiftMe claim at observation: true",
     "independent_review": "No independent analyst execution claimed."
   },
-  "master_sync_pr": "https://github.com/michels-lab/Michel-Software-Standards/pull/189",
+  "master_sync_pr": "https://github.com/michels-lab/Michel-Software-Standards/pull/215",
   "last_six_phase_integration": {
     "pr": 27,
     "sha": "973da76fe9767e9f7b08db54dd22ac5b6f150f32",
