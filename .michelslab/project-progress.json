@@ -8,9 +8,9 @@
   "verified_milestones": 4,
   "total_milestones": 10,
   "previous_progress_percent": 40,
-  "current_phase": "M04 verified; #48 profile transaction integrated, #49 bitmap reconciliation and #50/#51 snapshot architecture candidates pending. Shared archive reader and bounded pause contention commits preserved on independent branches. Physical Windows, production trust and redistribution pending.",
-  "source_merge_sha": "f4e022dbdefe80d7e50257058fee0a787c4aaaeb",
-  "candidate_source_sha": "cc8ca575e01634239de467cbdd909922983b2a51",
+  "current_phase": "M04 verified; #49 verified bitmap handoff integrated. #52 visible product features and corrected editor layout awaiting exact Windows QA. Physical acceptance, production trust and redistribution remain.",
+  "source_merge_sha": "1b5e66cab6d5c43362a285d06cb8dd22c8d3ef04",
+  "candidate_source_sha": "84e543bcb0a279c6f5e39c90022b9bffdd8aa696",
   "owner_acceptance": false,
   "milestones": [
     {
@@ -105,91 +105,85 @@
     }
   ],
   "master_sync_status": "MASTER_SYNC_BLOCKED",
-  "master_sync_reason": "Expected-head update returned UNKNOWN Action failed twice. Master main f1118f360580326614a52484bc320f8b682bfc82 remains unchanged; canonical dashboard candidate f474a2c437cb8dbaac64be480ffeec265e07bb33 preserved on reports/shiftme-snapshot-granada. Recheck live head and reconcile only ShiftMe row before publishing. Previous governance 48598079830 failed table mismatch; current base 48600246060 PASS.",
-  "next_action": "Verify #48 main and exact #49/#50/#51 QA; reconcile #50 before stacked #51, preserve shared archive reader edits and bounded pause wait, open reader PR once connector recovers. Reconcile central candidate on live HEAD; no release/Android or physical acceptance claimed.",
+  "master_sync_reason": "Concurrent master PR #229 head 1daea9c7af2b7460bf0d8d7205cb636b0e12ff8a overlaps both central reports; master main 6d2d905a568b33ded9049cfc1ab37ce2f5044a08 observed. Earlier base had canonical dashboard mismatch; later canonical base verified, then concurrent writer moved main. Reconcile ShiftMe row on live main after #229.",
+  "next_action": "Prioritize exact #52 corrected package and UI QA, integrate on current main; #50/#51/reader converge separately. Physical Windows acceptance, production signing and redistribution. No stable release or Android until gates.",
   "last_granada": {
     "date": "2026-12-10",
     "progress_before": 40,
     "progress_after": 40,
     "merged_prs": [
       {
-        "pr": 48,
-        "sha": "f4e022dbdefe80d7e50257058fee0a787c4aaaeb",
-        "candidate": "18ee32fcd17c9de205ef78555fd903136a2c96db",
+        "pr": 49,
+        "sha": "1b5e66cab6d5c43362a285d06cb8dd22c8d3ef04",
+        "candidate": "0cf4e167f75d1a49bd3f0bfb29fda0bb608c6c7b",
         "runs": [
-          48597837925,
-          48597837915,
-          48597837749,
-          48597837766,
-          48597837853
+          48599722326,
+          48599719645,
+          48599720116,
+          48599719833,
+          48599720005
         ],
         "candidate_status": "5/5 PR PASS",
         "main_runs": [
-          48599590035,
-          48599590244,
-          48599590051,
-          48599589920,
-          48599590906,
-          48599590321
+          48603109650,
+          48603109550,
+          48603109555,
+          48603109556,
+          48603109691,
+          48603109502
         ],
-        "main_status": "3/6 PASS, remaining pending at observation"
+        "main_status": "packaged and steward PASS, other exact QA pending at observation"
       }
     ],
     "verified": {
-      "scope": "Profile transaction integrated, #47 main 6/6 PASS, new snapshot and backup lanes plus shared archive reader developed.",
-      "profile_prior_windows_job": 149326001924
+      "scope": "Visible product focus: timeline with presets, gallery, six-tile studio, three local six-image starter collections. Actual previous package gallery capture PASS; seven new visual tests PASS; two existing layout failures corrected. #48 main 6/6 PASS.",
+      "prior_visual_sha": "3709077a54ff97964f90dcf1f3d9a1cbdb52a253",
+      "windows_job": 149354137089,
+      "tests": 228,
+      "new_tests_passed": 7,
+      "failures": 2,
+      "skips": 4,
+      "packaged_run": 48602969391,
+      "packaged_job": 149354135015,
+      "marker": "PACKAGED_GALLERY_CAPTURE_PASS",
+      "artifact": 16432722867
     },
     "open_candidates": [
       {
-        "pr": 49,
-        "sha": "0cf4e167f75d1a49bd3f0bfb29fda0bb608c6c7b",
+        "pr": 52,
+        "sha": "84e543bcb0a279c6f5e39c90022b9bffdd8aa696",
         "runs": [
-          48599722326,
-          48599720005,
-          48599719645,
-          48599720116
+          48604617254,
+          48604617543,
+          48604617148,
+          48604617175,
+          48604617378,
+          48604600208
         ],
-        "status": "native PASS; other gates pending"
+        "status": "corrected native minimum editor geometry; exact CI queued",
+        "cause": "Save was not mapped due to expanding grid consuming footer space; fixed layout ownership, reserved footer, native minimum size and compact geometry test"
       },
       {
         "pr": 50,
-        "sha": "cc8ca575e01634239de467cbdd909922983b2a51",
-        "runs": [
-          48599816014,
-          48599810039,
-          48599810165,
-          48599810074,
-          48599810452
-        ],
-        "status": "QA pending"
+        "sha": "d04bf1483878993e67f48adfeb41041379365209",
+        "prior": "cc8ca575e01634239de467cbdd909922983b2a51",
+        "prior_result": "5/5 PASS",
+        "status": "reconciled with #49"
       },
       {
         "pr": 51,
         "sha": "6e1c589d9cabf83d91699034c4b845c8f1e72476",
-        "runs": [
-          48600228620,
-          48600228699,
-          48600228728,
-          48600228669,
-          48600228916
-        ],
-        "status": "stacked #50; upgrade PASS, other gates pending"
+        "status": "prior 5/5 PASS; stacked on #50"
       },
       {
         "branch": "feat/windows-shared-archive-reader",
         "sha": "e8b98215db652279c2364d44e6d9e21bd165574d",
-        "runs": [
-          48600752637
-        ],
-        "status": "source push queued; PR creation connector failure"
+        "status": "source push 48600752637 PASS"
       },
       {
         "branch": "fix/windows-backup-pause-lock-boundary",
         "sha": "84724b54e0ebb1a5addff90d00cd3926a6741088",
-        "runs": [
-          48601036827
-        ],
-        "status": "source push queued; expected-head #51 update connector failure, preserved alternate branch"
+        "status": "source push 48601036827 PASS"
       }
     ],
     "release_published": false,
@@ -444,58 +438,43 @@
   },
   "master_sync_commit": "6a709f6dc04efe0ee2b25f34da3ec23f571ecc0d",
   "current_granada_candidate": {
-    "status": "Exact QA pending",
+    "status": "Prioritize visual #52 exact corrected QA",
     "open_candidates": [
       {
-        "pr": 49,
-        "sha": "0cf4e167f75d1a49bd3f0bfb29fda0bb608c6c7b",
+        "pr": 52,
+        "sha": "84e543bcb0a279c6f5e39c90022b9bffdd8aa696",
         "runs": [
-          48599722326,
-          48599720005,
-          48599719645,
-          48599720116
+          48604617254,
+          48604617543,
+          48604617148,
+          48604617175,
+          48604617378,
+          48604600208
         ],
-        "status": "native PASS; other gates pending"
+        "status": "corrected native minimum editor geometry; exact CI queued",
+        "cause": "Save was not mapped due to expanding grid consuming footer space; fixed layout ownership, reserved footer, native minimum size and compact geometry test"
       },
       {
         "pr": 50,
-        "sha": "cc8ca575e01634239de467cbdd909922983b2a51",
-        "runs": [
-          48599816014,
-          48599810039,
-          48599810165,
-          48599810074,
-          48599810452
-        ],
-        "status": "QA pending"
+        "sha": "d04bf1483878993e67f48adfeb41041379365209",
+        "prior": "cc8ca575e01634239de467cbdd909922983b2a51",
+        "prior_result": "5/5 PASS",
+        "status": "reconciled with #49"
       },
       {
         "pr": 51,
         "sha": "6e1c589d9cabf83d91699034c4b845c8f1e72476",
-        "runs": [
-          48600228620,
-          48600228699,
-          48600228728,
-          48600228669,
-          48600228916
-        ],
-        "status": "stacked #50; upgrade PASS, other gates pending"
+        "status": "prior 5/5 PASS; stacked on #50"
       },
       {
         "branch": "feat/windows-shared-archive-reader",
         "sha": "e8b98215db652279c2364d44e6d9e21bd165574d",
-        "runs": [
-          48600752637
-        ],
-        "status": "source push queued; PR creation connector failure"
+        "status": "source push 48600752637 PASS"
       },
       {
         "branch": "fix/windows-backup-pause-lock-boundary",
         "sha": "84724b54e0ebb1a5addff90d00cd3926a6741088",
-        "runs": [
-          48601036827
-        ],
-        "status": "source push queued; expected-head #51 update connector failure, preserved alternate branch"
+        "status": "source push 48601036827 PASS"
       }
     ],
     "progress_before": 40,
@@ -1059,6 +1038,100 @@
           48597916302
         ],
         "status": "reconciled exact QA pending"
+      }
+    ],
+    "release_published": false,
+    "owner_acceptance": false,
+    "blockers": [
+      "Approved production signer/feed and real production signed updater acceptance",
+      "Complete native/static third-party redistribution review",
+      "Physical login/power/mixed-monitor/removable-media acceptance",
+      "Managed shared contract public-copy authorization unresolved"
+    ]
+  },
+  "history_snapshot_granada_20261210": {
+    "date": "2026-12-10",
+    "progress_before": 40,
+    "progress_after": 40,
+    "merged_prs": [
+      {
+        "pr": 48,
+        "sha": "f4e022dbdefe80d7e50257058fee0a787c4aaaeb",
+        "candidate": "18ee32fcd17c9de205ef78555fd903136a2c96db",
+        "runs": [
+          48597837925,
+          48597837915,
+          48597837749,
+          48597837766,
+          48597837853
+        ],
+        "candidate_status": "5/5 PR PASS",
+        "main_runs": [
+          48599590035,
+          48599590244,
+          48599590051,
+          48599589920,
+          48599590906,
+          48599590321
+        ],
+        "main_status": "3/6 PASS, remaining pending at observation"
+      }
+    ],
+    "verified": {
+      "scope": "Profile transaction integrated, #47 main 6/6 PASS, new snapshot and backup lanes plus shared archive reader developed.",
+      "profile_prior_windows_job": 149326001924
+    },
+    "open_candidates": [
+      {
+        "pr": 49,
+        "sha": "0cf4e167f75d1a49bd3f0bfb29fda0bb608c6c7b",
+        "runs": [
+          48599722326,
+          48599720005,
+          48599719645,
+          48599720116
+        ],
+        "status": "native PASS; other gates pending"
+      },
+      {
+        "pr": 50,
+        "sha": "cc8ca575e01634239de467cbdd909922983b2a51",
+        "runs": [
+          48599816014,
+          48599810039,
+          48599810165,
+          48599810074,
+          48599810452
+        ],
+        "status": "QA pending"
+      },
+      {
+        "pr": 51,
+        "sha": "6e1c589d9cabf83d91699034c4b845c8f1e72476",
+        "runs": [
+          48600228620,
+          48600228699,
+          48600228728,
+          48600228669,
+          48600228916
+        ],
+        "status": "stacked #50; upgrade PASS, other gates pending"
+      },
+      {
+        "branch": "feat/windows-shared-archive-reader",
+        "sha": "e8b98215db652279c2364d44e6d9e21bd165574d",
+        "runs": [
+          48600752637
+        ],
+        "status": "source push queued; PR creation connector failure"
+      },
+      {
+        "branch": "fix/windows-backup-pause-lock-boundary",
+        "sha": "84724b54e0ebb1a5addff90d00cd3926a6741088",
+        "runs": [
+          48601036827
+        ],
+        "status": "source push queued; expected-head #51 update connector failure, preserved alternate branch"
       }
     ],
     "release_published": false,
