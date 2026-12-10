@@ -135,12 +135,15 @@ class App:
         window.bind("<Control-u>",lambda _:self.updates.open())
         self.preview=ttk.Label(panel)
         self.preview.pack(pady=6)
+        self.follow_current=True
         self.preview_phase=tk.StringVar(value=LABELS[self.settings.schedule.phase(datetime.now())])
         phases=ttk.Frame(panel)
         phases.pack(fill="x")
         for i,(phase,label) in enumerate(LABELS.items()):
             phases.columnconfigure(i,weight=1)
             ttk.Button(phases,text=label,command=lambda p=phase:self.select_phase(p)).grid(row=0,column=i,sticky="ew",padx=1)
+        self.follow_button=ttk.Button(phases,text="Ahora",command=self.follow_phase)
+        self.follow_button.grid(row=0,column=len(PHASES),sticky="ew",padx=1)
         times=ttk.Frame(panel)
         times.pack(fill="x",pady=8)
         self.timevars=[]
@@ -167,6 +170,8 @@ class App:
         buttons.pack(fill="x",pady=7)
         for title,cmd in (("Guardar",self.save),("Aplicar fase actual",self.apply),("Pausar",self.pause),("Tema original",self.reset_theme)):
             ttk.Button(buttons,text=title,command=cmd).pack(side="left",padx=(0,5))
+        self.apply_preview_button=ttk.Button(buttons,text="Aplicar vista",command=self.apply_preview_phase)
+        self.apply_preview_button.pack(side="left")
         backup=ttk.Frame(panel)
         backup.pack(fill="x",pady=(0,6))
         ttk.Button(backup,text="Exportar tema y ajustes",command=self.export).pack(side="left",padx=(0,5))
@@ -321,9 +326,11 @@ class App:
         return next(k for k,v in DISPLAY_LABELS.items() if v==self.display_var.get())
 
     def apply_display(self,path):
+        self.apply_theme_display(self.settings.theme,self.settings.display_mode,path)
+
+    def apply_theme_display(self,theme,mode,path):
         from .library import require_complete
-        require_complete(self.root,self.settings.theme)
-        mode=self.settings.display_mode
+        require_complete(self.root,theme)
         if mode in ALL_MODES:
             if self.monitor_display is None:
                 raise ValueError("La adaptación por monitor requiere Windows.")
@@ -388,8 +395,41 @@ class App:
         self._display_size=None
 
     def select_phase(self,phase):
+        self.follow_current=False
         self.preview_phase.set(LABELS[phase])
         self.show_preview()
+
+    def follow_phase(self):
+        self.follow_current=True
+        self.preview_phase.set(LABELS[self.settings.schedule.phase(datetime.now())])
+        self.show_preview()
+
+    def apply_preview_phase(self):
+        """Explicit one-off wallpaper: never activate a collection or save drafts."""
+        if self.closing or self._archive_active or self._exit_pending or self.theme_editor is not None:
+            return False
+        if self.settings.automatic or self._saved_settings.automatic:
+            self.status.set("Pausa y guarda la automatización antes de aplicar una vista.")
+            return False
+        observed=None
+        phase=None
+        try:
+            if load_settings(self.root)!=self._saved_settings:
+                raise ValueError("Las preferencias cambiaron; vuelve a abrir ShiftMe.")
+            theme=self.selected_theme()
+            mode=self.selected_display()
+            phase=next(k for k,v in LABELS.items() if v==self.preview_phase.get())
+            observed=replace(self.settings,theme=theme,display_mode=mode,automatic=False)
+            self.apply_theme_display(theme,mode,self.resolve(theme,phase))
+            self.scheduler.reset()
+            self.journal.record("preview-applied",observed,phase_override=phase)
+            self.status.set("Vista aplicada: "+LABELS[phase]+". Preferencias sin cambios.")
+            return True
+        except ERRORS as exc:
+            if observed is not None and phase is not None:
+                self.journal.record("preview-failed",observed,phase_override=phase)
+            self.status.set("No se pudo aplicar la vista: "+str(exc))
+            return False
 
     def resize_preview(self,event):
         if self.closing or event.widget is not self.window:
@@ -859,9 +899,13 @@ class App:
     def update_live(self,now=None):
         now=now or datetime.now()
         current=self.settings.schedule.phase(now)
-        point=now.hour*60+now.minute
-        next_phase=next(((phase,start) for phase,start in zip(PHASES,self.settings.schedule.times) if minutes(start)>point),(PHASES[0],self.settings.schedule.times[0]))
-        self.live.set("Ahora: "+LABELS[current]+"  ·  Próximo: "+LABELS[next_phase[0]]+" "+next_phase[1]+"  ·  "+("Automático" if self.settings.automatic else "Pausado"))
+        next_phase,start,remaining=self.settings.schedule.next_transition(now)
+        hours,mins=divmod(remaining,60)
+        countdown=(f"{hours}h " if hours else "")+f"{mins}m"
+        self.live.set("Ahora: "+LABELS[current]+" · Próximo: "+LABELS[next_phase]+" "+start+" ("+countdown+") · "+("Automático" if self.settings.automatic else "Pausado"))
+        if self.follow_current and self.preview_phase.get()!=LABELS[current]:
+            self.preview_phase.set(LABELS[current])
+            self.show_preview()
 
     def tick(self):
         if self.closing or getattr(self,"_exit_pending",False):
