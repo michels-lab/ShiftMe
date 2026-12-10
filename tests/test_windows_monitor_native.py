@@ -23,9 +23,27 @@ class NativeMonitorWallpaper(unittest.TestCase):
             except ValueError as exc:
                 self.skipTest(str(exc))
         with tempfile.TemporaryDirectory(prefix="shiftme-monitor-native-") as tmp:
-            root=Path(tmp); source=root/"source.bmp"; source.write_bytes(scene("dawn",128,72))
+            from time import monotonic,sleep
+            from shiftme.wallpaper_engine import JobSlot,ApplyRequest,apply_request
+            from shiftme.core import PHASES,Settings,save_settings
+            from shiftme.library import create_theme
+            root=Path(tmp)
+            ident=create_theme(root,"Native worker",{p:scene(p,128,72) for p in PHASES})
+            state=Settings(theme=ident,display_mode="fit_all")
+            save_settings(root,state)
+            slot=JobSlot()
             try:
-                plan=MonitorAdapter(root,native_desktop).apply(source,"fit_all")
+                monitor=MonitorAdapter(root,native_desktop)
+                slot.submit(lambda gate:apply_request(root,None,monitor,ApplyRequest(state,"dawn",state),gate))
+                deadline=monotonic()+30
+                result=None
+                while result is None and monotonic()<deadline:
+                    result=slot.poll()
+                    sleep(.05)
+                self.assertIsNotNone(result)
+                self.assertIsNone(result.error)
+                self.assertTrue(result.mutated)
+                plan=result.value
                 with native_desktop() as desktop:
                     self.assertEqual(topology(desktop.monitors()),rows)
                     for device,path in plan.items():
@@ -33,6 +51,10 @@ class NativeMonitorWallpaper(unittest.TestCase):
                     self.assertEqual(desktop.position(),position)
                 print("NATIVE_PER_MONITOR_READBACK_PASS",len(plan),flush=True)
             finally:
+                if slot.busy:
+                    slot.cancel()
+                    slot.thread.join()
+                    slot.poll()
                 with native_desktop() as desktop:
                     for device,path in prior.items():
                         desktop.set_wallpaper(device,path)

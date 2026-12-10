@@ -1,3 +1,4 @@
+from ui_wait import close as close_app
 """Regression of collection read/write ownership, not elapsed-time assertions."""
 import gc
 import os
@@ -122,7 +123,7 @@ class CollectionWorkerUI(unittest.TestCase):
                 self.assertFalse((root/"settings.json").exists())
             finally:
                 release.set()
-                if app is not None: app.quit()
+                if app is not None: close_app(app)
                 else: win.destroy()
                 del app,win
                 gc.collect()
@@ -147,7 +148,7 @@ class CollectionWorkerUI(unittest.TestCase):
                 self.assertEqual(gallery_snapshot(root).usage[0],1)
                 self.assertEqual(load_settings(root),Settings())
             finally:
-                if app is not None: app.quit()
+                if app is not None: close_app(app)
                 else: win.destroy()
                 del app,win
                 gc.collect()

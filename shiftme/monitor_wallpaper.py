@@ -5,8 +5,9 @@ from hashlib import sha256
 from pathlib import Path
 import os
 import re
-from .core import atomic_bytes, read_bmp
+from .core import read_bmp
 from .display import render, bounded_size
+from .render_cache import CachePreparation
 
 MAX_MONITORS=8
 MAX_BATCH_BYTES=256*1024*1024
@@ -96,11 +97,11 @@ class MonitorAdapter:
                                 "x":m.rect[0],"y":m.rect[1]} for m in rows],
                     "windows_status":status,"windows_position":position,"per_monitor":reason}
 
-    def apply(self,source,mode):
+    def apply(self,source,mode,*,before_apply=None):
         if mode not in ALL_MODES:
             raise ValueError("Invalid per-monitor mode")
         raw=read_bmp(source)
-        with self.backend() as desktop:
+        with CachePreparation() as preparation, self.backend() as desktop:
             rows=topology(desktop.monitors())
             previous,position=restorable(desktop,rows)
             # Bound total output before creating any cache files or OS writes.
@@ -126,13 +127,18 @@ class MonitorAdapter:
                     # active file while preparing a different application.
                     if any(same_path(v,str(dest)) for v in previous.values()):
                         raise ValueError("Active monitor cache file is damaged")
-                    atomic_bytes(dest,data)
+                    preparation.write(dest,data)
                 targets[size]=dest.resolve(strict=True)
             plan={m.device:targets[bounded_size(m.size)] for m in rows}
             if topology(desktop.monitors())!=rows or desktop.position()!=position or desktop.status()!=1:
                 raise ValueError("Monitor topology or Windows wallpaper mode changed during preparation")
             if any(not same_path(desktop.wallpaper(device),old) for device,old in previous.items()):
                 raise ValueError("Windows wallpaper changed during preparation")
+            # The whole multi-monitor transaction is noncancellable after
+            # this boundary; a partial failure still follows normal rollback.
+            if before_apply is not None:
+                before_apply()
+            preparation.retain()
             attempted=[]
             try:
                 for device,path in plan.items():
@@ -177,7 +183,7 @@ class MonitorAdapter:
 
 @contextmanager
 def native_desktop():
-    """IDesktopWallpaper on the calling GUI thread; no global policy writes."""
+    """IDesktopWallpaper on the calling thread; no global policy writes."""
     if os.name!="nt":
         raise RuntimeError("Per-monitor wallpaper requires Windows")
     import ctypes as c

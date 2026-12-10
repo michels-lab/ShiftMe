@@ -8,9 +8,9 @@
   "verified_milestones": 4,
   "total_milestones": 10,
   "previous_progress_percent": 40,
-  "current_phase": "M04 verified; #44 library transaction pipeline and #45 native tray lifecycle merged. #46 detached wallpaper engine and #47 discovered notice coverage pending exact current integration. Production trust, native/static redistribution and physical Windows acceptance remain.",
-  "source_merge_sha": "9ebc394b744c15a37d7a302774c63ac669eae478",
-  "candidate_source_sha": "dba6c8afa8830af67a62791147046d7961491573",
+  "current_phase": "M04 verified; detached native wallpaper engine #46 merged. #47–#49 notice coverage, worker-owned profile transactions and exact bitmap handoff awaiting final candidate integration. Physical acceptance, production trust and redistribution remain.",
+  "source_merge_sha": "981f8a4fdaf1b0b084587f66fb001fc538be19c8",
+  "candidate_source_sha": "1eb7792eb3a04c34f5c7a47de907b9b0ac16458c",
   "owner_acceptance": false,
   "milestones": [
     {
@@ -104,115 +104,44 @@
       "evidence": []
     }
   ],
-  "master_sync_status": "MASTER_SYNC_BLOCKED",
-  "master_sync_reason": "Master #225 still overlaps both reports; concurrent central main 6abfab7b6601176ac58e2431a1a52061bfa93e6a is a direct FoamLens progress write after #224 reconciliation. Defer central row only; preserve newer reports and other projects.",
-  "next_action": "Verify #45 post-merge, converge #46 and corrected #47 exact candidate/main QA; reconcile master ShiftMe row once safe; physical Windows, production signer, redistribution. No Android or release.",
+  "master_sync_status": "synced",
+  "master_sync_reason": "Central ShiftMe row reconciled on exact master main; other project rows preserved. Central governance run 48597160485 pending at observation.",
+  "next_action": "Converge #47/#48/#49 exact current QA; verify post-merge Windows gates, independent redistribution and production trust review, authorized physical Windows acceptance. No Android or release before applicable gates.",
   "last_granada": {
     "date": "2026-12-10",
     "progress_before": 40,
     "progress_after": 40,
     "merged_prs": [
       {
-        "pr": 44,
-        "sha": "2ebc46ea4d54e3833f352702677e99788baefc5c",
-        "candidate": "e21ee965256cb2e7a54e602da6a934e9a83cc134",
+        "pr": 46,
+        "sha": "981f8a4fdaf1b0b084587f66fb001fc538be19c8",
+        "candidate": "dba6c8afa8830af67a62791147046d7961491573",
         "runs": [
-          48587029271,
-          48587029363,
-          48587029540,
-          48587029589,
-          48587029425,
-          48587009611
+          48592956123,
+          48592956111,
+          48592956154,
+          48592956136,
+          48592956178
         ],
+        "candidate_status": "5/5 PR PASS",
         "main_runs": [
-          48590144625,
-          48590144096,
-          48590144333,
-          48590144236,
-          48590144212,
-          48590144288,
-          48592065793
+          48595162936,
+          48595162982,
+          48595163033,
+          48595162952,
+          48595163040,
+          48595162888
         ],
-        "main_status": "7/7 PASS including duplicate source CI"
-      },
-      {
-        "pr": 45,
-        "sha": "9ebc394b744c15a37d7a302774c63ac669eae478",
-        "candidate": "b3cbfcdd42f30ebe0e6066397c434f8687e4fd87",
-        "runs": [
-          48591049662,
-          48591049658,
-          48591049832,
-          48591049623,
-          48591049610
-        ],
-        "candidate_status": "5/5 PR PASS; redundant push 48591025567 queued at merge; no protected gate bypass",
-        "main_runs": [
-          48592775411,
-          48592775345,
-          48592775170,
-          48592775125,
-          48592774936,
-          48592775214
-        ],
-        "main_status": "2/6 PASS, remaining pending at observation"
+        "main_status": "5/6 PASS, Windows CI job passed, aggregate source pending"
       }
     ],
     "verified": {
-      "scope": "Integrated library and native tray recovery; detached wallpaper engine verified on previous exact candidate before reconciliation; discovered notice collection candidate with real upgrade case mismatch found and fixed.",
-      "legal_main": {
-        "pr": 42,
-        "sha": "a2a44a88268e4bbbddc26ce7a4d3ca50ff1a100c",
-        "status": "6/6 PASS",
-        "runs": [
-          48586793439,
-          48586794117,
-          48586793357,
-          48586793168,
-          48586793297,
-          48586793196
-        ]
-      },
-      "library_main_job": 149307474125,
-      "tray_candidate_job": 149310730862,
-      "engine_candidate": {
-        "sha": "8bd27516462c444ceb44f434acb9c19f449ab325",
-        "status": "5/5 PR PASS",
-        "runs": [
-          48591586919,
-          48591586867,
-          48591586854,
-          48591587008,
-          48591586960
-        ],
-        "windows_job": 149312662493,
-        "tests": 208,
-        "skipped": 4,
-        "new_tests_passed": 9,
-        "native_job": 149312662628,
-        "native_marker": "NATIVE_WORKER_TRANSACTION_PASS",
-        "monitor_job": 149312661857,
-        "monitor_marker": "NATIVE_PER_MONITOR_READBACK_PASS 1"
-      }
-    },
-    "open_candidates": [
-      {
-        "pr": 46,
-        "branch": "refactor/windows-wallpaper-operation-engine",
-        "sha": "dba6c8afa8830af67a62791147046d7961491573",
-        "runs": [
-          48592956136,
-          48592956178,
-          48592956111,
-          48592956154,
-          48592956123
-        ],
-        "status": "1/5 PASS, other exact-head workflows pending"
-      },
-      {
-        "pr": 47,
-        "branch": "feat/windows-discovered-notice-coverage",
+      "scope": "Detached wallpaper engine integrated; profile transaction and bitmap handoff developed. Earlier #45 exact main 6/6 PASS. #48 217 Windows tests, 213 PASS and 4 native-separated skips, 5 new tests PASS.",
+      "profile_windows_job": 149326001924,
+      "engine_main_windows_job": 149325636235,
+      "notice_prior": {
         "sha": "486aec56ab97868fb5ce8588c3c61f548304922a",
+        "status": "6/6 PASS",
         "runs": [
           48593355436,
           48593355433,
@@ -220,16 +149,46 @@
           48593355501,
           48593355438,
           48593338457
+        ]
+      }
+    },
+    "open_candidates": [
+      {
+        "pr": 47,
+        "sha": "3af88705faf8ce816199678ed51859022d7ed0c1",
+        "runs": [
+          48595344228,
+          48595344291,
+          48595344171,
+          48595344270,
+          48595344109,
+          48595325901
         ],
-        "status": "current corrected SHA queued",
-        "failure": {
-          "sha": "d8831ae43487c52f9bafb30b7c3ffe666b130fe8",
-          "run": 48592291274,
-          "job": 149315222849,
-          "error": "Installed content mismatch: third-party-notices/pillow/001-LICENSE",
-          "cause": "Windows historical Pillow directory spelling retained, wheel metadata supplied lowercase pillow",
-          "correction": "Stable historical component paths independent of distribution spelling; exact installed tree gate unchanged. Re-run actual upgrade."
-        }
+        "status": "4/5 PR PASS, Windows job PASS, source aggregate pending"
+      },
+      {
+        "pr": 48,
+        "sha": "1eb7792eb3a04c34f5c7a47de907b9b0ac16458c",
+        "runs": [
+          48595262093,
+          48595262373,
+          48595262085,
+          48595262023,
+          48595262028
+        ],
+        "status": "4/5 PR PASS, installed Setup pending"
+      },
+      {
+        "pr": 49,
+        "sha": "b683ee6a545284b4829453684cb0b440dce6f04c",
+        "runs": [
+          48596334384,
+          48596334387,
+          48596334652,
+          48596334426,
+          48596334305
+        ],
+        "status": "exact current QA pending"
       }
     ],
     "release_published": false,
@@ -468,7 +427,7 @@
     ],
     "independent_review": "No ShiftMe-specific independent analyst evidence located. Independent redistribution and production trust review remains recommended; no execution claimed."
   },
-  "master_sync_pr": 218,
+  "master_sync_pr": null,
   "last_six_phase_integration": {
     "pr": 27,
     "sha": "973da76fe9767e9f7b08db54dd22ac5b6f150f32",
@@ -482,44 +441,46 @@
     ],
     "release_published": false
   },
-  "master_sync_commit": "ade3543be19c3161112671a38965da8b944c77a4",
+  "master_sync_commit": "ee740ce013337e69247f7b2ff556b348bc274dc5",
   "current_granada_candidate": {
-    "status": "Exact current #46/#47 CI pending",
+    "status": "Exact current #47–#49 QA pending",
     "open_candidates": [
       {
-        "pr": 46,
-        "branch": "refactor/windows-wallpaper-operation-engine",
-        "sha": "dba6c8afa8830af67a62791147046d7961491573",
+        "pr": 47,
+        "sha": "3af88705faf8ce816199678ed51859022d7ed0c1",
         "runs": [
-          48592956136,
-          48592956178,
-          48592956111,
-          48592956154,
-          48592956123
+          48595344228,
+          48595344291,
+          48595344171,
+          48595344270,
+          48595344109,
+          48595325901
         ],
-        "status": "1/5 PASS, other exact-head workflows pending"
+        "status": "4/5 PR PASS, Windows job PASS, source aggregate pending"
       },
       {
-        "pr": 47,
-        "branch": "feat/windows-discovered-notice-coverage",
-        "sha": "486aec56ab97868fb5ce8588c3c61f548304922a",
+        "pr": 48,
+        "sha": "1eb7792eb3a04c34f5c7a47de907b9b0ac16458c",
         "runs": [
-          48593355436,
-          48593355433,
-          48593355474,
-          48593355501,
-          48593355438,
-          48593338457
+          48595262093,
+          48595262373,
+          48595262085,
+          48595262023,
+          48595262028
         ],
-        "status": "current corrected SHA queued",
-        "failure": {
-          "sha": "d8831ae43487c52f9bafb30b7c3ffe666b130fe8",
-          "run": 48592291274,
-          "job": 149315222849,
-          "error": "Installed content mismatch: third-party-notices/pillow/001-LICENSE",
-          "cause": "Windows historical Pillow directory spelling retained, wheel metadata supplied lowercase pillow",
-          "correction": "Stable historical component paths independent of distribution spelling; exact installed tree gate unchanged. Re-run actual upgrade."
-        }
+        "status": "4/5 PR PASS, installed Setup pending"
+      },
+      {
+        "pr": 49,
+        "sha": "b683ee6a545284b4829453684cb0b440dce6f04c",
+        "runs": [
+          48596334384,
+          48596334387,
+          48596334652,
+          48596334426,
+          48596334305
+        ],
+        "status": "exact current QA pending"
       }
     ],
     "progress_before": 40,
@@ -840,6 +801,140 @@
       "legal_viewer_job": 149289793553,
       "legal_documents": 7
     },
+    "release_published": false,
+    "owner_acceptance": false,
+    "blockers": [
+      "Approved production signer/feed and real production signed updater acceptance",
+      "Complete native/static third-party redistribution review",
+      "Physical login/power/mixed-monitor/removable-media acceptance",
+      "Managed shared contract public-copy authorization unresolved"
+    ]
+  },
+  "history_detached_engine_granada_20261210": {
+    "date": "2026-12-10",
+    "progress_before": 40,
+    "progress_after": 40,
+    "merged_prs": [
+      {
+        "pr": 44,
+        "sha": "2ebc46ea4d54e3833f352702677e99788baefc5c",
+        "candidate": "e21ee965256cb2e7a54e602da6a934e9a83cc134",
+        "runs": [
+          48587029271,
+          48587029363,
+          48587029540,
+          48587029589,
+          48587029425,
+          48587009611
+        ],
+        "main_runs": [
+          48590144625,
+          48590144096,
+          48590144333,
+          48590144236,
+          48590144212,
+          48590144288,
+          48592065793
+        ],
+        "main_status": "7/7 PASS including duplicate source CI"
+      },
+      {
+        "pr": 45,
+        "sha": "9ebc394b744c15a37d7a302774c63ac669eae478",
+        "candidate": "b3cbfcdd42f30ebe0e6066397c434f8687e4fd87",
+        "runs": [
+          48591049662,
+          48591049658,
+          48591049832,
+          48591049623,
+          48591049610
+        ],
+        "candidate_status": "5/5 PR PASS; redundant push 48591025567 queued at merge; no protected gate bypass",
+        "main_runs": [
+          48592775411,
+          48592775345,
+          48592775170,
+          48592775125,
+          48592774936,
+          48592775214
+        ],
+        "main_status": "2/6 PASS, remaining pending at observation"
+      }
+    ],
+    "verified": {
+      "scope": "Integrated library and native tray recovery; detached wallpaper engine verified on previous exact candidate before reconciliation; discovered notice collection candidate with real upgrade case mismatch found and fixed.",
+      "legal_main": {
+        "pr": 42,
+        "sha": "a2a44a88268e4bbbddc26ce7a4d3ca50ff1a100c",
+        "status": "6/6 PASS",
+        "runs": [
+          48586793439,
+          48586794117,
+          48586793357,
+          48586793168,
+          48586793297,
+          48586793196
+        ]
+      },
+      "library_main_job": 149307474125,
+      "tray_candidate_job": 149310730862,
+      "engine_candidate": {
+        "sha": "8bd27516462c444ceb44f434acb9c19f449ab325",
+        "status": "5/5 PR PASS",
+        "runs": [
+          48591586919,
+          48591586867,
+          48591586854,
+          48591587008,
+          48591586960
+        ],
+        "windows_job": 149312662493,
+        "tests": 208,
+        "skipped": 4,
+        "new_tests_passed": 9,
+        "native_job": 149312662628,
+        "native_marker": "NATIVE_WORKER_TRANSACTION_PASS",
+        "monitor_job": 149312661857,
+        "monitor_marker": "NATIVE_PER_MONITOR_READBACK_PASS 1"
+      }
+    },
+    "open_candidates": [
+      {
+        "pr": 46,
+        "branch": "refactor/windows-wallpaper-operation-engine",
+        "sha": "dba6c8afa8830af67a62791147046d7961491573",
+        "runs": [
+          48592956136,
+          48592956178,
+          48592956111,
+          48592956154,
+          48592956123
+        ],
+        "status": "1/5 PASS, other exact-head workflows pending"
+      },
+      {
+        "pr": 47,
+        "branch": "feat/windows-discovered-notice-coverage",
+        "sha": "486aec56ab97868fb5ce8588c3c61f548304922a",
+        "runs": [
+          48593355436,
+          48593355433,
+          48593355474,
+          48593355501,
+          48593355438,
+          48593338457
+        ],
+        "status": "current corrected SHA queued",
+        "failure": {
+          "sha": "d8831ae43487c52f9bafb30b7c3ffe666b130fe8",
+          "run": 48592291274,
+          "job": 149315222849,
+          "error": "Installed content mismatch: third-party-notices/pillow/001-LICENSE",
+          "cause": "Windows historical Pillow directory spelling retained, wheel metadata supplied lowercase pillow",
+          "correction": "Stable historical component paths independent of distribution spelling; exact installed tree gate unchanged. Re-run actual upgrade."
+        }
+      }
+    ],
     "release_published": false,
     "owner_acceptance": false,
     "blockers": [
