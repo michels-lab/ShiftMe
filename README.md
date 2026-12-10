@@ -101,3 +101,7 @@ The verifier now uses native WinVerifyTrust and the leaf certificate from its ve
 ## Embedded package provenance
 
 Windows Setup builds now enumerate the exact PyInstaller CArchive and PYZ module names plus base_library.zip, bind them to executable/archive SHA-256, map module roots to CPython/product or installed distribution candidates, and record actual Pillow feature versions. Unclassified and ambiguous candidates stay visible; no legal clearance is inferred. The report joins the native import graph and upstream notices in the installed bundle.
+
+## Exact installed tree validation
+
+Normal Setup manifests bind every bundled file plus the approved bilingual licenses and taskbar guide to exact SHA-256 and byte size. The actual compiler engine banner version and separate launcher PE resource version and selected engine file hashes are recorded for review. Clean install, reinstall and historical upgrade verify the complete installed tree, allowing only explicit Inno-generated lifecycle files, and fail on unexpected stale/extra files. No user files are automatically deleted. Historical receipts without static hashes remain explicitly unbound.

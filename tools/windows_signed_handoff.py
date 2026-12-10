@@ -90,7 +90,8 @@ def main():
                     raise RuntimeError("Actual protected signed Setup failed")
             finally:
                 if process.poll() is None: process.kill(); process.wait(timeout=10)
-            installed_files(install,build["bundle"])
+            proof["exact_installed_tree"]=installed_files(install,build["bundle"],build["installed_static"])
+            print("SIGNED_EXACT_INSTALLED_TREE_PASS",proof["exact_installed_tree"],flush=True)
             exe=install/"ShiftMe.exe"
             proof["checks"].append("PROTECTED_SIGNED_SETUP_INSTALLED")
             proof["screenshot"]=launch(exe,env,out,"signed-handoff",release.asset_sha256)

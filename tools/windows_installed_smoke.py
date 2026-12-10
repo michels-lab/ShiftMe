@@ -11,6 +11,7 @@ from shiftme.core import PHASES,Settings,save_settings,load_settings
 from shiftme.library import create_theme
 from shiftme.startup import Startup,command_for,registry_backend
 from tools.build_windows_setup import sha
+from tools.installed_inventory import verify_installed
 from tools.windows_package_smoke import wait_window,capture,user,find_window
 from tools.windows_packaged_startup import exercise_startup
 from tools.windows_installed_resume import exercise_resume
@@ -21,11 +22,8 @@ def run(cmd,env,timeout=180):
     if p.returncode!=0:
         raise RuntimeError(f"Process exited {p.returncode}: {Path(cmd[0]).name}")
 
-def installed_files(install,manifest):
-    for entry in manifest:
-        p=install/entry["path"]
-        if not p.is_file() or p.stat().st_size!=entry["bytes"] or sha(p)!=entry["sha256"]:
-            raise RuntimeError("Installed bundle mismatch: "+entry["path"])
+def installed_files(install,manifest,static=None):
+    return verify_installed(install,manifest,static)
 
 def launch(exe,env,out,stage,digest):
     p=subprocess.Popen([str(exe)],cwd=exe.parent,env=env)
@@ -78,7 +76,9 @@ def main():
                 raise RuntimeError("Permanent profile data changed")
         def setup_run(label):
             run([setup,"/VERYSILENT","/SUPPRESSMSGBOXES","/NORESTART","/SP-","/TASKS=",f"/DIR={install}","/LANG="+("spanish" if label=="INSTALL" else "english"),f"/LOG={out/(label+'.log')}"],env)
-            installed_files(install,build["bundle"])
+            checked=installed_files(install,build["bundle"],build["installed_static"])
+            evidence.setdefault("exact_installed_tree",{})[label]=checked
+            print("EXACT_INSTALLED_TREE_PASS",label,checked,flush=True)
             for name,expected_hash in (("LICENSE.txt",build["license_sha256"]),("LICENSE.es.txt",build["localized_license_sha256"]["es"]),("LICENSE.en.txt",build["localized_license_sha256"]["en"])):
                 if sha(install/name)!=expected_hash:
                     raise RuntimeError("Installed license differs: "+name)
