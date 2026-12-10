@@ -23,7 +23,7 @@
     "POTENTIAL_UNLOGGED_CHANGES": 1
   },
   "finding_total": 1,
-  "inventory_fingerprint": "ecca1b09dc77fe142be4d8d3d47540246bec7bd2c53c6b0bb9de4ed96556753d",
+  "inventory_fingerprint": "55b3759269dd009a4c3775d2bba71014bbc9deea4ba2d7641d22e7813e873a39",
   "evidence_fingerprint": "65d3d56995329e7bed6797cee3f9edcae796cbe34084fc8726099ed531ede14c",
   "files": [
     {
@@ -87,7 +87,7 @@
       "role": "workflow",
       "purpose": "GitHub Actions automation",
       "certainty": "rule",
-      "blob": "5cacd51161ebb5498efce39fd88f0bd313df729a"
+      "blob": "f2af5d5009034db4be4dafe77db324aa91ad1b29"
     },
     {
       "path": ".github/workflows/windows-cross-version-upgrade.yml",
@@ -164,7 +164,7 @@
       "role": "config",
       "purpose": "machine-readable configuration",
       "certainty": "rule",
-      "blob": "8d257d92daa1de9eb36184295356138a21f1e170"
+      "blob": "952e26cb6d28b8e9245581fb49bf85219c0e9884"
     },
     {
       "path": ".michelslab/project.yml",
@@ -213,14 +213,14 @@
       "role": "bitacora",
       "purpose": "technical/audit change history",
       "certainty": "rule",
-      "blob": "861bd302745cc6680df1b14573d055724493a769"
+      "blob": "a3751350f21e901f3d8c1c1bd996602e0331c9b5"
     },
     {
       "path": "README.md",
       "role": "index",
       "purpose": "navigation/onboarding",
       "certainty": "rule",
-      "blob": "deb54257157241e9e2bd2bc27f39adc12ef11482"
+      "blob": "a1a182ee9cbdf56999a4852d6e00a302e223923a"
     },
     {
       "path": "branding/README.md",
@@ -297,7 +297,7 @@
       "role": "document",
       "purpose": "manual/decision/report/historical note",
       "certainty": "inferred",
-      "blob": "c61841dd03551e6a3d6cc8809f178ba0529598b6"
+      "blob": "29c6813d92900096a4353a6b48fbed4076b112d0"
     },
     {
       "path": "docs/WINDOWS_PACKAGING.md",
@@ -661,7 +661,7 @@
       "role": "test",
       "purpose": "code/test implementation",
       "certainty": "rule",
-      "blob": "0977bfc1221b49433516755cbe0ac881fc144f78"
+      "blob": "a9bb2e4e9a237c871367c64236c58e145505b957"
     },
     {
       "path": "tests/test_six_phases.py",
@@ -850,7 +850,7 @@
       "role": "source",
       "purpose": "code/test implementation",
       "certainty": "rule",
-      "blob": "7642701bb1402b35ab88f6a120eb5ba458abe51d"
+      "blob": "831e4226e65982ffbc80ff2f38c5b57ec0b55513"
     },
     {
       "path": "tools/windows_upgrade_smoke.py",
