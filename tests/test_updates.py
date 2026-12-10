@@ -78,3 +78,19 @@ class Updates(unittest.TestCase):
             for identity in (("Other","0.3.0.0"),("ShiftMe","0.2.0.0"),("ShiftMe","0.3.0.1")):
                 with self.assertRaisesRegex(ValueError,"product/version"):
                     verify_installer(p,r,signer_pin=pin,signature=lambda _:pin,identity=lambda _:identity)
+
+    def test_encoded_powershell_preserves_literal_script(self):
+        import base64
+        from shiftme.updates import encoded_powershell
+        command="$s=Get-AuthenticodeSignature -LiteralPath $env:SHIFTME_VERIFY_PATH; 'á'"
+        self.assertEqual(base64.b64decode(encoded_powershell(command)).decode("utf-16le"),command)
+
+    def test_signature_status_must_be_valid_even_with_matching_pin(self):
+        from unittest.mock import patch
+        from shiftme.updates import authenticode
+        pin="a"*64
+        for response in ({"status":"NotTrusted","pin":pin},{"status":"HashMismatch","pin":pin},{"status":"Valid","pin":None}):
+            with patch("shiftme.updates.powershell_read",return_value=response):
+                with self.assertRaises(ValueError): authenticode("unused")
+        with patch("shiftme.updates.powershell_read",return_value={"status":"Valid","pin":pin}):
+            self.assertEqual(authenticode("unused"),pin)

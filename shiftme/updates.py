@@ -1,6 +1,7 @@
 """Public stable release discovery. No token, telemetry, or unsigned execution."""
 from dataclasses import dataclass
 import hashlib
+import base64
 import json
 import os
 from pathlib import Path
@@ -113,31 +114,55 @@ def set_auto(root,enabled):
         raise ValueError("Unsafe update consent path")
     atomic_bytes(path,(json.dumps({"schema":1,"automatic_checks":enabled})+"\n").encode("utf-8"))
 
-def authenticode(path):
-    """Read trusted OS signature status and cert SHA-256; never run the file."""
+def encoded_powershell(script):
+    """Windows PowerShell requires UTF-16LE for EncodedCommand."""
+    return base64.b64encode(script.encode("utf-16le")).decode("ascii")
+
+
+def powershell_read(path,script):
+    """Use the OS PowerShell binary and preserve argument boundaries."""
     if os.name!="nt":
-        raise ValueError("Windows Authenticode required")
+        raise ValueError("Windows installer verification required")
+    import ctypes as c
+    from ctypes import wintypes as w
+    kernel=c.WinDLL("kernel32",use_last_error=True)
+    query=kernel.GetSystemDirectoryW
+    query.argtypes=(w.LPWSTR,w.UINT)
+    query.restype=w.UINT
+    buf=c.create_unicode_buffer(32768)
+    n=query(buf,len(buf))
+    if not 0<n<len(buf):
+        raise OSError("Windows system directory unavailable")
+    executable=Path(buf.value)/"WindowsPowerShell"/"v1.0"/"powershell.exe"
+    if not executable.is_file():
+        raise OSError("Windows PowerShell unavailable")
     env={**os.environ,"SHIFTME_VERIFY_PATH":str(Path(path).resolve(strict=True))}
-    cmd=["powershell.exe","-NoProfile","-NonInteractive","-Command",
-         "$ErrorActionPreference='Stop'; $s=Get-AuthenticodeSignature -LiteralPath $env:SHIFTME_VERIFY_PATH; if ($s.Status -ne 'Valid' -or $null -eq $s.SignerCertificate) { exit 4 }; $h=[System.Security.Cryptography.SHA256]::Create(); try { ([BitConverter]::ToString($h.ComputeHash($s.SignerCertificate.RawData))).Replace('-','').ToLowerInvariant() } finally { $h.Dispose() }"]
-    result=subprocess.run(cmd,env=env,capture_output=True,text=True,timeout=20,check=True)
-    value=result.stdout.strip()
-    if not HASH.fullmatch(value):
-        raise ValueError("Invalid certificate fingerprint")
-    return value
+    command="$ErrorActionPreference='Stop'; [Console]::OutputEncoding=New-Object System.Text.UTF8Encoding($false); "+script
+    args=[str(executable),"-NoLogo","-NoProfile","-NonInteractive","-EncodedCommand",encoded_powershell(command)]
+    result=subprocess.run(args,env=env,capture_output=True,encoding="utf-8-sig",errors="replace",timeout=30,creationflags=subprocess.CREATE_NO_WINDOW)
+    if result.returncode!=0:
+        detail=" ".join(result.stderr.split())[:400]
+        raise ValueError("Windows verification failed (exit "+str(result.returncode)+"): "+detail)
+    if len(result.stdout)>8192:
+        raise ValueError("Unexpected Windows verifier response")
+    return json.loads(result.stdout,object_pairs_hook=unique)
+
+
+def authenticode(path):
+    """Require trusted OS signature status and cert SHA-256, never execute."""
+    result=powershell_read(path,"$s=Get-AuthenticodeSignature -LiteralPath $env:SHIFTME_VERIFY_PATH; $pin=$null; if ($s.Status -eq 'Valid' -and $null -ne $s.SignerCertificate) { $h=[System.Security.Cryptography.SHA256]::Create(); try { $pin=([BitConverter]::ToString($h.ComputeHash($s.SignerCertificate.RawData))).Replace('-','').ToLowerInvariant() } finally { $h.Dispose() } }; @{status=$s.Status.ToString(); pin=$pin} | ConvertTo-Json -Compress")
+    if not isinstance(result,dict) or set(result)!={"status","pin"} or result["status"]!="Valid" or not isinstance(result["pin"],str) or not HASH.fullmatch(result["pin"]):
+        raise ValueError("Windows did not establish a valid trusted Authenticode signature")
+    return result["pin"]
+
 
 def installer_identity(path):
-    """Read signed PE version resource without executing the candidate."""
-    if os.name!="nt":
-        raise ValueError("Windows PE version resource required")
-    env={**os.environ,"SHIFTME_VERIFY_PATH":str(Path(path).resolve(strict=True))}
-    cmd=["powershell.exe","-NoProfile","-NonInteractive","-Command",
-         "$ErrorActionPreference='Stop'; $v=[System.Diagnostics.FileVersionInfo]::GetVersionInfo($env:SHIFTME_VERIFY_PATH); [Console]::OutputEncoding=[System.Text.Encoding]::UTF8; @{product=$v.ProductName; version=('{0}.{1}.{2}.{3}' -f $v.FileMajorPart,$v.FileMinorPart,$v.FileBuildPart,$v.FilePrivatePart)} | ConvertTo-Json -Compress"]
-    result=subprocess.run(cmd,env=env,capture_output=True,encoding="utf-8",timeout=20,check=True)
-    data=json.loads(result.stdout,object_pairs_hook=unique)
+    """Read the PE version resource without executing the candidate."""
+    data=powershell_read(path,"$v=[System.Diagnostics.FileVersionInfo]::GetVersionInfo($env:SHIFTME_VERIFY_PATH); @{product=$v.ProductName; version=('{0}.{1}.{2}.{3}' -f $v.FileMajorPart,$v.FileMinorPart,$v.FileBuildPart,$v.FilePrivatePart)} | ConvertTo-Json -Compress")
     if not isinstance(data,dict) or set(data)!={"product","version"}:
         raise ValueError("Invalid installer identity")
     return data["product"],data["version"]
+
 
 def verify_installer(path,release,*,signer_pin=SIGNER_SHA256,signature=authenticode,identity=installer_identity):
     """Verify a bounded local candidate without executing it.
