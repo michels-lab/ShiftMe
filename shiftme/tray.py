@@ -8,6 +8,72 @@ import tempfile
 from pathlib import Path
 from .product_brand import write_ico
 
+class TrayRegistration:
+    """Single owner of icon availability and bounded retry scheduling.
+
+    All methods execute on the native message thread. A loss is reported
+    once, an icon is ready only after Shell_NotifyIcon confirms it, and
+    retries never block the message pump.
+    """
+    DELAYS=(1,2,4,8,15,30)
+
+    def __init__(self,add,modify,remove,arm,disarm,emit):
+        self.add,self.modify,self.remove=add,modify,remove
+        self.arm,self.disarm,self.emit=arm,disarm,emit
+        self.ready=False
+        self.pending=False
+        self.closed=False
+        self.loss_reported=False
+        self.attempted=False
+        self.failures=0
+
+    def cancel_retry(self):
+        if self.pending:
+            self.pending=False
+            self.disarm()
+
+    def reconcile(self,*,restart=False):
+        if self.closed:
+            return
+        if restart:
+            self.cancel_retry()
+            self.ready=False
+            self.failures=0
+        elif self.ready or self.pending:
+            return
+        self.attempted=True
+        # MODIFY can confirm an existing own icon after duplicate
+        # TaskbarCreated messages; the HWND/id pair is process-owned.
+        if self.add() or self.modify():
+            self.ready=True
+            self.loss_reported=False
+            self.failures=0
+            self.emit("ready",None)
+            return
+        self.ready=False
+        if not self.loss_reported:
+            self.loss_reported=True
+            self.emit("error","Bandeja no disponible; se reintentará sin ocultar la ventana.")
+        seconds=self.DELAYS[min(self.failures,len(self.DELAYS)-1)]
+        self.failures=min(self.failures+1,len(self.DELAYS))
+        self.arm(seconds)
+        self.pending=True
+
+    def retry(self):
+        if self.closed or not self.pending:
+            return
+        self.cancel_retry()
+        self.reconcile()
+
+    def close(self):
+        if self.closed:
+            return
+        self.closed=True
+        self.cancel_retry()
+        if self.attempted:
+            self.remove()
+        self.ready=False
+
 class NativeTray:
     def __init__(self):
         self.events=Queue()
@@ -28,7 +94,9 @@ class NativeTray:
             post=c.WinDLL("user32",use_last_error=True).PostMessageW
             post.argtypes=(w.HWND,w.UINT,w.WPARAM,w.LPARAM)
             post.restype=w.BOOL
-            post(hwnd,0x0010,0,0)
+            # Dismiss any native popup's modal loop before the close message.
+            post(hwnd,0x001f,0,0)  # WM_CANCELMODE
+            post(hwnd,0x0010,0,0)  # WM_CLOSE
         if self._thread and self._thread is not threading.current_thread():
             self._thread.join(timeout=3)
     def _run(self):
@@ -86,7 +154,11 @@ class NativeTray:
         cursor=bind(user,"GetCursorPos",(c.POINTER(w.POINT),),w.BOOL)
         foreground=bind(user,"SetForegroundWindow",(w.HWND,),w.BOOL)
         taskbar=bind(user,"RegisterWindowMessageW",(w.LPCWSTR,),w.UINT)("TaskbarCreated")
+        set_timer=bind(user,"SetTimer",(w.HWND,c.c_size_t,w.UINT,c.c_void_p),c.c_size_t)
+        kill_timer=bind(user,"KillTimer",(w.HWND,c.c_size_t),w.BOOL)
+        end_menu=bind(user,"EndMenu",(),w.BOOL)
         callback=0x8000+37
+        retry_timer=0x534D
         if not module or not taskbar:
             raise OSError("No se pudo preparar la bandeja.")
         with tempfile.TemporaryDirectory(prefix="shiftme-tray-icon-") as folder:
@@ -96,8 +168,13 @@ class NativeTray:
                 raise OSError("No se pudo cargar el icono Horizon.")
         nid=NID(); nid.size=c.sizeof(NID); nid.id=1; nid.flags=7
         nid.message=callback; nid.icon=icon; nid.tip="ShiftMe"
-        registered=False
+        registration=None
+        menu_open=False
+        close_pending=False
         def popup(hwnd):
+            nonlocal menu_open
+            if self._closing.is_set() or menu_open:
+                return
             menu=menu_create()
             if not menu: raise OSError("No se pudo abrir el menú.")
             try:
@@ -106,15 +183,19 @@ class NativeTray:
                 pt=w.POINT()
                 if not cursor(c.byref(pt)): raise OSError("Cursor no disponible.")
                 foreground(hwnd)
+                menu_open=True
                 selected=menu_track(menu,0x0102,pt.x,pt.y,0,hwnd,None)
-                if 1<=selected<=4:
+                if not self._closing.is_set() and not close_pending and 1<=selected<=4:
                     self.events.put((("open","pause","resume","quit")[selected-1],None))
                 post(hwnd,0,0,0)
             finally:
+                menu_open=False
                 menu_destroy(menu)
+                if close_pending or self._closing.is_set():
+                    post(hwnd,0x0010,0,0)
         @PROC
         def wndproc(hwnd,msg,wp,lp):
-            nonlocal registered
+            nonlocal close_pending
             try:
                 if msg==callback:
                     if lp==0x0203: self.events.put(("open",None))
@@ -127,13 +208,26 @@ class NativeTray:
                     self.events.put(("display-change",None))
                     return 0
                 if msg==taskbar:
-                    registered=bool(notify(0,c.byref(nid)))
-                    self.events.put(("ready",None) if registered else ("error","Bandeja no recuperada"))
+                    if registration is not None and not self._closing.is_set():
+                        registration.reconcile(restart=True)
+                    return 0
+                if msg==0x0113 and wp==retry_timer:
+                    if registration is not None and not self._closing.is_set():
+                        registration.retry()
+                    return 0
+                if msg==0x001f and menu_open:
+                    end_menu()
                     return 0
                 if msg==0x0010:
-                    destroy(hwnd); return 0
+                    close_pending=True
+                    if menu_open:
+                        end_menu()
+                    else:
+                        destroy(hwnd)
+                    return 0
                 if msg==0x0002:
-                    if registered: notify(2,c.byref(nid)); registered=False
+                    if registration is not None:
+                        registration.close()
                     quitmsg(0); return 0
             except Exception as exc:
                 self.events.put(("error",str(exc)))
@@ -150,9 +244,16 @@ class NativeTray:
             if not hwnd: raise c.WinError(c.get_last_error())
             self._hwnd=hwnd; nid.hwnd=hwnd
             if self._closing.is_set(): return
-            registered=bool(notify(0,c.byref(nid)))
-            if not registered: raise OSError("Windows no confirmó el icono de bandeja.")
-            self.events.put(("ready",None))
+            def arm(seconds):
+                if not set_timer(hwnd,retry_timer,seconds*1000,None):
+                    raise OSError("No se pudo programar la recuperación de bandeja.")
+            registration=TrayRegistration(
+                lambda:bool(notify(0,c.byref(nid))),
+                lambda:bool(notify(1,c.byref(nid))),
+                lambda:notify(2,c.byref(nid)),
+                arm,lambda:kill_timer(hwnd,retry_timer),
+                lambda event,detail:self.events.put((event,detail)))
+            registration.reconcile()
             if self._closing.is_set(): post(hwnd,0x0010,0,0)
             msg=w.MSG()
             while True:
@@ -161,7 +262,8 @@ class NativeTray:
                 if result==0: break
                 translate(c.byref(msg)); dispatch(c.byref(msg))
         finally:
-            if registered: notify(2,c.byref(nid)); registered=False
+            if registration is not None:
+                registration.close()
             if hwnd: destroy(hwnd)
             unregister(name,module)
             destroy_icon(icon)
