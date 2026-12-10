@@ -33,8 +33,9 @@ class Journal:
         now=self.wall()
         if now.tzinfo is None:
             raise ValueError("Diagnostic clock must be timezone-aware")
-        if phase_override is not None and event not in ("preview-applied","preview-failed"):
-            raise ValueError("Phase override is reserved for explicit preview actions")
+        if phase_override is not None and event not in ("preview-applied","preview-failed",
+                "manual-applied","manual-failed","timer-applied","timer-reconciled","timer-retry","timer-error"):
+            raise ValueError("Phase override is reserved for actual wallpaper attempts")
         phase=settings.schedule.phase(now.astimezone()) if phase_override is None else phase_override
         mode=settings.display_mode
         if phase not in PHASES or mode not in MODES or type(settings.automatic) is not bool:
