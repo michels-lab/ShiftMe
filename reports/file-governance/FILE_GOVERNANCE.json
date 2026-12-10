@@ -1,8 +1,8 @@
 {
   "schema_version": 1,
   "audit_kind": "deterministic_full_tracked_tree",
-  "tracked_files_total": 140,
-  "classified_files_total": 135,
+  "tracked_files_total": 141,
+  "classified_files_total": 136,
   "docs_content_inspected": 10,
   "large_docs_skipped": 0,
   "excluded_reports": 5,
@@ -15,7 +15,7 @@
     "document": 7,
     "index": 2,
     "source": 52,
-    "test": 37,
+    "test": 38,
     "text_metadata": 5,
     "workflow": 7
   },
@@ -23,8 +23,8 @@
     "POTENTIAL_UNLOGGED_CHANGES": 2
   },
   "finding_total": 2,
-  "inventory_fingerprint": "9d04b279fbf385f5bf9229d07747ed03c3c1c062e8aec577b92a1199a8cadaab",
-  "evidence_fingerprint": "55c73993401a101a7c81f86c801ca188e2e9a0632441813f8509402b20ba3df0",
+  "inventory_fingerprint": "ac9d1a3531ce3f3ec36da72dcfdf9864c90d2ab07efdfc1bc4c4702c197dbfbe",
+  "evidence_fingerprint": "578031578e5d8134902a45b22b1fc22202a9b32d4b10af44469134dbfd302380",
   "files": [
     {
       "path": ".gitattributes",
@@ -535,7 +535,7 @@
       "role": "source",
       "purpose": "code/test implementation",
       "certainty": "rule",
-      "blob": "fcc281875140b00aef3b10ad18b653edede09ac5"
+      "blob": "ecf61b23d3974cd26e16d1a02e8978cb8ef9d308"
     },
     {
       "path": "shiftme/update_install.py",
@@ -762,6 +762,13 @@
       "blob": "81952c323142a0b54e2b1f46becb47bbd2165237"
     },
     {
+      "path": "tests/test_tray_recovery.py",
+      "role": "test",
+      "purpose": "code/test implementation",
+      "certainty": "rule",
+      "blob": "19399c5e7b6bbcdf56fe37c1191123445aaa69fb"
+    },
+    {
       "path": "tests/test_ui.py",
       "role": "test",
       "purpose": "code/test implementation",
@@ -974,20 +981,20 @@
   ],
   "findings": [
     {
-      "id": "8ae31962d520e5e4",
+      "id": "fe647b452b28714c",
       "code": "POTENTIAL_UNLOGGED_CHANGES",
       "severity": "review",
       "path": "PROJECT_LOG.md",
-      "observation": "13 implementation/config paths changed since this log's last commit; examples: .github/workflows/windows-package-smoke.yml, shiftme/__main__.py, shiftme/about.py, shiftme/display.py, shiftme/legal.py, shiftme/library.py",
+      "observation": "15 implementation/config paths changed since this log's last commit; examples: .github/workflows/windows-package-smoke.yml, shiftme/__main__.py, shiftme/about.py, shiftme/display.py, shiftme/legal.py, shiftme/library.py",
       "recommendation": "Inspect diffs and reconcile only meaningful decisions/results in the canonical log",
       "state": "REVIEW_REQUIRED"
     },
     {
-      "id": "f8f7c89d39aa6907",
+      "id": "5940bb8af0718e40",
       "code": "POTENTIAL_UNLOGGED_CHANGES",
       "severity": "review",
       "path": "docs/INFRASTRUCTURE_AUDIT.md",
-      "observation": "92 implementation/config paths changed since this log's last commit; examples: .gitattributes, .github/workflows/windows-approved-setup.yml, .github/workflows/windows-cross-version-upgrade.yml, .github/workflows/windows-native-runtime.yml, .github/workflows/windows-package-smoke.yml, .gitignore",
+      "observation": "93 implementation/config paths changed since this log's last commit; examples: .gitattributes, .github/workflows/windows-approved-setup.yml, .github/workflows/windows-cross-version-upgrade.yml, .github/workflows/windows-native-runtime.yml, .github/workflows/windows-package-smoke.yml, .gitignore",
       "recommendation": "Inspect diffs and reconcile only meaningful decisions/results in the canonical log",
       "state": "REVIEW_REQUIRED"
     }
