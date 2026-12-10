@@ -77,3 +77,7 @@ The update panel can prepare a locally downloaded official Setup only when a tru
 ## Per-monitor Windows modes (candidate)
 
 Ajustar todas / Rellenar todas adapt one phase image independently for each detected monitor, with bounded rendering, readback and rollback. The existing Windows/primary fit/fill modes remain unchanged. Per-monitor mode requires enabled static wallpaper, a restorable previous image on every monitor and compatible Windows global placement (Stretch, Fit or Fill); it never changes global placement or registry policy. The Pantallas action lists real monitor dimensions and positions. The primary preview remains a reference. Mixed physical monitors, sleep and topology changes on owner hardware remain separate acceptance gates.
+
+## Full bilingual interactive Setup validation
+
+Hosted Windows tests exercise both localized license pages and explicit cancellation, followed by accepted interactive installation in English (desktop shortcut left unchecked) and Spanish (selected), real desktop/Start-menu shortcut target verification, optional final-page taskbar help offer and unchanged guide, actual installed executable launch and uninstall/shortcut removal. The taskbar help remains unchecked and never pins automatically. These tests are not a release or physical owner acceptance.

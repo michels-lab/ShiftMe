@@ -86,3 +86,14 @@ class SetupSourceTests(unittest.TestCase):
             self.assertEqual(remove_owned_startup(root,s),"foreign-preserved")
             self.assertEqual(box["value"],"foreign")
             with self.assertRaises(RuntimeError): remove_owned_startup(root,None)
+
+    def test_bilingual_interactive_gate_exercises_both_shortcut_choices(self):
+        root=Path(__file__).resolve().parents[1]
+        source=(root/"tools/windows_setup_wizard.py").read_text()
+        self.assertIn('(("english",False),("spanish",True))',source)
+        self.assertIn("checked_link(desktop,exe)",source)
+        self.assertIn("Unchecked desktop task created a shortcut",source)
+        self.assertIn("checked_link(programs,exe)",source)
+        self.assertIn("installed_shot=launch(exe,env,out",source)
+        self.assertIn("Unchecked taskbar instructions unexpectedly opened",source)
+        self.assertIn("not exe.exists() and not desktop.exists() and not programs.exists()",source)
