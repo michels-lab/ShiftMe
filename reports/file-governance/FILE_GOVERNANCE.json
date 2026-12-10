@@ -20,11 +20,11 @@
     "workflow": 7
   },
   "finding_counts": {
-    "POTENTIAL_UNLOGGED_CHANGES": 2
+    "POTENTIAL_UNLOGGED_CHANGES": 1
   },
-  "finding_total": 2,
-  "inventory_fingerprint": "53b677d3c7e4dfd75dba6876f48cde7a900027c0abb19d772c97493bf9004346",
-  "evidence_fingerprint": "e17ab5bedd17e4b3fc9c9f0c4f0b543998a7fba9fe242e88a71488a94ae2ad32",
+  "finding_total": 1,
+  "inventory_fingerprint": "9895bed8e38d697308683254028fccf34d04a04aa777ed0b90ec11efc5c1ab72",
+  "evidence_fingerprint": "5042958158375926e525b5827856e79a0015f0b37503734e4ad578d9ee39147d",
   "files": [
     {
       "path": ".gitattributes",
@@ -164,7 +164,7 @@
       "role": "config",
       "purpose": "machine-readable configuration",
       "certainty": "rule",
-      "blob": "356dbb74bc1d92d25bcbea4f11949c0ff49852bd"
+      "blob": "b6329c580d2fb91927d60985abb4840ce972dae9"
     },
     {
       "path": ".michelslab/project.yml",
@@ -213,7 +213,7 @@
       "role": "bitacora",
       "purpose": "technical/audit change history",
       "certainty": "rule",
-      "blob": "fff44d6b2c8f3e933fc74442d9ed985873faa03c"
+      "blob": "6f726891aebddf3af67f07c6955bf7b0a56c5f06"
     },
     {
       "path": "README.md",
@@ -297,7 +297,7 @@
       "role": "document",
       "purpose": "manual/decision/report/historical note",
       "certainty": "inferred",
-      "blob": "2d53150199fbc85b7149af3a6916342dc0bcf609"
+      "blob": "dd107e474ba1ea9123624be1fe84c7c3f331fc6d"
     },
     {
       "path": "docs/WINDOWS_PACKAGING.md",
@@ -875,15 +875,6 @@
     }
   ],
   "findings": [
-    {
-      "id": "b103e5473ff547ac",
-      "code": "POTENTIAL_UNLOGGED_CHANGES",
-      "severity": "review",
-      "path": "PROJECT_LOG.md",
-      "observation": "8 implementation/config paths changed since this log's last commit; examples: shiftme/__main__.py, shiftme/backup_verify.py, shiftme/full_backup.py, shiftme/theme_draft.py, shiftme/theme_editor.py, tests/test_backup_verify.py",
-      "recommendation": "Inspect diffs and reconcile only meaningful decisions/results in the canonical log",
-      "state": "REVIEW_REQUIRED"
-    },
     {
       "id": "f80da14e10cb7621",
       "code": "POTENTIAL_UNLOGGED_CHANGES",

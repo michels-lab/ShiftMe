@@ -1,6 +1,6 @@
 {
   "schema": "michels-lab-project-progress-v1",
-  "as_of": "2026-12-09",
+  "as_of": "2026-12-10",
   "repository": "michels-lab/ShiftMe",
   "state": "measured",
   "scope": "Initial finite Windows-first ShiftMe Windows/Android synchronized stable product route",
@@ -8,9 +8,9 @@
   "verified_milestones": 4,
   "total_milestones": 10,
   "previous_progress_percent": 40,
-  "current_phase": "M04 verified; #31 verified signed-update preparation integrated (production signer absent), #32 per-monitor native and mixed synthetic integrated and exact main PASS, #33 actual bilingual interactive installed launch and shortcut validation integrated after exact candidate 3/3 PASS. Physical Windows and signer/feed remain pending.",
-  "source_merge_sha": "26235d6e4bdcbf1649d671dc76bb0009ed9137c9",
-  "candidate_source_sha": "8e85f69a1db66c3c99449e2832320f2a342eeb31",
+  "current_phase": "M04 verified. #34 six-image batch editor exact candidate/main PASS; #36 portable verifier integrated after 6/6 candidate PASS. #35 signed PE product/version and real disposable Authenticode candidate reconciled, not accepted. Physical Windows and production signer remain pending.",
+  "source_merge_sha": "5f5e56b3b457828559357350fb38468a74e3c296",
+  "candidate_source_sha": "c2aad81d3dd658a4030e9cbeb15f98bfff7b791f",
   "owner_acceptance": false,
   "milestones": [
     {
@@ -105,9 +105,160 @@
     }
   ],
   "master_sync_status": "merged_checkpoint",
-  "master_sync_reason": "Master PR #215 merged at b9890c694d33674a5ca26d524deab13be037cad7, exact candidate governance run 48472026705 PASS; central receipt includes #31–33 and exact #33 main 4/4 PASS.",
-  "next_action": "Complete production signer/feed and native/static redistribution review; physical Windows login/power/mixed-monitor/removable-media acceptance. No Android before Windows acceptance.",
+  "master_sync_reason": "Master #217 merged; governance candidate 48565857487 and main 48565973065 PASS. Central checkpoint includes both integrated features and open signature PR; newer exact signature candidate and any final #36 runs are documented here pending next refresh.",
+  "next_action": "Verify exact #35 signed fixture; preserve production signer/feed hold. Complete redistribution review and physical Windows login/power/mixed-monitor/removable-media acceptance before Android.",
   "last_granada": {
+    "date": "2026-12-10",
+    "progress_before": 40,
+    "progress_after": 40,
+    "merged_prs": [
+      {
+        "pr": 34,
+        "sha": "1eb602f00d7394f50ecf9db72f8fa5514e548f04",
+        "candidate": "efcadf8e2f431095193519c3786316af47af78b1",
+        "runs": [
+          48563508802,
+          48563508655,
+          48563508461,
+          48563508454,
+          48563508438,
+          48563493039
+        ],
+        "main_runs": [
+          48564023764,
+          48564023745,
+          48564023727,
+          48564023685,
+          48564023668,
+          48564023661
+        ],
+        "main_status": "6/6 PASS"
+      },
+      {
+        "pr": 36,
+        "sha": "5f5e56b3b457828559357350fb38468a74e3c296",
+        "candidate": "c2aad81d3dd658a4030e9cbeb15f98bfff7b791f",
+        "runs": [
+          48564382625,
+          48564382483,
+          48564382554,
+          48564382467,
+          48564382740,
+          48564363026
+        ],
+        "main_runs": [
+          {
+            "id": 48565241976,
+            "name": "Windows packaged executable launch and capture",
+            "status": "completed",
+            "conclusion": "success"
+          },
+          {
+            "id": 48565241918,
+            "name": "ShiftMe CI",
+            "status": "completed",
+            "conclusion": "success"
+          },
+          {
+            "id": 48565241889,
+            "name": "Windows actual cross-version upgrade",
+            "status": "completed",
+            "conclusion": "success"
+          },
+          {
+            "id": 48565241860,
+            "name": "File Steward - tracked-tree audit",
+            "status": "completed",
+            "conclusion": "success"
+          },
+          {
+            "id": 48565241624,
+            "name": "Windows actual wallpaper readback",
+            "status": "completed",
+            "conclusion": "success"
+          },
+          {
+            "id": 48565241778,
+            "name": "Windows approved Setup and installed lifecycle",
+            "status": "completed",
+            "conclusion": "success"
+          }
+        ],
+        "main_status": "6/6 PASS"
+      }
+    ],
+    "current_candidate": {
+      "pr": 35,
+      "sha": "3ef839c5a8d8d2709e234a8e4e91dea2b3a742bf",
+      "initial_sha": "d702febe13e683d97b90d1f43e43c23c6c082c12",
+      "initial_runs": [
+        48563919995,
+        48563919922,
+        48563919885,
+        48563919947,
+        48563919832,
+        48563907034
+      ],
+      "status": "corrected candidate awaiting exact CI; not merged",
+      "observed_runs": [
+        {
+          "id": 48566288232,
+          "name": "ShiftMe CI",
+          "status": "queued",
+          "conclusion": null
+        },
+        {
+          "id": 48566288188,
+          "name": "Windows approved Setup and installed lifecycle",
+          "status": "queued",
+          "conclusion": null
+        },
+        {
+          "id": 48566288514,
+          "name": "Windows actual cross-version upgrade",
+          "status": "queued",
+          "conclusion": null
+        },
+        {
+          "id": 48566288222,
+          "name": "Windows packaged executable launch and capture",
+          "status": "queued",
+          "conclusion": null
+        },
+        {
+          "id": 48566288200,
+          "name": "Windows actual wallpaper readback",
+          "status": "queued",
+          "conclusion": null
+        },
+        {
+          "id": 48566271975,
+          "name": "ShiftMe CI",
+          "status": "queued",
+          "conclusion": null
+        }
+      ],
+      "prior_failure": {
+        "sha": "ead3237abd651b7b3e016d8248036a8a2794e72d",
+        "run": 48565069707,
+        "job": 149217484885,
+        "detail": "Noninteractive test certificate creation, root trust, actual signing and cleanup succeeded. Python Windows PowerShell verification exited 1, stderr not surfaced. New candidate uses OS system binary, UTF-16LE EncodedCommand, structured trust status and bounded error output."
+      }
+    },
+    "verified": {
+      "scope": "Atomic one-to-six file draft assignment, swap/remove; read-only portable archive validation and profile comparison. No actual signed handoff or physical owner acceptance inferred."
+    },
+    "release_published": false,
+    "owner_acceptance": false,
+    "blockers": [
+      "#35 exact signed fixture candidate pending",
+      "Approved production signer/feed and real production signed updater acceptance",
+      "Complete native/static third-party redistribution review",
+      "Physical login/power/mixed-monitor/removable-media acceptance",
+      "Managed shared contract public-copy authorization unresolved"
+    ]
+  },
+  "prior_granada": {
     "date": "2026-12-09",
     "progress_before": 40,
     "progress_after": 40,
@@ -364,87 +515,7 @@
       }
     ]
   },
-  "prior_granada": {
-    "date": "2026-12-09",
-    "progress_before": 30,
-    "progress_after": 40,
-    "merged_prs": [
-      {
-        "pr": 25,
-        "sha": "9ba9f4915c79c8c646ea773ee0cf7676ee22bb23",
-        "candidate": "e8869771a216a81eb21b3d3dbe052b82e66d72bf",
-        "runs": [
-          48416155947,
-          48416166565,
-          48416166416,
-          48416166456
-        ],
-        "main_runs": [
-          {
-            "id": 48416514301,
-            "name": "File Steward - tracked-tree audit",
-            "status": "completed",
-            "conclusion": "success"
-          },
-          {
-            "id": 48416514605,
-            "name": "Windows actual wallpaper readback",
-            "status": "completed",
-            "conclusion": "success"
-          },
-          {
-            "id": 48416514392,
-            "name": "Windows packaged executable launch and capture",
-            "status": "completed",
-            "conclusion": "success"
-          },
-          {
-            "id": 48416514385,
-            "name": "ShiftMe CI",
-            "status": "completed",
-            "conclusion": "success"
-          }
-        ]
-      }
-    ],
-    "verified": {
-      "master_brand": {
-        "pr": 199,
-        "sha": "af35ea2d17ba218aa1f0e9f94f55d9adcb169425",
-        "svg_blob": "c30f0f49422138e621dcc8a9de625e738dea2a5e",
-        "selection": "Option A — Horizon"
-      },
-      "candidate_windows": {
-        "run": 48416155947,
-        "job": 148704680237,
-        "total": 120,
-        "skipped": 2
-      },
-      "candidate_package": {
-        "run": 48416166456,
-        "job": 148704717947,
-        "digest": "d21aa65724f7f6dd678f948338131cfeef8bc33635b0a582857a2a0798924b7e",
-        "home_about": 4,
-        "profile_launches": 2,
-        "editor_cancel": 2,
-        "derived_repair": true,
-        "missing_primary_recovery": true,
-        "startup_checks": 8
-      },
-      "scope": "Exact canonical Horizon SVG, verified indexed 256px runtime raster, seven-size ICO for executable and Setup source, native tray/window/Home/About branding, preserved developer identity and actual rendered QA."
-    },
-    "release_published": false,
-    "owner_acceptance": false,
-    "blockers": [
-      "No approved full ShiftMe license and approval receipt; actual Setup not built or installed",
-      "Updater/signing, interactive installed wizard and upgrade remain pending",
-      "Physical login/power/multi-monitor and independent removable-media acceptance remain",
-      "Managed shared contract public-copy authorization unresolved"
-    ],
-    "coordination": "Claim registered at 6b9d1c15138c454ef861aa357c6e39a985421ab7; released with structured handoff at 8434783ad0876f4c29f357d772a501eb81efad43; no active ShiftMe claim at observation: true",
-    "independent_review": "No independent analyst execution claimed."
-  },
-  "master_sync_pr": 215,
+  "master_sync_pr": 217,
   "last_six_phase_integration": {
     "pr": 27,
     "sha": "973da76fe9767e9f7b08db54dd22ac5b6f150f32",
@@ -458,5 +529,5 @@
     ],
     "release_published": false
   },
-  "master_sync_commit": "b9890c694d33674a5ca26d524deab13be037cad7"
+  "master_sync_commit": "ed782460a58a102fa6359f49591aa5190470bceb"
 }

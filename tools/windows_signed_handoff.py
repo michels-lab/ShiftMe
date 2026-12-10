@@ -48,6 +48,15 @@ def main():
         check("WRONG_PIN_REFUSED",lambda:refuses(lambda:verify_installer(a.setup,release,signer_pin="0"*64)))
         check("WRONG_RELEASE_VERSION_REFUSED",lambda:refuses(lambda:verify_installer(a.setup,replace(release,latest="9.9.9"),signer_pin=a.pin)))
         check("UNSIGNED_REFUSED",lambda:refuses(lambda:verify_installer(a.unsigned,replace(release,asset_sha256=sha(a.unsigned),asset_size=a.unsigned.stat().st_size),signer_pin=a.pin)))
+        with tempfile.TemporaryDirectory(prefix="shiftme-tamper-") as damaged:
+            target=Path(damaged)/a.setup.name
+            raw=bytearray(a.setup.read_bytes())
+            # Modify a signed PE byte, not an excluded checksum/certificate field.
+            offset=int.from_bytes(raw[0x3c:0x40],"little")+24
+            raw[offset+2]^=1
+            target.write_bytes(raw)
+            altered=replace(release,asset_sha256=sha(target),asset_size=target.stat().st_size)
+            check("TAMPER_REHASH_REFUSED",lambda:refuses(lambda:verify_installer(target,altered,signer_pin=a.pin)))
         with tempfile.TemporaryDirectory(prefix="shiftme-signed-handoff-") as tmp:
             stage=Path(tmp); root=stage/"profile"/"ShiftMe"; install=stage/"Installed ShiftMe"
             images={p:scene(p,32,18) for p in PHASES}
