@@ -20,7 +20,7 @@ def content_identity(settings,rows):
     return hashlib.sha256(json.dumps(canonical,sort_keys=True,separators=(",",":")).encode()).hexdigest()
 
 
-def verified_source_identity(root,settings):
+def verified_source_identity(root,settings,*,progress=None):
     """Read and decode every original; never trust manifest hashes alone.
 
     Bounded to a collection at a time. Caller holds settings.lock. This path
@@ -31,7 +31,8 @@ def verified_source_identity(root,settings):
         raise ValueError("Selected theme missing")
     rows=[]
     total=0
-    for ident in ids:
+    for index,ident in enumerate(ids):
+        notify(progress,"Verificando originales locales",index,len(ids))
         name,images=durable_originals(root,ident)
         total+=sum(len(data) for data in images.values())
         if total>MAX_TOTAL-MAX_MANIFEST:
@@ -39,6 +40,7 @@ def verified_source_identity(root,settings):
         rows.append({"id":ident,"name":name,"sha256":{p:digest(data) for p,data in images.items()}})
     if _all_ids(root)!=ids or load_settings(root)!=settings:
         raise ValueError("Library or settings changed during verification; retry")
+    notify(progress,"Originales locales verificados",len(ids),len(ids))
     return content_identity(settings,rows)
 
 

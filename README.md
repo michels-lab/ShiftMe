@@ -86,6 +86,10 @@ Hosted Windows tests exercise both localized license pages and explicit cancella
 
 The collection editor can select one to six files at once, explicitly assign each to a distinct phase, confirm replacement of occupied draft slots, and validate the entire group off the Tk thread. Invalid files or cancellation leave the draft unchanged. Reorder or remove images before saving; originals and active wallpaper remain untouched. A complete new package still requires six phases.
 
+## Independent backup verification
+
+Verificar respaldo reads and decodes a portable .shiftme or .shiftmelibrary file without importing it, reports its SHA-256 and whether it matches the saved current profile. An older or foreign valid archive remains valid; an unreadable/busy local profile prevents comparison only. Runs on a cancellable worker; never pauses automatic wallpaper or overwrites files. This is a logical readback, not physical USB/disaster-recovery acceptance.
+
 ## Version-bound signed update verification
 
 The signed installer PE resource must identify ShiftMe and exactly match the stable release version. Hosted QA uses a short-lived self-signed code-signing fixture in the disposable Windows certificate store (noninteractive trust installation, with a bounded CI step), signs a copy of the source-bound Setup and verifies real Authenticode, negative cases, protected launch/install and profile preservation. The unsigned original is unchanged; the certificate and signed copy are removed, and only evidence is uploaded. No production signer is approved or enabled.

@@ -137,7 +137,3 @@ Exact main `b739a7da360c7c2ccc86335c652600128d09f161` 5/5 SUCCESS: 48425798045/4
 ### Granada final receipt — 2026-12-09
 
 PR #33 exact main `26235d6e4bdcbf1649d671dc76bb0009ed9137c9`: all four workflows completed successfully (48471616548, 48471616527, 48471616653, 48471616604). PRs #31–33 are merged, with 15 final candidate workflow passes and 16 exact main passes. Central [PR #215](https://github.com/michels-lab/Michel-Software-Standards/pull/215) merged at `b9890c694d33674a5ca26d524deab13be037cad7` after governance run 48472026705 passed. Verified progress remains 40% (4/10); no release or physical owner acceptance. Pending production signer/feed, actual signed handoff, native/static redistribution review, managed shared contract public-copy authorization, and physical login/power/mixed-monitor/removable-media checks. Windows first; Android remains gated.
-
-### 2026-12-10 — Multi-image editor integrated
-
-40% (4/10). #34 exact candidate/main 6/6 PASS; multiple images assigned explicitly, validated off GUI thread atomically, reordered and removed only in draft. #35 signed identity/hosted test and #36 backup verifier candidates pending. Production signer and physical Windows acceptance remain.
