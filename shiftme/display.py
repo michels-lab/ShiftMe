@@ -4,7 +4,8 @@ from io import BytesIO
 from pathlib import Path
 import re
 from PIL import Image, ImageOps
-from .core import MAX_IMAGE, atomic_bytes, bmp_info, read_bmp
+from .core import MAX_IMAGE, bmp_info, read_bmp
+from .render_cache import CachePreparation
 
 MAX_SIDE = 4096
 CACHE_NAME = re.compile(r"[0-9a-f]{64}\.bmp")
@@ -74,11 +75,13 @@ class DisplayAdapter:
             valid=read_bmp(dest)==data
         except (OSError,ValueError):
             valid=False
-        if not valid:
-            atomic_bytes(dest,data)
-        if before_apply is not None:
-            before_apply()
-        self.adapter(dest)
+        with CachePreparation() as preparation:
+            if not valid:
+                preparation.write(dest,data)
+            if before_apply is not None:
+                before_apply()
+            preparation.retain()
+            self.adapter(dest)
         # Only after successful application; leave previous data on failure.
         try:
             candidates=sorted((p for p in managed_files(cache) if p!=dest),

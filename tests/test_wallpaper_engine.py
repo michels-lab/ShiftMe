@@ -103,7 +103,26 @@ class EngineTests(unittest.TestCase):
             with self.assertRaises(OperationCancelled):
                 display.apply(path,"fit",before_apply=cancel)
             self.assertEqual(calls,[])
-            self.assertTrue(list((root/"generated"/"display").glob("*.bmp")))
+            self.assertEqual(list((root/"generated"/"display").glob("*.bmp")),[])
+
+    def test_cancelled_render_cannot_exhaust_cache_or_remove_previous_target(self):
+        with tempfile.TemporaryDirectory() as tmp:
+            root=Path(tmp); path=root/"source.bmp"
+            path.write_bytes(scene("day",32,18)); calls=[]
+            display=DisplayAdapter(root,calls.append,lambda:(64,48))
+            display.apply(path,"fit",size=(64,48))
+            previous=calls[-1]
+            unknown=previous.parent/"unknown.txt"
+            unknown.write_text("keep")
+            def cancel(): raise OperationCancelled()
+            for width in range(65,89):
+                with self.assertRaises(OperationCancelled):
+                    display.apply(path,"fit",size=(width,48),before_apply=cancel)
+            self.assertEqual(list(previous.parent.glob("*.bmp")),[previous])
+            self.assertTrue(unknown.is_file())
+            self.assertEqual(calls,[previous])
+            display.apply(path,"fit",size=(128,48))
+            self.assertEqual(len(calls),2)
 
     def test_scheduler_only_records_confirmed_outcome(self):
         scheduler=RuntimeScheduler(steady=lambda:10)

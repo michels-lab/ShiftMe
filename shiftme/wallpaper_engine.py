@@ -172,6 +172,6 @@ def apply_request(root,display,monitor,request,gate,*,wall=datetime.now):
     if settings.display_mode in ALL_MODES:
         if monitor is None:
             raise ValueError("La adaptación por monitor requiere Windows.")
-        monitor.apply(path,settings.display_mode,before_apply=begin)
+        return monitor.apply(path,settings.display_mode,before_apply=begin)
     else:
-        display.apply(path,settings.display_mode,size=request.size,before_apply=begin)
+        return display.apply(path,settings.display_mode,size=request.size,before_apply=begin)
