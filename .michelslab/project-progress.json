@@ -8,9 +8,9 @@
   "verified_milestones": 4,
   "total_milestones": 10,
   "previous_progress_percent": 40,
-  "current_phase": "M04 verified; #49 verified bitmap handoff integrated. #52 visible product features and corrected editor layout awaiting exact Windows QA. Physical acceptance, production trust and redistribution remain.",
-  "source_merge_sha": "1b5e66cab6d5c43362a285d06cb8dd22c8d3ef04",
-  "candidate_source_sha": "84e543bcb0a279c6f5e39c90022b9bffdd8aa696",
+  "current_phase": "M04 verified; #50/#51 integrated, #52 visual studio draft awaiting approved Living Worlds art and verified remote asset backup; physical Windows gates pending.",
+  "source_merge_sha": "769d824b21c20f841d21ac831a1753a78b9831c4",
+  "candidate_source_sha": "b7d79e64813ad1bacc8b62e3609f1b9c1806571e",
   "owner_acceptance": false,
   "milestones": [
     {
@@ -105,8 +105,8 @@
     }
   ],
   "master_sync_status": "MASTER_SYNC_BLOCKED",
-  "master_sync_reason": "Concurrent master PR #229 head 1daea9c7af2b7460bf0d8d7205cb636b0e12ff8a overlaps both central reports; master main 6d2d905a568b33ded9049cfc1ab37ce2f5044a08 observed. Earlier base had canonical dashboard mismatch; later canonical base verified, then concurrent writer moved main. Reconcile ShiftMe row on live main after #229.",
-  "next_action": "Prioritize exact #52 corrected package and UI QA, integrate on current main; #50/#51/reader converge separately. Physical Windows acceptance, production signing and redistribution. No stable release or Android until gates.",
+  "master_sync_reason": "Master #229 remains open at 3799aa7cdd4e6a6d90354c1ac4cf3b2f6c7efa12; central reports not changed in this handoff.",
+  "next_action": "Resume single-master Living Worlds generation and five fixed-camera phase edits; verify native FHD and remote original bytes, integrate only approved catalog. Reconcile #52 and outstanding Windows gates.",
   "last_granada": {
     "date": "2026-12-10",
     "progress_before": 40,
@@ -1142,5 +1142,25 @@
       "Physical login/power/mixed-monitor/removable-media acceptance",
       "Managed shared contract public-copy authorization unresolved"
     ]
+  },
+  "living_worlds_handoff_20261210": {
+    "approved_concepts": 18,
+    "expected_phases": 108,
+    "approved_packs": 0,
+    "approved_phase_assets": 0,
+    "local_originals": 10,
+    "remote_backup_verified": false,
+    "archive_sha256": "8f6d50be09192ef289e5173eedb441b85083d9744e29e6e4e05b2692989460f9",
+    "source_pr": 52,
+    "cross_app_issue": 270,
+    "main_observed": "44c9cca73156238931a69ba839a15fc135e0bdcd",
+    "candidate_runs_pass": [
+      48627784594,
+      48627784641,
+      48627784780,
+      48627784602,
+      48627784789
+    ],
+    "additional_run_pending": 48627769987
   }
 }
