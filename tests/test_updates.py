@@ -59,13 +59,22 @@ class Updates(unittest.TestCase):
         pin="a"*64
         with tempfile.TemporaryDirectory() as tmp:
             p=Path(tmp)/"ShiftMe-Setup.exe"; p.write_bytes(raw)
-            with self.assertRaises(ValueError): verify_installer(p,r,signature=lambda p:pin)
-            with self.assertRaises(ValueError): verify_installer(p,r,signer_pin=pin,signature=lambda p:"b"*64)
-            self.assertEqual(verify_installer(p,r,signer_pin=pin,signature=lambda p:pin),r.asset_sha256)
+            with self.assertRaises(ValueError): verify_installer(p,r,signature=lambda p:pin,identity=lambda p:("ShiftMe","0.3.0.0"))
+            with self.assertRaises(ValueError): verify_installer(p,r,signer_pin=pin,signature=lambda p:"b"*64,identity=lambda p:("ShiftMe","0.3.0.0"))
+            self.assertEqual(verify_installer(p,r,signer_pin=pin,signature=lambda p:pin,identity=lambda p:("ShiftMe","0.3.0.0")),r.asset_sha256)
             p.write_bytes(b"tamper!")
-            with self.assertRaises(ValueError): verify_installer(p,r,signer_pin=pin,signature=lambda p:pin)
+            with self.assertRaises(ValueError): verify_installer(p,r,signer_pin=pin,signature=lambda p:pin,identity=lambda p:("ShiftMe","0.3.0.0"))
             p.write_bytes(raw)
             def mutate(path):
                 path.write_bytes(b"tamper!")
                 return pin
-            with self.assertRaises(ValueError): verify_installer(p,r,signer_pin=pin,signature=mutate)
+            with self.assertRaises(ValueError): verify_installer(p,r,signer_pin=pin,signature=mutate,identity=lambda p:("ShiftMe","0.3.0.0"))
+
+    def test_signed_wrong_product_or_version_fails(self):
+        r=parse_release(stable(assets=[asset()]),"0.2.0")
+        pin="a"*64
+        with tempfile.TemporaryDirectory() as tmp:
+            p=Path(tmp)/"ShiftMe-Setup.exe"; p.write_bytes(b"fixture")
+            for identity in (("Other","0.3.0.0"),("ShiftMe","0.2.0.0"),("ShiftMe","0.3.0.1")):
+                with self.assertRaisesRegex(ValueError,"product/version"):
+                    verify_installer(p,r,signer_pin=pin,signature=lambda _:pin,identity=lambda _:identity)

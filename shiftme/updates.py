@@ -126,7 +126,20 @@ def authenticode(path):
         raise ValueError("Invalid certificate fingerprint")
     return value
 
-def verify_installer(path,release,*,signer_pin=SIGNER_SHA256,signature=authenticode):
+def installer_identity(path):
+    """Read signed PE version resource without executing the candidate."""
+    if os.name!="nt":
+        raise ValueError("Windows PE version resource required")
+    env={**os.environ,"SHIFTME_VERIFY_PATH":str(Path(path).resolve(strict=True))}
+    cmd=["powershell.exe","-NoProfile","-NonInteractive","-Command",
+         "$ErrorActionPreference='Stop'; $v=[System.Diagnostics.FileVersionInfo]::GetVersionInfo($env:SHIFTME_VERIFY_PATH); [Console]::OutputEncoding=[System.Text.Encoding]::UTF8; @{product=$v.ProductName; version=('{0}.{1}.{2}.{3}' -f $v.FileMajorPart,$v.FileMinorPart,$v.FileBuildPart,$v.FilePrivatePart)} | ConvertTo-Json -Compress"]
+    result=subprocess.run(cmd,env=env,capture_output=True,encoding="utf-8",timeout=20,check=True)
+    data=json.loads(result.stdout,object_pairs_hook=unique)
+    if not isinstance(data,dict) or set(data)!={"product","version"}:
+        raise ValueError("Invalid installer identity")
+    return data["product"],data["version"]
+
+def verify_installer(path,release,*,signer_pin=SIGNER_SHA256,signature=authenticode,identity=installer_identity):
     """Verify a bounded local candidate without executing it.
     A GitHub digest detects corruption; only the independent pinned trusted
     Authenticode signer establishes publisher identity.
@@ -150,6 +163,9 @@ def verify_installer(path,release,*,signer_pin=SIGNER_SHA256,signature=authentic
         if size!=release.asset_size:
             raise ValueError("Installer size changed")
         return h.hexdigest()
-    if digest()!=release.asset_sha256 or signature(p)!=signer_pin or digest()!=release.asset_sha256:
+    if digest()!=release.asset_sha256 or signature(p)!=signer_pin:
         raise ValueError("Installer integrity or publisher mismatch")
+    expected=".".join(map(str,version(release.latest)))+".0"
+    if identity(p)!=("ShiftMe",expected) or digest()!=release.asset_sha256:
+        raise ValueError("Installer product/version or final integrity mismatch")
     return release.asset_sha256

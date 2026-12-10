@@ -81,3 +81,7 @@ Ajustar todas / Rellenar todas adapt one phase image independently for each dete
 ## Full bilingual interactive Setup validation
 
 Hosted Windows tests exercise both localized license pages and explicit cancellation, followed by accepted interactive installation in English (desktop shortcut left unchecked) and Spanish (selected), real desktop/Start-menu shortcut target verification, optional final-page taskbar help offer and unchanged guide, actual installed executable launch and uninstall/shortcut removal. The taskbar help remains unchecked and never pins automatically. These tests are not a release or physical owner acceptance.
+
+## Version-bound signed update verification
+
+The signed installer PE resource must identify ShiftMe and exactly match the stable release version. Hosted QA uses a short-lived self-signed code-signing fixture in the disposable Windows certificate store, signs a copy of the source-bound Setup and verifies real Authenticode, negative cases, protected launch/install and profile preservation. The unsigned original is unchanged; the certificate and signed copy are removed, and only evidence is uploaded. No production signer is approved or enabled.
