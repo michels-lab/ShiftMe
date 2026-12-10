@@ -132,3 +132,8 @@ Exact main `b739a7da360c7c2ccc86335c652600128d09f161` 5/5 SUCCESS: 48425798045/4
 ### Granada final integration checkpoint
 
 40% (4/10). #31 and #32 exact candidate/main PASS; #33 exact reconciled 3/3 PASS and merged `26235d6e4bdcbf1649d671dc76bb0009ed9137c9`. Main observations: 48471616548 completed/success; 48471616527 in_progress/pending; 48471616653 completed/success; 48471616604 completed/success. No release or physical owner acceptance. Master #215 synchronization pending.
+
+
+### Granada final receipt — 2026-12-09
+
+PR #33 exact main `26235d6e4bdcbf1649d671dc76bb0009ed9137c9`: all four workflows completed successfully (48471616548, 48471616527, 48471616653, 48471616604). PRs #31–33 are merged, with 15 final candidate workflow passes and 16 exact main passes. Central [PR #215](https://github.com/michels-lab/Michel-Software-Standards/pull/215) merged at `b9890c694d33674a5ca26d524deab13be037cad7` after governance run 48472026705 passed. Verified progress remains 40% (4/10); no release or physical owner acceptance. Pending production signer/feed, actual signed handoff, native/static redistribution review, managed shared contract public-copy authorization, and physical login/power/mixed-monitor/removable-media checks. Windows first; Android remains gated.

@@ -104,9 +104,9 @@
       "evidence": []
     }
   ],
-  "master_sync_status": "blocked",
-  "master_sync_reason": "MASTER_SYNC_BLOCKED: #215 reconciliation must include final #33 merge and exact observed main evidence; central merge not yet verified.",
-  "next_action": "Complete production signer/feed and native/static redistribution review; physical Windows login/power/mixed-monitor/removable-media acceptance. Verify any pending exact #33 main runs and master receipt; no Android before Windows acceptance.",
+  "master_sync_status": "merged_checkpoint",
+  "master_sync_reason": "Master PR #215 merged at b9890c694d33674a5ca26d524deab13be037cad7, exact candidate governance run 48472026705 PASS; central receipt includes #31–33 and exact #33 main 4/4 PASS.",
+  "next_action": "Complete production signer/feed and native/static redistribution review; physical Windows login/power/mixed-monitor/removable-media acceptance. No Android before Windows acceptance.",
   "last_granada": {
     "date": "2026-12-09",
     "progress_before": 40,
@@ -286,8 +286,8 @@
           {
             "id": 48471616527,
             "name": "Windows approved Setup and installed lifecycle",
-            "status": "in_progress",
-            "conclusion": null
+            "status": "completed",
+            "conclusion": "success"
           },
           {
             "id": 48471616653,
@@ -302,7 +302,7 @@
             "conclusion": "success"
           }
         ],
-        "main_status": "post-merge verification in progress",
+        "main_status": "4/4 PASS",
         "setup_job": 148895964029
       }
     ],
@@ -341,8 +341,7 @@
       "Approved production signer/feed and real signed updater acceptance",
       "Complete native/static third-party redistribution review",
       "Physical login/power/mixed-monitor/removable-media acceptance",
-      "Managed shared contract public-copy authorization unresolved",
-      "Exact #33 main checks still running at checkpoint"
+      "Managed shared contract public-copy authorization unresolved"
     ],
     "candidates": [
       {
@@ -445,7 +444,7 @@
     "coordination": "Claim registered at 6b9d1c15138c454ef861aa357c6e39a985421ab7; released with structured handoff at 8434783ad0876f4c29f357d772a501eb81efad43; no active ShiftMe claim at observation: true",
     "independent_review": "No independent analyst execution claimed."
   },
-  "master_sync_pr": "https://github.com/michels-lab/Michel-Software-Standards/pull/215",
+  "master_sync_pr": 215,
   "last_six_phase_integration": {
     "pr": 27,
     "sha": "973da76fe9767e9f7b08db54dd22ac5b6f150f32",
@@ -458,5 +457,6 @@
       48432401950
     ],
     "release_published": false
-  }
+  },
+  "master_sync_commit": "b9890c694d33674a5ca26d524deab13be037cad7"
 }
