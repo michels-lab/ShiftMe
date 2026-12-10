@@ -1,8 +1,8 @@
 {
   "schema_version": 1,
   "audit_kind": "deterministic_full_tracked_tree",
-  "tracked_files_total": 137,
-  "classified_files_total": 132,
+  "tracked_files_total": 139,
+  "classified_files_total": 134,
   "docs_content_inspected": 10,
   "large_docs_skipped": 0,
   "excluded_reports": 5,
@@ -14,8 +14,8 @@
     "config": 8,
     "document": 7,
     "index": 2,
-    "source": 51,
-    "test": 35,
+    "source": 52,
+    "test": 36,
     "text_metadata": 5,
     "workflow": 7
   },
@@ -23,8 +23,8 @@
     "POTENTIAL_UNLOGGED_CHANGES": 2
   },
   "finding_total": 2,
-  "inventory_fingerprint": "9d53b4a1f2e20d1dd0e16977c72ac68ec59a8c337050ef7759df3374179bb445",
-  "evidence_fingerprint": "d1e14b9fb6ef6f207b78d6c9cc3429bb113c184dcb8bd6c9f3a3f60df9dfbd49",
+  "inventory_fingerprint": "2fbfe8a7eb7d0dbf4d6a2a698c800fda1bcc6a67230c5e057f2849c8af73ce1a",
+  "evidence_fingerprint": "a9d360aed5be1573b7b5ce22e8b28f2d130491b4c7122236c6a5165723afb8e3",
   "files": [
     {
       "path": ".gitattributes",
@@ -108,7 +108,7 @@
       "role": "workflow",
       "purpose": "GitHub Actions automation",
       "certainty": "rule",
-      "blob": "bfee782e0cbd94bb9d195dc467bb37825c7e7d0a"
+      "blob": "7a52eade6fcc50c5c77a9bcee896a2e062fca211"
     },
     {
       "path": ".gitignore",
@@ -374,7 +374,7 @@
       "role": "source",
       "purpose": "code/test implementation",
       "certainty": "rule",
-      "blob": "243823e7ffbfa4488f900152b96c00d436342134"
+      "blob": "28d45b505f5651e9d0776dd96655d30358217afa"
     },
     {
       "path": "shiftme/activation.py",
@@ -445,6 +445,13 @@
       "purpose": "code/test implementation",
       "certainty": "rule",
       "blob": "1e568a0492881c3bab7295c7128ca1e6bd7d571e"
+    },
+    {
+      "path": "shiftme/legal.py",
+      "role": "source",
+      "purpose": "code/test implementation",
+      "certainty": "rule",
+      "blob": "98867b4e08bd002aad1997b27b112fb0645e85d8"
     },
     {
       "path": "shiftme/library.py",
@@ -634,6 +641,13 @@
       "purpose": "code/test implementation",
       "certainty": "rule",
       "blob": "aef2b9d559665f0277fdc0b9303a26c38281cacb"
+    },
+    {
+      "path": "tests/test_legal_viewer.py",
+      "role": "test",
+      "purpose": "code/test implementation",
+      "certainty": "rule",
+      "blob": "9a59033358e73cc490cfcacc6839e0eceaee7eaa"
     },
     {
       "path": "tests/test_library_recovery.py",
@@ -906,7 +920,7 @@
       "role": "source",
       "purpose": "code/test implementation",
       "certainty": "rule",
-      "blob": "ea9bc72b9489e69f913e1f98e349c2d955d4d230"
+      "blob": "60b9b1d66f9fbd8c24b3b7c554e7e2d88e7d9f24"
     },
     {
       "path": "tools/windows_packaged_startup.py",
@@ -953,20 +967,20 @@
   ],
   "findings": [
     {
-      "id": "fb56f37a659e0b55",
+      "id": "2f74b09f291bb714",
       "code": "POTENTIAL_UNLOGGED_CHANGES",
       "severity": "review",
       "path": "PROJECT_LOG.md",
-      "observation": "3 implementation/config paths changed since this log's last commit; examples: shiftme/display.py, shiftme/windows.py, tests/test_windows_verified_apply.py",
+      "observation": "8 implementation/config paths changed since this log's last commit; examples: .github/workflows/windows-package-smoke.yml, shiftme/about.py, shiftme/display.py, shiftme/legal.py, shiftme/windows.py, tests/test_legal_viewer.py",
       "recommendation": "Inspect diffs and reconcile only meaningful decisions/results in the canonical log",
       "state": "REVIEW_REQUIRED"
     },
     {
-      "id": "3bb2bdfa6804c061",
+      "id": "bd87b8961e192994",
       "code": "POTENTIAL_UNLOGGED_CHANGES",
       "severity": "review",
       "path": "docs/INFRASTRUCTURE_AUDIT.md",
-      "observation": "89 implementation/config paths changed since this log's last commit; examples: .gitattributes, .github/workflows/windows-approved-setup.yml, .github/workflows/windows-cross-version-upgrade.yml, .github/workflows/windows-native-runtime.yml, .github/workflows/windows-package-smoke.yml, .gitignore",
+      "observation": "91 implementation/config paths changed since this log's last commit; examples: .gitattributes, .github/workflows/windows-approved-setup.yml, .github/workflows/windows-cross-version-upgrade.yml, .github/workflows/windows-native-runtime.yml, .github/workflows/windows-package-smoke.yml, .gitignore",
       "recommendation": "Inspect diffs and reconcile only meaningful decisions/results in the canonical log",
       "state": "REVIEW_REQUIRED"
     }

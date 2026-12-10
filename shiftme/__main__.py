@@ -17,7 +17,7 @@ from .runtime import RuntimeScheduler,TICK_SECONDS
 from .runtime_diagnostics import Journal,export_report
 from .display import DisplayAdapter,preview as display_preview
 from .monitor_wallpaper import MonitorAdapter,ALL_MODES,native_desktop
-from .library import library_health,library_usage,MAX_THEMES
+from .library import gallery_snapshot,preview_bitmap,image_path,MAX_THEMES
 from .theme_draft import ThemeDraft
 from .theme_editor import ThemeEditor,RecoveryPicker
 from .derived_repair import inspect_repair,repair_derived
@@ -44,7 +44,7 @@ DISPLAY_LABELS={"system":"Windows","fit":"Ajustar","fill":"Rellenar","fit_all":"
 ERRORS=(OSError,ValueError,RuntimeError,KeyError,TypeError,tk.TclError,zipfile.BadZipFile)
 
 class App:
-    def __init__(self,window,root,adapter=apply_wallpaper,start_timer=True,*,tray=None,startup=None,background=False,activation=None,initial_backup=None,verified_settings=None,monitor_backend=None):
+    def __init__(self,window,root,adapter=apply_wallpaper,start_timer=True,*,tray=None,startup=None,background=False,activation=None,initial_backup=None,verified_settings=None,monitor_backend=None,initial_gallery=None):
         self.window,self.root=window,Path(root)
         self.settings=load_settings(self.root)
         if verified_settings is not None and self.settings!=verified_settings:
@@ -129,7 +129,7 @@ class App:
         self.recover_button.pack(side="right")
         self.diagnostics_button=ttk.Button(healthrow,text="Diagnóstico",command=self.runtime_diagnostics)
         self.diagnostics_button.pack(side="right",padx=5)
-        self.refresh_gallery()
+        self.refresh_gallery(snapshot=initial_gallery)
         window.bind("<Control-n>",lambda _:self.import_custom())
         window.bind("<Control-d>",lambda _:self.duplicate_theme())
         window.bind("<Control-u>",lambda _:self.updates.open())
@@ -287,14 +287,25 @@ class App:
             # A committed preference/import must not be described as failed or rolled back.
             self.backup_status.set("Datos guardados; respaldo pendiente: "+str(exc))
 
-    def refresh_gallery(self,selected=None):
-        themes,damaged=library_health(self.root)
-        self.damaged=tuple(damaged)
-        try:
-            count,total=library_usage(self.root)
-            usage=f"{count}/{MAX_THEMES} colecciones · {total/1048576:.1f} MiB"
-        except (ValueError,OSError):
+    def refresh_gallery(self,selected=None,*,snapshot=None):
+        if snapshot is None:
+            root=self.root
+            if not self._archive_ready:
+                snapshot=gallery_snapshot(root)
+            elif self._archive_active:
+                snapshot=self.run_archive_job(lambda p:gallery_snapshot(root,p),heading="Verificando galería")
+            else:
+                with self.archive_scope() as entered:
+                    if not entered:
+                        return
+                    snapshot=self.run_archive_job(lambda p:gallery_snapshot(root,p),heading="Verificando galería")
+        themes,damaged=snapshot.themes,snapshot.damaged
+        self.damaged=damaged
+        if snapshot.usage is None:
             usage="Capacidad no verificable"
+        else:
+            count,total=snapshot.usage
+            usage=f"{count}/{MAX_THEMES} colecciones · {total/1048576:.1f} MiB"
         self.health.set(usage+(f" · {len(damaged)} dañadas" if damaged else ""))
         self.recover_button.configure(state="normal" if damaged else "disabled")
         self.choices={f"{t.name} [{t.id[:8]}]"+(" · 4/6: completar" if t.phase_count<len(PHASES) else ""):t.id for t in themes}
@@ -315,7 +326,7 @@ class App:
             except (OSError,ValueError):
                 atomic_bytes(path,scene(phase))
             return path
-        return theme_path(self.root,theme,phase)
+        return image_path(self.root,theme,phase,complete=True)
 
     def display_size(self):
         if os.name=="nt":
@@ -329,8 +340,8 @@ class App:
         self.apply_theme_display(self.settings.theme,self.settings.display_mode,path)
 
     def apply_theme_display(self,theme,mode,path):
-        from .library import require_complete
-        require_complete(self.root,theme)
+        # All callers use resolve(), which fully validates the six-phase
+        # collection before returning a path for an actual OS mutation.
         if mode in ALL_MODES:
             if self.monitor_display is None:
                 raise ValueError("La adaptación por monitor requiere Windows.")
@@ -452,7 +463,8 @@ class App:
     def show_preview(self):
         try:
             phase=next(k for k,v in LABELS.items() if v==self.preview_phase.get())
-            data=read_bmp(self.resolve(self.selected_theme(),phase))
+            theme=self.selected_theme()
+            data=read_bmp(self.resolve(theme,phase)) if theme=="horizon" else preview_bitmap(self.root,theme,phase)
             mode=self.selected_display()
             data=display_preview(data,self.display_size(),ALL_MODES.get(mode,mode))
             self.photo=tk.PhotoImage(data=preview_ppm(data,560,self._preview_height),format="PPM")
@@ -708,14 +720,22 @@ class App:
             self.theme_editor=None
 
     def _editor_saved(self,draft):
-        ident=draft.commit(self.root)
-        try:
-            self.backup_after_change()
-            self.refresh_gallery(ident)
-            self.show_preview()
-            self.status.set("Colección guardada. Pulsa Guardar para activarla.")
-        except ERRORS as exc:
-            self.status.set("Colección guardada; vuelve a abrir la galería: "+str(exc))
+        frozen=draft.freeze()
+        root=self.root
+        with self.archive_scope() as entered:
+            if not entered:
+                raise RuntimeError("Otra operación está activa.")
+            ident=self.run_archive_job(lambda p:frozen.commit(root,p),
+                heading="Guardando seis imágenes",
+                note="La colección se publicará completa o no se publicará. No cambia el fondo activo.")
+            try:
+                self.backup_after_change()
+                if not self._exit_pending:
+                    self.refresh_gallery(ident)
+                    self.show_preview()
+                    self.status.set("Colección guardada. Pulsa Guardar para activarla.")
+            except ERRORS as exc:
+                self.status.set("Colección guardada; vuelve a abrir la galería: "+str(exc))
 
     def _read_editor_batch(self,assignment):
         with self.archive_scope() as entered:
@@ -724,14 +744,26 @@ class App:
             items=self.run_archive_job(lambda progress:ThemeDraft.read_batch(assignment,progress),heading="Validando imágenes del borrador",note="No se modifican colecciones guardadas.",cancellable=True)
         return None if self._exit_pending or self.closing else items
 
-    def _open_editor(self,draft_factory):
+    def _open_editor(self,draft_factory,*,worker=False):
         if getattr(self,"_archive_active",False):
             return
         if self.theme_editor is not None and not self.theme_editor.closed:
             self.theme_editor.window.lift()
             return
         try:
-            self.theme_editor=ThemeEditor(self.window,draft_factory(),self._editor_saved,self._editor_closed,read_batch=self._read_editor_batch)
+            if worker:
+                with self.archive_scope() as entered:
+                    if not entered:
+                        return
+                    draft=self.run_archive_job(draft_factory,heading="Preparando seis fases del borrador",
+                        note="No se modifican colecciones guardadas.",cancellable=True)
+                if self._exit_pending or self.closing:
+                    return
+            else:
+                draft=draft_factory()
+            self.theme_editor=ThemeEditor(self.window,draft,self._editor_saved,self._editor_closed,read_batch=self._read_editor_batch)
+        except PreviewCancelled:
+            self.status.set("Preparación cancelada; no se guardaron cambios.")
         except ERRORS as exc:
             messagebox.showerror("ShiftMe",str(exc),parent=self.window)
 
@@ -739,7 +771,8 @@ class App:
         self._open_editor(ThemeDraft)
 
     def duplicate_theme(self):
-        self._open_editor(lambda:ThemeDraft.duplicate(self.root,self.selected_theme()))
+        root,ident=self.root,self.selected_theme()
+        self._open_editor(lambda p:ThemeDraft.duplicate(root,ident,p),worker=True)
 
     def recover_theme(self):
         if getattr(self,"_archive_active",False):
@@ -755,7 +788,7 @@ class App:
         try:
             plan=inspect_repair(self.root,choice)
         except ERRORS:
-            self._open_editor(lambda:ThemeDraft.recover(self.root,choice))
+            self._open_editor(lambda p:ThemeDraft.recover(self.root,choice,p),worker=True)
             return
         if not plan.damaged:
             self.refresh_gallery()
@@ -764,7 +797,7 @@ class App:
         if action is None:
             return
         if not action:
-            self._open_editor(lambda:ThemeDraft.recover(self.root,choice))
+            self._open_editor(lambda p:ThemeDraft.recover(self.root,choice,p),worker=True)
             return
         try:
             count,state=repair_derived(self.root,plan,self._saved_settings)
@@ -785,7 +818,7 @@ class App:
     def reset_theme(self):
         if getattr(self,"_archive_active",False):
             return
-        self.refresh_gallery("horizon")
+        self.theme_var.set(next(k for k,v in self.choices.items() if v=="horizon"))
         self.show_preview()
 
     def export(self):
@@ -1085,12 +1118,13 @@ def main(argv=None):
                 if verified.automatic:
                     raise ValueError("La recuperación no confirmó la pausa de automatización.")
             backup_state=startup_backup(window,root)
+            initial_gallery=startup_job(window,lambda p:gallery_snapshot(root,p),"Verificando biblioteca")
             startup=None
             try:
                 startup=installed_startup()
             except ERRORS:
                 pass
-            app=App(window,root,tray=NativeTray(),startup=startup,background=args.background,activation=activation,initial_backup=backup_state,verified_settings=verified)
+            app=App(window,root,tray=NativeTray(),startup=startup,background=args.background,activation=activation,initial_backup=backup_state,verified_settings=verified,initial_gallery=initial_gallery)
             if not args.background:
                 window.deiconify()
             window.mainloop()
