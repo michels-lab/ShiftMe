@@ -1,8 +1,8 @@
 {
   "schema_version": 1,
   "audit_kind": "deterministic_full_tracked_tree",
-  "tracked_files_total": 117,
-  "classified_files_total": 112,
+  "tracked_files_total": 119,
+  "classified_files_total": 114,
   "docs_content_inspected": 10,
   "large_docs_skipped": 0,
   "excluded_reports": 5,
@@ -14,17 +14,17 @@
     "config": 8,
     "document": 7,
     "index": 2,
-    "source": 41,
-    "test": 25,
+    "source": 42,
+    "test": 26,
     "text_metadata": 5,
     "workflow": 7
   },
   "finding_counts": {
-    "POTENTIAL_UNLOGGED_CHANGES": 1
+    "POTENTIAL_UNLOGGED_CHANGES": 2
   },
-  "finding_total": 1,
-  "inventory_fingerprint": "409fbcd4cafb652dcafa986dc9fee937e8e9e26cb36a8276db16d9374462d9f1",
-  "evidence_fingerprint": "f5e224b25133b83126018b6ee1f902a5b97ad169491f7941dced81d40c2ae822",
+  "finding_total": 2,
+  "inventory_fingerprint": "8cce45e38a475d3bc2416cf9a071b2571dcb83f9f6d0c257d5c4e1c22da53f51",
+  "evidence_fingerprint": "3ddf3367408d257a17c8422aeb1f55189f73c5e2e5cd7556279ea240c612e692",
   "files": [
     {
       "path": ".gitattributes",
@@ -87,7 +87,7 @@
       "role": "workflow",
       "purpose": "GitHub Actions automation",
       "certainty": "rule",
-      "blob": "cb4457082af2c555a1bfab616fdb1806f41e5dff"
+      "blob": "5cacd51161ebb5498efce39fd88f0bd313df729a"
     },
     {
       "path": ".github/workflows/windows-cross-version-upgrade.yml",
@@ -304,7 +304,7 @@
       "role": "document",
       "purpose": "manual/decision/report/historical note",
       "certainty": "inferred",
-      "blob": "93d901e8eeea4ffede4d8da572404acd9601c9ea"
+      "blob": "82943761992504cf3f854d63324ea60bf9e75283"
     },
     {
       "path": "docs/WINDOWS_RUNTIME_QA.md",
@@ -601,6 +601,13 @@
       "blob": "f41f9f9f84025cae7508b4352aeddbbbf3bb7b13"
     },
     {
+      "path": "tests/test_native_dependency_inventory.py",
+      "role": "test",
+      "purpose": "code/test implementation",
+      "certainty": "rule",
+      "blob": "e092f43341d134f1028b9b86959404116d3825f0"
+    },
+    {
       "path": "tests/test_product_brand.py",
       "role": "test",
       "purpose": "code/test implementation",
@@ -703,7 +710,7 @@
       "role": "source",
       "purpose": "code/test implementation",
       "certainty": "rule",
-      "blob": "3d41b6b4d1b2a5c4ac2f622186e597d8159b95ad"
+      "blob": "dafcb23bac320df6661a22c44c76f87f6c6d013e"
     },
     {
       "path": "tools/file_governance_audit_proof.py",
@@ -718,6 +725,13 @@
       "purpose": "code/test implementation",
       "certainty": "rule",
       "blob": "dfe630b41deebab4634628a911d1b3c3e019143d"
+    },
+    {
+      "path": "tools/native_dependency_inventory.py",
+      "role": "source",
+      "purpose": "code/test implementation",
+      "certainty": "rule",
+      "blob": "00cc9e1921cbf3c813b06c55c14599191123f104"
     },
     {
       "path": "tools/repository_file_auditor.py",
@@ -813,11 +827,20 @@
   ],
   "findings": [
     {
-      "id": "62b4c73393a0fc55",
+      "id": "84abeaaadd0dc974",
+      "code": "POTENTIAL_UNLOGGED_CHANGES",
+      "severity": "review",
+      "path": "PROJECT_LOG.md",
+      "observation": "4 implementation/config paths changed since this log's last commit; examples: .github/workflows/windows-approved-setup.yml, tests/test_native_dependency_inventory.py, tools/collect_third_party.py, tools/native_dependency_inventory.py",
+      "recommendation": "Inspect diffs and reconcile only meaningful decisions/results in the canonical log",
+      "state": "REVIEW_REQUIRED"
+    },
+    {
+      "id": "7eab65851378066f",
       "code": "POTENTIAL_UNLOGGED_CHANGES",
       "severity": "review",
       "path": "docs/INFRASTRUCTURE_AUDIT.md",
-      "observation": "68 implementation/config paths changed since this log's last commit; examples: .gitattributes, .github/workflows/windows-approved-setup.yml, .github/workflows/windows-cross-version-upgrade.yml, .github/workflows/windows-package-smoke.yml, .gitignore, .michelslab/project-progress.json",
+      "observation": "70 implementation/config paths changed since this log's last commit; examples: .gitattributes, .github/workflows/windows-approved-setup.yml, .github/workflows/windows-cross-version-upgrade.yml, .github/workflows/windows-package-smoke.yml, .gitignore, .michelslab/project-progress.json",
       "recommendation": "Inspect diffs and reconcile only meaningful decisions/results in the canonical log",
       "state": "REVIEW_REQUIRED"
     }

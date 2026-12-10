@@ -5,7 +5,7 @@ No file is auto-deleted or declared unused.
 
 ## Coverage
 
-Tracked: 117; classified: 112; readable documents: 10; above read cap: 0; findings: 1.
+Tracked: 119; classified: 114; readable documents: 10; above read cap: 0; findings: 2.
 
 ## File roles
 
@@ -18,14 +18,15 @@ Tracked: 117; classified: 112; readable documents: 10; above read cap: 0; findin
 | config | 8 |
 | document | 7 |
 | index | 2 |
-| source | 41 |
-| test | 25 |
+| source | 42 |
+| test | 26 |
 | text_metadata | 5 |
 | workflow | 7 |
 
 ## Findings (human review required)
 
-- **REVIEW / POTENTIAL_UNLOGGED_CHANGES** docs/INFRASTRUCTURE_AUDIT.md: 68 implementation/config paths changed since this log's last commit; examples: .gitattributes, .github/workflows/windows-approved-setup.yml, .github/workflows/windows-cross-version-upgrade.yml, .github/workflows/windows-package-smoke.yml, .gitignore, .michelslab/project-progress.json. Next: Inspect diffs and reconcile only meaningful decisions/results in the canonical log (ID 62b4c73393a0fc55)
+- **REVIEW / POTENTIAL_UNLOGGED_CHANGES** PROJECT_LOG.md: 4 implementation/config paths changed since this log's last commit; examples: .github/workflows/windows-approved-setup.yml, tests/test_native_dependency_inventory.py, tools/collect_third_party.py, tools/native_dependency_inventory.py. Next: Inspect diffs and reconcile only meaningful decisions/results in the canonical log (ID 84abeaaadd0dc974)
+- **REVIEW / POTENTIAL_UNLOGGED_CHANGES** docs/INFRASTRUCTURE_AUDIT.md: 70 implementation/config paths changed since this log's last commit; examples: .gitattributes, .github/workflows/windows-approved-setup.yml, .github/workflows/windows-cross-version-upgrade.yml, .github/workflows/windows-package-smoke.yml, .gitignore, .michelslab/project-progress.json. Next: Inspect diffs and reconcile only meaningful decisions/results in the canonical log (ID 7eab65851378066f)
 
 Complete path → purpose/role/certainty list lives in FILE_GOVERNANCE.json. SUMMARY.json has counts only for master polling.
 A dated file, duplicate, or suspicious name is an **investigation candidate**, not unwanted material.
