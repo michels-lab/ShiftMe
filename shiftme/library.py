@@ -152,18 +152,24 @@ def verified_image(folder,obj,phase,suffix):
         bmp_info(value)
     return value
 
-def _read_collection(folder,obj,*,retain_originals=False,selected_phase=None):
+def _read_collection(folder,obj,*,retain_originals=False,selected_phase=None,check=None):
     """One traversal of exact hash-bound bytes; retain only requested data."""
     phases=PHASES if obj["schema"]==2 else LEGACY_PHASES
     originals={}
     selected=None
     for phase in phases:
+        if check is not None:
+            check()
         bmp=verified_image(folder,obj,phase,".bmp")
         if phase==selected_phase:
             selected=bmp
+        if check is not None:
+            check()
         original=bmp if obj["schema"]==0 else verified_image(folder,obj,phase,".original")
         if retain_originals:
             originals[phase]=original
+    if check is not None:
+        check()
     return originals,selected
 
 def verify_collection(folder,*,retain_originals=False):
@@ -171,7 +177,7 @@ def verify_collection(folder,*,retain_originals=False):
     originals,_=_read_collection(folder,obj,retain_originals=retain_originals)
     return obj,originals
 
-def activation_bitmap(root,ident,phase):
+def activation_bitmap(root,ident,phase,*,check=None):
     """Validate all six originals and derived bitmaps; return exact selected bytes.
 
     The native transaction never reopens a user collection after this decision.
@@ -183,7 +189,11 @@ def activation_bitmap(root,ident,phase):
     obj=manifest_metadata(folder)
     if obj["schema"]!=2:
         raise ValueError("Colección histórica 4/6: completa las seis imágenes mediante Duplicar antes de activar.")
-    _,selected=_read_collection(folder,obj,selected_phase=phase)
+    _,selected=_read_collection(folder,obj,selected_phase=phase,check=check)
+    if manifest_metadata(folder)!=obj:
+        raise ValueError("Collection manifest changed during verification")
+    if check is not None:
+        check()
     return selected
 
 def manifest(folder):

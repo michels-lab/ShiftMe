@@ -13,7 +13,6 @@ from threading import Thread,Lock
 from .core import PHASES,Settings,load_settings
 from .art import scene,preview_ppm
 from .library import preview_bitmap,activation_bitmap
-from .locking import exclusive
 from .display import preview as display_preview
 from .monitor_wallpaper import ALL_MODES
 
@@ -129,15 +128,20 @@ def builtin_bitmap(phase):
     return scene(phase)
 
 def verified_source(root,request,gate):
-    """Capture the exact validated bytes under the cooperative profile lock."""
+    """Capture immutable, hash-bound bytes without blocking profile writes.
+
+    Published collections are immutable. A read-only snapshot must not hold
+    the profile write lock while decoding/validating a large collection:
+    an immediate safety pause can persist and cancel preparation meanwhile.
+    The mutation boundary checks the persisted profile again.
+    """
     gate.check()
     if request.phase not in PHASES:
         raise ValueError("Invalid phase")
-    with exclusive(Path(root)/"settings.lock"):
-        if load_settings(root)!=request.expected:
-            raise ValueError("Las preferencias cambiaron; vuelve a abrir ShiftMe.")
-        raw=(builtin_bitmap(request.phase) if request.settings.theme=="horizon"
-             else activation_bitmap(root,request.settings.theme,request.phase))
+    if load_settings(root)!=request.expected:
+        raise ValueError("Las preferencias cambiaron; vuelve a abrir ShiftMe.")
+    raw=(builtin_bitmap(request.phase) if request.settings.theme=="horizon"
+         else activation_bitmap(root,request.settings.theme,request.phase,check=gate.check))
     gate.check()
     return raw
 

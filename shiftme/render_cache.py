@@ -1,8 +1,11 @@
 """Transaction-owned generated bitmaps; abandon only uncommitted new files."""
 from hashlib import sha256
 from pathlib import Path
+import os
 import re
-from .core import atomic_bytes,read_bmp,bmp_info
+import tempfile
+from .core import read_bmp,bmp_info
+from .archive_publish import publish_new
 
 MANAGED_NAME=re.compile(r"[0-9a-f]{64}\.bmp\Z")
 
@@ -26,7 +29,7 @@ def verified_target(cache,data,preparation,*,limit):
     if path.is_symlink() or (hasattr(path,"is_junction") and path.is_junction()):
         raise ValueError("Unsafe generated image link")
     if path.exists():
-        if not path.is_file() or read_bmp(path)!=data:
+        if not path.is_file():
             raise ValueError("Generated cache integrity mismatch; existing bytes preserved")
     else:
         if len(managed_files(cache))>=limit:
@@ -34,7 +37,7 @@ def verified_target(cache,data,preparation,*,limit):
         preparation.write(path,data)
     # Check the actual stored target, not merely its digest-shaped filename.
     if read_bmp(path)!=data:
-        raise OSError("Generated target did not verify")
+        raise ValueError("Generated cache integrity mismatch; existing bytes preserved")
     return path
 
 def prune_after_success(cache,current,keep):
@@ -66,11 +69,22 @@ class CachePreparation:
         return self
 
     def write(self,path,data):
-        existed=path.exists()
-        atomic_bytes(path,data)
-        if not existed:
-            st=path.stat()
+        path.parent.mkdir(parents=True,exist_ok=True)
+        fd,name=tempfile.mkstemp(prefix=".shiftme-cache-",dir=path.parent)
+        staged=Path(name)
+        try:
+            with os.fdopen(fd,"wb") as stream:
+                stream.write(data)
+                stream.flush()
+                os.fsync(stream.fileno())
+                st=os.fstat(stream.fileno())
+            if read_bmp(staged)!=data:
+                raise OSError("Staged bitmap did not verify")
+            # Exclusive publication: never replace a racing existing target.
+            publish_new(staged,path)
             self.created.append((path,st.st_dev,st.st_ino,sha256(data).hexdigest()))
+        finally:
+            staged.unlink(missing_ok=True)
 
     def retain(self):
         self.retained=True
