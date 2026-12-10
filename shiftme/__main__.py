@@ -14,6 +14,7 @@ from .windows import apply_wallpaper,primary_display_size
 import os
 import json
 from .runtime import RuntimeScheduler,TICK_SECONDS
+from .runtime_diagnostics import Journal,export_report
 from .display import DisplayAdapter,preview as display_preview
 from .monitor_wallpaper import MonitorAdapter,ALL_MODES,native_desktop
 from .library import library_health,library_usage,MAX_THEMES
@@ -49,6 +50,8 @@ class App:
         if verified_settings is not None and self.settings!=verified_settings:
             raise ValueError("Los ajustes cambiaron durante el arranque; vuelve a abrir ShiftMe.")
         self._saved_settings=self.settings
+        self.journal=Journal()
+        self.journal.record("session-start",self.settings,background=background)
         # The historical file stays untouched until the user explicitly saves.
         primary=self.root/"settings.json"
         self._schedule_migration=False
@@ -124,6 +127,8 @@ class App:
         ttk.Label(healthrow,textvariable=self.health).pack(side="left")
         self.recover_button=ttk.Button(healthrow,text="Recuperar copia",command=self.recover_theme,state="disabled")
         self.recover_button.pack(side="right")
+        self.diagnostics_button=ttk.Button(healthrow,text="Diagnóstico",command=self.runtime_diagnostics)
+        self.diagnostics_button.pack(side="right",padx=5)
         self.refresh_gallery()
         window.bind("<Control-n>",lambda _:self.import_custom())
         window.bind("<Control-d>",lambda _:self.duplicate_theme())
@@ -326,16 +331,56 @@ class App:
         else:
             self.display.apply(path,mode)
 
+    def monitor_report(self):
+        if self.monitor_display is None:
+            return None
+        return self.monitor_display.diagnostics()
+
     def inspect_displays(self):
         try:
-            if self.monitor_display is None:
+            report=self.monitor_report()
+            if report is None:
                 raise ValueError("Detección por monitor no disponible en este entorno.")
-            monitors=self.monitor_display.monitors()
-            lines=[f"Pantalla {i}: {m.size[0]} × {m.size[1]} · posición {m.rect[0]}, {m.rect[1]}" for i,m in enumerate(monitors,1)]
-            text="\\n".join(lines)+"\\n\\nAjustar todas / Rellenar todas: adaptación independiente. La vista principal es una referencia de la pantalla principal. Se conserva el modo de Windows; requiere fondo estático en Ajustar, Rellenar o Expandir."
+            lines=[f"Pantalla {i}: {m['width']} × {m['height']} · posición {m['x']}, {m['y']}"
+                   for i,m in enumerate(report["screens"],1)]
+            labels={"ready":"Compatible: fondos estáticos restaurables.",
+                    "not-static":"No compatible: fondo no estático o sesión remota.",
+                    "unsupported-position":"Elige Expandir, Ajustar o Rellenar en Windows.",
+                    "not-restorable":"No compatible: no se puede restaurar el fondo previo."}
+            text="\n".join(lines)+"\n\n"+labels[report["per_monitor"]]+"\n\nNo se cambió ningún fondo ni ajuste de Windows."
             messagebox.showinfo("Pantallas detectadas",text,parent=self.window)
         except ERRORS as exc:
             messagebox.showerror("Pantallas",str(exc),parent=self.window)
+
+    def runtime_diagnostics(self):
+        if self.closing or self._archive_active:
+            return
+        try:
+            monitors=self.monitor_report()
+        except ERRORS:
+            monitors=None
+        try:
+            startup=self.startup.state() if self.startup is not None else "unavailable"
+        except ERRORS:
+            startup="unavailable"
+        report=self.journal.snapshot(self.settings,startup=startup,tray=self.tray_ready,monitors=monitors)
+        # User-controlled export only; no background file or network activity.
+        text=(f"Eventos observados: {len(report['events'])} · anteriores omitidos: {report['dropped_events']}\n"
+              f"Inicio con Windows: {startup} · bandeja: {'lista' if self.tray_ready else 'no disponible'}\n"
+              f"Pantallas: {len(monitors['screens']) if monitors else 'no verificables'}\n\n"
+              "El informe JSON contiene fechas, estados y geometría, sin nombres, rutas, IDs de pantallas ni imágenes. "
+              "No demuestra por sí mismo un inicio de sesión o suspensión físicos. ¿Exportar?")
+        if not messagebox.askyesno("Diagnóstico local de sesión",text,parent=self.window):
+            return
+        path=filedialog.asksaveasfilename(parent=self.window,title="Exportar diagnóstico local",
+            defaultextension=".json",filetypes=[("Informe JSON","*.json")],initialfile="ShiftMe-diagnostico.json")
+        if not path:
+            return
+        try:
+            export_report(self.root,path,report)
+            self.status.set("Diagnóstico local exportado; no se envió ningún dato.")
+        except ERRORS as exc:
+            messagebox.showerror("Diagnóstico no exportado",str(exc),parent=self.window)
 
     def reconcile_display(self):
         if self.settings.automatic:
@@ -414,8 +459,10 @@ class App:
         if self.save() and serial==getattr(self,"_pause_serial",0) and not getattr(self,"_exit_pending",False):
             try:
                 self.scheduler.apply_now(self.settings)
+                self.journal.record("manual-applied",self.settings)
                 self.status.set("Fondo actual aplicado.")
             except ERRORS as exc:
+                self.journal.record("manual-failed",self.settings)
                 self.status.set("No se pudo aplicar: "+str(exc))
 
     def _pause_session(self):
@@ -429,6 +476,7 @@ class App:
         # an immediate session safety pause.
         self._pause_serial=getattr(self,"_pause_serial",0)+1
         self._pause_session()
+        self.journal.record("pause",self.settings)
         if getattr(self,"_archive_active",False):
             self._archive_pause=True
             self.status.set("Pausado ahora; se guardará al terminar el respaldo.")
@@ -448,6 +496,7 @@ class App:
         try:
             self.commit(replace(self.settings,automatic=True))
             self.enabled.set(self.settings.automatic)
+            if self.settings.automatic: self.journal.record("resume",self.settings)
             self.status.set("Automatización reactivada." if self.settings.automatic else "Automatización pausada.")
         except ERRORS as exc:
             self.status.set("No se reactivó: "+str(exc))
@@ -499,17 +548,20 @@ class App:
                 event,detail=self.tray.events.get_nowait()
                 if event=="ready":
                     self.tray_ready=True
+                    self.journal.record("tray-ready",self.settings)
                     self.hide_button.configure(state="normal")
                     if self.background_requested:
                         self.background_requested=False
                         self.hide()
                 elif event in ("error","stopped"):
                     self.tray_ready=False
+                    self.journal.record("tray-unavailable",self.settings)
                     self.background_requested=False
                     self.hide_button.configure(state="disabled")
                     self.show()
                     self.status.set("Bandeja no disponible: "+(detail or "se detuvo"))
                 elif event in ("system-resume","display-change"):
+                    self.journal.record("native-resume" if event=="system-resume" else "native-display-change",self.settings)
                     self.reconcile_display()
                     if event=="system-resume": self.updates.maybe_auto()
                     if event=="display-change": self.show_preview()
@@ -823,17 +875,21 @@ class App:
                 else:
                     size=self.display_size()
                 if self._display_size is not None and size!=self._display_size:
+                    self.journal.record("geometry-change",self.settings)
                     self.reconcile_display()
                     self.show_preview()
                 self._display_size=size
             self.update_live(now)
             result=self.scheduler.tick(self.settings,now)
             if result.state in ("applied","reconciled"):
+                self.journal.record("timer-"+result.state,self.settings)
                 prefix="Fondo reconciliado: " if result.state=="reconciled" else "Fondo actualizado: "
                 self.status.set(prefix+LABELS[self.settings.schedule.phase(now)])
             elif result.state=="retry":
+                self.journal.record("timer-retry",self.settings)
                 self.status.set(f"Cambio pendiente; reintento en {result.retry_seconds} s: {result.error}")
         except ERRORS as exc:
+            self.journal.record("timer-error",self.settings)
             self.status.set("Cambio pendiente: "+str(exc))
         finally:
             if not self.closing:

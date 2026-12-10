@@ -89,3 +89,7 @@ The collection editor can select one to six files at once, explicitly assign eac
 ## Independent backup verification
 
 Verificar respaldo reads and decodes a portable .shiftme or .shiftmelibrary file without importing it, reports its SHA-256 and whether it matches the saved current profile. An older or foreign valid archive remains valid; an unreadable/busy local profile prevents comparison only. Runs on a cancellable worker; never pauses automatic wallpaper or overwrites files. This is a logical readback, not physical USB/disaster-recovery acceptance.
+
+## Local Windows session diagnostics
+
+The Diagnóstico action exports an explicit JSON snapshot of the last 128 meaningful session events, startup/tray state and monitor geometry/compatibility; no network, paths, names, monitor IDs, images or raw exceptions. Pantallas checks whether static wallpaper can be restored and the Windows placement supports per-monitor fit/fill, without mutation. Reports assist physical acceptance but never certify actual login or sleep on their own.
