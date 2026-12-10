@@ -50,6 +50,39 @@ class BackupLane(unittest.TestCase):
         self.assertTrue(all(x!=get_ident() for x in calls))
         self.assertFalse(lane.outstanding)
 
+    def test_bounded_lock_wait_rechecks_current_state_after_contention(self):
+        from threading import Thread
+        from shiftme.locking import exclusive,BusyError
+        with tempfile.TemporaryDirectory() as tmp:
+            root=Path(tmp)
+            save_settings(root,Settings(automatic=True))
+            entered=Event(); release=Event(); results=[]
+            def holder():
+                with exclusive(root/"settings.lock"):
+                    entered.set()
+                    release.wait(5)
+            def pause():
+                try:
+                    results.append(save_settings(root,Settings(),expected=Settings(automatic=True),lock_wait=2))
+                except Exception as exc: results.append(exc)
+            writer=Thread(target=holder); writer.start()
+            worker=None
+            try:
+                self.assertTrue(entered.wait(5))
+                with self.assertRaises(BusyError):
+                    save_settings(root,Settings(),lock_wait=.05)
+                worker=Thread(target=pause); worker.start()
+                release.set()
+                worker.join(5)
+                self.assertEqual(results,[Settings()])
+                self.assertEqual(load_settings(root),Settings())
+                with self.assertRaisesRegex(ValueError,"Settings changed"):
+                    save_settings(root,Settings(automatic=True),expected=Settings(automatic=True),lock_wait=1)
+            finally:
+                release.set()
+                writer.join(5)
+                if worker is not None: worker.join(5)
+
     def test_failure_does_not_retry_forever(self):
         def fail(_): raise OSError("disk full")
         lane=BackupCoordinator(fail)

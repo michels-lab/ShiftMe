@@ -268,7 +268,7 @@ class App:
                 raise ValueError("Safety pause requires disabled automation")
             # Do not rotate backups again if another pause already persisted.
             if new!=expected or not (root/"settings.json").exists():
-                self.run_archive_job(lambda _:save_settings(root,new,expected=expected),
+                self.run_archive_job(lambda _:save_settings(root,new,expected=expected,lock_wait=3),
                     heading="Guardando pausa",note="La automatización ya está pausada en esta sesión.")
                 self._saved_settings=new
                 self._schedule_migration=False

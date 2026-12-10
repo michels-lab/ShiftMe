@@ -150,14 +150,14 @@ def load_settings(root):
         raise ValueError("Primary settings missing; recovery required. Backups preserved.")
     return Settings()
 
-def save_settings(root, settings, expected=None, *, validate_theme=False, write=True):
+def save_settings(root, settings, expected=None, *, validate_theme=False, write=True, lock_wait=0):
     """One profile transaction: compare, validate, publish and confirm under the lock.
 
     A safety pause deliberately does not validate the active collection:
     damaged images must never prevent disabling automation.
     """
     from .locking import exclusive
-    with exclusive(Path(root)/"settings.lock"):
+    with exclusive(Path(root)/"settings.lock",timeout=lock_wait):
         current=load_settings(root)
         if expected is not None and current!=expected:
             raise ValueError("Settings changed in another process; reopen ShiftMe")
