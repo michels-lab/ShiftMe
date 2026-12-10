@@ -98,6 +98,10 @@ The Diagnóstico action exports an explicit JSON snapshot of the last 128 meanin
 
 The verifier now uses native WinVerifyTrust and the leaf certificate from its verified provider state, with cached-only revocation checks (fail closed), no PowerShell or network retrieval. Native version resources must agree; only the compiler's observed ASCII-space padding is normalized. The signed installer PE resource must identify ShiftMe and exactly match the stable release version. Hosted QA uses a short-lived self-signed code-signing fixture in the disposable Windows certificate store (noninteractive trust installation, with a bounded CI step), signs a copy of the source-bound Setup and verifies real Authenticode, negative cases, protected launch/install and profile preservation. The unsigned original is unchanged; the certificate and signed copy are removed, and only evidence is uploaded. No production signer is approved or enabled.
 
+## Embedded package provenance
+
+Windows Setup builds now enumerate the exact PyInstaller CArchive and PYZ module names plus base_library.zip, bind them to executable/archive SHA-256, map module roots to CPython/product or installed distribution candidates, and record actual Pillow feature versions. Unclassified and ambiguous candidates stay visible; no legal clearance is inferred. The report joins the native import graph and upstream notices in the installed bundle.
+
 ## Exact installed tree validation
 
 Normal Setup manifests bind every bundled file plus the approved bilingual licenses and taskbar guide to exact SHA-256 and byte size. The actual compiler engine banner version and separate launcher PE resource version and selected engine file hashes are recorded for review. Clean install, reinstall and historical upgrade verify the complete installed tree, allowing only explicit Inno-generated lifecycle files, and fail on unexpected stale/extra files. No user files are automatically deleted. Historical receipts without static hashes remain explicitly unbound.
