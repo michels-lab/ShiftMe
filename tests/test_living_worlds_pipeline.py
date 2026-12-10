@@ -141,6 +141,17 @@ class WorldPipelineTests(unittest.TestCase):
         with self.assertRaisesRegex(ValueError, "Remote bytes differ"):
             worlds.remote_snapshot(self.repo, "forest", "concept-01", snapshot, "origin", "main")
 
+    def test_cli_rejects_local_fixture_remote_as_production(self):
+        self.capture()
+        self.push()
+        with self.assertRaisesRegex(ValueError, "canonical"):
+            worlds.require_shiftme_remote(self.repo, "origin")
+        self.git("remote", "set-url", "origin", "https://github.com/michels-lab/ShiftMe.git")
+        worlds.require_shiftme_remote(self.repo, "origin")
+        self.git("remote", "set-url", "origin", "https://github.com/michels-lab/michel-s-life.git")
+        with self.assertRaises(ValueError):
+            worlds.require_shiftme_remote(self.repo, "origin")
+
     def test_wrong_world_or_unsafe_slug_rejected(self):
         directory = self.capture()
         with self.assertRaises(ValueError):
