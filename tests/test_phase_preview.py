@@ -1,3 +1,4 @@
+from ui_wait import preview as wait_preview, wallpaper as wait_wallpaper, close as close_app
 """Six-phase dashboard journey: next boundary, follow mode, and paused audition."""
 import gc
 import os
@@ -49,7 +50,7 @@ class PreviewJourney(unittest.TestCase):
                 ident=create_theme(root,"Audition",images)
                 app.refresh_gallery(ident)
                 app.select_phase("night")
-                self.assertTrue(app.apply_preview_phase())
+                self.assertTrue(app.apply_preview_phase()); wait_wallpaper(app)
                 self.assertEqual(calls[-1].name,"night.bmp")
                 self.assertEqual(calls[-1].parent.name,ident)
                 self.assertEqual(load_settings(root),Settings())
@@ -69,10 +70,10 @@ class PreviewJourney(unittest.TestCase):
                 for widget in (app.follow_button,app.apply_preview_button):
                     self.assertTrue(widget.winfo_ismapped())
                     self.assertLessEqual(widget.winfo_rootx()+widget.winfo_width(),win.winfo_rootx()+win.winfo_width())
-                self.assertTrue(app.apply_preview_phase())
+                self.assertTrue(app.apply_preview_phase()); wait_wallpaper(app)
                 self.assertEqual(len(calls),count+1)
             finally:
-                if app is not None: app.quit()
+                if app is not None: close_app(app)
                 else: win.destroy()
                 del app,win
                 gc.collect()
@@ -92,16 +93,18 @@ class PreviewJourney(unittest.TestCase):
                 legacy=create_theme(root,"Historical",{p:scene(p,32,18) for p in LEGACY_PHASES},historical=True)
                 app.refresh_gallery(legacy)
                 app.select_phase("night")
-                self.assertFalse(app.apply_preview_phase())
+                self.assertTrue(app.apply_preview_phase())
+                wait_wallpaper(app)
                 self.assertEqual(calls,[])
                 app.refresh_gallery("horizon")
                 app.select_phase("night")
-                self.assertFalse(app.apply_preview_phase())
+                self.assertTrue(app.apply_preview_phase())
+                wait_wallpaper(app)
                 self.assertEqual(len(calls),1)
                 self.assertEqual(app.journal.events[-1]["event"],"preview-failed")
                 self.assertEqual(load_settings(root),Settings())
             finally:
-                if app is not None: app.quit()
+                if app is not None: close_app(app)
                 else: win.destroy()
                 del app,win
                 gc.collect()

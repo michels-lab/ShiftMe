@@ -54,11 +54,13 @@ class DisplayAdapter:
         self.root=Path(root)
         self.adapter=adapter
         self.size=size
-    def apply(self,path,mode):
+    def apply(self,path,mode,*,size=None,before_apply=None):
         if mode=="system":
+            if before_apply is not None:
+                before_apply()
             self.adapter(path)
             return
-        data=render(read_bmp(path),self.size(),mode)
+        data=render(read_bmp(path),self.size() if size is None else size,mode)
         parent=self.root/"generated"
         cache=parent/"display"
         if any(p.is_symlink() or (hasattr(p,"is_junction") and p.is_junction()) for p in (parent,cache)):
@@ -74,6 +76,8 @@ class DisplayAdapter:
             valid=False
         if not valid:
             atomic_bytes(dest,data)
+        if before_apply is not None:
+            before_apply()
         self.adapter(dest)
         # Only after successful application; leave previous data on failure.
         try:

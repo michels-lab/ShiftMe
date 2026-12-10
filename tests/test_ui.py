@@ -1,3 +1,5 @@
+from datetime import datetime
+from ui_wait import preview as wait_preview, wallpaper as wait_wallpaper, close as close_app
 import os
 import gc
 import tempfile
@@ -15,7 +17,7 @@ class UISmoke(unittest.TestCase):
             calls=[]
             try:
                 app=App(win,Path(tmp),adapter=calls.append,start_timer=False)
-                win.update()
+                wait_preview(app); win.update()
                 self.assertGreater(app.preview.winfo_width(),100)
                 self.assertTrue(app.preview.cget("image"))
                 self.assertEqual(calls,[])
@@ -25,7 +27,7 @@ class UISmoke(unittest.TestCase):
                 app.enabled.set(True)
                 self.assertTrue(app.save())
                 self.assertTrue(load_settings(tmp).automatic)
-                app.apply()
+                app.apply(); wait_wallpaper(app)
                 self.assertEqual(len(calls),1)
                 self.assertTrue(calls[0].is_file())
                 from shiftme.library import create_theme
@@ -36,7 +38,7 @@ class UISmoke(unittest.TestCase):
                 from shiftme.core import PHASE_LABELS
                 for phase in PHASES:
                     app.select_phase(phase)
-                    win.update()
+                    wait_preview(app); win.update()
                     self.assertEqual(app.preview_phase.get(),PHASE_LABELS[phase])
                     self.assertEqual(app.selected_theme(),ident)
                     self.assertTrue(app.preview.cget("image"))
@@ -47,7 +49,7 @@ class UISmoke(unittest.TestCase):
                 app.show_preview()
                 self.assertTrue(app.save())
                 self.assertEqual(load_settings(tmp).display_mode,"fill")
-                app.apply()
+                app.apply(); wait_wallpaper(app)
                 self.assertEqual(calls[-1].parent.name,"display")
                 app.pause()
                 self.assertFalse(load_settings(tmp).automatic)
@@ -55,7 +57,7 @@ class UISmoke(unittest.TestCase):
                 self.assertEqual(load_settings(tmp).theme,ident)
                 self.assertEqual(len(calls),2)
             finally:
-                app.quit()
+                close_app(app)
                 del app,win
                 gc.collect()
 
@@ -113,7 +115,7 @@ class UISmoke(unittest.TestCase):
                 self.assertEqual(load_settings(root),Settings())
                 self.assertEqual(len(library_health(root)[0]),3)
             finally:
-                if app is not None: app.quit()
+                if app is not None: close_app(app)
                 else: win.destroy()
                 del app,win
                 gc.collect()
@@ -134,6 +136,7 @@ class UISmoke(unittest.TestCase):
                 app.refresh_gallery(ident)
                 self.assertIn("4/6",app.theme_var.get())
                 app.select_phase("noon")
+                wait_preview(app)
                 self.assertFalse(app.preview.cget("image"))
                 with self.assertRaisesRegex(ValueError,"4/6"):
                     app.commit(Settings(theme=ident,automatic=True))
@@ -155,10 +158,11 @@ class UISmoke(unittest.TestCase):
                 self.assertEqual(set(originals(root,complete)[1]),set(PHASES))
                 self.assertEqual(originals(root,ident)[1],old)
                 app.commit(Settings(theme=complete,automatic=True))
-                app.scheduler.apply_now(app.settings)
+                self.assertTrue(app._submit_wallpaper(app.settings,app.settings.schedule.phase(datetime.now()),"manual"))
+                wait_wallpaper(app)
                 self.assertEqual(len(calls),1)
             finally:
-                if app is not None: app.quit()
+                if app is not None: close_app(app)
                 else: win.destroy()
                 del app,win
                 gc.collect()
@@ -181,7 +185,7 @@ class UISmoke(unittest.TestCase):
                         self.assertLessEqual(widget.winfo_rooty()+widget.winfo_height(),win.winfo_rooty()+win.winfo_height())
                         self.assertLessEqual(widget.winfo_rootx()+widget.winfo_width(),win.winfo_rootx()+win.winfo_width())
             finally:
-                if app is not None: app.quit()
+                if app is not None: close_app(app)
                 else: win.destroy()
                 del app,win
                 gc.collect()
@@ -278,7 +282,7 @@ class UISmoke(unittest.TestCase):
                 self.assertFalse(app._archive_active)
             finally:
                 release.set()
-                if app is not None: app.quit()
+                if app is not None: close_app(app)
                 else: win.destroy()
                 del app,win
                 gc.collect()
@@ -318,11 +322,11 @@ class UISmoke(unittest.TestCase):
                 self.assertEqual((root/"synthetic-published").read_bytes(),b"complete")
                 # The deferred close is queued, not executed inside a writer callback.
                 self.assertFalse(app.closing)
-                app.quit()
+                close_app(app)
                 self.assertTrue(app.closing)
             finally:
                 release.set()
-                if app is not None and not app.closing: app.quit()
+                if app is not None and not app.closing: close_app(app)
                 elif app is None: win.destroy()
                 del app,win
                 gc.collect()
@@ -395,7 +399,7 @@ class UISmoke(unittest.TestCase):
                     self.assertIn("colecciones agregadas",app.status.get())
                     self.assertFalse(app._archive_active)
             finally:
-                if app is not None: app.quit()
+                if app is not None: close_app(app)
                 else: win.destroy()
                 del app,win
                 gc.collect()
@@ -455,7 +459,7 @@ class UISmoke(unittest.TestCase):
                 self.assertEqual(originals(root,app.selected_theme())[1]["day"],before["night"].data)
                 self.assertEqual(load_settings(root),Settings())
             finally:
-                if app is not None: app.quit()
+                if app is not None: close_app(app)
                 else: win.destroy()
                 del app,win
                 gc.collect()
@@ -485,7 +489,7 @@ class UISmoke(unittest.TestCase):
                 self.assertEqual(load_settings(root),state)
                 self.assertTrue(app.settings.automatic)
             finally:
-                if app is not None: app.quit()
+                if app is not None: close_app(app)
                 else: win.destroy()
                 del app,win
                 gc.collect()
@@ -512,7 +516,7 @@ class UISmoke(unittest.TestCase):
                 self.assertFalse(data["current"]["automatic"])
                 self.assertNotIn(str(root),out.read_text())
             finally:
-                if app is not None: app.quit()
+                if app is not None: close_app(app)
                 else: win.destroy()
                 del app,win
                 gc.collect()

@@ -1,3 +1,4 @@
+from ui_wait import preview as wait_preview, wallpaper as wait_wallpaper, close as close_app
 import os
 import gc
 from pathlib import Path
@@ -125,9 +126,9 @@ class UILifecycle(unittest.TestCase):
                 self.assertFalse(load_settings(root).automatic)
                 tray.events.put(("resume",None)); app.poll_tray()
                 self.assertTrue(load_settings(root).automatic)
-                app.controller.last=("horizon","day")
+                app.scheduler.last=("horizon","day")
                 tray.events.put(("system-resume",None)); app.poll_tray()
-                self.assertIsNone(app.controller.last)
+                self.assertIsNone(app.scheduler.last)
                 app.pause()
                 tray.events.put(("display-change",None)); app.poll_tray()
                 self.assertFalse(app.settings.automatic)
@@ -135,9 +136,9 @@ class UILifecycle(unittest.TestCase):
                 tray.events.put(("error","fixture unavailable")); app.poll_tray()
                 self.assertNotEqual(window.state(),"withdrawn")
                 self.assertFalse(app.tray_ready)
-                app.quit(); self.assertTrue(tray.closed)
+                close_app(app); self.assertTrue(tray.closed)
             finally:
-                if not app.closing: app.quit()
+                if not app.closing: close_app(app)
                 del app,window
                 gc.collect()
 
@@ -162,7 +163,7 @@ class UILifecycle(unittest.TestCase):
                 self.assertFalse(load_settings(root).automatic)
                 self.assertEqual(app._saved_settings,load_settings(root))
             finally:
-                if app is not None: app.quit()
+                if app is not None: close_app(app)
                 else: win.destroy()
                 del app,win
                 gc.collect()

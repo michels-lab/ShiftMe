@@ -96,7 +96,7 @@ class MonitorAdapter:
                                 "x":m.rect[0],"y":m.rect[1]} for m in rows],
                     "windows_status":status,"windows_position":position,"per_monitor":reason}
 
-    def apply(self,source,mode):
+    def apply(self,source,mode,*,before_apply=None):
         if mode not in ALL_MODES:
             raise ValueError("Invalid per-monitor mode")
         raw=read_bmp(source)
@@ -133,6 +133,10 @@ class MonitorAdapter:
                 raise ValueError("Monitor topology or Windows wallpaper mode changed during preparation")
             if any(not same_path(desktop.wallpaper(device),old) for device,old in previous.items()):
                 raise ValueError("Windows wallpaper changed during preparation")
+            # The whole multi-monitor transaction is noncancellable after
+            # this boundary; a partial failure still follows normal rollback.
+            if before_apply is not None:
+                before_apply()
             attempted=[]
             try:
                 for device,path in plan.items():
@@ -177,7 +181,7 @@ class MonitorAdapter:
 
 @contextmanager
 def native_desktop():
-    """IDesktopWallpaper on the calling GUI thread; no global policy writes."""
+    """IDesktopWallpaper on the calling thread; no global policy writes."""
     if os.name!="nt":
         raise RuntimeError("Per-monitor wallpaper requires Windows")
     import ctypes as c

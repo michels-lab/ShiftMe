@@ -1,3 +1,4 @@
+from ui_wait import preview as wait_preview, wallpaper as wait_wallpaper, close as close_app
 import tempfile
 from contextlib import nullcontext
 from pathlib import Path
@@ -142,13 +143,13 @@ class MonitorUI(unittest.TestCase):
                 app=App(window,root,adapter=primary.append,start_timer=False,monitor_backend=lambda:nullcontext(desktop))
                 app.display_var.set("Ajustar todas")
                 app.show_preview()
-                window.update()
+                wait_preview(app); window.update()
                 self.assertTrue(app.preview.cget("image"))
                 self.assertEqual(desktop.calls,[])
                 self.assertTrue(app.save())
                 self.assertEqual(load_settings(root).display_mode,"fit_all")
                 self.assertFalse(load_settings(root).automatic)
-                app.apply()
+                app.apply(); wait_wallpaper(app)
                 self.assertEqual(len(desktop.calls),2)
                 self.assertEqual(primary,[])
                 with patch("shiftme.__main__.messagebox.showinfo") as info:
@@ -156,11 +157,11 @@ class MonitorUI(unittest.TestCase):
                     self.assertIn("160 × 90",info.call_args.args[1])
                     self.assertIn("90 × 160",info.call_args.args[1])
                 app.display_var.set("Windows")
-                app.apply()
+                app.apply(); wait_wallpaper(app)
                 self.assertEqual(len(primary),1)
                 self.assertEqual(len(desktop.calls),2)
             finally:
-                if app is not None: app.quit()
+                if app is not None: close_app(app)
                 else: window.destroy()
                 del app,window
                 gc.collect()

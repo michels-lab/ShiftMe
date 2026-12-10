@@ -1,3 +1,4 @@
+from ui_wait import close as close_app
 import gc
 import os
 from pathlib import Path
@@ -66,7 +67,7 @@ class UpdateUIRuntime(unittest.TestCase):
                 self.assertFalse(auto_enabled(root))
             finally:
                 release.set()
-                if app is not None: app.quit()
+                if app is not None: close_app(app)
                 else: window.destroy()
                 del app,window
                 gc.collect()
