@@ -51,7 +51,9 @@ def verify_catalog(repo):
                 or type(approval["schema"]) is not int or approval["schema"] != 1
                 or approval["world"] != world or approval["decision"] != "approved"):
             raise ValueError("Official art requires an approved review record: " + world)
-        text_field(approval["owner_approval_reference"], 2000)
+        reference = text_field(approval["owner_approval_reference"], 2000)
+        if reference.casefold() in {"pending", "draft", "tbd", "todo", "placeholder", "unapproved"}:
+            raise ValueError("Explicit owner approval reference required: " + world)
         if not isinstance(approval["source_commit"], str) or not COMMIT.fullmatch(approval["source_commit"]):
             raise ValueError("Missing original-source commit: " + world)
         review = approval["review"]
@@ -78,12 +80,47 @@ def verify_catalog(repo):
     return tuple(verified)
 
 
+def verify_packaged_catalog(repo, bundle):
+    """Compare the actual PyInstaller payload against the accepted source tree."""
+    worlds = verify_catalog(repo)
+    source = checked_path(Path(repo) / "branding" / "wallpaper-packs")
+    packaged = checked_path(Path(bundle) / "_internal" / "branding" / "wallpaper-packs")
+    if not source.exists():
+        if packaged.exists():
+            raise ValueError("Unexpected packaged wallpaper catalog")
+        return worlds
+    expected = {"catalog.json"}
+    for world in worlds:
+        expected.update(world + "/" + p.name for p in (source/world).iterdir())
+    if not packaged.is_dir():
+        raise ValueError("Missing packaged wallpaper catalog")
+    actual = set()
+    for path in packaged.rglob("*"):
+        checked_path(path)
+        if path.is_dir():
+            if path.parent != packaged or path.name not in worlds:
+                raise ValueError("Unexpected packaged wallpaper directory")
+        elif path.is_file():
+            actual.add(path.relative_to(packaged).as_posix())
+        else:
+            raise ValueError("Unsupported packaged wallpaper entry")
+    if actual != expected:
+        raise ValueError("Packaged wallpaper inventory differs from source")
+    for name in expected:
+        limit = MANIFEST_LIMIT if name == "catalog.json" else None
+        args = (limit,) if limit is not None else ()
+        if bounded(packaged/name, *args) != bounded(source/name, *args):
+            raise ValueError("Packaged wallpaper differs from source: " + name)
+    return worlds
+
+
 def main(argv=None):
     parser = argparse.ArgumentParser(description=__doc__)
     parser.add_argument("--repo", type=Path, default=Path.cwd())
+    parser.add_argument("--bundle", type=Path)
     args = parser.parse_args(argv)
     try:
-        worlds = verify_catalog(args.repo)
+        worlds = verify_packaged_catalog(args.repo, args.bundle) if args.bundle is not None else verify_catalog(args.repo)
     except (OSError, ValueError, TypeError, KeyError) as exc:
         print("OFFICIAL_ART_BLOCKED:", exc)
         return 1
