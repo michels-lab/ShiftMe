@@ -9,7 +9,8 @@ def until(window,predicate,timeout=15):
         sleep(.01)
 
 def preview(app):
-    until(app.window,lambda:not app._preview_job.busy and app._preview_pending is None)
+    app.window.update()
+    until(app.window,lambda:not app._preview_job.busy and app._preview_pending is None and app._preview_after is None)
 
 def wallpaper(app):
     until(app.window,lambda:not app._apply_job.busy)

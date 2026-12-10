@@ -178,7 +178,7 @@ class UISmoke(unittest.TestCase):
                 for geometry in ("680x720","820x760"):
                     win.geometry(geometry)
                     win.update()
-                    time.sleep(.2); win.update()
+                    wait_preview(app)
                     for widget in (app.gallery,app.preview,app.recover_button,app.backup_label,app.status_label):
                         self.assertTrue(widget.winfo_ismapped(),str(widget))
                         self.assertGreater(widget.winfo_height(),1)

@@ -5,6 +5,8 @@ A cancellation gate linearizes pause/close against the first OS write.
 No worker touches Tk, mutable settings, or the scheduler.
 """
 from dataclasses import dataclass
+from datetime import datetime
+from functools import lru_cache
 from pathlib import Path
 from queue import Queue,Empty
 from threading import Thread,Lock
@@ -119,6 +121,11 @@ class ApplyRequest:
     phase: str
     expected: Settings
     size: tuple|None=None
+    automatic: bool=False
+
+@lru_cache(maxsize=len(PHASES))
+def builtin_bitmap(phase):
+    return scene(phase)
 
 def source_path(root,theme,phase):
     if phase not in PHASES:
@@ -129,17 +136,20 @@ def source_path(root,theme,phase):
     path=cache/("v2-"+phase+".bmp")
     if path.is_symlink():
         raise ValueError("Unsafe generated wallpaper path")
+    expected=builtin_bitmap(phase)
     try:
-        read_bmp(path)
+        valid=read_bmp(path)==expected
     except (OSError,ValueError):
-        atomic_bytes(path,scene(phase))
+        valid=False
+    if not valid:
+        atomic_bytes(path,expected)
     return path
 
 def render_preview(root,request,gate):
     gate.check()
     if request.theme=="horizon":
         # Built-in previews are pure reads/computation, not cache writes.
-        data=scene(request.phase,560,315)
+        data=builtin_bitmap(request.phase)
     else:
         data=preview_bitmap(root,request.theme,request.phase)
     gate.check()
@@ -147,7 +157,7 @@ def render_preview(root,request,gate):
     gate.check()
     return preview_ppm(data,560,request.height)
 
-def apply_request(root,display,monitor,request,gate):
+def apply_request(root,display,monitor,request,gate,*,wall=datetime.now):
     gate.check()
     settings=request.settings
     path=source_path(root,settings.theme,request.phase)
@@ -156,6 +166,8 @@ def apply_request(root,display,monitor,request,gate):
         # Bind to persisted preferences even for a paused one-off audition.
         if load_settings(root)!=request.expected:
             raise ValueError("Las preferencias cambiaron; vuelve a abrir ShiftMe.")
+        if request.automatic and settings.schedule.phase(wall())!=request.phase:
+            raise OperationCancelled()
         gate.begin()
     if settings.display_mode in ALL_MODES:
         if monitor is None:

@@ -413,7 +413,7 @@ class App:
         if self.closing or self._exit_pending or self._archive_active or self._apply_job.busy:
             return False
         size=tuple(self.display.size()) if settings.display_mode in ("fit","fill") else None
-        request=ApplyRequest(settings,phase,self._saved_settings,size)
+        request=ApplyRequest(settings,phase,self._saved_settings,size,automatic=kind=="timer")
         root,display,monitor=self.root,self.display,self.monitor_display
         self._apply_context=(self._wallpaper_epoch,request,kind,plan)
         self._apply_job.submit(lambda gate:apply_request(root,display,monitor,request,gate))
@@ -427,6 +427,9 @@ class App:
         state,phase=request.settings,request.phase
         current=epoch==self._wallpaper_epoch
         if outcome.cancelled:
+            if current and kind=="timer":
+                self.scheduler.reset()
+                self.status.set("La fase cambió durante la preparación; se comprobará la actual.")
             return
         if kind=="timer":
             result=self.scheduler.settle(plan,outcome.error) if current else None
@@ -470,9 +473,8 @@ class App:
         result=self._preview_job.poll()
         if result is not None and self._preview_active_generation==self._preview_generation and not self._exit_pending:
             if result.error is not None:
-                self.preview.configure(image="",text="Sin vista previa")
+                self.preview.configure(image="",text="Sin vista previa: "+str(result.error)[:100],wraplength=540)
                 self.photo=None
-                self.status.set("Vista previa no disponible: "+str(result.error))
             elif not result.cancelled:
                 self.photo=tk.PhotoImage(master=self.window,data=result.value,format="PPM")
                 self.preview.configure(image=self.photo,text="")
@@ -543,8 +545,7 @@ class App:
             self._preview_pending=(self._preview_generation,request)
             self._start_preview()
         except ERRORS as exc:
-            self.preview.configure(image="",text="Sin vista previa")
-            self.status.set("Vista previa no disponible: "+str(exc))
+            self.preview.configure(image="",text="Sin vista previa: "+str(exc)[:100],wraplength=540)
 
     def proposed(self,theme=None):
         return Settings(Schedule(tuple(v.get() for v in self.timevars)),theme or self.selected_theme(),self.enabled.get(),self.selected_display())
@@ -1051,7 +1052,13 @@ class App:
                     self.show_preview()
                 self._display_size=size
             self.update_live(now)
-            if self._apply_job.busy or self._archive_active or self._manual_pending:
+            if self._apply_job.busy:
+                epoch,request,kind,_=self._apply_context
+                if kind=="timer" and epoch==self._wallpaper_epoch and (
+                        not self.settings.automatic or self.settings.schedule.phase(now)!=request.phase):
+                    self._invalidate_wallpaper()
+                return
+            if self._archive_active or self._manual_pending:
                 return
             plan=self.scheduler.plan(self.settings,now)
             if isinstance(plan,TickPlan):
