@@ -57,13 +57,18 @@ class App:
         self._schedule_migration=False
         if primary.is_file():
             self._schedule_migration=json.loads(bounded_settings_bytes(primary).decode("utf-8")).get("schema") in (1,2)
-        self.display=DisplayAdapter(self.root,adapter,self.display_size)
+        # Production geometry providers are detached from Tk. Capture the
+        # non-Windows fixture fallback once on the GUI thread.
+        fallback=(window.winfo_screenwidth(),window.winfo_screenheight())
+        self.display=DisplayAdapter(self.root,adapter,primary_display_size if os.name=="nt" else lambda:fallback)
         backend=monitor_backend or (native_desktop if os.name=="nt" and adapter is apply_wallpaper else None)
         self.monitor_display=MonitorAdapter(self.root,backend) if backend is not None else None
         self._display_size=None
         self.scheduler=RuntimeScheduler()
         self._apply_job=JobSlot()
         self._preview_job=JobSlot()
+        self._geometry_job=JobSlot()
+        self._geometry_context=None
         self._apply_context=None
         self._preview_pending=None
         self._preview_generation=0
@@ -221,8 +226,13 @@ class App:
 
     @contextmanager
     def archive_scope(self):
-        """Serialize UI archive actions, including dialogs and backup follow-up."""
-        if getattr(self,"_archive_active",False) or getattr(self,"_exit_pending",False):
+        """Single owner of profile-changing UI journeys, including deferred pause.
+
+        Keep the scope owned through the final safety-pause write and backup.
+        Nested Tk event loops may process pause/quit, but cannot start another
+        writer or resume the automation before the scope has settled.
+        """
+        if self._archive_active or self._exit_pending:
             yield False
             return
         self._archive_active=True
@@ -231,25 +241,37 @@ class App:
         try:
             yield True
         finally:
-            closing=self._archive_quit
-            deferred_pause=self._archive_pause
-            self._archive_active=False
-            self._archive_job=None
-            self._archive_quit=False
-            self._archive_pause=False
-            if deferred_pause and self.settings.automatic:
-                self._pause_session()
-            if deferred_pause and self._saved_settings!=self.settings:
-                try:
-                    save_settings(self.root,self.settings,expected=self._saved_settings)
-                    self._saved_settings=self.settings
-                    self.backup_status.set("Pausa guardada; verificando nueva generación…")
-                    self.backup_after_change()
-                    self.status.set("Automatización pausada.")
-                except ERRORS as exc:
-                    self.status.set("Pausado en esta sesión; no se guardó: "+str(exc))
-            if closing and not self.closing:
-                self.window.after(1,self.quit)
+            try:
+                if self._archive_pause:
+                    if self.settings.automatic:
+                        self._pause_session()
+                    self._persist_pause_in_scope()
+            finally:
+                closing=self._archive_quit
+                self._archive_active=False
+                self._archive_job=None
+                self._archive_quit=False
+                self._archive_pause=False
+                if closing and not self.closing:
+                    self.window.after(1,self.quit)
+
+    def _persist_pause_in_scope(self):
+        """Publish the latest paused profile, without re-entering ownership."""
+        try:
+            root,new,expected=self.root,self.settings,self._saved_settings
+            if new.automatic:
+                raise ValueError("Safety pause requires disabled automation")
+            # Do not rotate backups again if another pause already persisted.
+            if new!=expected or not (root/"settings.json").exists():
+                self.run_archive_job(lambda _:save_settings(root,new,expected=expected),
+                    heading="Guardando pausa",note="La automatización ya está pausada en esta sesión.")
+                self._saved_settings=new
+                self._schedule_migration=False
+                self.backup_after_change()
+            suffix=" Una aplicación ya iniciada puede terminar." if self._apply_job.busy and self._apply_job.gate.started else ""
+            self.status.set("Automatización pausada."+suffix)
+        except ERRORS as exc:
+            self.status.set("Pausado en esta sesión; no se guardó: "+str(exc))
 
     def run_archive_job(self,operation,*,heading=None,note=None,cancellable=False):
         if not self._archive_active or self._archive_job is not None:
@@ -327,9 +349,7 @@ class App:
         return self.choices[self.theme_var.get()]
 
     def display_size(self):
-        if os.name=="nt":
-            return primary_display_size()
-        return self.window.winfo_screenwidth(),self.window.winfo_screenheight()
+        return self.display.size()
 
     def selected_display(self):
         return next(k for k,v in DISPLAY_LABELS.items() if v==self.display_var.get())
@@ -337,11 +357,20 @@ class App:
     def monitor_report(self):
         if self.monitor_display is None:
             return None
-        return self.monitor_display.diagnostics()
+        if self._apply_job.busy or self._geometry_job.busy:
+            raise RuntimeError("Termina la operación de pantalla actual antes de consultar.")
+        monitor=self.monitor_display
+        with self.archive_scope() as entered:
+            if not entered:
+                raise RuntimeError("Otra operación de perfil está activa.")
+            return self.run_archive_job(lambda _:monitor.diagnostics(),
+                heading="Consultando pantallas",note="Solo lectura: no se modifica el escritorio.",cancellable=True)
 
     def inspect_displays(self):
         try:
             report=self.monitor_report()
+            if self._exit_pending:
+                return
             if report is None:
                 raise ValueError("Detección por monitor no disponible en este entorno.")
             lines=[f"Pantalla {i}: {m['width']} × {m['height']} · posición {m['x']}, {m['y']}"
@@ -352,8 +381,11 @@ class App:
                     "not-restorable":"No compatible: no se puede restaurar el fondo previo."}
             text="\n".join(lines)+"\n\n"+labels[report["per_monitor"]]+"\n\nNo se cambió ningún fondo ni ajuste de Windows."
             messagebox.showinfo("Pantallas detectadas",text,parent=self.window)
+        except PreviewCancelled:
+            return
         except ERRORS as exc:
-            messagebox.showerror("Pantallas",str(exc),parent=self.window)
+            if not self._exit_pending:
+                messagebox.showerror("Pantallas",str(exc),parent=self.window)
 
     def runtime_diagnostics(self):
         if self.closing or self._archive_active:
@@ -362,6 +394,8 @@ class App:
             monitors=self.monitor_report()
         except ERRORS:
             monitors=None
+        if self._exit_pending:
+            return
         try:
             startup=self.startup.state() if self.startup is not None else "unavailable"
         except ERRORS:
@@ -388,6 +422,7 @@ class App:
     def _invalidate_wallpaper(self):
         self._wallpaper_epoch+=1
         self._apply_job.cancel()
+        self._geometry_job.cancel()
         self.scheduler.reset()
 
     def reconcile_display(self):
@@ -412,9 +447,10 @@ class App:
     def _submit_wallpaper(self,settings,phase,kind,plan=None):
         if self.closing or self._exit_pending or self._archive_active or self._apply_job.busy:
             return False
-        size=tuple(self.display.size()) if settings.display_mode in ("fit","fill") else None
-        request=ApplyRequest(settings,phase,self._saved_settings,size,automatic=kind=="timer")
+        # The detached display adapter owns primary geometry resolution.
+        request=ApplyRequest(settings,phase,self._saved_settings,automatic=kind=="timer")
         root,display,monitor=self.root,self.display,self.monitor_display
+        self._geometry_job.cancel()
         self._apply_context=(self._wallpaper_epoch,request,kind,plan)
         self._apply_job.submit(lambda gate:apply_request(root,display,monitor,request,gate))
         self.status.set("Preparando fondo: "+LABELS[phase]+"…")
@@ -478,11 +514,48 @@ class App:
             elif not result.cancelled:
                 self.photo=tk.PhotoImage(master=self.window,data=result.value,format="PPM")
                 self.preview.configure(image=self.photo,text="")
+        result=self._geometry_job.poll()
+        if result is not None:
+            self._finish_geometry(result)
         self._start_preview()
-        if self._exit_pending and not self._archive_active and not self._apply_job.busy and not self._preview_job.busy:
+        if self._exit_pending and not self._archive_active and not self._workers_busy():
             self.window.after_idle(self.quit)
-        elif self._apply_job.busy or self._preview_job.busy:
+        elif self._workers_busy():
             self._ensure_worker_poll()
+
+    def _workers_busy(self):
+        return self._apply_job.busy or self._preview_job.busy or self._geometry_job.busy
+
+    def _start_geometry(self):
+        if self._geometry_job.busy:
+            return
+        mode=self.settings.display_mode
+        monitor,primary=self.monitor_display,self.display.size
+        self._geometry_context=(self._wallpaper_epoch,mode)
+        def probe(gate):
+            gate.check()
+            size=monitor.monitors() if mode in ALL_MODES and monitor is not None else tuple(primary())
+            gate.check()
+            return size
+        self._geometry_job.submit(probe)
+        self._ensure_worker_poll()
+
+    def _finish_geometry(self,outcome):
+        epoch,mode=self._geometry_context
+        self._geometry_context=None
+        if self._exit_pending or outcome.cancelled or epoch!=self._wallpaper_epoch or mode!=self.settings.display_mode:
+            return
+        if outcome.error is not None:
+            self.journal.record("timer-error",self.settings)
+            self.status.set("Pantallas no verificables: "+str(outcome.error))
+            return
+        size=outcome.value
+        if self._display_size is not None and size!=self._display_size:
+            self.journal.record("geometry-change",self.settings)
+            self.reconcile_display()
+            self.show_preview()
+        self._display_size=size
+        self._plan_timer(datetime.now())
 
     def select_phase(self,phase):
         self.follow_current=False
@@ -540,8 +613,10 @@ class App:
         self.photo=None
         try:
             phase=next(k for k,v in LABELS.items() if v==self.preview_phase.get())
-            request=PreviewRequest(self.selected_theme(),phase,self.selected_display(),
-                                   tuple(self.display_size()),self._preview_height)
+            # System mode does not need monitor geometry; on non-Windows
+            # capture the detached fallback. Windows resolves it in the worker.
+            size=None if os.name=="nt" else tuple(self.display.size())
+            request=PreviewRequest(self.selected_theme(),phase,self.selected_display(),size,self._preview_height)
             self._preview_pending=(self._preview_generation,request)
             self._start_preview()
         except ERRORS as exc:
@@ -551,32 +626,48 @@ class App:
         return Settings(Schedule(tuple(v.get() for v in self.timevars)),theme or self.selected_theme(),self.enabled.get(),self.selected_display())
 
     def commit(self,new):
-        if new.theme!="horizon":
-            from .library import require_complete
-            require_complete(self.root,new.theme)
-        changed=new!=self._saved_settings or getattr(self,"_schedule_migration",False) or not (self.root/"settings.json").exists()
+        if self._archive_active or self._exit_pending:
+            raise RuntimeError("Otra operación de perfil está activa.")
+        root,expected=self.root,self._saved_settings
+        changed=new!=expected or self._schedule_migration or not (root/"settings.json").exists()
         if new!=self.settings:
             self._invalidate_wallpaper()
-        if changed:
-            save_settings(self.root,new,expected=self._saved_settings)
-            self._saved_settings=new
+        serial=self._pause_serial
+        with self.archive_scope() as entered:
+            if not entered:
+                raise RuntimeError("Otra operación de perfil está activa.")
+            # Validation and publication share the profile lock and happen off Tk.
+            result=self.run_archive_job(lambda _:save_settings(root,new,expected=expected,
+                validate_theme=True,write=changed),heading="Verificando preferencias",
+                note="Se comprueba la colección completa antes de confirmar los ajustes.")
+            self._saved_settings=result
             self._schedule_migration=False
-        self.settings=new
-        if changed:
-            self.backup_after_change()
-        if not self.settings.automatic:
-            self.scheduler.reset()
-        self.update_live()
+            # A pause delivered through a nested GUI event loop wins over a
+            # save/resume that started before it. Persist it before releasing
+            # ownership; do not let the obsolete result re-enable automation.
+            if serial!=self._pause_serial or self._archive_pause:
+                self.settings=replace(result,automatic=False)
+                self.enabled.set(False)
+            else:
+                self.settings=result
+            if not self.settings.automatic:
+                self._invalidate_wallpaper()
+            self.update_live()
+            if changed and not self._archive_pause:
+                self.backup_after_change()
+        return self.settings==new and serial==self._pause_serial
 
     def save(self):
-        if getattr(self,"_archive_active",False) or getattr(self,"_exit_pending",False):
+        if self._archive_active or self._exit_pending:
             return False
         try:
-            self.commit(self.proposed())
-            self.status.set("Preferencias guardadas.")
-            return True
+            committed=self.commit(self.proposed())
+            if committed:
+                self.status.set("Preferencias guardadas.")
+            return committed
         except ERRORS as exc:
-            messagebox.showerror("ShiftMe",str(exc))
+            if not self._exit_pending:
+                messagebox.showerror("ShiftMe",str(exc))
             return False
 
     def apply(self):
@@ -603,33 +694,34 @@ class App:
         self.update_live()
 
     def pause(self):
-        # Invalid unsaved edits and in-flight archive locks must not prevent
-        # an immediate session safety pause.
-        self._pause_serial=getattr(self,"_pause_serial",0)+1
+        if self.closing:
+            return
+        # Pause the session immediately, even with invalid unsaved edits or a
+        # worker owning the profile. The owner publishes the deferred pause.
+        self._pause_serial+=1
         self._pause_session()
         self.journal.record("pause",self.settings)
-        if getattr(self,"_archive_active",False):
+        if self._archive_active:
             self._archive_pause=True
-            self.status.set("Pausado ahora; se guardará al terminar el respaldo.")
+            self.status.set("Pausado ahora; se guardará al terminar la operación.")
             return
-        try:
-            save_settings(self.root,self.settings,expected=self._saved_settings)
-            self._saved_settings=self.settings
-            self.backup_after_change()
-            suffix=" Una aplicación ya iniciada puede terminar." if self._apply_job.busy and self._apply_job.gate.started else ""
-            self.status.set("Automatización pausada."+suffix)
-        except ERRORS as exc:
-            self.status.set("Pausado en esta sesión; no se guardó: "+str(exc))
+        if self._exit_pending:
+            self.status.set("Pausado en esta sesión; cierre en curso.")
+            return
+        with self.archive_scope() as entered:
+            if entered:
+                self._persist_pause_in_scope()
 
     def resume(self):
-        if getattr(self,"_archive_active",False) or getattr(self,"_exit_pending",False):
-            self.status.set("Termina el respaldo antes de reactivar la automatización.")
+        if self._archive_active or self._exit_pending:
+            self.status.set("Termina la operación de perfil antes de reactivar la automatización.")
             return
         try:
-            self.commit(replace(self.settings,automatic=True))
+            committed=self.commit(replace(self.settings,automatic=True))
             self.enabled.set(self.settings.automatic)
-            if self.settings.automatic: self.journal.record("resume",self.settings)
-            self.status.set("Automatización reactivada." if self.settings.automatic else "Automatización pausada.")
+            if committed and self.settings.automatic:
+                self.journal.record("resume",self.settings)
+                self.status.set("Automatización reactivada.")
         except ERRORS as exc:
             self.status.set("No se reactivó: "+str(exc))
 
@@ -675,8 +767,14 @@ class App:
             try: self.window.after_cancel(self._tray_after)
             except tk.TclError: pass
             self._tray_after=None
+        # Arm the next pump before dispatch: a tray resume/pause may open
+        # a nested Tk wait for a profile worker. Safety commands must still
+        # be delivered during that wait, not sit in the native queue.
+        self._tray_after=self.window.after(100,self.poll_tray)
         try:
-            while True:
+            for _ in range(32):
+                if self.closing or self._exit_pending:
+                    return
                 event,detail=self.tray.events.get_nowait()
                 if event=="ready":
                     self.tray_ready=True
@@ -710,8 +808,6 @@ class App:
                         return
         except Empty:
             pass
-        if not self.closing:
-            self._tray_after=self.window.after(100,self.poll_tray)
 
     def poll_activation(self):
         if self.closing:
@@ -777,7 +873,7 @@ class App:
                 job.cancel()
             self.status.set("ShiftMe se cerrará al terminar la operación actual.")
             return
-        if self._apply_job.busy or self._preview_job.busy:
+        if self._workers_busy():
             self.status.set("ShiftMe se cerrará al terminar las operaciones iniciadas.")
             self._ensure_worker_poll()
             return
@@ -864,48 +960,64 @@ class App:
         self._open_editor(lambda p:ThemeDraft.duplicate(root,ident,p),worker=True)
 
     def recover_theme(self):
-        if self._apply_job.busy:
-            self.status.set("Termina la aplicación del fondo antes de reparar una colección.")
-            return
-        if getattr(self,"_archive_active",False):
+        if self._apply_job.busy or self._archive_active or self._exit_pending:
+            self.status.set("Termina la operación actual antes de reparar una colección.")
             return
         if self.theme_editor is not None:
             self.theme_editor.window.lift()
             return
         if not self.damaged:
             return
-        choice=RecoveryPicker(self.window,self.damaged).result
-        if not choice:
-            return
-        try:
-            plan=inspect_repair(self.root,choice)
-        except ERRORS:
-            self._open_editor(lambda p:ThemeDraft.recover(self.root,choice,p),worker=True)
-            return
-        if not plan.damaged:
-            self.refresh_gallery()
-            return
-        action=messagebox.askyesnocancel("Recuperar colección",f"Se pueden reparar {len(plan.damaged)} BMP sin cambiar los originales ni el ID. Se conservarán los bytes dañados. Si es la colección activa, se pausará la automatización.\n\nSí: reparar. No: crear una copia nueva. Cancelar: no cambiar nada.",parent=self.window)
-        if action is None:
-            return
-        if not action:
-            self._open_editor(lambda p:ThemeDraft.recover(self.root,choice,p),worker=True)
-            return
-        try:
-            count,state=repair_derived(self.root,plan,self._saved_settings)
-            self._saved_settings=state
-            if self.settings.theme==choice:
-                self.settings=replace(self.settings,automatic=False)
-                self.enabled.set(False)
-                self._invalidate_wallpaper()
-            self.refresh_gallery(choice)
-            self.show_preview()
-            self.update_live()
-            self.backup_after_change()
-            self.status.set(f"{count} BMP reparados. Originales y colección conservados.")
-        except ERRORS as exc:
-            self._pause_uncertain_import()
-            messagebox.showerror("ShiftMe",str(exc),parent=self.window)
+        copy=None
+        with self.archive_scope() as entered:
+            if not entered:
+                return
+            choice=RecoveryPicker(self.window,self.damaged).result
+            if not choice or self._archive_quit:
+                return
+            root=self.root
+            try:
+                plan=self.run_archive_job(lambda p:inspect_repair(root,choice,progress=p),
+                    heading="Comprobando originales",cancellable=True)
+            except PreviewCancelled:
+                return
+            except ERRORS:
+                copy=choice
+            else:
+                if not plan.damaged:
+                    self.refresh_gallery()
+                    return
+                if self._archive_quit:
+                    return
+                action=messagebox.askyesnocancel("Recuperar colección",f"Se pueden reparar {len(plan.damaged)} BMP sin cambiar los originales ni el ID. Se conservarán los bytes dañados. Si es la colección activa, se pausará la automatización.\n\nSí: reparar. No: crear una copia nueva. Cancelar: no cambiar nada.",parent=self.window)
+                if action is None or self._archive_quit:
+                    return
+                if not action:
+                    copy=choice
+                else:
+                    try:
+                        if self.settings.theme==choice:
+                            self._pause_session()
+                        expected=self._saved_settings
+                        count,state=self.run_archive_job(lambda p:repair_derived(root,plan,expected,progress=p),
+                            heading="Reparando imágenes derivadas",note="Se conservan los originales y las pruebas del daño.")
+                        self._saved_settings=state
+                        if self.settings.theme==choice:
+                            self.settings=replace(self.settings,automatic=False)
+                            self.enabled.set(False)
+                        self._invalidate_wallpaper()
+                        if not self._archive_quit:
+                            self.refresh_gallery(choice)
+                            self.show_preview()
+                            self.update_live()
+                        self.backup_after_change()
+                        self.status.set(f"{count} BMP reparados. Originales y colección conservados.")
+                    except ERRORS as exc:
+                        self._pause_uncertain_import()
+                        if not self._archive_quit:
+                            messagebox.showerror("ShiftMe",str(exc),parent=self.window)
+        if copy is not None and not self._exit_pending:
+            self._open_editor(lambda p:ThemeDraft.recover(self.root,copy,p),worker=True)
 
     def reset_theme(self):
         if getattr(self,"_archive_active",False):
@@ -1032,25 +1144,22 @@ class App:
             self.preview_phase.set(LABELS[current])
             self.show_preview()
 
+    def _plan_timer(self,now):
+        if self.closing or self._exit_pending or self._apply_job.busy or self._archive_active or self._manual_pending:
+            return
+        plan=self.scheduler.plan(self.settings,now)
+        if isinstance(plan,TickPlan):
+            self._submit_wallpaper(plan.settings,plan.phase,"timer",plan)
+        elif plan.state=="retry":
+            self.journal.record("timer-retry",self.settings)
+            self.status.set(f"Cambio pendiente; reintento en {plan.retry_seconds} s: {plan.error}")
+
     def tick(self):
         if self.closing or self._exit_pending:
             return
         self._timer_after=None
         try:
             now=datetime.now()
-            # Only the UI captures geometry. The native transaction verifies
-            # monitor topology independently before and after its own writes.
-            if not self._apply_job.busy and self.settings.display_mode!="system":
-                mode=self.settings.display_mode
-                if mode in ALL_MODES and self.monitor_display is not None:
-                    size=self.monitor_display.monitors()
-                else:
-                    size=self.display_size()
-                if self._display_size is not None and size!=self._display_size:
-                    self.journal.record("geometry-change",self.settings)
-                    self.reconcile_display()
-                    self.show_preview()
-                self._display_size=size
             self.update_live(now)
             if self._apply_job.busy:
                 epoch,request,kind,_=self._apply_context
@@ -1060,12 +1169,10 @@ class App:
                 return
             if self._archive_active or self._manual_pending:
                 return
-            plan=self.scheduler.plan(self.settings,now)
-            if isinstance(plan,TickPlan):
-                self._submit_wallpaper(plan.settings,plan.phase,"timer",plan)
-            elif plan.state=="retry":
-                self.journal.record("timer-retry",self.settings)
-                self.status.set(f"Cambio pendiente; reintento en {plan.retry_seconds} s: {plan.error}")
+            if self.settings.display_mode!="system":
+                self._start_geometry()
+            else:
+                self._plan_timer(now)
         except ERRORS as exc:
             self.journal.record("timer-error",self.settings)
             self.status.set("Cambio pendiente: "+str(exc))
