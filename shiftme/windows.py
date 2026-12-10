@@ -31,14 +31,19 @@ def wallpaper_matches(expected,observed):
     if not observed:
         return False
     expected=Path(expected)
+    # Reject remote/device namespaces before any filesystem call, including
+    # samefile. An OS-returned UNC path can block on network resolution.
+    spelling=str(observed).replace("/","\\")
+    if spelling.startswith("\\\\"):
+        local_extended=spelling.startswith("\\\\?\\") and len(spelling)>6 and spelling[4].isalpha() and spelling[5:7]==":\\"
+        if not local_extended:
+            return False
     candidate=Path(observed)
     try:
         if os.path.samefile(expected,candidate):
             return True
         # Windows can transcode/copy a wallpaper to a different local file.
         # Avoid opening arbitrary remote paths or oversized images.
-        if str(candidate).startswith(("\\\\","//")):
-            return False
         if not candidate.is_file() or candidate.stat().st_size>MAX_IMAGE or expected.stat().st_size>MAX_IMAGE:
             return False
         with Image.open(expected) as source,Image.open(candidate) as current:
