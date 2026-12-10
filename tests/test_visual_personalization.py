@@ -22,6 +22,16 @@ class VisualModels(unittest.TestCase):
         for times in PRESETS.values():
             self.assertEqual(len(Schedule(times).times),6)
 
+    def test_starters_have_six_distinct_originals_and_no_profile_writes(self):
+        from shiftme.starter_collections import artwork,TEMPLATES,starter_draft
+        from shiftme.library import normalize
+        from hashlib import sha256
+        for template in TEMPLATES:
+            values=[artwork(template,phase,(160,90)) for phase in PHASES]
+            self.assertEqual(len({sha256(v).digest() for v in values}),6)
+            self.assertTrue(all(normalize(v).startswith(b"BM") for v in values))
+        self.assertEqual(len({artwork(t,"dawn",(160,90)) for t in TEMPLATES}),len(TEMPLATES))
+
     def test_search_and_historical_filter(self):
         themes=(Theme("horizon","Horizon"),Theme("a"*32,"Bosque Azul"),Theme("b"*32,"Bosque histórico",4))
         self.assertEqual([t.id for t in matching_themes(themes,"bosque","Completas")],["a"*32])
@@ -115,6 +125,33 @@ class VisualUI(unittest.TestCase):
                 self.assertEqual(str(editor.save_button["state"]),"normal")
                 editor.save()
                 self.assertEqual(originals(root,app.selected_theme())[1],images)
+                self.assertEqual(load_settings(root),Settings())
+            finally:
+                if app is not None: close(app)
+                else: win.destroy()
+                del app,win
+                gc.collect()
+
+    def test_template_load_is_draft_only_and_saves_six_images(self):
+        import tkinter as tk
+        from shiftme.__main__ import App
+        from ui_wait import close
+        with tempfile.TemporaryDirectory() as tmp:
+            root=Path(tmp); win=tk.Tk(); app=None
+            try:
+                app=App(win,root,adapter=lambda _:self.fail("No wallpaper mutation"),start_timer=False)
+                app.import_custom()
+                editor=app.theme_editor
+                editor.use_template("Costa")
+                self.assertEqual(editor.name.get(),"Costa tranquila")
+                self.assertEqual(set(editor.photos),set(PHASES))
+                self.assertFalse((root/"themes").exists())
+                self.assertFalse((root/"settings.json").exists())
+                editor.save()
+                name,images=originals(root,app.selected_theme())
+                self.assertEqual(name,"Costa tranquila")
+                self.assertEqual(set(images),set(PHASES))
+                self.assertTrue(all(raw.startswith(b"\x89PNG") for raw in images.values()))
                 self.assertEqual(load_settings(root),Settings())
             finally:
                 if app is not None: close(app)

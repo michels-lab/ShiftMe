@@ -19,6 +19,7 @@ from .display import DisplayAdapter
 from .monitor_wallpaper import MonitorAdapter,ALL_MODES,native_desktop
 from .library import gallery_snapshot,MAX_THEMES
 from .theme_draft import ThemeDraft
+from .starter_collections import starter_draft
 from .theme_editor import ThemeEditor,RecoveryPicker
 from .derived_repair import inspect_repair,repair_derived
 from .recovery import candidates, restore, export_selected, import_selected, inspect_selected, validate_theme, receipt, bounded_settings_bytes
@@ -144,6 +145,7 @@ class App:
         self.refresh_gallery(snapshot=initial_gallery)
         window.bind("<Control-n>",lambda _:self.import_custom())
         window.bind("<Control-d>",lambda _:self.duplicate_theme())
+        window.bind("<Control-g>",lambda _:self.browse_gallery())
         window.bind("<Control-u>",lambda _:self.updates.open())
         hero=ttk.Frame(panel,style="Card.TFrame",padding=(6,4))
         hero.pack(fill="x",pady=(4,3))
@@ -1001,6 +1003,14 @@ class App:
             items=self.run_archive_job(lambda progress:ThemeDraft.read_batch(assignment,progress),heading="Validando imágenes del borrador",note="No se modifican colecciones guardadas.",cancellable=True)
         return None if self._exit_pending or self.closing else items
 
+    def _read_editor_template(self,template):
+        with self.archive_scope() as entered:
+            if not entered:
+                raise RuntimeError("Otra operación está activa.")
+            draft=self.run_archive_job(lambda p:starter_draft(template,p),heading="Creando seis imágenes originales",
+                note="La colección se prepara localmente; no se guardará hasta que lo confirmes.",cancellable=True)
+        return None if self._exit_pending or self.closing else draft
+
     def _open_editor(self,draft_factory,*,worker=False):
         if self.gallery_browser is not None:
             self.gallery_browser.window.lift()
@@ -1021,7 +1031,8 @@ class App:
                     return
             else:
                 draft=draft_factory()
-            self.theme_editor=ThemeEditor(self.window,draft,self._editor_saved,self._editor_closed,read_batch=self._read_editor_batch)
+            self.theme_editor=ThemeEditor(self.window,draft,self._editor_saved,self._editor_closed,
+                read_batch=self._read_editor_batch,read_template=self._read_editor_template)
         except PreviewCancelled:
             self.status.set("Preparación cancelada; no se guardaron cambios.")
         except ERRORS as exc:

@@ -317,6 +317,23 @@ def main():
                     time.sleep(.1)
                 if find_window(process.pid,"Acerca de ShiftMe"):
                     raise RuntimeError("About did not close")
+            # Capture the real searchable gallery, not a design mock-up.
+            activate(home)
+            keyboard=user.keybd_event
+            keyboard.argtypes=(wintypes.BYTE,wintypes.BYTE,wintypes.DWORD,ctypes.c_size_t)
+            keyboard.restype=None
+            keyboard(0x11,0,0,0); keyboard(0x47,0,0,0)
+            keyboard(0x47,0,2,0); keyboard(0x11,0,2,0)
+            gallery=wait_window(process,"Galería de ShiftMe",10)
+            time.sleep(1.5)
+            evidence["gallery_browser"]=capture(gallery,out,"gallery-browser","six-phases",artifact_digest)
+            user.PostMessageW(gallery,0x0010,0,0)
+            end=time.monotonic()+10
+            while find_window(process.pid,"Galería de ShiftMe") and time.monotonic()<end:
+                time.sleep(.1)
+            if find_window(process.pid,"Galería de ShiftMe"):
+                raise RuntimeError("Gallery browser did not close")
+            print("PACKAGED_GALLERY_CAPTURE_PASS",flush=True)
             # Actual update panel opened from the foreground, without network consent.
             activate(home)
             keyboard=user.keybd_event

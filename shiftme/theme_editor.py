@@ -6,15 +6,17 @@ from .archive_preview import PreviewCancelled
 from .core import PHASES,PHASE_LABELS
 from .theme_draft import ThemeDraft
 from .dashboard import BG,PANEL,ACCENT
+from .starter_collections import TEMPLATES,starter_draft
 
 LABELS=tuple(PHASE_LABELS[p] for p in PHASES)
 ERRORS=(ValueError,OSError,RuntimeError,KeyError,TypeError,tk.TclError)
 
 class ThemeEditor:
-    def __init__(self,parent,draft,on_save,on_close,read_batch=None):
+    def __init__(self,parent,draft,on_save,on_close,read_batch=None,read_template=None):
         self.draft,self.on_save,self.on_close=draft,on_save,on_close
         self.closed=False
         self.read_batch=read_batch or ThemeDraft.read_batch
+        self.read_template=read_template or starter_draft
         self.busy=False
         self.saving=False
         self.selected=PHASES[0]
@@ -44,6 +46,8 @@ class ThemeEditor:
         self.reorder_button.pack(side="left",padx=5)
         self.undo_button=ttk.Button(batch,text="Deshacer orden",command=self.undo,state="disabled")
         self.undo_button.pack(side="left")
+        self.template_button=ttk.Button(batch,text="Plantillas",command=self.choose_template,style="Accent.TButton")
+        self.template_button.pack(side="left",padx=5)
         self.completion=tk.StringVar(master=self.window)
         ttk.Label(batch,textvariable=self.completion,font=("Segoe UI",10,"bold")).pack(side="right")
         self.progress=ttk.Progressbar(body,maximum=6,mode="determinate")
@@ -124,6 +128,46 @@ class ThemeEditor:
                                    state="disabled" if self.busy else "normal")
         self.remove_button.configure(state="normal" if self.selected in self.draft.images and not self.busy else "disabled")
         self.undo_button.configure(state="normal" if self.undo_item is not None and not self.busy else "disabled")
+        self.template_button.configure(state="disabled" if self.busy else "normal")
+
+    def choose_template(self):
+        if self.closed or self.busy:
+            return
+        template=TemplatePicker(self.window).result
+        if template:
+            self.use_template(template)
+
+    def use_template(self,template):
+        if self.closed or self.busy:
+            return
+        if self.draft.images and not messagebox.askyesno("Cambiar borrador",
+                "¿Sustituir las imágenes del borrador por esta plantilla? No se cambia la biblioteca.",parent=self.window):
+            return
+        self.busy=True
+        self.changed()
+        try:
+            draft=self.read_template(template)
+            if draft is None or self.closed:
+                return
+            if not draft.ready():
+                raise ValueError("La plantilla debe contener seis imágenes.")
+            self.draft=draft
+            self.undo_item=None
+            self.swap_source=None
+            self.name.set(draft.name)
+            for phase in PHASES:
+                self.paint(phase)
+            self.status.set("Plantilla lista. Personaliza cualquier imagen o guarda las seis.")
+        except PreviewCancelled:
+            if not self.closed:
+                self.status.set("Plantilla cancelada; borrador intacto.")
+        except ERRORS as exc:
+            if not self.closed:
+                self.status.set("No se pudo cargar la plantilla: "+str(exc))
+        finally:
+            self.busy=False
+            if not self.closed:
+                self.changed()
 
     def select(self,phase):
         if self.closed or self.busy or phase not in PHASES:
@@ -277,11 +321,28 @@ class ThemeEditor:
         self.draft=None
         callback,self.on_close=self.on_close,None
         self.on_save=None
-        self.read_batch=None
+        self.read_batch=self.read_template=None
         self.window.grab_release()
         self.window.destroy()
         if callback:
             callback(self)
+
+
+class TemplatePicker(simpledialog.Dialog):
+    def __init__(self,parent):
+        super().__init__(parent,title="Colecciones iniciales")
+
+    def body(self,master):
+        ttk.Label(master,text="Elige un ambiente",font=("Segoe UI",14,"bold")).pack(anchor="w")
+        ttk.Label(master,text="Cada plantilla crea seis imágenes originales, sin descargar nada.",wraplength=390).pack(anchor="w",pady=5)
+        self.choice=tk.StringVar(master=master,value=next(iter(TEMPLATES)))
+        for key,(name,description) in TEMPLATES.items():
+            ttk.Radiobutton(master,text=name,variable=self.choice,value=key).pack(anchor="w",pady=(5,0))
+            ttk.Label(master,text=description,style="Muted.TLabel").pack(anchor="w",padx=20)
+        return master
+
+    def apply(self):
+        self.result=self.choice.get()
 
 
 class RecoveryPicker(simpledialog.Dialog):
