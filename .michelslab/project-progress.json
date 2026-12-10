@@ -8,9 +8,9 @@
   "verified_milestones": 4,
   "total_milestones": 10,
   "previous_progress_percent": 40,
-  "current_phase": "M04 verified; #50/#51 integrated, #52 visual studio draft awaiting approved Living Worlds art and verified remote asset backup; physical Windows gates pending.",
-  "source_merge_sha": "769d824b21c20f841d21ac831a1753a78b9831c4",
-  "candidate_source_sha": "b7d79e64813ad1bacc8b62e3609f1b9c1806571e",
+  "current_phase": "M04 verified. #53 original binary capture/remote verification merged; #52 reconciled visual studio draft and #54 native portable delivery/phase review require exact QA. No approved Living Worlds art; physical Windows, production trust and redistribution pending.",
+  "source_merge_sha": "e67025413a7f6f35d7c7713f9b1e76ce256abd26",
+  "candidate_source_sha": "a37a027b49865597e517cb937202594728542286",
   "owner_acceptance": false,
   "milestones": [
     {
@@ -105,8 +105,8 @@
     }
   ],
   "master_sync_status": "MASTER_SYNC_BLOCKED",
-  "master_sync_reason": "Master #229 remains open at 3799aa7cdd4e6a6d90354c1ac4cf3b2f6c7efa12; central reports not changed in this handoff.",
-  "next_action": "Resume single-master Living Worlds generation and five fixed-camera phase edits; verify native FHD and remote original bytes, integrate only approved catalog. Reconcile #52 and outstanding Windows gates.",
+  "master_sync_reason": "Concurrent central #230 modifies both report files; reconcile current master without overwriting other projects. Child #43 remains open.",
+  "next_action": "Verify exact #53 post-merge, #52 reconciled Windows checks and #54 native archive/review QA. Recover actual original files and verify remote binary backup, native FHD, fixed geometry and owner approval before catalog integration; physical Windows gates remain.",
   "last_granada": {
     "date": "2026-12-10",
     "progress_before": 40,
@@ -1162,5 +1162,54 @@
       48627784789
     ],
     "additional_run_pending": 48627769987
+  },
+  "living_worlds_delivery_20261210": {
+    "date": "2026-12-10",
+    "progress_before": 40,
+    "progress_after": 40,
+    "approved_worlds": 0,
+    "total_worlds": 18,
+    "approved_phase_assets": 0,
+    "total_phase_assets": 108,
+    "merged": {
+      "pr": 53,
+      "sha": "e67025413a7f6f35d7c7713f9b1e76ce256abd26",
+      "candidate": "eaff81f725d7efd405136340cbd24a1665b4063c",
+      "candidate_runs": [
+        48631262337,
+        48631262753
+      ],
+      "candidate_status": "2/2 PASS",
+      "post_merge_pending": [
+        48632493305,
+        48632422165,
+        48632422263
+      ]
+    },
+    "candidates": [
+      {
+        "pr": 52,
+        "head": "d16c7aa087a9c00e2e989a2f6870d548733f84d7",
+        "draft": true,
+        "pending_runs": [
+          48632064560,
+          48632064684,
+          48632064687,
+          48632064849,
+          48632064606
+        ]
+      },
+      {
+        "pr": 54,
+        "head": "a37a027b49865597e517cb937202594728542286",
+        "pending_runs": [
+          48632922360,
+          48632922399
+        ]
+      }
+    ],
+    "master_conflict": "https://github.com/michels-lab/Michel-Software-Standards/pull/230",
+    "release_published": false,
+    "owner_acceptance": false
   }
 }
