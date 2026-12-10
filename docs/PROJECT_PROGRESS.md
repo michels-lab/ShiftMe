@@ -104,3 +104,7 @@ Exact main `b739a7da360c7c2ccc86335c652600128d09f161` 5/5 SUCCESS: 48425798045/4
 ## Six-image convergence — 2026-12-09
 
 40% (4/10) unchanged. #27 merged at `973da76fe9767e9f7b08db54dd22ac5b6f150f32` after 5/5 exact candidate checks. Installed native-message and interactive Setup follow-up candidate requires its own CI. M05/M06 remain pending; no release or owner physical acceptance. MASTER_SYNC_BLOCKED: central dashboard #189 remains unmerged.
+
+## Installed lifecycle convergence
+
+40% (4/10), no new milestone awarded. #27 exact main 5/5 PASS; #28 exact candidate 5/5 PASS and merged `9f0f2b0ada9cbe731cd461d58257ef213987f217`. Actual 0.1.0→0.2.0 installed upgrade and interactive English Setup passed, injected native-message lifecycle proven, physical acceptance pending. Update discovery candidate not yet integrated. MASTER_SYNC_BLOCKED: central concurrent changes; no release.

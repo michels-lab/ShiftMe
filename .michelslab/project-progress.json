@@ -8,9 +8,9 @@
   "verified_milestones": 4,
   "total_milestones": 10,
   "previous_progress_percent": 40,
-  "current_phase": "M04 verified; #27 six-image end-to-end integrated after exact candidate 5/5 PASS; M05/M06 pending installed resume/startup, actual cross-version upgrade and physical acceptance.",
-  "source_merge_sha": "973da76fe9767e9f7b08db54dd22ac5b6f150f32",
-  "candidate_source_sha": "6355a090de960d81e177e4bd2ba401ba5328dc6e",
+  "current_phase": "M04 verified; #27 six-image end-to-end main 5/5 PASS. #28 installed startup/native messages, interactive Setup and actual 0.1→0.2 upgrade candidate 5/5 PASS, merged; M05/M06 physical and signed update gates pending.",
+  "source_merge_sha": "9f0f2b0ada9cbe731cd461d58257ef213987f217",
+  "candidate_source_sha": "3bbc901f3116e143086c331b9de76fa26f91742e",
   "owner_acceptance": false,
   "milestones": [
     {
@@ -105,111 +105,57 @@
     }
   ],
   "master_sync_status": "blocked",
-  "master_sync_reason": "MASTER_SYNC_BLOCKED: central dashboard #189 unmerged; child #27 source merged, exact candidate 5/5, main verification ongoing.",
-  "next_action": "Verify exact main #27 and follow-up installed native-message and interactive Setup; cross-version upgrade, signed updater and physical acceptance remain.",
+  "master_sync_reason": "MASTER_SYNC_BLOCKED: #189 remained dirty and central main changed during expected-head reconciliation; no concurrent central writes overwritten.",
+  "next_action": "Confirm #28 exact post-merge CI, update discovery candidate and physical login/power/multi-monitor/removable-media; approved signer, signed update/restore-point handoff and third-party audit remain.",
   "last_granada": {
     "date": "2026-12-09",
     "progress_before": 40,
     "progress_after": 40,
     "merged_prs": [
       {
-        "pr": 26,
-        "sha": "b739a7da360c7c2ccc86335c652600128d09f161",
-        "candidate": "a448b2c44edacc82b1f474de8fd7e32cc17c04e8",
+        "pr": 27,
+        "sha": "973da76fe9767e9f7b08db54dd22ac5b6f150f32",
+        "candidate": "6355a090de960d81e177e4bd2ba401ba5328dc6e",
         "runs": [
-          48425493345,
-          48425505905,
-          48425506137,
-          48425505982,
-          48425505995
+          48432402090,
+          48432402065,
+          48432402043,
+          48432401995,
+          48432401950
         ],
         "main_runs": [
-          {
-            "id": 48425798045,
-            "name": "Windows actual wallpaper readback",
-            "status": "completed",
-            "conclusion": "success"
-          },
-          {
-            "id": 48425797907,
-            "name": "File Steward - tracked-tree audit",
-            "status": "completed",
-            "conclusion": "success"
-          },
-          {
-            "id": 48425798020,
-            "name": "Windows packaged executable launch and capture",
-            "status": "completed",
-            "conclusion": "success"
-          },
-          {
-            "id": 48425797990,
-            "name": "ShiftMe CI",
-            "status": "completed",
-            "conclusion": "success"
-          },
-          {
-            "id": 48425797923,
-            "name": "Windows approved Setup and installed lifecycle",
-            "status": "completed",
-            "conclusion": "success"
-          }
+          48452368576,
+          48452368506,
+          48452368497,
+          48452368479,
+          48452368416
+        ]
+      },
+      {
+        "pr": 28,
+        "sha": "9f0f2b0ada9cbe731cd461d58257ef213987f217",
+        "candidate": "3bbc901f3116e143086c331b9de76fa26f91742e",
+        "runs": [
+          48453138294,
+          48453138105,
+          48453138099,
+          48453138035,
+          48453138009
         ]
       }
     ],
     "verified": {
-      "candidate_windows": {
-        "run": 48425493345,
-        "job": 148737864525,
-        "total": 120,
-        "skipped": 2
-      },
-      "approved_license": {
-        "version": "2.0",
-        "sha256": "b25895f48ec26b4b25517ae6351b30af32f0bcf208ea13638c3be8427a81d30c",
-        "localized_sha256": {
-          "es": "f31dace867f98ae19e30e122de746363ead06ba645e16b93f9ac075b50d474fd",
-          "en": "56e551fd2674f58ca9c5f2e966f7ba0bc1f60189a86250d24b78bb10a0f896f5"
-        },
-        "master_template": "08f38df5abe1a2c4a71a2f5d1043842964f8a660",
-        "approval": "2026-12-09 explicit owner approval of exact canonical hash and both translations for public integration"
-      },
-      "candidate_setup": {
-        "run": 48425505995,
-        "job": 148737908122,
-        "artifact": 16343843380,
-        "setup_sha256": "281776a0c41d499f6a7575ea2b86bcd291302e4fac7e7a99a3aee728224793e9",
-        "notice_files": 5,
-        "binary_inventory": 74,
-        "installed_lifecycle": true,
-        "localized_wizard": [
-          "english",
-          "spanish"
-        ],
-        "wizard_boundary": "full text, disabled Next until affirmative acceptance, enabled Next after acceptance, cancel before copying; installation exercised separately in silent mode"
-      },
-      "scope": "Owner-approved public EULA; byte-bound v2 receipt; per-language Inno license; actual compiled Setup and hosted lifecycle, real localized license wizard; collected upstream notices and native inventory with review outstanding.",
-      "main_setup": {
-        "run": 48425797923,
-        "job": 148738955111,
-        "setup_sha256": "348671998765f6d49a18151587f77db62103e16458934bfa3e27f3fa311b0e02",
-        "localized_wizard": [
-          "english",
-          "spanish"
-        ],
-        "installed_lifecycle": true
-      }
+      "installed_setup_job": 148834160001,
+      "cross_version_upgrade_job": 148834159917,
+      "scope": "actual installed and historical upgrade, native message injection not physical power cycle"
     },
     "release_published": false,
     "owner_acceptance": false,
     "blockers": [
-      "Third-party collection exists, but all native/static component obligations and Microsoft runtime/installer redistribution must be independently reviewed before release",
-      "Actual installed startup/login/power/resume and multi-monitor physical acceptance remain pending",
-      "Same-version reinstall is not cross-version upgrade; secure updater/feed/signing and interactive end-to-end accept/install/shortcut QA remain pending",
-      "Independent removable-media acceptance and managed shared contract public-copy authorization remain pending"
-    ],
-    "independent_review": "No independent external analyst execution claimed; recommend focused native dependency redistribution review before public release.",
-    "coordination": "No new persistent claim; isolated existing PR branch, exact expected-head merge and no force."
+      "Physical installed login/power/monitor/removable-media acceptance",
+      "Signed updater/feed and full third-party obligations review",
+      "Master reconciliation pending"
+    ]
   },
   "prior_granada": {
     "date": "2026-12-09",

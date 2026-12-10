@@ -1,0 +1,149 @@
+"""Nonblocking update discovery. Worker communicates only immutable results."""
+from queue import Queue, Empty
+from threading import Thread
+from time import monotonic
+import tkinter as tk
+from tkinter import ttk
+import webbrowser
+from . import __version__
+from .updates import Release, RELEASES, SIGNER_SHA256, auto_enabled, set_auto, check_latest
+
+AUTO_INTERVAL=6*60*60
+MANUAL_INTERVAL=10
+
+def worker(check,queue):
+    try:
+        queue.put(check())
+    except Exception:
+        queue.put(Release("error"))
+
+class UpdateUI:
+    def __init__(self,window,header,root,*,check=check_latest,clock=monotonic):
+        self.window,self.root,self.check,self.clock=window,root,check,clock
+        self.queue=Queue()
+        self.running=False
+        self.closed=False
+        self.last=None
+        self.result=None
+        self.after=None
+        self.dialog=None
+        self.status=None
+        self.choice=None
+        self.check_button=None
+        self.notes_button=None
+        self.button=ttk.Button(header,text="Actualizaciones",command=self.open)
+        self.button.pack(side="right",padx=(0,5))
+
+    def maybe_auto(self):
+        if auto_enabled(self.root):
+            self.start(automatic=True)
+
+    def start(self,automatic=False):
+        if self.closed or self.running:
+            return False
+        interval=AUTO_INTERVAL if automatic else MANUAL_INTERVAL
+        now=self.clock()
+        if self.last is not None and now-self.last<interval:
+            return False
+        self.last=now
+        self.running=True
+        self.render()
+        Thread(target=worker,args=(self.check,self.queue),name="ShiftMeUpdateCheck",daemon=True).start()
+        self.after=self.window.after(150,self.poll)
+        return True
+
+    def poll(self):
+        self.after=None
+        if self.closed:
+            return
+        try:
+            self.result=self.queue.get_nowait()
+        except Empty:
+            self.after=self.window.after(150,self.poll)
+            return
+        self.running=False
+        self.render()
+
+    def render(self):
+        if self.closed:
+            return
+        self.button.configure(text="Actualización disponible" if self.result and self.result.state=="available" else "Actualizaciones")
+        if self.dialog is None:
+            return
+        latest=self.result.latest if self.result else None
+        if self.running:
+            msg="Buscando actualizaciones…"
+        elif self.result is None:
+            msg="Todavía no se ha consultado el canal estable."
+        elif self.result.state=="current":
+            msg="Tu versión está al día."
+        elif self.result.state=="available":
+            msg="Nueva versión disponible. Consulta las notas oficiales."
+        elif self.result.state=="unavailable":
+            msg="Canal estable no disponible o sin release publicada."
+        else:
+            msg="No se pudo comprobar la actualización. Intenta nuevamente."
+        msg+="\nVersión actual: "+__version__+"\nÚltima versión: "+(latest or "No disponible")
+        if SIGNER_SHA256 is None:
+            msg+="\nInstalación automática deshabilitada: falta un firmante aprobado."
+        self.status.set(msg)
+        self.check_button.configure(state="disabled" if self.running else "normal")
+        self.notes_button.configure(state="normal" if self.result and self.result.page else "disabled")
+
+    def change_consent(self):
+        try:
+            set_auto(self.root,bool(self.choice.get()))
+            if self.choice.get():
+                self.maybe_auto()
+        except (OSError,ValueError):
+            self.choice.set(auto_enabled(self.root))
+            self.status.set("No se pudo guardar el permiso de consulta automática.")
+
+    def open_notes(self):
+        if self.result and self.result.page:
+            webbrowser.open(self.result.page)
+
+    def open(self):
+        if self.closed:
+            return
+        if self.dialog is not None:
+            self.dialog.lift()
+            return
+        win=tk.Toplevel(self.window)
+        self.dialog=win
+        win.title("Actualizaciones de ShiftMe")
+        win.geometry("470x315")
+        win.minsize(420,290)
+        win.protocol("WM_DELETE_WINDOW",self.close_dialog)
+        panel=ttk.Frame(win,padding=15)
+        panel.pack(fill="both",expand=True)
+        ttk.Label(panel,text="Canal estable · Windows",font=("Segoe UI",13,"bold")).pack(anchor="w")
+        self.status=tk.StringVar(master=win)
+        ttk.Label(panel,textvariable=self.status,wraplength=395,justify="left").pack(anchor="w",pady=8)
+        self.choice=tk.BooleanVar(master=win,value=auto_enabled(self.root))
+        ttk.Checkbutton(panel,text="Consultar automáticamente al iniciar o reanudar",variable=self.choice,command=self.change_consent).pack(anchor="w")
+        ttk.Label(panel,text="Consulta pública de GitHub; no se envían imágenes, ajustes ni credenciales.",wraplength=395,justify="left").pack(anchor="w",pady=5)
+        actions=ttk.Frame(panel); actions.pack(fill="x",pady=4)
+        self.check_button=ttk.Button(actions,text="Buscar ahora",command=self.start)
+        self.check_button.pack(side="left")
+        self.notes_button=ttk.Button(actions,text="Notas oficiales",command=self.open_notes)
+        self.notes_button.pack(side="left",padx=5)
+        ttk.Button(actions,text="Cerrar",command=self.close_dialog).pack(side="right")
+        self.render()
+
+    def close_dialog(self):
+        win=self.dialog
+        self.dialog=None
+        if win is not None:
+            win.destroy()
+        self.status=self.choice=self.check_button=self.notes_button=None
+
+    def close(self):
+        self.closed=True
+        if self.after is not None:
+            try: self.window.after_cancel(self.after)
+            except tk.TclError: pass
+        self.after=None
+        self.close_dialog()
+        self.button=None
+        self.window=None
