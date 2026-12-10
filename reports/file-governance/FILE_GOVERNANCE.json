@@ -20,11 +20,11 @@
     "workflow": 7
   },
   "finding_counts": {
-    "POTENTIAL_UNLOGGED_CHANGES": 2
+    "POTENTIAL_UNLOGGED_CHANGES": 1
   },
-  "finding_total": 2,
-  "inventory_fingerprint": "8cce45e38a475d3bc2416cf9a071b2571dcb83f9f6d0c257d5c4e1c22da53f51",
-  "evidence_fingerprint": "3ddf3367408d257a17c8422aeb1f55189f73c5e2e5cd7556279ea240c612e692",
+  "finding_total": 1,
+  "inventory_fingerprint": "56cc39958cd6860e6ca2a8bc0ce4c04828dc8e1de39e46227a7829403835a2c9",
+  "evidence_fingerprint": "ca7f67e5652bb509114563807197a3e0cd99de3e050b151469c8725488939f97",
   "files": [
     {
       "path": ".gitattributes",
@@ -164,7 +164,7 @@
       "role": "config",
       "purpose": "machine-readable configuration",
       "certainty": "rule",
-      "blob": "8695b1186b9fac78dec4d5b49fbf7b286f894838"
+      "blob": "6370b066d306f838559185e813c8ba527015ce97"
     },
     {
       "path": ".michelslab/project.yml",
@@ -213,7 +213,7 @@
       "role": "bitacora",
       "purpose": "technical/audit change history",
       "certainty": "rule",
-      "blob": "b89f20ce05a83fbf139875dbd80f1df981bece9e"
+      "blob": "8b0a05a428d82f176b0c12d3ba5ee7b3a8f3cb94"
     },
     {
       "path": "README.md",
@@ -297,7 +297,7 @@
       "role": "document",
       "purpose": "manual/decision/report/historical note",
       "certainty": "inferred",
-      "blob": "8516197306d5d513a030df3415c650289998e14e"
+      "blob": "8254bfc9176dfcba3140882c21401a58453ab327"
     },
     {
       "path": "docs/WINDOWS_PACKAGING.md",
@@ -826,15 +826,6 @@
     }
   ],
   "findings": [
-    {
-      "id": "84abeaaadd0dc974",
-      "code": "POTENTIAL_UNLOGGED_CHANGES",
-      "severity": "review",
-      "path": "PROJECT_LOG.md",
-      "observation": "4 implementation/config paths changed since this log's last commit; examples: .github/workflows/windows-approved-setup.yml, tests/test_native_dependency_inventory.py, tools/collect_third_party.py, tools/native_dependency_inventory.py",
-      "recommendation": "Inspect diffs and reconcile only meaningful decisions/results in the canonical log",
-      "state": "REVIEW_REQUIRED"
-    },
     {
       "id": "7eab65851378066f",
       "code": "POTENTIAL_UNLOGGED_CHANGES",
