@@ -137,6 +137,8 @@ def main():
         for rel in ("LICENSE.txt","LICENSE.es.txt","LICENSE.en.txt",APPROVAL):
             subprocess.run(["git","ls-files","--error-unmatch",rel],cwd=ROOT,check=True,stdout=subprocess.DEVNULL)
         bundle=args.bundle.resolve(strict=True)
+        from tools.living_worlds_catalog_gate import verify_packaged_catalog
+        verify_packaged_catalog(ROOT,bundle)
         manifest=bundle_manifest(bundle)
         static=static_manifest(ROOT)
         compiler=compiler_identity(args.iscc)
