@@ -38,6 +38,8 @@ from .backup_verify import verify_backup,summary as backup_verification_summary
 from .backup_coordinator import BackupCoordinator
 from .archive_preview import PreviewJob,PreviewCancelled,wait_preview
 from .archive_publish import notify
+from .collection_import import inspect_collection,add_collection
+from .collection_review import ask_collection
 import zipfile
 
 LABELS=PHASE_LABELS
@@ -192,6 +194,7 @@ class App:
         backup.pack(fill="x",pady=(0,6))
         ttk.Button(backup,text="Exportar tema y ajustes",command=self.export).pack(side="left",padx=(0,5))
         ttk.Button(backup,text="Importar respaldo",command=self.import_backup).pack(side="left")
+        ttk.Button(backup,text="Agregar colección",command=self.add_portable_collection).pack(side="left",padx=5)
         library=ttk.Frame(panel)
         library.pack(fill="x",pady=(0,5))
         ttk.Button(library,text="Exportar biblioteca completa",command=self.export_all).pack(side="left",padx=(0,5))
@@ -1091,6 +1094,39 @@ class App:
             except ERRORS as exc:
                 if not self._archive_quit:
                     messagebox.showerror("No se pudo verificar el respaldo",str(exc),parent=self.window)
+
+    def add_portable_collection(self):
+        """Library-only import: preserve active preferences and current draft selection."""
+        with self.archive_scope() as entered:
+            if not entered:
+                return
+            path=filedialog.askopenfilename(parent=self.window,title="Agregar colección sin activar",
+                                            filetypes=[("Colección ShiftMe","*.shiftme")])
+            if not path or self._archive_quit:
+                return
+            try:
+                preview=self.run_archive_job(lambda p:inspect_collection(path,progress=p),
+                    heading="Comprobando las seis imágenes",note="Solo lectura. No se cambiarán tus preferencias.",cancellable=True)
+                if self._archive_quit or not ask_collection(self.window,preview,cancelled=lambda:self._archive_quit):
+                    return
+                if self._archive_quit:
+                    return
+                root,expected=self.root,self._saved_settings
+                selected=self.selected_theme()
+                result=self.run_archive_job(
+                    lambda p:add_collection(root,path,expected,expected_digest=preview.archive_sha256,progress=p),
+                    heading="Agregando colección",note="Se conservan el fondo activo y la programación.")
+                if result.added:
+                    self.backup_after_change()
+                if not self._archive_quit:
+                    self.refresh_gallery(selected)
+                    self.status.set(("Colección agregada: " if result.added else "La colección ya está en tu biblioteca: ")+
+                                    result.name+". Fondo y horarios sin cambios.")
+            except PreviewCancelled:
+                self.status.set("Vista previa cancelada. No se agregó la colección.")
+            except ERRORS as exc:
+                if not self._archive_quit:
+                    messagebox.showerror("No se pudo agregar la colección",str(exc),parent=self.window)
 
     def import_backup(self):
         self._import_archive(False)
