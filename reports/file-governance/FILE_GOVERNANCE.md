@@ -5,7 +5,7 @@ No file is auto-deleted or declared unused.
 
 ## Coverage
 
-Tracked: 154; classified: 149; readable documents: 11; above read cap: 0; findings: 2.
+Tracked: 155; classified: 150; readable documents: 11; above read cap: 0; findings: 2.
 
 ## File roles
 
@@ -18,15 +18,15 @@ Tracked: 154; classified: 149; readable documents: 11; above read cap: 0; findin
 | config | 8 |
 | document | 8 |
 | index | 2 |
-| source | 57 |
+| source | 58 |
 | test | 45 |
 | text_metadata | 5 |
 | workflow | 7 |
 
 ## Findings (human review required)
 
-- **REVIEW / POTENTIAL_UNLOGGED_CHANGES** PROJECT_LOG.md: 45 implementation/config paths changed since this log's last commit; examples: .github/workflows/windows-package-smoke.yml, shiftme/__main__.py, shiftme/about.py, shiftme/backup_coordinator.py, shiftme/core.py, shiftme/derived_repair.py. Next: Inspect diffs and reconcile only meaningful decisions/results in the canonical log (ID 738ff3cdd40a2375)
-- **REVIEW / POTENTIAL_UNLOGGED_CHANGES** docs/INFRASTRUCTURE_AUDIT.md: 105 implementation/config paths changed since this log's last commit; examples: .gitattributes, .github/workflows/windows-approved-setup.yml, .github/workflows/windows-cross-version-upgrade.yml, .github/workflows/windows-native-runtime.yml, .github/workflows/windows-package-smoke.yml, .gitignore. Next: Inspect diffs and reconcile only meaningful decisions/results in the canonical log (ID 801fbbbacf5886ef)
+- **REVIEW / POTENTIAL_UNLOGGED_CHANGES** PROJECT_LOG.md: 46 implementation/config paths changed since this log's last commit; examples: .github/workflows/windows-package-smoke.yml, shiftme/__main__.py, shiftme/about.py, shiftme/backup_coordinator.py, shiftme/core.py, shiftme/derived_repair.py. Next: Inspect diffs and reconcile only meaningful decisions/results in the canonical log (ID 30ca338bb1b971fc)
+- **REVIEW / POTENTIAL_UNLOGGED_CHANGES** docs/INFRASTRUCTURE_AUDIT.md: 106 implementation/config paths changed since this log's last commit; examples: .gitattributes, .github/workflows/windows-approved-setup.yml, .github/workflows/windows-cross-version-upgrade.yml, .github/workflows/windows-native-runtime.yml, .github/workflows/windows-package-smoke.yml, .gitignore. Next: Inspect diffs and reconcile only meaningful decisions/results in the canonical log (ID a6dd1d636d0589c9)
 
 Complete path → purpose/role/certainty list lives in FILE_GOVERNANCE.json. SUMMARY.json has counts only for master polling.
 A dated file, duplicate, or suspicious name is an **investigation candidate**, not unwanted material.
