@@ -10,6 +10,7 @@ from urllib.error import HTTPError, URLError
 from urllib.request import Request, HTTPRedirectHandler, build_opener
 from . import __version__
 from .core import atomic_bytes
+from .windows_signature import authenticode,installer_identity
 
 REPO="michels-lab/ShiftMe"
 API="https://api.github.com/repos/"+REPO+"/releases/latest"
@@ -113,20 +114,7 @@ def set_auto(root,enabled):
         raise ValueError("Unsafe update consent path")
     atomic_bytes(path,(json.dumps({"schema":1,"automatic_checks":enabled})+"\n").encode("utf-8"))
 
-def authenticode(path):
-    """Read trusted OS signature status and cert SHA-256; never run the file."""
-    if os.name!="nt":
-        raise ValueError("Windows Authenticode required")
-    env={**os.environ,"SHIFTME_VERIFY_PATH":str(Path(path).resolve(strict=True))}
-    cmd=["powershell.exe","-NoProfile","-NonInteractive","-Command",
-         "$ErrorActionPreference='Stop'; $s=Get-AuthenticodeSignature -LiteralPath $env:SHIFTME_VERIFY_PATH; if ($s.Status -ne 'Valid' -or $null -eq $s.SignerCertificate) { exit 4 }; $h=[System.Security.Cryptography.SHA256]::Create(); try { ([BitConverter]::ToString($h.ComputeHash($s.SignerCertificate.RawData))).Replace('-','').ToLowerInvariant() } finally { $h.Dispose() }"]
-    result=subprocess.run(cmd,env=env,capture_output=True,text=True,timeout=20,check=True)
-    value=result.stdout.strip()
-    if not HASH.fullmatch(value):
-        raise ValueError("Invalid certificate fingerprint")
-    return value
-
-def verify_installer(path,release,*,signer_pin=SIGNER_SHA256,signature=authenticode):
+def verify_installer(path,release,*,signer_pin=SIGNER_SHA256,signature=authenticode,identity=installer_identity):
     """Verify a bounded local candidate without executing it.
     A GitHub digest detects corruption; only the independent pinned trusted
     Authenticode signer establishes publisher identity.
@@ -150,6 +138,11 @@ def verify_installer(path,release,*,signer_pin=SIGNER_SHA256,signature=authentic
         if size!=release.asset_size:
             raise ValueError("Installer size changed")
         return h.hexdigest()
-    if digest()!=release.asset_sha256 or signature(p)!=signer_pin or digest()!=release.asset_sha256:
+    if digest()!=release.asset_sha256 or signature(p)!=signer_pin:
         raise ValueError("Installer integrity or publisher mismatch")
+    expected=".".join(map(str,version(release.latest)))+".0"
+    if identity(p)!=("ShiftMe",expected):
+        raise ValueError("Installer product/version mismatch")
+    if digest()!=release.asset_sha256:
+        raise ValueError("Installer final integrity mismatch")
     return release.asset_sha256

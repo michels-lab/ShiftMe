@@ -35,3 +35,9 @@ class InstalledIntegrity(unittest.TestCase):
         one=self.bundle[0]
         with self.assertRaises(ValueError): manifest_map([one,{**one,"path":one["path"].upper()}])
         with self.assertRaises(ValueError): manifest_map([{**one,"bytes":True}])
+
+    def test_compiler_banner_not_launcher_zero_resource(self):
+        from tools.build_windows_setup import engine_version
+        self.assertEqual(engine_version("header\nCompiler engine version: Inno Setup 6.7.1\nbody"),"6.7.1")
+        for output in ("Inno Setup 6","Compiler engine version: Inno Setup 6.7.1\nCompiler engine version: Inno Setup 6.7.2","Compiler engine version: Inno Setup unknown"):
+            with self.assertRaises(ValueError): engine_version(output)

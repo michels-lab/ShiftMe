@@ -59,13 +59,40 @@ class Updates(unittest.TestCase):
         pin="a"*64
         with tempfile.TemporaryDirectory() as tmp:
             p=Path(tmp)/"ShiftMe-Setup.exe"; p.write_bytes(raw)
-            with self.assertRaises(ValueError): verify_installer(p,r,signature=lambda p:pin)
-            with self.assertRaises(ValueError): verify_installer(p,r,signer_pin=pin,signature=lambda p:"b"*64)
-            self.assertEqual(verify_installer(p,r,signer_pin=pin,signature=lambda p:pin),r.asset_sha256)
+            with self.assertRaises(ValueError): verify_installer(p,r,signature=lambda p:pin,identity=lambda p:("ShiftMe","0.3.0.0"))
+            with self.assertRaises(ValueError): verify_installer(p,r,signer_pin=pin,signature=lambda p:"b"*64,identity=lambda p:("ShiftMe","0.3.0.0"))
+            self.assertEqual(verify_installer(p,r,signer_pin=pin,signature=lambda p:pin,identity=lambda p:("ShiftMe","0.3.0.0")),r.asset_sha256)
             p.write_bytes(b"tamper!")
-            with self.assertRaises(ValueError): verify_installer(p,r,signer_pin=pin,signature=lambda p:pin)
+            with self.assertRaises(ValueError): verify_installer(p,r,signer_pin=pin,signature=lambda p:pin,identity=lambda p:("ShiftMe","0.3.0.0"))
             p.write_bytes(raw)
             def mutate(path):
                 path.write_bytes(b"tamper!")
                 return pin
-            with self.assertRaises(ValueError): verify_installer(p,r,signer_pin=pin,signature=mutate)
+            with self.assertRaises(ValueError): verify_installer(p,r,signer_pin=pin,signature=mutate,identity=lambda p:("ShiftMe","0.3.0.0"))
+
+    def test_signed_wrong_product_or_version_fails(self):
+        r=parse_release(stable(assets=[asset()]),"0.2.0")
+        pin="a"*64
+        with tempfile.TemporaryDirectory() as tmp:
+            p=Path(tmp)/"ShiftMe-Setup.exe"; p.write_bytes(b"fixture")
+            for identity in (("Other","0.3.0.0"),("ShiftMe","0.2.0.0"),("ShiftMe","0.3.0.1")):
+                with self.assertRaisesRegex(ValueError,"product/version"):
+                    verify_installer(p,r,signer_pin=pin,signature=lambda _:pin,identity=lambda _:identity)
+
+    def test_native_signature_failure_never_launches_or_uses_identity(self):
+        r=parse_release(stable(assets=[asset()]),"0.2.0")
+        with tempfile.TemporaryDirectory() as tmp:
+            p=Path(tmp)/"ShiftMe-Setup.exe"; p.write_bytes(b"fixture")
+            def rejected(_):
+                raise ValueError("Windows Authenticode trust failed")
+            def forbidden(_):
+                self.fail("Untrusted PE identity was read")
+            with self.assertRaisesRegex(ValueError,"trust failed"):
+                verify_installer(p,r,signer_pin="a"*64,signature=rejected,identity=forbidden)
+
+    def test_inno_fixed_width_product_padding_only(self):
+        from shiftme.windows_signature import product_name
+        self.assertEqual(product_name("ShiftMe"+" "*53+"\x00"),"ShiftMe")
+        for value in (" ShiftMe","ShiftMe\t","ShiftMeX ","shiftme ","ShiftMe\u00a0"):
+            self.assertNotEqual(product_name(value),"ShiftMe")
+        with self.assertRaises(ValueError): product_name("ShiftMe\x00Other")

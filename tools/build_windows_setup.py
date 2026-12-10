@@ -103,7 +103,13 @@ def compiler_identity(iscc):
     components=[row(iscc.parent/name,name) for name in names if (iscc.parent/name).is_file()]
     if not any(x["path"]=="ISCC.exe" for x in components) or not any(x["path"]=="ISCmplr.dll" for x in components):
         raise ValueError("Incomplete actual compiler provenance")
-    return {"version":version,"components":components,"status":"REDISTRIBUTION_REVIEW_REQUIRED"}
+    return {"launcher_resource_version":version,"components":components,"status":"REDISTRIBUTION_REVIEW_REQUIRED"}
+
+def engine_version(output):
+    matches=re.findall(r"(?m)^Compiler engine version: Inno Setup ([0-9]+\.[0-9]+\.[0-9]+(?:\.[0-9]+)?)\s*$",output)
+    if len(matches)!=1:
+        raise ValueError("Missing or ambiguous actual Inno compiler engine version")
+    return matches[0]
 
 def verify_source(source):
     if not re.fullmatch(r"[0-9a-f]{40}",source):
@@ -139,13 +145,16 @@ def main():
             raise ValueError("Refusing to reuse existing Setup output")
         cmd=[str(args.iscc),"/DAppVersion="+__version__,"/DBundleDir="+str(bundle),
              "/DVerifiedLicenseDigest="+digest,str(ROOT/"packaging/windows/ShiftMe.iss")]
-        subprocess.run(cmd,cwd=ROOT,check=True)
+        result=subprocess.run(cmd,cwd=ROOT,stdout=subprocess.PIPE,stderr=subprocess.STDOUT,text=True,errors="replace")
+        print(result.stdout,flush=True)
+        result.check_returncode()
+        engine=engine_version(result.stdout)
         if not output.is_file() or bundle_manifest(bundle)!=manifest or static_manifest(ROOT)!=static or compiler_identity(args.iscc)!=compiler or approved_licenses(ROOT)!=approval:
             raise ValueError("Setup or source inputs changed during build")
         evidence={"schema":"shiftme-setup-build-v1","source_commit":args.source,
-                  "version":__version__,"setup_sha256":sha(output),"license_sha256":digest,"localized_license_sha256":approval["localized_sha256"],"license_version":approval["version"],"bundle":manifest,"installed_static":static,"compiler":compiler}
+                  "version":__version__,"setup_sha256":sha(output),"license_sha256":digest,"localized_license_sha256":approval["localized_sha256"],"license_version":approval["version"],"bundle":manifest,"installed_static":static,"compiler":{**compiler,"engine_version":engine}}
         (output.parent/"setup-build.json").write_text(json.dumps(evidence,indent=2)+"\n",encoding="utf-8")
-        print("EXACT_BUILD_INPUTS",len(manifest),len(static),compiler["version"],len(compiler["components"]),flush=True)
+        print("EXACT_BUILD_INPUTS",len(manifest),len(static),engine,len(compiler["components"]),flush=True)
         print("SETUP_BUILD_PASS",evidence["setup_sha256"])
         return 0
     except (OSError,ValueError,RuntimeError,subprocess.SubprocessError) as exc:
