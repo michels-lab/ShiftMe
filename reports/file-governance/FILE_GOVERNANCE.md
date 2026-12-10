@@ -5,7 +5,7 @@ No file is auto-deleted or declared unused.
 
 ## Coverage
 
-Tracked: 135; classified: 130; readable documents: 10; above read cap: 0; findings: 1.
+Tracked: 135; classified: 130; readable documents: 10; above read cap: 0; findings: 2.
 
 ## File roles
 
@@ -25,6 +25,7 @@ Tracked: 135; classified: 130; readable documents: 10; above read cap: 0; findin
 
 ## Findings (human review required)
 
+- **REVIEW / POTENTIAL_UNLOGGED_CHANGES** PROJECT_LOG.md: 1 implementation/config paths changed since this log's last commit; examples: .michelslab/project-progress.json. Next: Inspect diffs and reconcile only meaningful decisions/results in the canonical log (ID 882c5f9a5b9b640c)
 - **REVIEW / POTENTIAL_UNLOGGED_CHANGES** docs/INFRASTRUCTURE_AUDIT.md: 87 implementation/config paths changed since this log's last commit; examples: .gitattributes, .github/workflows/windows-approved-setup.yml, .github/workflows/windows-cross-version-upgrade.yml, .github/workflows/windows-native-runtime.yml, .github/workflows/windows-package-smoke.yml, .gitignore. Next: Inspect diffs and reconcile only meaningful decisions/results in the canonical log (ID de23be7776209939)
 
 Complete path → purpose/role/certainty list lives in FILE_GOVERNANCE.json. SUMMARY.json has counts only for master polling.

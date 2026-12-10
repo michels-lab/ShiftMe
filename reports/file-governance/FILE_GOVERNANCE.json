@@ -20,11 +20,11 @@
     "workflow": 7
   },
   "finding_counts": {
-    "POTENTIAL_UNLOGGED_CHANGES": 1
+    "POTENTIAL_UNLOGGED_CHANGES": 2
   },
-  "finding_total": 1,
-  "inventory_fingerprint": "ff91d3ce0f45dc7c0422db64c92a137cd874ac78c72821892c4323cd43de44c8",
-  "evidence_fingerprint": "1f1ded142a12f7de8f0f81f4648742774a50d8e9657c96ecfe397a4386dc2c85",
+  "finding_total": 2,
+  "inventory_fingerprint": "b1ccdaf5429d6895c1a7e15a73a9a4c62f7cac31661b0feeb65667ed48c5ca00",
+  "evidence_fingerprint": "4d7c9121c15c6587c5d8918f85d7f74c8ed93b2f73440220337d90028a341ef0",
   "files": [
     {
       "path": ".gitattributes",
@@ -164,7 +164,7 @@
       "role": "config",
       "purpose": "machine-readable configuration",
       "certainty": "rule",
-      "blob": "b9a8dc9a2dcf60c82584d5ee648c87ede21cd9cd"
+      "blob": "544e9fad4f1cfa3641840f063bac000719b66ead"
     },
     {
       "path": ".michelslab/project.yml",
@@ -938,6 +938,15 @@
     }
   ],
   "findings": [
+    {
+      "id": "882c5f9a5b9b640c",
+      "code": "POTENTIAL_UNLOGGED_CHANGES",
+      "severity": "review",
+      "path": "PROJECT_LOG.md",
+      "observation": "1 implementation/config paths changed since this log's last commit; examples: .michelslab/project-progress.json",
+      "recommendation": "Inspect diffs and reconcile only meaningful decisions/results in the canonical log",
+      "state": "REVIEW_REQUIRED"
+    },
     {
       "id": "de23be7776209939",
       "code": "POTENTIAL_UNLOGGED_CHANGES",
