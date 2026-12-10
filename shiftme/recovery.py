@@ -5,6 +5,7 @@ import hashlib
 import json
 import os
 from .archive_publish import publish_new,new_destination,notify
+from .archive_reader import entries,strict_json,read_entry,valid_digest,exact_digest
 import uuid
 import zipfile
 import tempfile
@@ -123,64 +124,57 @@ def _export_selected_locked(root,settings,dest,progress):
     finally:
         Path(tmp).unlink(missing_ok=True)
 
-def _verify_handle(handle):
+def _verify_handle(handle,*,progress=None,retain_images=True):
     try:
         with zipfile.ZipFile(handle) as z:
-            infos=z.infolist()
-            names=[x.filename for x in infos]
-            allowed={"manifest.json"}|{p+".image" for p in PHASES}
-            if len(names)!=len(set(names)) or "manifest.json" not in names or not set(names)<=allowed:
-                raise ValueError("Unexpected or duplicate bundle entries")
-            if any(x.file_size<1 or x.file_size>(65536 if x.filename=="manifest.json" else MAX_IMAGE) or x.flag_bits&1 or x.compress_type not in (zipfile.ZIP_STORED,zipfile.ZIP_DEFLATED) for x in infos):
-                raise ValueError("Bundle entry exceeds limit or is encrypted")
-            header=json.loads(z.read("manifest.json"))
-            if not isinstance(header,dict) or type(header.get("schema")) is not int or header["schema"] not in (1,2) or header.get("product")!="ShiftMe":
+            by=entries(z,max_entries=1+len(PHASES),max_total=LIMIT,
+                       entry_limit=lambda name:65536 if name=="manifest.json" else MAX_IMAGE)
+            names=set(by)
+            header=strict_json(read_entry(z,"manifest.json",65536))
+            if (not isinstance(header,dict) or set(header)!={"schema","product","name","settings","sha256"}
+                    or type(header["schema"]) is not int or header["schema"] not in (1,2)
+                    or header["product"]!="ShiftMe"):
                 raise ValueError("Unknown product or bundle schema")
             settings=Settings.decode(header["settings"])
             from .library import safe_name
             name=safe_name(header["name"])
             hashes=header["sha256"]
-            if not isinstance(hashes,dict):
+            if not isinstance(hashes,dict) or any(not valid_digest(sha) for sha in hashes.values()):
                 raise ValueError("Invalid bundle digests")
             if settings.theme=="horizon":
-                expected=set()
+                expected=()
             else:
-                expected=set(phase_set(hashes,legacy=True))
-                if header["schema"]==1 and expected!=set(LEGACY_PHASES):
+                expected=phase_set(hashes,legacy=True)
+                if header["schema"]==1 and expected!=LEGACY_PHASES:
                     raise ValueError("Historical bundle must contain four original images")
-            if set(names)!={"manifest.json"}|{p+".image" for p in expected} or set(header["sha256"])!=expected:
+            if names!={"manifest.json"}|{p+".image" for p in expected} or set(hashes)!=set(expected):
                 raise ValueError("Incomplete bundle")
-            images={p:z.read(p+".image") for p in expected}
-            if any(digest(data)!=header["sha256"][p] for p,data in images.items()):
-                raise ValueError("Bundle digest mismatch")
-            for image in images.values():
-                normalize(image)
+            images={}
+            for index,phase in enumerate(expected):
+                notify(progress,"Validando fase "+phase,index,len(expected))
+                checkpoint=(lambda d,t:notify(progress,"Leyendo "+phase,d,t)) if progress is not None else None
+                data=read_entry(z,phase+".image",MAX_IMAGE,expected=hashes[phase],checkpoint=checkpoint)
+                normalize(data)
+                if retain_images:
+                    images[phase]=data
+            notify(progress,"Imágenes verificadas",len(expected),len(expected))
             return settings,name,images
     except (zipfile.BadZipFile,KeyError,TypeError,RuntimeError) as exc:
         raise ValueError("Invalid ShiftMe bundle") from exc
 
-def _digest_handle(handle):
-    handle.seek(0)
-    result=hashlib.sha256()
-    size=0
-    while chunk:=handle.read(1024*1024):
-        size+=len(chunk)
-        if size>LIMIT:
-            raise ValueError("Bundle too large")
-        result.update(chunk)
-    handle.seek(0)
-    return result.hexdigest()
+def _digest_handle(handle,on_progress=None):
+    return exact_digest(handle,LIMIT,on_progress)
 
-def _read_exact(path,expected_digest=None):
+def _read_exact(path,expected_digest=None,*,progress=None,retain_images=True):
     path=Path(path)
     if path.is_symlink() or not path.is_file() or path.stat().st_size>LIMIT:
         raise ValueError("Unsafe or oversized selected bundle")
     with path.open("rb") as handle:
-        before=_digest_handle(handle)
+        before=_digest_handle(handle,lambda d,t:notify(progress,"Comprobando archivo",d,t))
         if expected_digest is not None and before!=expected_digest:
             raise ValueError("Respaldo cambió después de la vista previa")
-        settings,name,images=_verify_handle(handle)
-        if _digest_handle(handle)!=before:
+        settings,name,images=_verify_handle(handle,progress=progress,retain_images=retain_images)
+        if _digest_handle(handle,lambda d,t:notify(progress,"Verificando que el archivo no cambió",d,t))!=before:
             raise ValueError("Bundle changed during verification")
         return settings,name,images,before
 
@@ -189,13 +183,13 @@ def verify_bundle(path):
 
 def inspect_selected(path,*,progress=None):
     notify(progress,"Validando colección",0,1)
-    settings,name,_,digest=_read_exact(path)
+    settings,name,_,digest=_read_exact(path,progress=progress,retain_images=False)
     notify(progress,"Colección verificada",1,1)
     return settings,name,digest
 
 def import_selected(root,path,expected,*,expected_digest=None,progress=None):
     notify(progress,"Verificando respaldo confirmado",0,1)
-    settings,name,images,_=_read_exact(path,expected_digest)
+    settings,name,images,_=_read_exact(path,expected_digest,progress=progress)
     root=Path(root)
     with exclusive(root/"settings.lock"):
         if load_settings(root)!=expected:

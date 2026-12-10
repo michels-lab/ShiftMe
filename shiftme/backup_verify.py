@@ -24,7 +24,7 @@ def verify_backup(root,path,*,progress=None):
         kind,count="library",len(names)
     elif suffix==".shiftme":
         notify(progress,"Validando colección portátil",0,1)
-        settings,name,images,digest=_read_exact(path)
+        settings,name,images,digest=_read_exact(path,progress=progress)
         notify(progress,"Colección portátil verificada",1,1)
         kind,count="selected",1
     else:

@@ -12,6 +12,7 @@ from .library import (ID, originals, durable_originals, create_theme, safe_name,
                       MAX_THEMES,MAX_TOTAL,MAX_MANIFEST,library_usage,ensure_capacity)
 from .locking import exclusive
 from .archive_publish import publish_new,new_destination,notify
+from .archive_reader import entries,strict_json,read_entry,valid_digest,exact_digest
 
 
 def content_identity(settings,rows):
@@ -64,16 +65,10 @@ def _all_ids(root):
     return items
 
 def _metadata(z):
-    infos=z.infolist()
-    names=[i.filename for i in infos]
-    if len(names)>1+MAX_THEMES*len(PHASES) or len(names)!=len(set(names)) or "manifest.json" not in names:
-        raise ValueError("Invalid or duplicate snapshot entries")
-    if sum(i.file_size for i in infos)>MAX_TOTAL:
-        raise ValueError("Snapshot exceeds total byte limit")
-    if any(i.flag_bits&1 or i.compress_type not in (zipfile.ZIP_STORED,zipfile.ZIP_DEFLATED) or
-           i.file_size<1 or i.file_size>(MAX_MANIFEST if i.filename=="manifest.json" else MAX_IMAGE) for i in infos):
-        raise ValueError("Invalid snapshot entry size or format")
-    data=json.loads(z.read("manifest.json"))
+    by=entries(z,max_entries=1+MAX_THEMES*len(PHASES),max_total=MAX_TOTAL,
+               entry_limit=lambda name:MAX_MANIFEST if name=="manifest.json" else MAX_IMAGE)
+    names=tuple(by)
+    data=strict_json(read_entry(z,"manifest.json",MAX_MANIFEST))
     if not isinstance(data,dict) or set(data)!={"schema","product","kind","settings","themes"} or type(data["schema"]) is not int or data["schema"] not in (1,2) or data["product"]!="ShiftMe" or data["kind"]!="full-library":
         raise ValueError("Unknown library snapshot schema")
     settings=Settings.decode(data["settings"])
@@ -97,40 +92,23 @@ def _metadata(z):
         if data["schema"]==1 and phases!=LEGACY_PHASES:
             raise ValueError("Historical snapshot must contain four originals per collection")
         for phase,sha in hashes.items():
-            if not isinstance(sha,str) or len(sha)!=64 or any(c not in "0123456789abcdef" for c in sha):
+            if not valid_digest(sha):
                 raise ValueError("Invalid image digest")
             expected.add(ident+"/"+phase+".image")
     if set(names)!=expected or (settings.theme!="horizon" and settings.theme not in seen):
         raise ValueError("Missing or unexpected snapshot entries")
     return settings,rows
 
-def _images(z,row):
+def _images(z,row,progress=None):
     result={}
     for phase in phase_set(row["sha256"],legacy=True):
-        data=z.read(row["id"]+"/"+phase+".image")
-        if digest(data)!=row["sha256"][phase]:
-            raise ValueError("Collection image digest mismatch")
-        result[phase]=data
+        checkpoint=(lambda d,t:notify(progress,"Leyendo "+phase,d,t)) if progress is not None else None
+        result[phase]=read_entry(z,row["id"]+"/"+phase+".image",MAX_IMAGE,
+                                 expected=row["sha256"][phase],checkpoint=checkpoint)
     return result
 
 def archive_digest(handle,on_progress=None):
-    size=0
-    if on_progress is not None:
-        handle.seek(0,os.SEEK_END)
-        size=max(1,handle.tell())
-        on_progress(0,size)
-    handle.seek(0)
-    sha=hashlib.sha256()
-    total=0
-    while chunk:=handle.read(1024*1024):
-        total+=len(chunk)
-        if total>MAX_TOTAL+MAX_MANIFEST:
-            raise ValueError("Snapshot exceeds file limit")
-        sha.update(chunk)
-        if on_progress is not None:
-            on_progress(total,size)
-    handle.seek(0)
-    return sha.hexdigest()
+    return exact_digest(handle,MAX_TOTAL+MAX_MANIFEST,on_progress)
 
 def inspect_library(path, *, with_receipt=False, with_identity=False, progress=None):
     """Validate full payload, return counts and non-secret theme labels."""
@@ -150,7 +128,7 @@ def inspect_library(path, *, with_receipt=False, with_identity=False, progress=N
             done=0
             notify("Validando imágenes",done,total)
             for row in rows:
-                images=_images(z,row)
+                images=_images(z,row,progress=progress)
                 for image in images.values():
                     notify("Validando imágenes",done,total)
                     if with_receipt:
@@ -248,7 +226,7 @@ def stage_library(root,path,expected_digest=None,*,reuse_at_capacity=False,progr
                 mapping={}
                 for index,row in enumerate(rows):
                     notify(progress,"Preparando colecciones",index,len(rows))
-                    images=_images(z,row)
+                    images=_images(z,row,progress=progress)
                     if row["id"] in reused:
                         name,current=originals(root,row["id"])
                         if name!=row["name"] or current!=images:
