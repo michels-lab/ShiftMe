@@ -20,11 +20,11 @@
     "workflow": 7
   },
   "finding_counts": {
-    "POTENTIAL_UNLOGGED_CHANGES": 2
+    "POTENTIAL_UNLOGGED_CHANGES": 1
   },
-  "finding_total": 2,
-  "inventory_fingerprint": "51053039435ba1e9905f71ab454ca62cdbef74f431c8c28cbf7eafd6daadd4a0",
-  "evidence_fingerprint": "1e71d3ba69f67327b08ffc3235d64ef4e7b32505d419716df244546b0896220a",
+  "finding_total": 1,
+  "inventory_fingerprint": "5f15c335d617ef6a84c179d5ccf0b5015af77b2c5639a49bae8fdd73a427b650",
+  "evidence_fingerprint": "1f1ded142a12f7de8f0f81f4648742774a50d8e9657c96ecfe397a4386dc2c85",
   "files": [
     {
       "path": ".gitattributes",
@@ -164,7 +164,7 @@
       "role": "config",
       "purpose": "machine-readable configuration",
       "certainty": "rule",
-      "blob": "b6329c580d2fb91927d60985abb4840ce972dae9"
+      "blob": "1ef7ed7f26151ff1e8112eb3c8abe0891c65bbc4"
     },
     {
       "path": ".michelslab/project.yml",
@@ -213,14 +213,14 @@
       "role": "bitacora",
       "purpose": "technical/audit change history",
       "certainty": "rule",
-      "blob": "6f726891aebddf3af67f07c6955bf7b0a56c5f06"
+      "blob": "a01b561f4daa563933cb1efa3e42ef3727118383"
     },
     {
       "path": "README.md",
       "role": "index",
       "purpose": "navigation/onboarding",
       "certainty": "rule",
-      "blob": "d39c1002dbf8bd291c1879b776c7b0cddff8e17c"
+      "blob": "326b001e200c1231d42b42b8eb3f7a0e791f78f9"
     },
     {
       "path": "branding/README.md",
@@ -297,21 +297,21 @@
       "role": "document",
       "purpose": "manual/decision/report/historical note",
       "certainty": "inferred",
-      "blob": "dd107e474ba1ea9123624be1fe84c7c3f331fc6d"
+      "blob": "4cbafc08bdc3b062fa1936c602e5d9cdb7a0391b"
     },
     {
       "path": "docs/WINDOWS_PACKAGING.md",
       "role": "document",
       "purpose": "manual/decision/report/historical note",
       "certainty": "inferred",
-      "blob": "2bfea95bbedb560fa055274ec69adf22d5aeba8b"
+      "blob": "d45c07414aaf33cf7ae9cd6baf2efa34593b01f0"
     },
     {
       "path": "docs/WINDOWS_RUNTIME_QA.md",
       "role": "document",
       "purpose": "manual/decision/report/historical note",
       "certainty": "inferred",
-      "blob": "91e41a8ccd6d1c091141a43a307d32d93faac82c"
+      "blob": "a61b8833ae774a47730f310ac7a82e1911a2d0f1"
     },
     {
       "path": "packaging/windows/ShiftMe.iss",
@@ -938,15 +938,6 @@
     }
   ],
   "findings": [
-    {
-      "id": "ad9bf42bc3446107",
-      "code": "POTENTIAL_UNLOGGED_CHANGES",
-      "severity": "review",
-      "path": "PROJECT_LOG.md",
-      "observation": "22 implementation/config paths changed since this log's last commit; examples: .github/workflows/windows-approved-setup.yml, packaging/windows/ShiftMe.iss, shiftme/__main__.py, shiftme/monitor_wallpaper.py, shiftme/runtime_diagnostics.py, shiftme/update_install.py",
-      "recommendation": "Inspect diffs and reconcile only meaningful decisions/results in the canonical log",
-      "state": "REVIEW_REQUIRED"
-    },
     {
       "id": "de23be7776209939",
       "code": "POTENTIAL_UNLOGGED_CHANGES",
