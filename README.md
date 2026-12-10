@@ -89,3 +89,7 @@ The collection editor can select one to six files at once, explicitly assign eac
 ## Independent backup verification
 
 Verificar respaldo reads and decodes a portable .shiftme or .shiftmelibrary file without importing it, reports its SHA-256 and whether it matches the saved current profile. An older or foreign valid archive remains valid; an unreadable/busy local profile prevents comparison only. Runs on a cancellable worker; never pauses automatic wallpaper or overwrites files. This is a logical readback, not physical USB/disaster-recovery acceptance.
+
+## Embedded package provenance
+
+Windows Setup builds now enumerate the exact PyInstaller CArchive and PYZ module names plus base_library.zip, bind them to executable/archive SHA-256, map module roots to CPython/product or installed distribution candidates, and record actual Pillow feature versions. Unclassified and ambiguous candidates stay visible; no legal clearance is inferred. The report joins the native import graph and upstream notices in the installed bundle.

@@ -11,6 +11,7 @@ import sys
 import tkinter
 from PIL import features
 from tools.native_dependency_inventory import inventory,environment_sources
+from tools.package_payload_inventory import inventory as payload_inventory
 
 def main():
     parser=argparse.ArgumentParser()
@@ -67,12 +68,17 @@ def main():
     (dest/"native-provenance.json").write_text(json.dumps(native,indent=2)+"\n",encoding="utf-8")
     if json.loads((dest/"native-provenance.json").read_text(encoding="utf-8"))!=native:
         raise ValueError("Native provenance serialization mismatch")
+    embedded=payload_inventory(bundle)
+    (dest/"embedded-payload.json").write_text(json.dumps(embedded,indent=2)+"\n",encoding="utf-8")
+    if json.loads((dest/"embedded-payload.json").read_text(encoding="utf-8"))!=embedded:
+        raise ValueError("Embedded payload serialization mismatch")
+    print("EMBEDDED_PAYLOAD_INVENTORY",len(embedded["pyz_modules"]),len(embedded["base_library_entries"]),embedded["classification_counts"],flush=True)
     detail=io.StringIO()
     features.pilinfo(out=detail)
     data={"status":"NOTICE_COLLECTION_ONLY_RELEASE_REVIEW_REQUIRED","python":platform.python_version(),
           "pillow":md.version("Pillow"),"pyinstaller":md.version("pyinstaller"),
           "tcl":tkinter.Tcl().eval("info patchlevel"),"tk":tkinter.TkVersion,
-          "notices":notices,"binary_inventory":binary,"native_provenance":"native-provenance.json","native_summary":native["summary"],"pillow_features":detail.getvalue(),
+          "notices":notices,"binary_inventory":binary,"native_provenance":"native-provenance.json","native_summary":native["summary"],"embedded_payload":"embedded-payload.json","embedded_summary":embedded["classification_counts"],"pillow_features":detail.getvalue(),
           "remaining_review":["Map all bundled native libraries and static wheel dependencies to exact upstream obligations.",
                               "Confirm Tcl/Tk, Microsoft runtime and installer redistribution requirements.",
                               "Confirm source offers/attributions if applicable. No release approval inferred."]}
