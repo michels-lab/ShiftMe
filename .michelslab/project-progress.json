@@ -8,9 +8,9 @@
   "verified_milestones": 4,
   "total_milestones": 10,
   "previous_progress_percent": 40,
-  "current_phase": "M04 verified; #46 detached wallpaper engine and #47 discovered notices merged. #48 profile transaction and #49 bitmap handoff await exact current QA. Physical Windows, production trust and redistribution pending.",
-  "source_merge_sha": "ce4c1b4703e20267fdb2fbd87dcf1a0449a6231e",
-  "candidate_source_sha": "18ee32fcd17c9de205ef78555fd903136a2c96db",
+  "current_phase": "M04 verified; #48 profile transaction integrated, #49 bitmap reconciliation and #50/#51 snapshot architecture candidates pending. Shared archive reader and bounded pause contention commits preserved on independent branches. Physical Windows, production trust and redistribution pending.",
+  "source_merge_sha": "f4e022dbdefe80d7e50257058fee0a787c4aaaeb",
+  "candidate_source_sha": "cc8ca575e01634239de467cbdd909922983b2a51",
   "owner_acceptance": false,
   "milestones": [
     {
@@ -104,109 +104,92 @@
       "evidence": []
     }
   ],
-  "master_sync_status": "synced",
-  "master_sync_reason": "Central reports updated and exact master main verified; first governance run 48597160485 PASS, latest 48598079830 queued.",
-  "next_action": "Converge #48/#49 exact current CI, reconcile shared wallpaper_engine.py changes before second integration; verify #47 main. Production trust, redistribution and authorized physical Windows acceptance. No Android or release.",
+  "master_sync_status": "MASTER_SYNC_BLOCKED",
+  "master_sync_reason": "Expected-head update returned UNKNOWN Action failed twice. Master main f1118f360580326614a52484bc320f8b682bfc82 remains unchanged; canonical dashboard candidate f474a2c437cb8dbaac64be480ffeec265e07bb33 preserved on reports/shiftme-snapshot-granada. Recheck live head and reconcile only ShiftMe row before publishing. Previous governance 48598079830 failed table mismatch; current base 48600246060 PASS.",
+  "next_action": "Verify #48 main and exact #49/#50/#51 QA; reconcile #50 before stacked #51, preserve shared archive reader edits and bounded pause wait, open reader PR once connector recovers. Reconcile central candidate on live HEAD; no release/Android or physical acceptance claimed.",
   "last_granada": {
     "date": "2026-12-10",
     "progress_before": 40,
     "progress_after": 40,
     "merged_prs": [
       {
-        "pr": 46,
-        "sha": "981f8a4fdaf1b0b084587f66fb001fc538be19c8",
-        "candidate": "dba6c8afa8830af67a62791147046d7961491573",
+        "pr": 48,
+        "sha": "f4e022dbdefe80d7e50257058fee0a787c4aaaeb",
+        "candidate": "18ee32fcd17c9de205ef78555fd903136a2c96db",
         "runs": [
-          48592956123,
-          48592956111,
-          48592956154,
-          48592956136,
-          48592956178
+          48597837925,
+          48597837915,
+          48597837749,
+          48597837766,
+          48597837853
         ],
         "candidate_status": "5/5 PR PASS",
         "main_runs": [
-          48595162936,
-          48595162982,
-          48595163033,
-          48595162952,
-          48595163040,
-          48595162888
+          48599590035,
+          48599590244,
+          48599590051,
+          48599589920,
+          48599590906,
+          48599590321
         ],
-        "main_status": "6/6 PASS"
-      },
-      {
-        "pr": 47,
-        "sha": "ce4c1b4703e20267fdb2fbd87dcf1a0449a6231e",
-        "candidate": "3af88705faf8ce816199678ed51859022d7ed0c1",
-        "runs": [
-          48595344109,
-          48595344291,
-          48595344171,
-          48595344270,
-          48595344228,
-          48595325901
-        ],
-        "candidate_status": "6/6 PASS",
-        "main_runs": [
-          48597661482,
-          48597661508,
-          48597661551,
-          48597661493,
-          48597661560,
-          48597661513
-        ],
-        "main_status": "queued at observation"
+        "main_status": "3/6 PASS, remaining pending at observation"
       }
     ],
     "verified": {
-      "scope": "Detached wallpaper engine integrated; profile transaction and bitmap handoff developed. Earlier #45 exact main 6/6 PASS. #48 217 Windows tests, 213 PASS and 4 native-separated skips, 5 new tests PASS.",
-      "profile_windows_job": 149326001924,
-      "engine_main_windows_job": 149325636235,
-      "notice_prior": {
-        "sha": "486aec56ab97868fb5ce8588c3c61f548304922a",
-        "status": "6/6 PASS",
-        "runs": [
-          48593355436,
-          48593355433,
-          48593355474,
-          48593355501,
-          48593355438,
-          48593338457
-        ]
-      }
+      "scope": "Profile transaction integrated, #47 main 6/6 PASS, new snapshot and backup lanes plus shared archive reader developed.",
+      "profile_prior_windows_job": 149326001924
     },
     "open_candidates": [
       {
-        "pr": 48,
-        "sha": "18ee32fcd17c9de205ef78555fd903136a2c96db",
-        "prior": "1eb7792eb3a04c34f5c7a47de907b9b0ac16458c",
-        "prior_windows_job": 149326001924,
-        "prior_result": "217 tests; 213 PASS, four separate native skips; five new PASS",
+        "pr": 49,
+        "sha": "0cf4e167f75d1a49bd3f0bfb29fda0bb608c6c7b",
         "runs": [
-          48597837925,
-          48597837853,
-          48597837766,
-          48597837749
+          48599722326,
+          48599720005,
+          48599719645,
+          48599720116
         ],
-        "status": "reconciled exact QA pending"
+        "status": "native PASS; other gates pending"
       },
       {
-        "pr": 49,
-        "sha": "5a613e3d45662ad782ea389f9923087d7549c14b",
-        "prior": "b683ee6a545284b4829453684cb0b440dce6f04c",
-        "prior_pass": [
-          48596334384,
-          48596334652,
-          48596334305
-        ],
+        "pr": 50,
+        "sha": "cc8ca575e01634239de467cbdd909922983b2a51",
         "runs": [
-          48597916160,
-          48597916207,
-          48597916333,
-          48597916631,
-          48597916302
+          48599816014,
+          48599810039,
+          48599810165,
+          48599810074,
+          48599810452
         ],
-        "status": "reconciled exact QA pending"
+        "status": "QA pending"
+      },
+      {
+        "pr": 51,
+        "sha": "6e1c589d9cabf83d91699034c4b845c8f1e72476",
+        "runs": [
+          48600228620,
+          48600228699,
+          48600228728,
+          48600228669,
+          48600228916
+        ],
+        "status": "stacked #50; upgrade PASS, other gates pending"
+      },
+      {
+        "branch": "feat/windows-shared-archive-reader",
+        "sha": "e8b98215db652279c2364d44e6d9e21bd165574d",
+        "runs": [
+          48600752637
+        ],
+        "status": "source push queued; PR creation connector failure"
+      },
+      {
+        "branch": "fix/windows-backup-pause-lock-boundary",
+        "sha": "84724b54e0ebb1a5addff90d00cd3926a6741088",
+        "runs": [
+          48601036827
+        ],
+        "status": "source push queued; expected-head #51 update connector failure, preserved alternate branch"
       }
     ],
     "release_published": false,
@@ -461,39 +444,58 @@
   },
   "master_sync_commit": "6a709f6dc04efe0ee2b25f34da3ec23f571ecc0d",
   "current_granada_candidate": {
-    "status": "#48/#49 reconciled, exact CI pending",
+    "status": "Exact QA pending",
     "open_candidates": [
       {
-        "pr": 48,
-        "sha": "18ee32fcd17c9de205ef78555fd903136a2c96db",
-        "prior": "1eb7792eb3a04c34f5c7a47de907b9b0ac16458c",
-        "prior_windows_job": 149326001924,
-        "prior_result": "217 tests; 213 PASS, four separate native skips; five new PASS",
+        "pr": 49,
+        "sha": "0cf4e167f75d1a49bd3f0bfb29fda0bb608c6c7b",
         "runs": [
-          48597837925,
-          48597837853,
-          48597837766,
-          48597837749
+          48599722326,
+          48599720005,
+          48599719645,
+          48599720116
         ],
-        "status": "reconciled exact QA pending"
+        "status": "native PASS; other gates pending"
       },
       {
-        "pr": 49,
-        "sha": "5a613e3d45662ad782ea389f9923087d7549c14b",
-        "prior": "b683ee6a545284b4829453684cb0b440dce6f04c",
-        "prior_pass": [
-          48596334384,
-          48596334652,
-          48596334305
-        ],
+        "pr": 50,
+        "sha": "cc8ca575e01634239de467cbdd909922983b2a51",
         "runs": [
-          48597916160,
-          48597916207,
-          48597916333,
-          48597916631,
-          48597916302
+          48599816014,
+          48599810039,
+          48599810165,
+          48599810074,
+          48599810452
         ],
-        "status": "reconciled exact QA pending"
+        "status": "QA pending"
+      },
+      {
+        "pr": 51,
+        "sha": "6e1c589d9cabf83d91699034c4b845c8f1e72476",
+        "runs": [
+          48600228620,
+          48600228699,
+          48600228728,
+          48600228669,
+          48600228916
+        ],
+        "status": "stacked #50; upgrade PASS, other gates pending"
+      },
+      {
+        "branch": "feat/windows-shared-archive-reader",
+        "sha": "e8b98215db652279c2364d44e6d9e21bd165574d",
+        "runs": [
+          48600752637
+        ],
+        "status": "source push queued; PR creation connector failure"
+      },
+      {
+        "branch": "fix/windows-backup-pause-lock-boundary",
+        "sha": "84724b54e0ebb1a5addff90d00cd3926a6741088",
+        "runs": [
+          48601036827
+        ],
+        "status": "source push queued; expected-head #51 update connector failure, preserved alternate branch"
       }
     ],
     "progress_before": 40,
@@ -946,6 +948,117 @@
           "cause": "Windows historical Pillow directory spelling retained, wheel metadata supplied lowercase pillow",
           "correction": "Stable historical component paths independent of distribution spelling; exact installed tree gate unchanged. Re-run actual upgrade."
         }
+      }
+    ],
+    "release_published": false,
+    "owner_acceptance": false,
+    "blockers": [
+      "Approved production signer/feed and real production signed updater acceptance",
+      "Complete native/static third-party redistribution review",
+      "Physical login/power/mixed-monitor/removable-media acceptance",
+      "Managed shared contract public-copy authorization unresolved"
+    ]
+  },
+  "history_profile_granada_20261210": {
+    "date": "2026-12-10",
+    "progress_before": 40,
+    "progress_after": 40,
+    "merged_prs": [
+      {
+        "pr": 46,
+        "sha": "981f8a4fdaf1b0b084587f66fb001fc538be19c8",
+        "candidate": "dba6c8afa8830af67a62791147046d7961491573",
+        "runs": [
+          48592956123,
+          48592956111,
+          48592956154,
+          48592956136,
+          48592956178
+        ],
+        "candidate_status": "5/5 PR PASS",
+        "main_runs": [
+          48595162936,
+          48595162982,
+          48595163033,
+          48595162952,
+          48595163040,
+          48595162888
+        ],
+        "main_status": "6/6 PASS"
+      },
+      {
+        "pr": 47,
+        "sha": "ce4c1b4703e20267fdb2fbd87dcf1a0449a6231e",
+        "candidate": "3af88705faf8ce816199678ed51859022d7ed0c1",
+        "runs": [
+          48595344109,
+          48595344291,
+          48595344171,
+          48595344270,
+          48595344228,
+          48595325901
+        ],
+        "candidate_status": "6/6 PASS",
+        "main_runs": [
+          48597661482,
+          48597661508,
+          48597661551,
+          48597661493,
+          48597661560,
+          48597661513
+        ],
+        "main_status": "queued at observation"
+      }
+    ],
+    "verified": {
+      "scope": "Detached wallpaper engine integrated; profile transaction and bitmap handoff developed. Earlier #45 exact main 6/6 PASS. #48 217 Windows tests, 213 PASS and 4 native-separated skips, 5 new tests PASS.",
+      "profile_windows_job": 149326001924,
+      "engine_main_windows_job": 149325636235,
+      "notice_prior": {
+        "sha": "486aec56ab97868fb5ce8588c3c61f548304922a",
+        "status": "6/6 PASS",
+        "runs": [
+          48593355436,
+          48593355433,
+          48593355474,
+          48593355501,
+          48593355438,
+          48593338457
+        ]
+      }
+    },
+    "open_candidates": [
+      {
+        "pr": 48,
+        "sha": "18ee32fcd17c9de205ef78555fd903136a2c96db",
+        "prior": "1eb7792eb3a04c34f5c7a47de907b9b0ac16458c",
+        "prior_windows_job": 149326001924,
+        "prior_result": "217 tests; 213 PASS, four separate native skips; five new PASS",
+        "runs": [
+          48597837925,
+          48597837853,
+          48597837766,
+          48597837749
+        ],
+        "status": "reconciled exact QA pending"
+      },
+      {
+        "pr": 49,
+        "sha": "5a613e3d45662ad782ea389f9923087d7549c14b",
+        "prior": "b683ee6a545284b4829453684cb0b440dce6f04c",
+        "prior_pass": [
+          48596334384,
+          48596334652,
+          48596334305
+        ],
+        "runs": [
+          48597916160,
+          48597916207,
+          48597916333,
+          48597916631,
+          48597916302
+        ],
+        "status": "reconciled exact QA pending"
       }
     ],
     "release_published": false,
