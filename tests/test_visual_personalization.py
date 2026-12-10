@@ -11,6 +11,25 @@ from shiftme.gallery_browser import matching_themes
 from shiftme.library import Theme,create_theme,originals
 from shiftme.art import scene
 
+def make_catalog_fixture(root):
+    # Synthetic test pixels only. Never included in the product catalog.
+    import json,hashlib
+    from io import BytesIO
+    from PIL import Image
+    root.mkdir(parents=True,exist_ok=True)
+    (root/"fixture").mkdir()
+    entries={}; originals={}
+    for index,phase in enumerate(PHASES):
+        buf=BytesIO()
+        Image.new("RGB",(1920,1080),(index*35,50,110)).save(buf,format="JPEG")
+        raw=buf.getvalue(); name=phase+".jpg"
+        (root/"fixture"/name).write_bytes(raw)
+        entries[phase]={"file":name,"sha256":hashlib.sha256(raw).hexdigest()}
+        originals[phase]=raw
+    obj={"schema":1,"packs":[{"id":"fixture","name":"Fixture","description":"Synthetic regression only","dimensions":[1920,1080],"images":entries}]}
+    (root/"catalog.json").write_text(json.dumps(obj),encoding="utf-8")
+    return originals
+
 class VisualModels(unittest.TestCase):
     def test_full_day_segments_include_wrap_and_have_no_gaps(self):
         schedule=Schedule(("01:30","05:00","09:00","12:00","17:00","20:00"))
@@ -22,15 +41,21 @@ class VisualModels(unittest.TestCase):
         for times in PRESETS.values():
             self.assertEqual(len(Schedule(times).times),6)
 
-    def test_starters_have_six_distinct_originals_and_no_profile_writes(self):
-        from shiftme.starter_collections import artwork,TEMPLATES,starter_draft
-        from shiftme.library import normalize
-        from hashlib import sha256
-        for template in TEMPLATES:
-            values=[artwork(template,phase,(160,90)) for phase in PHASES]
-            self.assertEqual(len({sha256(v).digest() for v in values}),6)
-            self.assertTrue(all(normalize(v).startswith(b"BM") for v in values))
-        self.assertEqual(len({artwork(t,"dawn",(160,90)) for t in TEMPLATES}),len(TEMPLATES))
+    def test_curated_catalog_requires_six_distinct_high_resolution_originals(self):
+        from shiftme.starter_collections import available_templates,starter_draft
+        with tempfile.TemporaryDirectory() as tmp:
+            root=Path(tmp)
+            self.assertEqual(available_templates(root),{})
+            with self.assertRaises(ValueError):
+                starter_draft("missing",root=root)
+            originals=make_catalog_fixture(root)
+            self.assertEqual(set(available_templates(root)),{"fixture"})
+            draft=starter_draft("fixture",root=root)
+            self.assertEqual({p:v.data for p,v in draft.images.items()},originals)
+            path=root/"fixture"/"dawn.jpg"
+            path.write_bytes(b"tampered")
+            with self.assertRaisesRegex(ValueError,"Huella"):
+                starter_draft("fixture",root=root)
 
     def test_search_and_historical_filter(self):
         themes=(Theme("horizon","Horizon"),Theme("a"*32,"Bosque Azul"),Theme("b"*32,"Bosque histórico",4))
@@ -152,16 +177,22 @@ class VisualUI(unittest.TestCase):
                 app=App(win,root,adapter=lambda _:self.fail("No wallpaper mutation"),start_timer=False)
                 app.import_custom()
                 editor=app.theme_editor
-                editor.use_template("Costa")
-                self.assertEqual(editor.name.get(),"Costa tranquila")
+                self.assertEqual(str(editor.template_button["state"]),"disabled")
+                from unittest.mock import patch
+                with tempfile.TemporaryDirectory() as fixture_dir:
+                    assets=Path(fixture_dir)
+                    expected=make_catalog_fixture(assets)
+                    with patch("shiftme.starter_collections.catalog_root",return_value=assets):
+                        editor.use_template("fixture")
+                self.assertEqual(editor.name.get(),"Fixture")
                 self.assertEqual(set(editor.photos),set(PHASES))
                 self.assertFalse((root/"themes").exists())
                 self.assertFalse((root/"settings.json").exists())
                 editor.save()
                 name,images=originals(root,app.selected_theme())
-                self.assertEqual(name,"Costa tranquila")
+                self.assertEqual(name,"Fixture")
                 self.assertEqual(set(images),set(PHASES))
-                self.assertTrue(all(raw.startswith(b"\x89PNG") for raw in images.values()))
+                self.assertEqual(images,expected)
                 self.assertEqual(load_settings(root),Settings())
             finally:
                 if app is not None: close(app)

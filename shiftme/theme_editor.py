@@ -6,7 +6,7 @@ from .archive_preview import PreviewCancelled
 from .core import PHASES,PHASE_LABELS
 from .theme_draft import ThemeDraft
 from .dashboard import BG,PANEL,ACCENT
-from .starter_collections import TEMPLATES,starter_draft
+from .starter_collections import available_templates,starter_draft
 
 LABELS=tuple(PHASE_LABELS[p] for p in PHASES)
 ERRORS=(ValueError,OSError,RuntimeError,KeyError,TypeError,tk.TclError)
@@ -17,6 +17,12 @@ class ThemeEditor:
         self.closed=False
         self.read_batch=read_batch or ThemeDraft.read_batch
         self.read_template=read_template or starter_draft
+        self.catalog_error=None
+        try:
+            self.templates=available_templates()
+        except (OSError,ValueError,TypeError,KeyError) as exc:
+            self.templates={}
+            self.catalog_error=str(exc)
         self.busy=False
         self.saving=False
         self.selected=PHASES[0]
@@ -46,7 +52,7 @@ class ThemeEditor:
         self.reorder_button.pack(side="left",padx=5)
         self.undo_button=ttk.Button(batch,text="Deshacer orden",command=self.undo,state="disabled")
         self.undo_button.pack(side="left")
-        self.template_button=ttk.Button(batch,text="Plantillas",command=self.choose_template,style="Accent.TButton")
+        self.template_button=ttk.Button(batch,text="Colecciones oficiales" if self.templates else "Sin colecciones oficiales",command=self.choose_template,style="Accent.TButton")
         self.template_button.pack(side="left",padx=5)
         self.completion=tk.StringVar(master=self.window)
         ttk.Label(batch,textvariable=self.completion,font=("Segoe UI",10,"bold")).pack(side="right")
@@ -137,12 +143,12 @@ class ThemeEditor:
                                    state="disabled" if self.busy else "normal")
         self.remove_button.configure(state="normal" if self.selected in self.draft.images and not self.busy else "disabled")
         self.undo_button.configure(state="normal" if self.undo_item is not None and not self.busy else "disabled")
-        self.template_button.configure(state="disabled" if self.busy else "normal")
+        self.template_button.configure(state="disabled" if self.busy or not self.templates else "normal")
 
     def choose_template(self):
-        if self.closed or self.busy:
+        if self.closed or self.busy or not self.templates:
             return
-        template=TemplatePicker(self.window).result
+        template=TemplatePicker(self.window,self.templates).result
         if template:
             self.use_template(template)
 
@@ -338,14 +344,15 @@ class ThemeEditor:
 
 
 class TemplatePicker(simpledialog.Dialog):
-    def __init__(self,parent):
-        super().__init__(parent,title="Colecciones iniciales")
+    def __init__(self,parent,templates):
+        self.templates=templates
+        super().__init__(parent,title="Colecciones oficiales")
 
     def body(self,master):
         ttk.Label(master,text="Elige un ambiente",font=("Segoe UI",14,"bold")).pack(anchor="w")
-        ttk.Label(master,text="Cada plantilla crea seis imágenes originales, sin descargar nada.",wraplength=390).pack(anchor="w",pady=5)
-        self.choice=tk.StringVar(master=master,value=next(iter(TEMPLATES)))
-        for key,(name,description) in TEMPLATES.items():
+        ttk.Label(master,text="Cada colección contiene seis imágenes originales de alta resolución, sin generar sustitutos.",wraplength=390).pack(anchor="w",pady=5)
+        self.choice=tk.StringVar(master=master,value=next(iter(self.templates)))
+        for key,(name,description) in self.templates.items():
             ttk.Radiobutton(master,text=name,variable=self.choice,value=key).pack(anchor="w",pady=(5,0))
             ttk.Label(master,text=description,style="Muted.TLabel").pack(anchor="w",padx=20)
         return master

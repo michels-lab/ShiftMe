@@ -1,101 +1,85 @@
-"""Original offline starter artwork. Each template produces six distinct PNGs."""
+"""Curated six-frame art catalog; never synthesize placeholder wallpaper."""
+import hashlib
+import json
+import re
 from io import BytesIO
-from random import Random
-from PIL import Image,ImageDraw
+from pathlib import Path
+from PIL import Image
 from .core import PHASES
+from .library import read_bounded,safe_name
+from .product_brand import product_root
 from .archive_publish import notify
 from .theme_draft import ThemeDraft
 
-TEMPLATES={
-    "Costa":("Costa tranquila","Acantilados, mar y horizonte."),
-    "Dunas":("Dunas doradas","Desierto minimalista de formas suaves."),
-    "Órbita":("Órbita nocturna","Geometría planetaria y cielo profundo."),
-}
-SKIES={
-    "midnight":((7,12,34),(36,45,82)),
-    "dawn":((52,63,105),(251,172,135)),
-    "day":((35,112,177),(171,218,229)),
-    "noon":((36,151,213),(221,242,249)),
-    "dusk":((62,47,105),(244,126,87)),
-    "night":((12,20,48),(72,77,125)),
-}
-ORBS={
-    "midnight":(0.22,0.15),"dawn":(0.25,0.48),"day":(0.40,0.25),
-    "noon":(0.50,0.13),"dusk":(0.76,0.49),"night":(0.78,0.22),
-}
+ID=re.compile(r"[a-z0-9][a-z0-9-]{0,47}")
+DIGEST=re.compile(r"[0-9a-f]{64}")
 
-def mix(a,b,amount):
-    return tuple(round(x+(y-x)*amount) for x,y in zip(a,b))
+def catalog_root():
+    return product_root()/"wallpaper-packs"
 
-def artwork(template,phase,size=(960,540)):
-    if template not in TEMPLATES or phase not in PHASES:
-        raise ValueError("Plantilla o fase desconocida")
-    w,h=size
-    if not 64<=w<=1920 or not 36<=h<=1080:
-        raise ValueError("Dimensiones de plantilla inválidas")
-    top,bottom=SKIES[phase]
-    im=Image.new("RGB",(w,h))
-    draw=ImageDraw.Draw(im)
-    for y in range(h):
-        draw.line((0,y,w,y),fill=mix(top,bottom,y/max(1,h-1)))
-    dark=phase in ("midnight","night")
-    def point(x,y):
-        return int(x*w),int(y*h)
-    def poly(points,color):
-        draw.polygon([point(x,y) for x,y in points],fill=color)
-    def ellipse(x,y,rx,ry,color):
-        draw.ellipse((*point(x-rx,y-ry),*point(x+rx,y+ry)),fill=color)
-    # Stars remain fixed spatially across dark phases.
-    if dark or template=="Órbita":
-        rng=Random(392)
-        for _ in range(95):
-            x,y=rng.uniform(0,1),rng.uniform(0,.59)
-            tone=mix(top,(234,239,250),.65 if dark else .28)
-            xx,yy=point(x,y)
-            draw.ellipse((xx,yy,xx+1,yy+1),fill=tone)
-    x,y=ORBS[phase]
-    orb=(215,230,255) if dark else (255,238,186)
-    if template=="Costa":
-        ellipse(x,y,.054,.096,orb)
-        sea=mix(top,(39,119,138),.56)
-        draw.rectangle((0,int(.59*h),w,h),fill=sea)
-        for index in range(13):
-            yy=.61+index*.023
-            width=.02+index*.018
-            px=x+(.01 if index%2 else -.01)
-            draw.line((*point(max(0,px-width),yy),*point(min(1,px+width),yy)),
-                      fill=mix(sea,orb,.32),width=max(1,w//600))
-        poly([(0,.49),(.13,.42),(.24,.59),(.38,.69),(.28,1),(0,1)],mix(top,(18,39,62),.65))
-        poly([(.73,1),(.82,.73),(.92,.62),(1,.65),(1,1)],mix(top,(10,30,46),.82))
-    elif template=="Dunas":
-        ellipse(x,y,.069,.123,orb)
-        palette=[mix(bottom,(120,72,77),.53),mix(bottom,(160,89,62),.65),mix(top,(129,70,51),.70)]
-        import math
-        for index,color in enumerate(palette):
-            baseline=.60+index*.15
-            points=[(j/80,baseline+.085*math.sin(j/80*6.5+index*1.7)) for j in range(81)]
-            poly(points+[(1,1),(0,1)],color)
-    else:
-        # Planetary disc and rings are rendered using simple original geometry.
-        cx,cy=.55,.48
-        planet=mix(bottom,(106,112,177),.60)
-        ellipse(cx,cy,.20,.355,planet)
-        for index in range(5):
-            rr=.28+index*.018
-            box=(*point(cx-rr,cy-.13-index*.012),*point(cx+rr,cy+.13+index*.012))
-            draw.arc(box,0,180,fill=mix(orb,planet,index*.12),width=max(1,w//480))
-        ellipse(x,y,.026,.046,orb)
-        poly([(0,.85),(.18,.76),(.37,.93),(.64,.83),(1,.90),(1,1),(0,1)],mix(top,(12,18,39),.68))
-    out=BytesIO()
-    im.save(out,format="PNG")
-    return out.getvalue()
+def catalog(root=None):
+    root=Path(root) if root is not None else catalog_root()
+    manifest=root/"catalog.json"
+    if not manifest.exists():
+        return {}
+    raw=read_bounded(manifest,128*1024)
+    obj=json.loads(raw)
+    if not isinstance(obj,dict) or set(obj)!={"schema","packs"} or type(obj["schema"]) is not int or obj["schema"]!=1 or not isinstance(obj["packs"],list) or len(obj["packs"])>32:
+        raise ValueError("Catálogo de fondos inválido")
+    result={}
+    for row in obj["packs"]:
+        if not isinstance(row,dict) or set(row)!={"id","name","description","dimensions","images"}:
+            raise ValueError("Entrada de catálogo inválida")
+        key=row["id"]
+        if not isinstance(key,str) or not ID.fullmatch(key) or key in result:
+            raise ValueError("Identificador de colección inválido")
+        safe_name(row["name"])
+        if not isinstance(row["description"],str) or not 1<=len(row["description"].strip())<=240:
+            raise ValueError("Descripción de colección inválida")
+        size=row["dimensions"]
+        if (not isinstance(size,list) or len(size)!=2 or any(type(v) is not int for v in size)
+                or not 1920<=size[0]<=4096 or not 1080<=size[1]<=4096 or size[0]*9!=size[1]*16):
+            raise ValueError("Colección oficial: resolución 16:9 de al menos 1920×1080")
+        if not isinstance(row["images"],dict) or set(row["images"])!=set(PHASES):
+            raise ValueError("Una colección oficial requiere seis fases exactas")
+        hashes=set()
+        for phase,entry in row["images"].items():
+            if (not isinstance(entry,dict) or set(entry)!={"file","sha256"}
+                    or entry["file"] not in (phase+".jpg",phase+".png")
+                    or not isinstance(entry["sha256"],str) or not DIGEST.fullmatch(entry["sha256"])
+                    or entry["sha256"] in hashes):
+                raise ValueError("Archivo o huella de fase inválidos")
+            hashes.add(entry["sha256"])
+        result[key]=row
+    return result
 
-def starter_draft(template,progress=None):
-    if template not in TEMPLATES:
-        raise ValueError("Plantilla desconocida")
-    draft=ThemeDraft(TEMPLATES[template][0])
+def available_templates(root=None):
+    return {key:(row["name"],row["description"]) for key,row in catalog(root).items()}
+
+def starter_draft(template,progress=None,*,root=None):
+    root=Path(root) if root is not None else catalog_root()
+    row=catalog(root).get(template)
+    if row is None:
+        raise ValueError("Colección oficial no disponible")
+    draft=ThemeDraft(row["name"])
+    seen_pixels=set()
     for index,phase in enumerate(PHASES):
-        notify(progress,"Creando "+phase,index,len(PHASES))
-        draft.replace(phase,artwork(template,phase),"Arte original de ShiftMe")
-    notify(progress,"Seis imágenes listas",len(PHASES),len(PHASES))
+        notify(progress,"Leyendo arte original "+phase,index,len(PHASES))
+        entry=row["images"][phase]
+        path=root/template/entry["file"]
+        if path.is_symlink() or path.parent.is_symlink() or not path.is_file():
+            raise ValueError("Falta el archivo original: "+phase)
+        data=read_bounded(path)
+        if hashlib.sha256(data).hexdigest()!=entry["sha256"]:
+            raise ValueError("Huella de imagen incorrecta: "+phase)
+        with Image.open(BytesIO(data),formats=["JPEG","PNG"]) as image:
+            if image.size!=tuple(row["dimensions"]) or getattr(image,"n_frames",1)!=1:
+                raise ValueError("Dimensiones o número de fotogramas incorrectos: "+phase)
+            image.load()
+            pixels=hashlib.sha256(image.convert("RGB").tobytes()).digest()
+        if pixels in seen_pixels:
+            raise ValueError("Dos fases tienen el mismo contenido visual")
+        seen_pixels.add(pixels)
+        draft.replace(phase,data,entry["file"])
+    notify(progress,"Seis originales verificados",len(PHASES),len(PHASES))
     return draft

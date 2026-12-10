@@ -1025,8 +1025,8 @@ class App:
         with self.archive_scope() as entered:
             if not entered:
                 raise RuntimeError("Otra operación está activa.")
-            draft=self.run_archive_job(lambda p:starter_draft(template,p),heading="Creando seis imágenes originales",
-                note="La colección se prepara localmente; no se guardará hasta que lo confirmes.",cancellable=True)
+            draft=self.run_archive_job(lambda p:starter_draft(template,p),heading="Verificando seis imágenes originales",
+                note="Se verifican los archivos originales; no se guardarán hasta que lo confirmes.",cancellable=True)
         return None if self._exit_pending or self.closing else draft
 
     def _open_editor(self,draft_factory,*,worker=False):
