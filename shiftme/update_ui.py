@@ -87,7 +87,7 @@ class UpdateUI:
             msg="No se pudo comprobar la actualización. Intenta nuevamente."
         msg+="\nVersión actual: "+__version__+"\nÚltima versión: "+(latest or "No disponible")
         if SIGNER_SHA256 is None:
-            msg+="\nInstalación automática deshabilitada: falta un firmante aprobado."
+            msg+="\nInstalación deshabilitada: falta un firmante aprobado."
         self.status.set(msg)
         self.check_button.configure(state="disabled" if self.running else "normal")
         self.notes_button.configure(state="normal" if self.result and self.result.page else "disabled")
@@ -156,4 +156,5 @@ class UpdateUI:
         self.after=None
         self.close_dialog()
         self.button=None
+        self.install=None
         self.window=None

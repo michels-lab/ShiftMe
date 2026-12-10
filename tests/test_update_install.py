@@ -75,3 +75,32 @@ class UpdateInstallTests(unittest.TestCase):
         from dataclasses import replace
         for release in (replace(self.release,latest="0.1.0"),replace(self.release,page="https://example.com"),replace(self.release,asset_name="../bad.exe")):
             with self.assertRaises(ValueError): eligible(release,PIN)
+
+    def test_verified_archive_must_match_exact_source_content(self):
+        from unittest.mock import patch
+        from shiftme.full_backup import export_library
+        def substituted(root,expected,dest,**kwargs):
+            other=self.folder/"other"; other.mkdir()
+            # Same settings and theme identity, different actual image bytes.
+            import shutil
+            shutil.copytree(root/"themes",other/"themes")
+            save_settings(other,expected)
+            from shiftme.library import manifest
+            import json
+            from shiftme.core import atomic_bytes
+            from shiftme.library import normalize,digest
+            folder=other/"themes"/self.ident
+            data=scene("night",64,32)
+            bmp=normalize(data)
+            row=json.loads((folder/"manifest.json").read_text())
+            row["images"]["dawn"]={"original_sha256":digest(data),"bmp_sha256":digest(bmp)}
+            atomic_bytes(folder/"dawn.original",data)
+            atomic_bytes(folder/"dawn.bmp",bmp)
+            atomic_bytes(folder/"manifest.json",json.dumps(row).encode())
+            manifest(folder)
+            export_library(other,expected,dest,**kwargs)
+        with patch("shiftme.update_install.export_library",side_effect=substituted):
+            with self.assertRaisesRegex(ValueError,"Profile changed"):
+                self.prepare()
+        self.assertTrue(self.backup.is_file())
+        self.assertEqual(list((self.root/"update-staging").iterdir()),[])

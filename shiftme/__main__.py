@@ -526,10 +526,15 @@ class App:
         if not backup: return
         if not messagebox.askyesno("Preparar actualización","Se verificará la firma y se creará un respaldo completo. No se instalará nada todavía. ¿Continuar?",parent=self.window): return
         prepared=None
+        completed=[]
+        def prepare_worker(progress):
+            result=prepare_update(self.root,release,source,backup,progress=progress)
+            completed.append(result)
+            return result
         try:
             with self.archive_scope() as entered:
                 if not entered: return
-                prepared=self.run_archive_job(lambda progress:prepare_update(self.root,release,source,backup,progress=progress),heading="Verificando actualización y respaldo",cancellable=True)
+                prepared=self.run_archive_job(prepare_worker,heading="Verificando actualización y respaldo",cancellable=True)
             if self._exit_pending or self.closing:
                 discard_update(self.root,prepared)
                 return
@@ -539,6 +544,8 @@ class App:
             self.prepared_update=prepared
             self.quit()
         except PreviewCancelled:
+            if completed:
+                discard_update(self.root,completed[-1])
             self.status.set("Preparación cancelada; no se ejecutó ningún instalador.")
         except Exception as exc:
             messagebox.showerror("Actualización no preparada",str(exc),parent=self.window)

@@ -6,7 +6,7 @@ from dataclasses import dataclass
 import hashlib
 import os
 from pathlib import Path
-import shutil
+import sys
 import subprocess
 import tempfile
 from . import __version__
@@ -62,6 +62,8 @@ def prepare(root,release,source,backup,*,signer_pin=SIGNER_SHA256,signature=auth
     eligible(release,signer_pin)
     root=Path(root).resolve(strict=True)
     backup=new_destination(root,backup)
+    if getattr(sys,"frozen",False) and backup.is_relative_to(Path(sys.executable).resolve().parent):
+        raise ValueError("Choose a backup outside the installation directory")
     if backup.suffix.casefold()!=".shiftmelibrary":
         raise ValueError("Expected a new .shiftmelibrary backup")
     cache=safe_dir(root/"update-staging")
@@ -78,16 +80,17 @@ def prepare(root,release,source,backup,*,signer_pin=SIGNER_SHA256,signature=auth
         with exclusive(root/"settings.lock"):
             identity=verified_source_identity(root,expected)
         export_library(root,expected,backup,progress=progress)
-        archived,_,digest=inspect_library(backup,with_receipt=True,progress=progress)
+        archived,_,digest,archived_identity=inspect_library(backup,with_receipt=True,with_identity=True,progress=progress)
         with exclusive(root/"settings.lock"):
-            if archived!=expected or verified_source_identity(root,expected)!=identity:
+            if archived!=expected or archived_identity!=identity or verified_source_identity(root,expected)!=identity:
                 raise ValueError("Profile changed while preparing update; backup preserved")
         notify(progress,"Respaldo verificado e instalador preparado",1,1)
         return PreparedUpdate(release,candidate,backup,digest,identity)
     except BaseException:
         # Remove only files in the newly allocated staging directory. A published
         # user backup remains available even when preparation fails or is canceled.
-        shutil.rmtree(folder)
+        candidate.unlink(missing_ok=True)
+        folder.rmdir()
         raise
 
 def discard(root,prepared):
@@ -138,8 +141,8 @@ def handoff(root,prepared,*,signer_pin=SIGNER_SHA256,signature=authenticode,prot
         current=load_settings(root)
         if verified_source_identity(root,current)!=prepared.profile_identity:
             raise ValueError("Profile changed since backup; prepare again")
-        archived,_,digest=inspect_library(prepared.backup,with_receipt=True)
-        if digest!=prepared.backup_sha256 or archived!=current:
+        archived,_,digest,archived_identity=inspect_library(prepared.backup,with_receipt=True,with_identity=True)
+        if digest!=prepared.backup_sha256 or archived!=current or archived_identity!=prepared.profile_identity:
             raise ValueError("Backup changed; prepare again")
         with protect(path):
             verify_installer(path,prepared.release,signer_pin=signer_pin,signature=signature)
