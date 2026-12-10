@@ -150,13 +150,27 @@ def load_settings(root):
         raise ValueError("Primary settings missing; recovery required. Backups preserved.")
     return Settings()
 
-def save_settings(root, settings, expected=None):
+def save_settings(root, settings, expected=None, *, validate_theme=False, write=True):
+    """One profile transaction: compare, validate, publish and confirm under the lock.
+
+    A safety pause deliberately does not validate the active collection:
+    damaged images must never prevent disabling automation.
+    """
     from .locking import exclusive
     with exclusive(Path(root)/"settings.lock"):
         current=load_settings(root)
         if expected is not None and current!=expected:
             raise ValueError("Settings changed in another process; reopen ShiftMe")
-        _save_settings(root, settings)
+        if validate_theme:
+            from .library import require_complete
+            require_complete(root,settings.theme)
+        if not write and settings!=current:
+            raise ValueError("Read-only profile validation cannot change settings")
+        if write:
+            _save_settings(root, settings)
+        if load_settings(root)!=settings:
+            raise OSError("Settings publication could not be confirmed")
+        return settings
 
 def _save_settings(root, settings):
     p = Path(root) / "settings.json"
