@@ -23,7 +23,7 @@
     "POTENTIAL_UNLOGGED_CHANGES": 1
   },
   "finding_total": 1,
-  "inventory_fingerprint": "502f9f4a0fb5097fe8a0b180cb872ca4e2dcb8f133c20c2bda12b012707356c8",
+  "inventory_fingerprint": "ff91d3ce0f45dc7c0422db64c92a137cd874ac78c72821892c4323cd43de44c8",
   "evidence_fingerprint": "1f1ded142a12f7de8f0f81f4648742774a50d8e9657c96ecfe397a4386dc2c85",
   "untracked_audited": false,
   "ignored_audited": false,
