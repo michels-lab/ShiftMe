@@ -106,7 +106,7 @@
   ],
   "master_sync_status": "MASTER_SYNC_BLOCKED",
   "master_sync_reason": "Latest child evidence committed; central #218 reconciliation and exact governance merge not yet verified.",
-  "next_action": "Confirm #39 exact main checks, reconcile central #218, obtain independent native/static redistribution and production trust review, then authorized physical Windows acceptance. No Android or stable release before applicable gates.",
+  "next_action": "Reconcile central #218; independent redistribution and production trust review, then authorized physical Windows acceptance. No Android or stable release before applicable gates.",
   "last_granada": {
     "date": "2026-12-10",
     "progress_before": 40,
@@ -266,18 +266,6 @@
         ],
         "main_runs": [
           {
-            "id": 48573936189,
-            "name": "Windows approved Setup and installed lifecycle",
-            "status": "in_progress",
-            "conclusion": null
-          },
-          {
-            "id": 48573935771,
-            "name": "ShiftMe CI",
-            "status": "in_progress",
-            "conclusion": null
-          },
-          {
             "id": 48573935840,
             "name": "File Steward - tracked-tree audit",
             "status": "completed",
@@ -288,9 +276,21 @@
             "name": "Windows actual cross-version upgrade",
             "status": "completed",
             "conclusion": "success"
+          },
+          {
+            "id": 48573936189,
+            "name": "Windows approved Setup and installed lifecycle",
+            "status": "completed",
+            "conclusion": "success"
+          },
+          {
+            "id": 48573935771,
+            "name": "ShiftMe CI",
+            "status": "completed",
+            "conclusion": "success"
           }
         ],
-        "main_status": "2/4 PASS"
+        "main_status": "4/4 PASS"
       }
     ],
     "verified": {
@@ -315,7 +315,9 @@
         "expected_verified": 1021,
         "actual_files": 1023,
         "unexpected": 0,
-        "compiler_engine": "6.7.1"
+        "compiler_engine": "6.7.1",
+        "main_job": 149249195315,
+        "main_upgrade_job": 149249193454
       },
       "resolved_failures": [
         "PowerShell exit 1 replaced with native WinVerifyTrust; observed Inno PE product trailing ASCII spaces normalized with negative tests.",
