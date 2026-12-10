@@ -108,3 +108,7 @@ Exact main `b739a7da360c7c2ccc86335c652600128d09f161` 5/5 SUCCESS: 48425798045/4
 ## Installed lifecycle convergence
 
 40% (4/10), no new milestone awarded. #27 exact main 5/5 PASS; #28 exact candidate 5/5 PASS and merged `9f0f2b0ada9cbe731cd461d58257ef213987f217`. Actual 0.1.0→0.2.0 installed upgrade and interactive English Setup passed, injected native-message lifecycle proven, physical acceptance pending. Update discovery candidate not yet integrated. MASTER_SYNC_BLOCKED: central concurrent changes; no release.
+
+## 2026-12-09 — Granada Grande convergence checkpoint
+
+40% (4/10), unchanged. #27 and #28 exact candidate/main PASS; #29 stable update discovery merged `e24b90dccced8c35aeeabe80de1833d2da24420f` candidate 6/6 and exact main 6/6 PASS (48455070936/48455070878/48455071015/48455071033/48455071036/48455070942). Public metadata check is opt-in for automatic discovery; no download/install without approved signer. #30 native PE provenance initial 4/4 PASS, reconciled against #29 at `85dd94f730e97d8c81008a0eace8ea45522d1ecd`; exact CI pending at checkpoint. Native identity/import evidence is not third-party redistribution clearance. Central #189 reconciled at `f4dd881c79aefc9269f767361964f0e333c5c38e`; MASTER_SYNC_BLOCKED until central merge verified. No physical owner acceptance, independent analyst execution or stable release. Local DNS unavailable; actual Windows checks ran in GitHub Actions. Windows-first gate remains.

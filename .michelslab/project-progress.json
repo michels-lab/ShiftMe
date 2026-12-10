@@ -8,9 +8,9 @@
   "verified_milestones": 4,
   "total_milestones": 10,
   "previous_progress_percent": 40,
-  "current_phase": "M04 verified; #27 six-image end-to-end main 5/5 PASS. #28 installed startup/native messages, interactive Setup and actual 0.1→0.2 upgrade candidate 5/5 PASS, merged; M05/M06 physical and signed update gates pending.",
-  "source_merge_sha": "9f0f2b0ada9cbe731cd461d58257ef213987f217",
-  "candidate_source_sha": "3bbc901f3116e143086c331b9de76fa26f91742e",
+  "current_phase": "M04 verified; #27–29 merged, exact candidate and main workflows PASS. #30 native provenance candidate reconciled; physical and signed update gates pending.",
+  "source_merge_sha": "e24b90dccced8c35aeeabe80de1833d2da24420f",
+  "candidate_source_sha": "fb73eab270a3b2d010568b080ed3c193ccce1045",
   "owner_acceptance": false,
   "milestones": [
     {
@@ -105,8 +105,8 @@
     }
   ],
   "master_sync_status": "blocked",
-  "master_sync_reason": "MASTER_SYNC_BLOCKED: #189 remained dirty and central main changed during expected-head reconciliation; no concurrent central writes overwritten.",
-  "next_action": "Confirm #28 exact post-merge CI, update discovery candidate and physical login/power/multi-monitor/removable-media; approved signer, signed update/restore-point handoff and third-party audit remain.",
+  "master_sync_reason": "MASTER_SYNC_BLOCKED: central #189 reconciled at f4dd881c79aefc9269f767361964f0e333c5c38e; exact governance run 48455375518 pending at checkpoint.",
+  "next_action": "Finish #30 exact reconciled candidate, signed updater and third-party legal review, physical Windows acceptance before Android.",
   "last_granada": {
     "date": "2026-12-09",
     "progress_before": 40,
@@ -141,6 +141,35 @@
           48453138099,
           48453138035,
           48453138009
+        ],
+        "main_runs": [
+          48453565293,
+          48453565224,
+          48453565165,
+          48453564998,
+          48453564944,
+          48453564918
+        ]
+      },
+      {
+        "pr": 29,
+        "sha": "e24b90dccced8c35aeeabe80de1833d2da24420f",
+        "candidate": "fb73eab270a3b2d010568b080ed3c193ccce1045",
+        "runs": [
+          48454170300,
+          48454169457,
+          48454168650,
+          48454168574,
+          48454168726,
+          48454162573
+        ],
+        "main_runs": [
+          48455070936,
+          48455070878,
+          48455071015,
+          48455071033,
+          48455071036,
+          48455070942
         ]
       }
     ],
@@ -153,8 +182,30 @@
     "owner_acceptance": false,
     "blockers": [
       "Physical installed login/power/monitor/removable-media acceptance",
-      "Signed updater/feed and full third-party obligations review",
-      "Master reconciliation pending"
+      "Approved signer/feed, signed installer handoff and full third-party obligations review",
+      "Native provenance exact reconciled candidate integration",
+      "Master #189 exact reconciliation pending",
+      "Managed shared contract public-copy authorization unresolved"
+    ],
+    "candidates": [
+      {
+        "pr": 30,
+        "initial": "db0882bb5ba5b2af1c96a8aeab7e5633645071c6",
+        "initial_runs": [
+          48454569589,
+          48454569367,
+          48454569017,
+          48454560580
+        ],
+        "reconciled": "85dd94f730e97d8c81008a0eace8ea45522d1ecd",
+        "observed_runs": [
+          48455117618,
+          48455117652,
+          48455117787,
+          48455108376
+        ],
+        "state": "reconciled CI pending at checkpoint"
+      }
     ]
   },
   "prior_granada": {
