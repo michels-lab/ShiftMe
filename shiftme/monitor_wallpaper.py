@@ -33,8 +33,18 @@ def topology(monitors):
             raise ValueError("Invalid monitor dimensions")
     return rows
 
+def canonical_path(value):
+    # Resolve DOS short names, device prefixes and directory aliases, not
+    # merely case/relative spelling. Active cache protection must match these.
+    return os.path.normcase(str(Path(value).resolve(strict=True)))
+
 def same_path(a,b):
-    return bool(a and b and os.path.normcase(os.path.abspath(a))==os.path.normcase(os.path.abspath(b)))
+    if not a or not b:
+        return False
+    try:
+        return os.path.samefile(a,b)
+    except OSError:
+        return False
 
 def safe_folder(folder):
     if folder.is_symlink() or (hasattr(folder,"is_junction") and folder.is_junction()):
@@ -129,11 +139,11 @@ class MonitorAdapter:
                 raise OSError("Per-monitor application failed; prior wallpapers restored.") from error
             # Only after complete success: keep current and previous images and
             # prune older verified generated cache, never unknown/user files.
-            protected={os.path.normcase(os.path.abspath(v)) for v in [*previous.values(),*map(str,plan.values())]}
             try:
+                protected={canonical_path(v) for v in [*previous.values(),*map(str,plan.values())]}
                 for old in cache.iterdir():
                     if (not MANAGED.fullmatch(old.name) or old.is_symlink() or not old.is_file()
-                            or os.path.normcase(os.path.abspath(old)) in protected):
+                            or canonical_path(old) in protected):
                         continue
                     try:
                         if sha256(read_bmp(old)).hexdigest()+".bmp"==old.name:

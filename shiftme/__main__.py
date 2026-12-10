@@ -90,6 +90,7 @@ class App:
         style.configure("TLabel",background="#151b2c",foreground="#eef0f7")
         style.configure("TCheckbutton",background="#151b2c",foreground="#eef0f7")
         style.configure("TButton",padding=7)
+        style.configure("Monitor.TButton",padding=(4,1))
         panel=ttk.Frame(window,padding=18)
         panel.pack(fill="both",expand=True)
         header=ttk.Frame(panel)
@@ -148,7 +149,7 @@ class App:
         options.pack(fill="x")
         ttk.Checkbutton(options,text="Cambio automático",variable=self.enabled).pack(side="left")
         self.display_var=tk.StringVar(value=DISPLAY_LABELS[self.settings.display_mode])
-        ttk.Button(options,text="Pantallas",command=self.inspect_displays).pack(side="left",padx=(5,3))
+        ttk.Button(options,text="Pantallas",command=self.inspect_displays,style="Monitor.TButton").pack(side="left",padx=(5,3))
         display_choice=ttk.Combobox(options,textvariable=self.display_var,state="readonly",width=13,values=list(DISPLAY_LABELS.values()))
         display_choice.pack(side="left")
         display_choice.bind("<<ComboboxSelected>>",lambda _:self.show_preview())
@@ -345,7 +346,9 @@ class App:
     def resize_preview(self,event):
         if self.closing or event.widget is not self.window:
             return
-        desired=max(150,min(285,event.height-500))
+        # Reserve space for all six phases, backup controls and the added
+        # monitor action at the compact minimum size.
+        desired=max(130,min(285,event.height-530))
         if desired==self._preview_height:
             return
         self._preview_height=desired

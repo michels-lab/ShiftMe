@@ -38,6 +38,7 @@ class MonitorTests(unittest.TestCase):
         self.assertEqual(bmp_info(plan["left"].read_bytes())[:2],(1920,1080))
         self.assertEqual(bmp_info(plan["right"].read_bytes())[:2],(1080,1920))
         self.assertNotEqual(plan["left"],plan["right"])
+        self.assertTrue(all(p.is_file() for p in plan.values()))
         self.assertEqual(self.source.read_bytes(),raw)
         self.assertEqual(self.os.mode,4)
         self.assertEqual(self.old.read_bytes(),scene("night",32,18))
@@ -163,3 +164,22 @@ class MonitorUI(unittest.TestCase):
                 else: window.destroy()
                 del app,window
                 gc.collect()
+
+class MonitorPathTests(unittest.TestCase):
+    def test_active_aliases_resolve_to_same_file(self):
+        from shiftme.monitor_wallpaper import canonical_path,same_path
+        with tempfile.TemporaryDirectory() as tmp:
+            path=Path(tmp)/"active.bmp"; path.write_bytes(scene("day",32,18))
+            alias=path.parent/"."/"active.bmp"
+            self.assertTrue(same_path(path,alias))
+            self.assertEqual(canonical_path(path),canonical_path(alias))
+            if os.name=="nt":
+                import ctypes as c
+                from ctypes import wintypes as w
+                f=c.WinDLL("kernel32",use_last_error=True).GetShortPathNameW
+                f.argtypes=(w.LPCWSTR,w.LPWSTR,w.DWORD); f.restype=w.DWORD
+                buf=c.create_unicode_buffer(32768)
+                n=f(str(path),buf,len(buf))
+                if 0<n<len(buf):
+                    self.assertTrue(same_path(path,buf.value))
+                    self.assertEqual(canonical_path(path),canonical_path(buf.value))
