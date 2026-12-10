@@ -134,3 +134,45 @@ class GalleryTests(unittest.TestCase):
                 draft.commit(self.root)
         self.assertEqual(library_usage(self.root),original_usage)
         self.assertEqual(originals(self.root,ident)[1],self.images)
+
+    def test_batch_is_atomic_and_preserves_historical_draft_on_failure(self):
+        draft=ThemeDraft("Batch")
+        draft.replace("dawn",self.images["dawn"],"old")
+        before=dict(draft.images)
+        sources={}
+        for phase in PHASES:
+            p=self.base/(phase+".png")
+            p.write_bytes(self.images[phase])
+            sources[phase]=p
+        sources["night"].write_bytes(b"broken")
+        with self.assertRaises(ValueError):
+            draft.read_batch(sources)
+        self.assertEqual(draft.images,before)
+        self.assertFalse(self.root.exists())
+        sources["night"].write_bytes(self.images["night"])
+        def cancel(label,done,total):
+            if done>=2: raise ValueError("cancel fixture")
+        with self.assertRaises(ValueError):
+            draft.read_batch(sources,cancel)
+        self.assertEqual(draft.images,before)
+        items=draft.read_batch(sources)
+        sources["day"].write_bytes(b"later changed")
+        draft.apply_batch(items)
+        self.assertTrue(draft.ready())
+        draft.swap("dawn","night")
+        self.assertEqual(draft.images["dawn"].data,self.images["night"])
+        draft.clear("noon")
+        self.assertFalse(draft.ready())
+        draft.swap("day","noon")
+        self.assertNotIn("day",draft.images)
+        self.assertEqual(draft.images["noon"].data,self.images["day"])
+        draft.apply_batch({"day":items["noon"]})
+        ident=draft.commit(self.root)
+        self.assertEqual(originals(self.root,ident)[1]["day"],self.images["noon"])
+        self.assertFalse((self.root/"settings.json").exists())
+
+    def test_batch_rejects_duplicate_paths_and_bad_mapping(self):
+        p=self.base/"x.png"; p.write_bytes(self.images["dawn"])
+        for mapping in ({},{"unknown":p},{"day":p,"night":p}):
+            with self.assertRaises(ValueError):
+                ThemeDraft.read_batch(mapping)

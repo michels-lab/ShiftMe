@@ -622,6 +622,13 @@ class App:
         except ERRORS as exc:
             self.status.set("Colección guardada; vuelve a abrir la galería: "+str(exc))
 
+    def _read_editor_batch(self,assignment):
+        with self.archive_scope() as entered:
+            if not entered:
+                raise RuntimeError("Otra operación está activa.")
+            items=self.run_archive_job(lambda progress:ThemeDraft.read_batch(assignment,progress),heading="Validando imágenes del borrador",note="No se modifican colecciones guardadas.",cancellable=True)
+        return None if self._exit_pending or self.closing else items
+
     def _open_editor(self,draft_factory):
         if getattr(self,"_archive_active",False):
             return
@@ -629,7 +636,7 @@ class App:
             self.theme_editor.window.lift()
             return
         try:
-            self.theme_editor=ThemeEditor(self.window,draft_factory(),self._editor_saved,self._editor_closed)
+            self.theme_editor=ThemeEditor(self.window,draft_factory(),self._editor_saved,self._editor_closed,read_batch=self._read_editor_batch)
         except ERRORS as exc:
             messagebox.showerror("ShiftMe",str(exc),parent=self.window)
 

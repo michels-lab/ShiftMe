@@ -81,3 +81,7 @@ Ajustar todas / Rellenar todas adapt one phase image independently for each dete
 ## Full bilingual interactive Setup validation
 
 Hosted Windows tests exercise both localized license pages and explicit cancellation, followed by accepted interactive installation in English (desktop shortcut left unchecked) and Spanish (selected), real desktop/Start-menu shortcut target verification, optional final-page taskbar help offer and unchanged guide, actual installed executable launch and uninstall/shortcut removal. The taskbar help remains unchecked and never pins automatically. These tests are not a release or physical owner acceptance.
+
+## Multi-image collection editing
+
+The collection editor can select one to six files at once, explicitly assign each to a distinct phase, confirm replacement of occupied draft slots, and validate the entire group off the Tk thread. Invalid files or cancellation leave the draft unchanged. Reorder or remove images before saving; originals and active wallpaper remain untouched. A complete new package still requires six phases.

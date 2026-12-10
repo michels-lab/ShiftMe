@@ -413,3 +413,49 @@ class UISmoke(unittest.TestCase):
         finally:
             win.destroy()
             gc.collect()
+
+    def test_batch_editor_worker_cancel_and_reorder(self):
+        import tkinter as tk
+        from unittest.mock import patch
+        from shiftme.__main__ import App
+        from shiftme.art import scene
+        from shiftme.core import PHASES,Settings,load_settings
+        from shiftme.library import originals
+        with tempfile.TemporaryDirectory() as tmp:
+            root=Path(tmp)/"profile"; win=tk.Tk(); app=None
+            try:
+                app=App(win,root,adapter=lambda _:self.fail("Unexpected wallpaper change"),start_timer=False)
+                app.import_custom(); dialog=app.theme_editor
+                dialog.name.set("Batch fixture")
+                paths={}
+                for phase in PHASES:
+                    p=Path(tmp)/(phase+".bmp"); p.write_bytes(scene(phase,32,18)); paths[phase]=p
+                dialog.load_assignment(paths)
+                win.update()
+                self.assertEqual(set(dialog.photos),set(PHASES))
+                self.assertTrue(dialog.batch_button.winfo_ismapped())
+                self.assertTrue(dialog.reorder_button.winfo_ismapped())
+                self.assertTrue(dialog.save_button.winfo_ismapped())
+                self.assertFalse((root/"settings.json").exists())
+                before=dict(dialog.draft.images)
+                paths["night"].write_bytes(b"broken")
+                dialog.load_assignment({"night":paths["night"]})
+                self.assertEqual(dialog.draft.images,before)
+                with patch("shiftme.theme_editor.Reorder") as picker:
+                    picker.return_value.result=("swap","day","night")
+                    dialog.reorder()
+                self.assertEqual(dialog.draft.images["day"],before["night"])
+                with patch("shiftme.theme_editor.Reorder") as picker:
+                    picker.return_value.result=("clear","night",None)
+                    dialog.reorder()
+                self.assertNotIn("night",dialog.photos)
+                self.assertEqual(str(dialog.save_button["state"]),"disabled")
+                dialog.draft.apply_batch({"night":before["day"]})
+                dialog.paint("night"); dialog.changed(); dialog.save()
+                self.assertEqual(originals(root,app.selected_theme())[1]["day"],before["night"].data)
+                self.assertEqual(load_settings(root),Settings())
+            finally:
+                if app is not None: app.quit()
+                else: win.destroy()
+                del app,win
+                gc.collect()
