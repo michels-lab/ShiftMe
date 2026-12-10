@@ -459,3 +459,33 @@ class UISmoke(unittest.TestCase):
                 else: win.destroy()
                 del app,win
                 gc.collect()
+
+    def test_verify_portable_backup_ui_does_not_import_or_pause(self):
+        import tkinter as tk
+        from unittest.mock import patch
+        from shiftme.__main__ import App
+        from shiftme.art import scene
+        from shiftme.core import PHASES,Settings,save_settings,load_settings
+        from shiftme.library import create_theme
+        from shiftme.full_backup import export_library
+        with tempfile.TemporaryDirectory() as tmp:
+            root=Path(tmp)/"profile"; win=tk.Tk(); app=None
+            try:
+                ident=create_theme(root,"Fixture",{p:scene(p,32,18) for p in PHASES})
+                state=Settings(theme=ident,automatic=True)
+                save_settings(root,state)
+                archive=Path(tmp)/"independent.shiftmelibrary"
+                export_library(root,state,archive)
+                app=App(win,root,adapter=lambda _:self.fail("Unexpected apply"),start_timer=False)
+                win.update()
+                self.assertTrue(app.verify_backup_button.winfo_ismapped())
+                with patch("shiftme.__main__.filedialog.askopenfilename",return_value=str(archive)), patch("shiftme.__main__.messagebox.showinfo") as info:
+                    app.verify_portable_backup()
+                    self.assertIn("Coincide con el perfil",info.call_args.args[1])
+                self.assertEqual(load_settings(root),state)
+                self.assertTrue(app.settings.automatic)
+            finally:
+                if app is not None: app.quit()
+                else: win.destroy()
+                del app,win
+                gc.collect()

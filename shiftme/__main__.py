@@ -33,6 +33,7 @@ from .update_ui import UpdateUI
 from .update_install import prepare as prepare_update, handoff as handoff_update, discard as discard_update
 from .product_brand import tk_product_icon
 from .full_backup import export_library,import_library,inspect_library,_all_ids
+from .backup_verify import verify_backup,summary as backup_verification_summary
 from .archive_preview import PreviewJob,PreviewCancelled,wait_preview
 from .archive_publish import notify
 import zipfile
@@ -169,6 +170,8 @@ class App:
         library.pack(fill="x",pady=(0,5))
         ttk.Button(library,text="Exportar biblioteca completa",command=self.export_all).pack(side="left",padx=(0,5))
         ttk.Button(library,text="Importar biblioteca",command=self.import_all).pack(side="left")
+        self.verify_backup_button=ttk.Button(library,text="Verificar respaldo",command=self.verify_portable_backup)
+        self.verify_backup_button.pack(side="left",padx=5)
         self.backup_status=tk.StringVar(value="Respaldo automático: pendiente")
         self.backup_label=ttk.Label(panel,textvariable=self.backup_status,wraplength=590)
         self.backup_label.pack(anchor="w")
@@ -721,6 +724,26 @@ class App:
     def _pause_uncertain_import(self):
         self._pause_session()
         self.status.set("Importación no confirmada. Automatización pausada en esta sesión; revisa los datos o reabre ShiftMe.")
+
+    def verify_portable_backup(self):
+        with self.archive_scope() as entered:
+            if not entered:
+                return
+            path=filedialog.askopenfilename(parent=self.window,title="Verificar respaldo sin importar",
+                filetypes=[("Respaldos ShiftMe","*.shiftme *.shiftmelibrary")])
+            if not path or self._archive_quit:
+                return
+            try:
+                result=self.run_archive_job(lambda progress:verify_backup(self.root,path,progress=progress),
+                    heading="Verificando respaldo independiente",note="Solo lectura. No se importarán datos.",cancellable=True)
+                if self._archive_quit:
+                    return
+                messagebox.showinfo("Respaldo verificado",backup_verification_summary(result),parent=self.window)
+            except PreviewCancelled:
+                self.status.set("Verificación cancelada; no se importaron datos.")
+            except ERRORS as exc:
+                if not self._archive_quit:
+                    messagebox.showerror("No se pudo verificar el respaldo",str(exc),parent=self.window)
 
     def import_backup(self):
         self._import_archive(False)
