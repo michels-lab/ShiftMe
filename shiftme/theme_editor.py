@@ -15,6 +15,7 @@ class ThemeEditor:
         self.closed=False
         self.read_batch=read_batch or ThemeDraft.read_batch
         self.busy=False
+        self.saving=False
         self.window=tk.Toplevel(parent)
         self.window.withdraw()
         self.window.title("Colección de ShiftMe")
@@ -86,6 +87,8 @@ class ThemeEditor:
         w,h=item.dimensions
         self.details[phase].configure(text=f"{item.label[:28]} · {w}×{h}")
     def choose(self,phase):
+        if self.closed or self.busy:
+            return
         path=filedialog.askopenfilename(parent=self.window,title="Seleccionar imagen",filetypes=[("Imágenes","*.png *.jpg *.jpeg *.bmp")])
         if path:
             self.load_assignment({phase:path})
@@ -144,14 +147,20 @@ class ThemeEditor:
     def save(self):
         if self.closed or self.busy or not self.draft.ready():
             return
+        self.busy=self.saving=True
+        self.changed()
         try:
             self.on_save(self.draft)
         except ERRORS as exc:
             self.status.set("No se guardó la colección: "+str(exc))
             return
+        finally:
+            self.saving=self.busy=False
+            if not self.closed:
+                self.changed()
         self.close()
     def close(self):
-        if self.closed:
+        if self.closed or self.saving:
             return
         self.closed=True
         for widget in self.labels.values():

@@ -14,28 +14,40 @@ class PhaseImage:
     dimensions: tuple
     label: str
 
+@dataclass(frozen=True)
+class FrozenThemeDraft:
+    """Immutable handoff across the UI/worker boundary."""
+    name: str
+    images: tuple
+
+    def commit(self,root,progress=None):
+        with exclusive(Path(root)/"settings.lock"):
+            return create_theme(root,self.name,dict(self.images),progress=progress)
+
 class ThemeDraft:
     def __init__(self,name=""):
         self.name=name
         self.images={}
     @classmethod
-    def duplicate(cls,root,ident):
+    def duplicate(cls,root,ident,progress=None):
         if ident=="horizon":
             name="Horizon"
             images={p:scene(p) for p in PHASES}
         else:
             name,images=originals(root,ident)
-        return cls.from_images(name[:72]+" — copia",images)
+        return cls.from_images(name[:72]+" — copia",images,progress=progress)
     @classmethod
-    def recover(cls,root,ident):
+    def recover(cls,root,ident,progress=None):
         name,images=recoverable_originals(root,ident)
-        return cls.from_images(name[:64]+" — recuperada",images)
+        return cls.from_images(name[:64]+" — recuperada",images,progress=progress)
     @classmethod
-    def from_images(cls,name,images):
+    def from_images(cls,name,images,progress=None):
         draft=cls(name)
-        for phase in PHASES:
+        for index,phase in enumerate(PHASES):
+            notify(progress,"Preparando borrador "+phase,index,len(PHASES))
             if phase in images:
                 draft.replace(phase,images[phase],"Original de colección")
+        notify(progress,"Borrador listo",len(PHASES),len(PHASES))
         return draft
     @staticmethod
     def validated(phase,data,label):
@@ -105,8 +117,10 @@ class ThemeDraft:
         except ValueError:
             return False
         return set(self.images)==set(PHASES)
-    def commit(self,root):
+    def freeze(self):
         if not self.ready():
             raise ValueError("Nombre y seis imágenes requeridos")
-        with exclusive(Path(root)/"settings.lock"):
-            return create_theme(root,self.name,{p:self.images[p].data for p in PHASES})
+        return FrozenThemeDraft(safe_name(self.name),tuple((p,self.images[p].data) for p in PHASES))
+
+    def commit(self,root,progress=None):
+        return self.freeze().commit(root,progress=progress)
