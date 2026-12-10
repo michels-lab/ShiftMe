@@ -1,12 +1,13 @@
 """No unapproved, incomplete, or substituted images in official Windows assets."""
 from pathlib import Path
+import shutil
 from tempfile import TemporaryDirectory
 import unittest
 
 from PIL import Image
 from shiftme.core import PHASES
 from tools.living_worlds import capture, verify_directory, production_entry, sha, json_bytes
-from tools.living_worlds_catalog_gate import verify_catalog, REVIEW_CRITERIA
+from tools.living_worlds_catalog_gate import verify_catalog, verify_packaged_catalog, REVIEW_CRITERIA
 
 
 class CatalogGateTests(unittest.TestCase):
@@ -68,6 +69,18 @@ class CatalogGateTests(unittest.TestCase):
         path.write_bytes(json_bytes(approval))
         with self.assertRaisesRegex(ValueError,"review"):
             verify_catalog(self.repo)
+
+    def test_actual_packaged_payload_matches_verified_source(self):
+        self.fixture()
+        bundle=self.repo/"dist"/"ShiftMe"
+        actual=bundle/"_internal"/"branding"/"wallpaper-packs"
+        with self.assertRaisesRegex(ValueError,"Missing packaged"):
+            verify_packaged_catalog(self.repo,bundle)
+        shutil.copytree(self.root,actual)
+        self.assertEqual(verify_packaged_catalog(self.repo,bundle),("forest",))
+        (actual/"forest"/"night.png").write_bytes(b"stale build")
+        with self.assertRaisesRegex(ValueError,"differs"):
+            verify_packaged_catalog(self.repo,bundle)
 
     def test_modified_asset_source_or_unlisted_extra_block(self):
         original,pack,path,approval=self.fixture()
