@@ -4,11 +4,13 @@ import hashlib
 import importlib.metadata as md
 import io
 import json
+import os
 from pathlib import Path
 import platform
 import sys
 import tkinter
 from PIL import features
+from tools.native_dependency_inventory import inventory,environment_sources
 
 def main():
     parser=argparse.ArgumentParser()
@@ -59,18 +61,22 @@ def main():
     for path in sorted(bundle.rglob("*")):
         if path.is_file() and path.suffix.lower() in {".dll",".pyd",".exe"}:
             binary.append({"path":path.relative_to(bundle).as_posix(),"sha256":hashlib.sha256(path.read_bytes()).hexdigest()})
+    native=inventory(bundle,environment_sources(python_root),system_root=Path(os.environ["SystemRoot"])/"System32" if os.name=="nt" else None)
+    if {x["path"]:x["sha256"] for x in native["binaries"]}!={x["path"]:x["sha256"] for x in binary}:
+        raise ValueError("Native inventory differs from exact bundled binary hashes")
+    (dest/"native-provenance.json").write_text(json.dumps(native,indent=2)+"\\n",encoding="utf-8")
     detail=io.StringIO()
     features.pilinfo(out=detail)
     data={"status":"NOTICE_COLLECTION_ONLY_RELEASE_REVIEW_REQUIRED","python":platform.python_version(),
           "pillow":md.version("Pillow"),"pyinstaller":md.version("pyinstaller"),
           "tcl":tkinter.Tcl().eval("info patchlevel"),"tk":tkinter.TkVersion,
-          "notices":notices,"binary_inventory":binary,"pillow_features":detail.getvalue(),
+          "notices":notices,"binary_inventory":binary,"native_provenance":"native-provenance.json","native_summary":native["summary"],"pillow_features":detail.getvalue(),
           "remaining_review":["Map all bundled native libraries and static wheel dependencies to exact upstream obligations.",
                               "Confirm Tcl/Tk, Microsoft runtime and installer redistribution requirements.",
                               "Confirm source offers/attributions if applicable. No release approval inferred."]}
     (dest/"inventory.json").write_text(json.dumps(data,indent=2)+"\n",encoding="utf-8")
     (dest/"README.txt").write_text("Third-party upstream notices collected from the actual build environment. See inventory.json. Third-party licenses retain their own terms. This inventory is not final distribution clearance.\n",encoding="utf-8")
-    print("THIRD_PARTY_NOTICE_COLLECTION",len(notices),len(binary))
+    print("THIRD_PARTY_NOTICE_COLLECTION",len(notices),len(binary),native["summary"])
 
 if __name__=="__main__":
     main()
