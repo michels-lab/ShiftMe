@@ -40,6 +40,7 @@ from .archive_preview import PreviewJob,PreviewCancelled,wait_preview
 from .archive_publish import notify
 from .collection_import import inspect_collection,add_collection
 from .collection_review import ask_collection
+from .recovery import export_collection
 import zipfile
 
 LABELS=PHASE_LABELS
@@ -195,6 +196,7 @@ class App:
         ttk.Button(backup,text="Exportar tema y ajustes",command=self.export).pack(side="left",padx=(0,5))
         ttk.Button(backup,text="Importar respaldo",command=self.import_backup).pack(side="left")
         ttk.Button(backup,text="Agregar colección",command=self.add_portable_collection).pack(side="left",padx=5)
+        ttk.Button(backup,text="Compartir colección",command=self.share_collection).pack(side="left")
         library=ttk.Frame(panel)
         library.pack(fill="x",pady=(0,5))
         ttk.Button(library,text="Exportar biblioteca completa",command=self.export_all).pack(side="left",padx=(0,5))
@@ -1051,6 +1053,27 @@ class App:
 
     def export_all(self):
         self._export_archive(True)
+
+    def share_collection(self):
+        """Share the selected preview collection, not the active profile."""
+        with self.archive_scope() as entered:
+            if not entered:
+                return
+            try:
+                root,ident,expected=self.root,self.selected_theme(),self._saved_settings
+                if ident=="horizon":
+                    raise ValueError("Elige una colección personalizada de seis imágenes.")
+                dest=filedialog.asksaveasfilename(parent=self.window,title="Compartir colección sin tus ajustes",
+                    defaultextension=".shiftme",filetypes=[("Colección ShiftMe","*.shiftme")])
+                if not dest or self._archive_quit:
+                    return
+                self.run_archive_job(lambda p:export_collection(root,ident,expected,dest,progress=p),
+                    heading="Preparando paquete independiente",
+                    note="Se compartirán los seis originales con horarios predeterminados y automatización desactivada.")
+                self.status.set("Colección compartida y verificada. Tus preferencias no se incluyeron.")
+            except ERRORS as exc:
+                if not self._archive_quit:
+                    messagebox.showerror("No se pudo compartir la colección",str(exc),parent=self.window)
 
     def _export_archive(self,full):
         with self.archive_scope() as entered:
