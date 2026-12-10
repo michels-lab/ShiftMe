@@ -92,3 +92,86 @@ class ProfileUI(unittest.TestCase):
                 else: win.destroy()
                 del app,win
                 gc.collect()
+
+    def test_tray_pause_is_delivered_inside_resume_worker(self):
+        import tkinter as tk
+        from queue import Queue
+        from shiftme.__main__ import App
+        from shiftme import library
+        from ui_wait import close,until
+        class Tray:
+            def __init__(self): self.events=Queue()
+            def start(self): self.events.put(("ready",None))
+            def stop(self): pass
+        with tempfile.TemporaryDirectory() as tmp:
+            root=Path(tmp); win=tk.Tk(); app=None
+            entered=Event(); released=Event(); observations=[]
+            actual=library.require_complete
+            tray=Tray()
+            def verify(folder,theme):
+                entered.set()
+                if not released.wait(8): raise RuntimeError("Tray pause not dispatched")
+                actual(folder,theme)
+            try:
+                app=App(win,root,adapter=lambda p:self.fail("No wallpaper"),start_timer=False,tray=tray)
+                app.poll_tray()
+                def send_pause():
+                    if not entered.is_set():
+                        win.after(20,send_pause); return
+                    tray.events.put(("pause",None))
+                    def observe():
+                        if app._archive_pause:
+                            observations.append(not app.settings.automatic)
+                            released.set()
+                        elif not released.is_set():
+                            win.after(20,observe)
+                    win.after(20,observe)
+                win.after(100,send_pause)
+                tray.events.put(("resume",None))
+                with patch.object(library,"require_complete",side_effect=verify):
+                    app.poll_tray()
+                self.assertEqual(observations,[True])
+                self.assertFalse(load_settings(root).automatic)
+                self.assertFalse(app.settings.automatic)
+            finally:
+                released.set()
+                if app is not None: close(app)
+                else: win.destroy()
+                del app,win
+                gc.collect()
+
+    def test_periodic_monitor_probe_does_not_block_tk_or_apply_when_paused(self):
+        import tkinter as tk
+        from contextlib import nullcontext
+        from shiftme.__main__ import App
+        from shiftme.monitor_wallpaper import Monitor
+        from ui_wait import close,until
+        with tempfile.TemporaryDirectory() as tmp:
+            root=Path(tmp); win=tk.Tk(); app=None
+            entered=Event(); release=Event(); threads=[]; calls=[]
+            class Desktop:
+                def monitors(self):
+                    threads.append(get_ident())
+                    entered.set()
+                    if not release.wait(5): raise RuntimeError("Tk blocked by topology")
+                    return [Monitor("test",(0,0,128,96))]
+            try:
+                save_settings(root,Settings(display_mode="fit_all"))
+                app=App(win,root,adapter=calls.append,start_timer=False,
+                    monitor_backend=lambda:nullcontext(Desktop()))
+                ui=get_ident()
+                app.tick()
+                until(win,entered.is_set)
+                app.pause()
+                self.assertFalse(app.settings.automatic)
+                release.set()
+                until(win,lambda:not app._geometry_job.busy)
+                self.assertTrue(all(x!=ui for x in threads))
+                self.assertEqual(calls,[])
+                self.assertIsNone(app.scheduler.last)
+            finally:
+                release.set()
+                if app is not None: close(app)
+                else: win.destroy()
+                del app,win
+                gc.collect()
