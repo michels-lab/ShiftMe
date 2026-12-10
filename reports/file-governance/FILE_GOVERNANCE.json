@@ -23,8 +23,8 @@
     "POTENTIAL_UNLOGGED_CHANGES": 2
   },
   "finding_total": 2,
-  "inventory_fingerprint": "8000d028dbb97d6dbf6ed34fdcc77b876253d5ca288341c1b5b69902c06d3693",
-  "evidence_fingerprint": "0ff63b256d6afe9cf1cefee7d78f02006109aa4654cd62c25271ef7ffb0d6778",
+  "inventory_fingerprint": "c5bf672095e6d6f18d69a0a76b9f46fb487213916a624377fce10b4a1308178c",
+  "evidence_fingerprint": "79f0d773780092eb9708c3bb1a86904c8a8f8bc05ed84f7c447631a2bd76bc55",
   "files": [
     {
       "path": ".gitattributes",
@@ -437,7 +437,7 @@
       "role": "source",
       "purpose": "code/test implementation",
       "certainty": "rule",
-      "blob": "a80398da27e83e670c4982b48d477c0f78784629"
+      "blob": "b454baff53b5042b93b1597629b7e8f8c1ecc49b"
     },
     {
       "path": "shiftme/install_lifecycle.py",
@@ -514,7 +514,7 @@
       "role": "source",
       "purpose": "code/test implementation",
       "certainty": "rule",
-      "blob": "4fbb8176beb8b6db71508f24b48bffe4c6289cca"
+      "blob": "3d3a675190868c05fe1611c2034b9a19a76e3340"
     },
     {
       "path": "shiftme/startup.py",
@@ -780,7 +780,7 @@
       "role": "test",
       "purpose": "code/test implementation",
       "certainty": "rule",
-      "blob": "e4938bf2c32a6e8823a595130d9e01864cec167d"
+      "blob": "399d37e0657354ba3e272bab245d30d37f1c518a"
     },
     {
       "path": "tests/test_startup_recovery.py",
@@ -1037,11 +1037,11 @@
   ],
   "findings": [
     {
-      "id": "294f20d9abf29fee",
+      "id": "47d39a7aa8792c37",
       "code": "POTENTIAL_UNLOGGED_CHANGES",
       "severity": "review",
       "path": "PROJECT_LOG.md",
-      "observation": "38 implementation/config paths changed since this log's last commit; examples: .github/workflows/windows-package-smoke.yml, shiftme/__main__.py, shiftme/about.py, shiftme/core.py, shiftme/derived_repair.py, shiftme/display.py",
+      "observation": "41 implementation/config paths changed since this log's last commit; examples: .github/workflows/windows-package-smoke.yml, shiftme/__main__.py, shiftme/about.py, shiftme/core.py, shiftme/derived_repair.py, shiftme/display.py",
       "recommendation": "Inspect diffs and reconcile only meaningful decisions/results in the canonical log",
       "state": "REVIEW_REQUIRED"
     },
