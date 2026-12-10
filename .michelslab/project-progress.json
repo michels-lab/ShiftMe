@@ -8,9 +8,9 @@
   "verified_milestones": 4,
   "total_milestones": 10,
   "previous_progress_percent": 40,
-  "current_phase": "M04 verified; detached native wallpaper engine #46 merged. #47–#49 notice coverage, worker-owned profile transactions and exact bitmap handoff awaiting final candidate integration. Physical acceptance, production trust and redistribution remain.",
-  "source_merge_sha": "981f8a4fdaf1b0b084587f66fb001fc538be19c8",
-  "candidate_source_sha": "1eb7792eb3a04c34f5c7a47de907b9b0ac16458c",
+  "current_phase": "M04 verified; #46 detached wallpaper engine and #47 discovered notices merged. #48 profile transaction and #49 bitmap handoff await exact current QA. Physical Windows, production trust and redistribution pending.",
+  "source_merge_sha": "ce4c1b4703e20267fdb2fbd87dcf1a0449a6231e",
+  "candidate_source_sha": "18ee32fcd17c9de205ef78555fd903136a2c96db",
   "owner_acceptance": false,
   "milestones": [
     {
@@ -105,8 +105,8 @@
     }
   ],
   "master_sync_status": "synced",
-  "master_sync_reason": "Central ShiftMe row reconciled on exact master main; other project rows preserved. Central governance run 48597160485 pending at observation.",
-  "next_action": "Converge #47/#48/#49 exact current QA; verify post-merge Windows gates, independent redistribution and production trust review, authorized physical Windows acceptance. No Android or release before applicable gates.",
+  "master_sync_reason": "Central reports updated and exact master main verified; first governance run 48597160485 PASS, latest 48598079830 queued.",
+  "next_action": "Converge #48/#49 exact current CI, reconcile shared wallpaper_engine.py changes before second integration; verify #47 main. Production trust, redistribution and authorized physical Windows acceptance. No Android or release.",
   "last_granada": {
     "date": "2026-12-10",
     "progress_before": 40,
@@ -132,7 +132,30 @@
           48595163040,
           48595162888
         ],
-        "main_status": "5/6 PASS, Windows CI job passed, aggregate source pending"
+        "main_status": "6/6 PASS"
+      },
+      {
+        "pr": 47,
+        "sha": "ce4c1b4703e20267fdb2fbd87dcf1a0449a6231e",
+        "candidate": "3af88705faf8ce816199678ed51859022d7ed0c1",
+        "runs": [
+          48595344109,
+          48595344291,
+          48595344171,
+          48595344270,
+          48595344228,
+          48595325901
+        ],
+        "candidate_status": "6/6 PASS",
+        "main_runs": [
+          48597661482,
+          48597661508,
+          48597661551,
+          48597661493,
+          48597661560,
+          48597661513
+        ],
+        "main_status": "queued at observation"
       }
     ],
     "verified": {
@@ -154,41 +177,36 @@
     },
     "open_candidates": [
       {
-        "pr": 47,
-        "sha": "3af88705faf8ce816199678ed51859022d7ed0c1",
-        "runs": [
-          48595344228,
-          48595344291,
-          48595344171,
-          48595344270,
-          48595344109,
-          48595325901
-        ],
-        "status": "4/5 PR PASS, Windows job PASS, source aggregate pending"
-      },
-      {
         "pr": 48,
-        "sha": "1eb7792eb3a04c34f5c7a47de907b9b0ac16458c",
+        "sha": "18ee32fcd17c9de205ef78555fd903136a2c96db",
+        "prior": "1eb7792eb3a04c34f5c7a47de907b9b0ac16458c",
+        "prior_windows_job": 149326001924,
+        "prior_result": "217 tests; 213 PASS, four separate native skips; five new PASS",
         "runs": [
-          48595262093,
-          48595262373,
-          48595262085,
-          48595262023,
-          48595262028
+          48597837925,
+          48597837853,
+          48597837766,
+          48597837749
         ],
-        "status": "4/5 PR PASS, installed Setup pending"
+        "status": "reconciled exact QA pending"
       },
       {
         "pr": 49,
-        "sha": "b683ee6a545284b4829453684cb0b440dce6f04c",
-        "runs": [
+        "sha": "5a613e3d45662ad782ea389f9923087d7549c14b",
+        "prior": "b683ee6a545284b4829453684cb0b440dce6f04c",
+        "prior_pass": [
           48596334384,
-          48596334387,
           48596334652,
-          48596334426,
           48596334305
         ],
-        "status": "exact current QA pending"
+        "runs": [
+          48597916160,
+          48597916207,
+          48597916333,
+          48597916631,
+          48597916302
+        ],
+        "status": "reconciled exact QA pending"
       }
     ],
     "release_published": false,
@@ -441,46 +459,41 @@
     ],
     "release_published": false
   },
-  "master_sync_commit": "ee740ce013337e69247f7b2ff556b348bc274dc5",
+  "master_sync_commit": "6a709f6dc04efe0ee2b25f34da3ec23f571ecc0d",
   "current_granada_candidate": {
-    "status": "Exact current #47–#49 QA pending",
+    "status": "#48/#49 reconciled, exact CI pending",
     "open_candidates": [
       {
-        "pr": 47,
-        "sha": "3af88705faf8ce816199678ed51859022d7ed0c1",
-        "runs": [
-          48595344228,
-          48595344291,
-          48595344171,
-          48595344270,
-          48595344109,
-          48595325901
-        ],
-        "status": "4/5 PR PASS, Windows job PASS, source aggregate pending"
-      },
-      {
         "pr": 48,
-        "sha": "1eb7792eb3a04c34f5c7a47de907b9b0ac16458c",
+        "sha": "18ee32fcd17c9de205ef78555fd903136a2c96db",
+        "prior": "1eb7792eb3a04c34f5c7a47de907b9b0ac16458c",
+        "prior_windows_job": 149326001924,
+        "prior_result": "217 tests; 213 PASS, four separate native skips; five new PASS",
         "runs": [
-          48595262093,
-          48595262373,
-          48595262085,
-          48595262023,
-          48595262028
+          48597837925,
+          48597837853,
+          48597837766,
+          48597837749
         ],
-        "status": "4/5 PR PASS, installed Setup pending"
+        "status": "reconciled exact QA pending"
       },
       {
         "pr": 49,
-        "sha": "b683ee6a545284b4829453684cb0b440dce6f04c",
-        "runs": [
+        "sha": "5a613e3d45662ad782ea389f9923087d7549c14b",
+        "prior": "b683ee6a545284b4829453684cb0b440dce6f04c",
+        "prior_pass": [
           48596334384,
-          48596334387,
           48596334652,
-          48596334426,
           48596334305
         ],
-        "status": "exact current QA pending"
+        "runs": [
+          48597916160,
+          48597916207,
+          48597916333,
+          48597916631,
+          48597916302
+        ],
+        "status": "reconciled exact QA pending"
       }
     ],
     "progress_before": 40,
