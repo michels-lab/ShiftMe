@@ -208,8 +208,9 @@ def remote_snapshot(repo, world, revision, snapshot, remote, branch):
     ref = "refs/heads/" + branch
     git(repo, "fetch", "--no-tags", remote, ref)
     commit = git(repo, "rev-parse", "--verify", "FETCH_HEAD^{commit}").decode("ascii").strip()
-    if not COMMIT.fullmatch(commit):
-        raise ValueError("Invalid fetched commit")
+    advertised = git(repo, "ls-remote", "--exit-code", remote, ref).decode("ascii").strip().splitlines()
+    if (not COMMIT.fullmatch(commit) or advertised != [commit + "\t" + ref]):
+        raise ValueError("Remote branch moved or fetched commit does not match; retry verification")
     prefix = "artwork-source/" + slug(world) + "/" + slug(revision) + "/"
     listing = git(repo, "ls-tree", "-r", "-z", commit, "--", prefix)
     actual = {}
@@ -260,6 +261,9 @@ def prepare(repo, world, revision, destination, remote, branch, name, descriptio
     entry = production_entry(manifest, name, description)
     commit = remote_snapshot(repo, world, revision, snapshot, remote, branch)
     destination = checked_path(destination)
+    original = original_dir(repo, world, revision).resolve()
+    if destination.resolve().is_relative_to(original):
+        raise ValueError("Production staging cannot modify the original revision")
     with new_directory(destination) as stage:
         pack = stage / "branding" / "wallpaper-packs" / world
         pack.mkdir(parents=True)
