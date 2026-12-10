@@ -61,7 +61,7 @@ class DisplayAdapter:
         data=render(read_bmp(path),self.size(),mode)
         parent=self.root/"generated"
         cache=parent/"display"
-        if parent.is_symlink() or cache.is_symlink():
+        if any(p.is_symlink() or (hasattr(p,"is_junction") and p.is_junction()) for p in (parent,cache)):
             raise ValueError("Unsafe display cache link")
         dest=cache/(sha256(data).hexdigest()+".bmp")
         if dest.is_symlink():
@@ -81,8 +81,11 @@ class DisplayAdapter:
                               key=lambda p:p.stat().st_mtime_ns,reverse=True)
             for old in candidates[CACHE_KEEP-1:]:
                 try:
-                    old.unlink()
-                except OSError:
+                    # A hash-shaped name alone is not proof of managed content.
+                    # Preserve unknown/damaged files and any non-verified bytes.
+                    if sha256(read_bmp(old)).hexdigest()+".bmp"==old.name:
+                        old.unlink()
+                except (OSError,ValueError):
                     pass
         except OSError:
             pass
