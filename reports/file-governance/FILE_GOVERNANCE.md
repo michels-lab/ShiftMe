@@ -5,7 +5,7 @@ No file is auto-deleted or declared unused.
 
 ## Coverage
 
-Tracked: 124; classified: 119; readable documents: 10; above read cap: 0; findings: 1.
+Tracked: 124; classified: 119; readable documents: 10; above read cap: 0; findings: 2.
 
 ## File roles
 
@@ -25,6 +25,7 @@ Tracked: 124; classified: 119; readable documents: 10; above read cap: 0; findin
 
 ## Findings (human review required)
 
+- **REVIEW / POTENTIAL_UNLOGGED_CHANGES** PROJECT_LOG.md: 5 implementation/config paths changed since this log's last commit; examples: shiftme/__main__.py, shiftme/theme_draft.py, shiftme/theme_editor.py, tests/test_gallery_editor.py, tests/test_ui.py. Next: Inspect diffs and reconcile only meaningful decisions/results in the canonical log (ID b0986fb687a76f2c)
 - **REVIEW / POTENTIAL_UNLOGGED_CHANGES** docs/INFRASTRUCTURE_AUDIT.md: 76 implementation/config paths changed since this log's last commit; examples: .gitattributes, .github/workflows/windows-approved-setup.yml, .github/workflows/windows-cross-version-upgrade.yml, .github/workflows/windows-native-runtime.yml, .github/workflows/windows-package-smoke.yml, .gitignore. Next: Inspect diffs and reconcile only meaningful decisions/results in the canonical log (ID 0ff5e452abd2ae32)
 
 Complete path → purpose/role/certainty list lives in FILE_GOVERNANCE.json. SUMMARY.json has counts only for master polling.

@@ -8,9 +8,9 @@
   "verified_milestones": 4,
   "total_milestones": 10,
   "previous_progress_percent": 40,
-  "current_phase": "M04 verified; #31 verified signed-update preparation integrated (production signer absent), #32 per-monitor native and mixed synthetic integrated and exact main PASS, #33 actual bilingual interactive installed launch and shortcut validation integrated after exact candidate 3/3 PASS. Physical Windows and signer/feed remain pending.",
-  "source_merge_sha": "26235d6e4bdcbf1649d671dc76bb0009ed9137c9",
-  "candidate_source_sha": "8e85f69a1db66c3c99449e2832320f2a342eeb31",
+  "current_phase": "M04 verified. #34 batch six-image editor integrated, exact candidate/main PASS. #35 real signed-version handoff candidate and #36 independent backup verification candidate. Physical Windows and production signing gates remain.",
+  "source_merge_sha": "1eb602f00d7394f50ecf9db72f8fa5514e548f04",
+  "candidate_source_sha": "efcadf8e2f431095193519c3786316af47af78b1",
   "owner_acceptance": false,
   "milestones": [
     {
@@ -104,11 +104,11 @@
       "evidence": []
     }
   ],
-  "master_sync_status": "merged_checkpoint",
-  "master_sync_reason": "Master PR #215 merged at b9890c694d33674a5ca26d524deab13be037cad7, exact candidate governance run 48472026705 PASS; central receipt includes #31–33 and exact #33 main 4/4 PASS.",
-  "next_action": "Complete production signer/feed and native/static redistribution review; physical Windows login/power/mixed-monitor/removable-media acceptance. No Android before Windows acceptance.",
+  "master_sync_status": "blocked",
+  "master_sync_reason": "MASTER_SYNC_BLOCKED: master checkpoint #215 precedes #34 and current candidates; reconcile final observed evidence.",
+  "next_action": "Verify real ephemeral signed handoff and independent backup verifier; production signer/feed, redistribution review and physical Windows acceptance remain.",
   "last_granada": {
-    "date": "2026-12-09",
+    "date": "2026-12-10",
     "progress_before": 40,
     "progress_after": 40,
     "merged_prs": [
@@ -304,6 +304,28 @@
         ],
         "main_status": "4/4 PASS",
         "setup_job": 148895964029
+      },
+      {
+        "pr": 34,
+        "sha": "1eb602f00d7394f50ecf9db72f8fa5514e548f04",
+        "candidate": "efcadf8e2f431095193519c3786316af47af78b1",
+        "runs": [
+          48563508802,
+          48563508655,
+          48563508461,
+          48563508454,
+          48563508438,
+          48563493039
+        ],
+        "main_runs": [
+          48564023764,
+          48564023745,
+          48564023727,
+          48564023685,
+          48564023668,
+          48564023661
+        ],
+        "main_status": "6/6 PASS"
       }
     ],
     "verified": {

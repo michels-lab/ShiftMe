@@ -20,11 +20,11 @@
     "workflow": 7
   },
   "finding_counts": {
-    "POTENTIAL_UNLOGGED_CHANGES": 1
+    "POTENTIAL_UNLOGGED_CHANGES": 2
   },
-  "finding_total": 1,
-  "inventory_fingerprint": "65eb7aeb382fcbc13cbd28887bddb3333b3e75f953741d2d213688eef67b4a54",
-  "evidence_fingerprint": "65d3d56995329e7bed6797cee3f9edcae796cbe34084fc8726099ed531ede14c",
+  "finding_total": 2,
+  "inventory_fingerprint": "59c48c16712677b25374aa1faae5d05e576b251fbd4dfcae6688eb348e0b40ae",
+  "evidence_fingerprint": "d685303a02fa828197b3281e12f25bab22518ffac6d80219c117878469ebfa2e",
   "files": [
     {
       "path": ".gitattributes",
@@ -220,7 +220,7 @@
       "role": "index",
       "purpose": "navigation/onboarding",
       "certainty": "rule",
-      "blob": "85c09952d63e9daffc7850c0b5833e26d64670bc"
+      "blob": "76f1113464d0c612c2e90fad3bd29b19685bced3"
     },
     {
       "path": "branding/README.md",
@@ -367,7 +367,7 @@
       "role": "source",
       "purpose": "code/test implementation",
       "certainty": "rule",
-      "blob": "e2d13ec060ba2ecee339f5b4ecb114527ba22b13"
+      "blob": "dfef7bdcef3ee2ba28bb2d75bdea307572582b69"
     },
     {
       "path": "shiftme/about.py",
@@ -500,14 +500,14 @@
       "role": "source",
       "purpose": "code/test implementation",
       "certainty": "rule",
-      "blob": "f8a89260e564e0233e562984f771fc1449d8b684"
+      "blob": "ca0151192f4147649a394ec18eab616a24f34200"
     },
     {
       "path": "shiftme/theme_editor.py",
       "role": "source",
       "purpose": "code/test implementation",
       "certainty": "rule",
-      "blob": "cefd6830d5c9228bf92ae5a51a192580a71e8a54"
+      "blob": "64676981366f841a1dcb8b43c2e936d823efdf9e"
     },
     {
       "path": "shiftme/tray.py",
@@ -598,7 +598,7 @@
       "role": "test",
       "purpose": "code/test implementation",
       "certainty": "rule",
-      "blob": "cc342891dac45c695ff76529e8cc87e71f391dc2"
+      "blob": "17d2f2c4bd464ba7c6d6c3474f51a1e1d9f310d2"
     },
     {
       "path": "tests/test_library_recovery.py",
@@ -689,7 +689,7 @@
       "role": "test",
       "purpose": "code/test implementation",
       "certainty": "rule",
-      "blob": "201bbe2dba98904ea1cd264b4256227b570532b0"
+      "blob": "b12ef88d9ee9082bd10a141ebd2ba6536b6a04e0"
     },
     {
       "path": "tests/test_update_install.py",
@@ -861,6 +861,15 @@
     }
   ],
   "findings": [
+    {
+      "id": "b0986fb687a76f2c",
+      "code": "POTENTIAL_UNLOGGED_CHANGES",
+      "severity": "review",
+      "path": "PROJECT_LOG.md",
+      "observation": "5 implementation/config paths changed since this log's last commit; examples: shiftme/__main__.py, shiftme/theme_draft.py, shiftme/theme_editor.py, tests/test_gallery_editor.py, tests/test_ui.py",
+      "recommendation": "Inspect diffs and reconcile only meaningful decisions/results in the canonical log",
+      "state": "REVIEW_REQUIRED"
+    },
     {
       "id": "0ff5e452abd2ae32",
       "code": "POTENTIAL_UNLOGGED_CHANGES",
