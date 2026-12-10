@@ -78,6 +78,19 @@ def embedded(exe,packages,stdlib):
         raise ValueError("Missing exact ShiftMe embedded module inventory")
     return entries,python
 
+def notice_records(dist):
+    """The same upstream record selection drives inventory and collection."""
+    result=[]
+    for rel in dist.files or ():
+        parts=[x.casefold() for x in rel.parts]
+        if not any(x.endswith(".dist-info") for x in parts):
+            continue
+        if "licenses" not in parts and not rel.name.casefold().startswith(("license","copying","notice","copyright","authors")):
+            continue
+        safe_entry(str(rel).replace("\\","/"))
+        result.append(rel)
+    return sorted(result,key=lambda x:str(x).replace("\\","/").casefold())
+
 def distribution_metadata(name):
     d=md.distribution(name)
     metadata=d.metadata
@@ -86,9 +99,7 @@ def distribution_metadata(name):
     return {"name":metadata.get("Name") or name,"version":d.version,
         "license_expression":expression if expression and len(expression)<=512 else None,
         "license_classifiers":sorted(x for x in metadata.get_all("Classifier",[]) if x.startswith("License ::")),
-        "notice_records":sorted(safe_entry(str(x).replace("\\","/")) for x in d.files or ()
-            if any(part.lower().endswith(".dist-info") for part in x.parts)
-            and ("licenses" in [part.lower() for part in x.parts] or x.name.lower().startswith(("license","copying","notice"))))}
+        "notice_records":[str(x).replace("\\","/") for x in notice_records(d)]}
 
 def inventory(bundle):
     from PIL import features
