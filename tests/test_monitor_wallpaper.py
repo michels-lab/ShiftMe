@@ -119,3 +119,47 @@ class MonitorTests(unittest.TestCase):
         with self.assertRaisesRegex(OSError,"prior wallpapers restored"):
             self.adapter.apply(self.source,"fit_all")
         self.assertEqual(self.os.paths,{"left":str(self.old),"right":str(self.old)})
+
+import os
+import gc
+
+@unittest.skipUnless(os.environ.get("SHIFTME_UI_SMOKE")=="1","Requires Tk display")
+class MonitorUI(unittest.TestCase):
+    def test_explicit_modes_and_primary_fallback_in_real_tk(self):
+        import tkinter as tk
+        from shiftme.__main__ import App
+        from unittest.mock import patch
+        from shiftme.core import PHASES
+        with tempfile.TemporaryDirectory() as tmp:
+            root=Path(tmp)
+            old=root/"old.bmp"; old.write_bytes(scene("night",32,18))
+            desktop=Desktop(old)
+            desktop.rows=[Monitor("left",(-160,0,0,90)),Monitor("right",(0,0,90,160))]
+            window=tk.Tk(); app=None
+            primary=[]
+            try:
+                app=App(window,root,adapter=primary.append,start_timer=False,monitor_backend=lambda:nullcontext(desktop))
+                app.display_var.set("Ajustar todas")
+                app.show_preview()
+                window.update()
+                self.assertTrue(app.preview.cget("image"))
+                self.assertEqual(desktop.calls,[])
+                self.assertTrue(app.save())
+                self.assertEqual(load_settings(root).display_mode,"fit_all")
+                self.assertFalse(load_settings(root).automatic)
+                app.apply()
+                self.assertEqual(len(desktop.calls),2)
+                self.assertEqual(primary,[])
+                with patch("shiftme.__main__.messagebox.showinfo") as info:
+                    app.inspect_displays()
+                    self.assertIn("160 × 90",info.call_args.args[1])
+                    self.assertIn("90 × 160",info.call_args.args[1])
+                app.display_var.set("Windows")
+                app.apply()
+                self.assertEqual(len(primary),1)
+                self.assertEqual(len(desktop.calls),2)
+            finally:
+                if app is not None: app.quit()
+                else: window.destroy()
+                del app,window
+                gc.collect()
