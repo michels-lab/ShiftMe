@@ -282,6 +282,17 @@ def prepare(repo, world, revision, destination, remote, branch, name, descriptio
     return destination
 
 
+def require_shiftme_remote(repo, remote):
+    """CLI production evidence must target ShiftMe itself, not a local mirror or other app."""
+    if not re.fullmatch(r"[A-Za-z0-9][A-Za-z0-9_.-]{0,63}", remote):
+        raise ValueError("Invalid configured Git remote name")
+    url = git(repo, "remote", "get-url", remote).decode("utf-8").strip().lower()
+    allowed = {"https://github.com/michels-lab/shiftme", "git@github.com:michels-lab/shiftme",
+               "ssh://git@github.com/michels-lab/shiftme"}
+    if url.removesuffix(".git") not in allowed:
+        raise ValueError("Production verification requires the canonical michels-lab/ShiftMe GitHub remote")
+
+
 def main(argv=None):
     parser = argparse.ArgumentParser(description=__doc__)
     parser.add_argument("--repo", type=Path, default=Path.cwd())
@@ -303,6 +314,8 @@ def main(argv=None):
             command.add_argument("--approval", required=True)
     args = parser.parse_args(argv)
     try:
+        if args.action in ("verify", "prepare"):
+            require_shiftme_remote(args.repo, args.remote)
         if args.action == "capture":
             output = capture(args.repo, args.world, args.revision, args.source, args.provenance)
             print("LOCAL_ORIGINALS_PRESERVED", output)
