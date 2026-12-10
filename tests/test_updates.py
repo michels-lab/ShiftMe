@@ -89,3 +89,10 @@ class Updates(unittest.TestCase):
                 self.fail("Untrusted PE identity was read")
             with self.assertRaisesRegex(ValueError,"trust failed"):
                 verify_installer(p,r,signer_pin="a"*64,signature=rejected,identity=forbidden)
+
+    def test_inno_fixed_width_product_padding_only(self):
+        from shiftme.windows_signature import product_name
+        self.assertEqual(product_name("ShiftMe"+" "*53+"\x00"),"ShiftMe")
+        for value in (" ShiftMe","ShiftMe\t","ShiftMeX ","shiftme ","ShiftMe\u00a0"):
+            self.assertNotEqual(product_name(value),"ShiftMe")
+        with self.assertRaises(ValueError): product_name("ShiftMe\x00Other")

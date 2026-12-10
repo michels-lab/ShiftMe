@@ -98,6 +98,13 @@ class FixedInfo(c.Structure):
     _fields_=[(name,w.DWORD) for name in ("signature","structVersion","fileMS","fileLS",
         "productMS","productLS","flagsMask","flags","os","type","subtype","dateMS","dateLS")]
 
+def product_name(chars):
+    """Inno Setup pads the fixed-width resource with ASCII spaces."""
+    name,sep,tail=chars.partition("\x00")
+    if sep and tail.strip("\x00"):
+        raise ValueError("Invalid trailing product-name data")
+    return name.rstrip(" ")
+
 def installer_identity(path):
     """Read the fixed numeric file version and all declared product strings."""
     require_windows()
@@ -139,13 +146,7 @@ def installer_identity(path):
         p,count=lookup(key,2)
         if count>256:
             raise ValueError("Oversized product name")
-        # VerQueryValue reports a character count including the terminator;
-        # stop at the first NUL and reject any nonzero trailing units.
-        chars=c.wstring_at(p,count)
-        name,sep,tail=chars.partition("\x00")
-        if sep and tail.strip("\x00"):
-            raise ValueError("Invalid trailing product-name data")
-        names.add(name)
+        names.add(product_name(c.wstring_at(p,count)))
     if len(names)!=1:
         raise ValueError("Ambiguous installer product identity")
     return names.pop(),version

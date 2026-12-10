@@ -75,6 +75,27 @@ class MonitorAdapter:
         with self.backend() as desktop:
             return topology(desktop.monitors())
 
+    def diagnostics(self):
+        """Read geometry, policy and restorable state without changing wallpaper."""
+        with self.backend() as desktop:
+            rows=topology(desktop.monitors())
+            status,position=desktop.status(),desktop.position()
+            # Do not read image bytes or expose the returned wallpaper paths.
+            if status!=1:
+                reason="not-static"
+            elif position not in (2,3,4):
+                reason="unsupported-position"
+            elif any(not isinstance(v,str) or not v or not Path(v).is_file()
+                     for v in (desktop.wallpaper(m.device) for m in rows)):
+                reason="not-restorable"
+            else:
+                reason="ready"
+            if topology(desktop.monitors())!=rows or desktop.status()!=status or desktop.position()!=position:
+                raise ValueError("Monitor configuration changed during inspection")
+            return {"screens":[{"width":m.size[0],"height":m.size[1],
+                                "x":m.rect[0],"y":m.rect[1]} for m in rows],
+                    "windows_status":status,"windows_position":position,"per_monitor":reason}
+
     def apply(self,source,mode):
         if mode not in ALL_MODES:
             raise ValueError("Invalid per-monitor mode")
