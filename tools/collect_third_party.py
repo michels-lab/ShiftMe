@@ -64,7 +64,9 @@ def main():
     native=inventory(bundle,environment_sources(python_root),system_root=Path(os.environ["SystemRoot"])/"System32" if os.name=="nt" else None)
     if {x["path"]:x["sha256"] for x in native["binaries"]}!={x["path"]:x["sha256"] for x in binary}:
         raise ValueError("Native inventory differs from exact bundled binary hashes")
-    (dest/"native-provenance.json").write_text(json.dumps(native,indent=2)+"\\n",encoding="utf-8")
+    (dest/"native-provenance.json").write_text(json.dumps(native,indent=2)+"\n",encoding="utf-8")
+    if json.loads((dest/"native-provenance.json").read_text(encoding="utf-8"))!=native:
+        raise ValueError("Native provenance serialization mismatch")
     detail=io.StringIO()
     features.pilinfo(out=detail)
     data={"status":"NOTICE_COLLECTION_ONLY_RELEASE_REVIEW_REQUIRED","python":platform.python_version(),
