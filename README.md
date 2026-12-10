@@ -13,7 +13,7 @@ Run deterministic tests:
 
     python -m unittest discover -s tests -v
 
-The default scene is generated locally. Import six JPEG, PNG or BMP images, give the collection a name, and select it from the gallery. Originals are retained byte-for-byte, normalized BMP is used for Windows, and the active theme and schedule can be exported to a new .shiftme file. Portable import disables automatic changes. Missing/corrupt settings recovery requires explicit selection of a valid previous generation. Automatic updates are opt-in; the app must remain running. Preferences and imported images live under LocalAppData/ShiftMe. No network, account, cloud storage or telemetry is implemented.
+The default scene is generated locally. Import six JPEG, PNG or BMP images, give the collection a name, and select it from the gallery. Originals are retained byte-for-byte, normalized BMP is used for Windows, and the active theme and schedule can be exported to a new .shiftme file. Portable import disables automatic changes. Missing/corrupt settings recovery requires explicit selection of a valid previous generation. Automatic updates are opt-in; the app must remain running. Preferences and imported images live under LocalAppData/ShiftMe. No account, cloud storage or telemetry is implemented. Update discovery only makes an anonymous public GitHub request after manual action or explicit opt-in for automatic checks.
 
 This is source development, not a stable release or installer. Actual Windows wallpaper readback, full-library/off-device disaster recovery, startup, approved visual identity, packaging, Android and synchronization remain pending.
 
@@ -65,3 +65,7 @@ Six-image package contract: 00:00 madrugada, 06:00 amanecer, 09:00 mañana, 12:0
 ## Installed six-phase migration candidate
 
 Version 0.2.0 is an internal source version, not a published release. The installed lifecycle gate exercises actual registered startup and injects native resume/display messages on an isolated Windows desktop. Interactive English installation is exercised separately from localized consent/cancel flow. Physical sleep, actual login, mixed-monitor, signed update and third-party review remain pending; no release is implied.
+
+## Windows update discovery
+
+The fixed header opens the stable Windows update panel. It checks the public release endpoint on request, optionally at startup/resume with six-hour throttling, and reports unavailable rather than current if no stable release is published. The local network-consent file defaults off and is intentionally not transferred by theme/library imports. No credentials or profile data are sent. Release metadata is bounded and origin-checked; SHA-256 and an independently approved trusted Authenticode signer are required for future local installer verification. No signer is approved and no binary is downloaded or executed by the application. Signed feed publication, restore-point-before-install and installer handoff remain explicit pending gates.

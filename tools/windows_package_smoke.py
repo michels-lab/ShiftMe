@@ -293,6 +293,25 @@ def main():
                     time.sleep(.1)
                 if find_window(process.pid,"Acerca de ShiftMe"):
                     raise RuntimeError("About did not close")
+            # Actual update panel opened from the foreground, without network consent.
+            activate(home)
+            keyboard=user.keybd_event
+            keyboard.argtypes=(wintypes.BYTE,wintypes.BYTE,wintypes.DWORD,ctypes.c_size_t)
+            keyboard.restype=None
+            keyboard(0x11,0,0,0); keyboard(0x55,0,0,0)
+            keyboard(0x55,0,2,0); keyboard(0x11,0,2,0)
+            update=wait_window(process,"Actualizaciones de ShiftMe",10)
+            if not user.SetWindowPos(update,None,20,20,470,315,0x0040):
+                raise RuntimeError("Cannot place update panel")
+            time.sleep(.3)
+            evidence["update_panel"]=capture(update,out,"updates","initial",artifact_digest)
+            if not user.PostMessageW(update,0x0010,0,0):
+                raise RuntimeError("Cannot close update panel")
+            end=time.monotonic()+5
+            while find_window(process.pid,"Actualizaciones de ShiftMe") and time.monotonic()<end:
+                time.sleep(.1)
+            if find_window(process.pid,"Actualizaciones de ShiftMe") or (profile/"ShiftMe"/"updates-consent.json").exists():
+                raise RuntimeError("Update panel close or default no-consent invariant failed")
             # Source default is paused. Verify normal app wrote only disposable cache.
             if (profile/"ShiftMe"/"settings.json").exists():
                 raise RuntimeError("Startup unexpectedly wrote settings")
