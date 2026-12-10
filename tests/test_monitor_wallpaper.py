@@ -81,3 +81,41 @@ class MonitorTests(unittest.TestCase):
             expected=Settings(display_mode=mode)
             save_settings(self.root,expected)
             self.assertEqual(load_settings(self.root),expected)
+
+    def test_portable_library_preserves_new_mode_and_pauses(self):
+        from shiftme.full_backup import export_library, import_library
+        from shiftme.library import create_theme, originals
+        from shiftme.core import PHASES
+        profile=self.root/"profile"; profile.mkdir()
+        images={p:scene(p,32,18) for p in PHASES}
+        ident=create_theme(profile,"Mixed display",images)
+        settings=Settings(theme=ident,display_mode="fill_all",automatic=True)
+        save_settings(profile,settings)
+        backup=self.root/"mixed.shiftmelibrary"
+        export_library(profile,settings,backup)
+        dest=self.root/"restored"; dest.mkdir()
+        actual,count=import_library(dest,backup,Settings())
+        self.assertEqual(count,1)
+        self.assertEqual(actual.display_mode,"fill_all")
+        self.assertFalse(actual.automatic)
+        self.assertEqual(originals(dest,actual.theme)[1],images)
+
+    def test_topology_change_after_first_write_rolls_back(self):
+        initial=list(self.os.rows)
+        def monitors():
+            return initial if not self.os.calls else initial[:1]
+        self.os.monitors=monitors
+        with self.assertRaisesRegex(OSError,"prior wallpapers restored"):
+            self.adapter.apply(self.source,"fill_all")
+        self.assertEqual(self.os.paths,{"left":str(self.old),"right":str(self.old)})
+
+    def test_readback_mismatch_restores(self):
+        actual=self.os.wallpaper
+        def observed(device):
+            if device=="right" and self.os.paths[device]!=str(self.old):
+                return str(self.old)
+            return actual(device)
+        self.os.wallpaper=observed
+        with self.assertRaisesRegex(OSError,"prior wallpapers restored"):
+            self.adapter.apply(self.source,"fit_all")
+        self.assertEqual(self.os.paths,{"left":str(self.old),"right":str(self.old)})

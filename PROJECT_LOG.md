@@ -134,3 +134,11 @@ Exact main `b739a7da360c7c2ccc86335c652600128d09f161` 5/5 SUCCESS: 48425798045/4
 ### Final integration checkpoint
 
 #30 reconciled exact 4/4 PASS (48455117652/48455117787/48455117618/48455108376), merged `4fff382611612304f4344ce06f3b39c54bef2ca7`; exact main runs 48455491933/48455491866/48455491857/48455491914 in progress at observation. Master #189 exact governance 48455375518 PASS, merged `f375a68bdc2dfe5db4b6126cd39ba8ac4beb907d`; 40% verified in central main dashboard through #29 checkpoint. Post-merge master governance 48455500220 pending; central evidence refresh for #30 remains. No stable release or physical acceptance.
+
+## 2026-12-09 — Verified update preparation Granada candidate
+
+40% (4/10). #30 exact main 4/4 SUCCESS (48455491933/48455491866/48455491857/48455491914). Implement explicit local signed installer staging, verified independent pre-update library export, cancellation and exact profile/backup revalidation after normal app exit, interactive handoff protected against write/delete. No production signer approved; real signed handoff unavailable. Candidate tests pending. No Android, release or physical acceptance. No analyst log in observed tree; independent native redistribution review remains recommended.
+
+### Signed update preparation integrated; monitor candidate
+
+#31 corrected candidate `39079797786006d240ebed92e65e3063f89668ab` 6/6 SUCCESS (48469733104/48469732752/48469732747/48469732737/48469732680/48469725849); merged `569b6b75d0eb314f32ae30fa754345a4b2675820`. Reconciliation protects exact library-content identity as well as archive digest and prevents backup inside installation; no production signer approved. #32 optional per-monitor rendering and native IDesktopWallpaper topology/readback, rollback, portable settings and mixed geometry tests, reconciled with #31. Candidate QA pending. Physical owner device, signed update and redistribution clearance remain pending. 40% (4/10), no release.
