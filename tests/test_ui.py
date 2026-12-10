@@ -489,3 +489,30 @@ class UISmoke(unittest.TestCase):
                 else: win.destroy()
                 del app,win
                 gc.collect()
+
+    def test_runtime_diagnostics_explicit_export_without_wallpaper_mutation(self):
+        import tkinter as tk
+        import json
+        from unittest.mock import patch
+        from shiftme.__main__ import App
+        with tempfile.TemporaryDirectory() as tmp:
+            root=Path(tmp)/"profile"; win=tk.Tk(); app=None
+            try:
+                app=App(win,root,adapter=lambda _:self.fail("Diagnostic must not apply"),start_timer=False)
+                win.geometry("680x720"); win.update()
+                self.assertTrue(app.diagnostics_button.winfo_ismapped())
+                self.assertLessEqual(app.diagnostics_button.winfo_rootx()+app.diagnostics_button.winfo_width(),win.winfo_rootx()+win.winfo_width())
+                out=Path(tmp)/"diagnostic.json"
+                with patch("shiftme.__main__.messagebox.askyesno",return_value=False),patch("shiftme.__main__.filedialog.asksaveasfilename") as chooser:
+                    app.runtime_diagnostics(); chooser.assert_not_called()
+                with patch("shiftme.__main__.messagebox.askyesno",return_value=True),patch("shiftme.__main__.filedialog.asksaveasfilename",return_value=str(out)):
+                    app.runtime_diagnostics()
+                data=json.loads(out.read_text())
+                self.assertEqual(data["events"][0]["event"],"session-start")
+                self.assertFalse(data["current"]["automatic"])
+                self.assertNotIn(str(root),out.read_text())
+            finally:
+                if app is not None: app.quit()
+                else: win.destroy()
+                del app,win
+                gc.collect()
