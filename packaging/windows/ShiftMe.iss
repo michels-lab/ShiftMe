@@ -12,6 +12,11 @@
 AppId={{D83AF497-DF51-4BCC-9FB7-9F117172AF65}
 AppName=ShiftMe
 AppVersion={#AppVersion}
+VersionInfoVersion={#AppVersion}.0
+VersionInfoProductName=ShiftMe
+VersionInfoProductVersion={#AppVersion}.0
+VersionInfoTextVersion={#AppVersion}
+VersionInfoProductTextVersion={#AppVersion}
 AppPublisher=Michel's Lab
 DefaultDirName={localappdata}\Programs\ShiftMe
 DefaultGroupName=ShiftMe

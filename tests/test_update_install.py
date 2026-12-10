@@ -27,9 +27,9 @@ class UpdateInstallTests(unittest.TestCase):
         save_settings(self.root,self.settings)
         self.release=candidate()
     def prepare(self):
-        return prepare(self.root,self.release,self.source,self.backup,signer_pin=PIN,signature=lambda _:PIN)
+        return prepare(self.root,self.release,self.source,self.backup,signer_pin=PIN,signature=lambda _:PIN,identity=lambda _:("ShiftMe","0.3.0.0"))
     def launch(self,prepared,launch):
-        return handoff(self.root,prepared,signer_pin=PIN,signature=lambda _:PIN,protect=lambda _:nullcontext(),launch=launch)
+        return handoff(self.root,prepared,signer_pin=PIN,signature=lambda _:PIN,identity=lambda _:("ShiftMe","0.3.0.0"),protect=lambda _:nullcontext(),launch=launch)
     def test_no_signer_no_side_effect(self):
         with self.assertRaises(ValueError):
             prepare(self.root,self.release,self.source,self.backup)
@@ -60,13 +60,13 @@ class UpdateInstallTests(unittest.TestCase):
         with self.assertRaises(ValueError): self.launch(p,forbidden)
     def test_wrong_signature_no_backup_no_candidate(self):
         with self.assertRaises(ValueError):
-            prepare(self.root,self.release,self.source,self.backup,signer_pin=PIN,signature=lambda _:"b"*64)
+            prepare(self.root,self.release,self.source,self.backup,signer_pin=PIN,signature=lambda _:"b"*64,identity=lambda _:("ShiftMe","0.3.0.0"))
         self.assertFalse(self.backup.exists())
         self.assertEqual(list((self.root/"update-staging").iterdir()),[])
     def test_cancel_cleanup_and_no_overwrite(self):
         def cancel(*a): raise ValueError("cancel fixture")
         with self.assertRaises(ValueError):
-            prepare(self.root,self.release,self.source,self.backup,signer_pin=PIN,signature=lambda _:PIN,progress=cancel)
+            prepare(self.root,self.release,self.source,self.backup,signer_pin=PIN,signature=lambda _:PIN,identity=lambda _:("ShiftMe","0.3.0.0"),progress=cancel)
         self.assertFalse(self.backup.exists())
         self.backup.write_bytes(b"keep")
         with self.assertRaises(FileExistsError): self.prepare()
