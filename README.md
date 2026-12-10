@@ -69,3 +69,7 @@ Version 0.2.0 is an internal source version, not a published release. The instal
 ## Windows update discovery
 
 The fixed header opens the stable Windows update panel. It checks the public release endpoint on request, optionally at startup/resume with six-hour throttling, and reports unavailable rather than current if no stable release is published. The local network-consent file defaults off and is intentionally not transferred by theme/library imports. No credentials or profile data are sent. Release metadata is bounded and origin-checked; SHA-256 and an independently approved trusted Authenticode signer are required for future local installer verification. No signer is approved and no binary is downloaded or executed by the application. Signed feed publication, restore-point-before-install and installer handoff remain explicit pending gates.
+
+## Per-monitor Windows modes (candidate)
+
+Ajustar todas / Rellenar todas adapt one phase image independently for each detected monitor, with bounded rendering, readback and rollback. The existing Windows/primary fit/fill modes remain unchanged. Per-monitor mode requires enabled static wallpaper, a restorable previous image on every monitor and compatible Windows global placement (Stretch, Fit or Fill); it never changes global placement or registry policy. The Pantallas action lists real monitor dimensions and positions. The primary preview remains a reference. Mixed physical monitors, sleep and topology changes on owner hardware remain separate acceptance gates.
