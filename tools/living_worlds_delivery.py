@@ -3,8 +3,6 @@
 No network requests, product profile access, placeholder art, or automatic
 wallpaper activation. The normal application importer remains authoritative.
 """
-from dataclasses import replace
-from hashlib import sha256
 from html import escape
 import json
 from pathlib import Path
