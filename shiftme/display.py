@@ -5,7 +5,8 @@ from pathlib import Path
 import re
 from PIL import Image, ImageOps
 from .core import MAX_IMAGE, bmp_info, read_bmp
-from .render_cache import CachePreparation
+from .render_cache import (CachePreparation,safe_generated_cache,
+    verified_target,prune_after_success,managed_files)
 
 MAX_SIDE = 4096
 CACHE_NAME = re.compile(r"[0-9a-f]{64}\.bmp")
@@ -44,55 +45,33 @@ def preview(data, size, mode):
         w,h=max(1,round(w*315/h)),315
     return render(data,(w,h),mode)
 
-def managed_files(cache):
-    if not cache.exists():
-        return []
-    return [p for p in cache.iterdir() if CACHE_NAME.fullmatch(p.name)
-            and not p.is_symlink() and p.is_file()]
-
 class DisplayAdapter:
     def __init__(self, root, adapter, size):
         self.root=Path(root)
         self.adapter=adapter
         self.size=size
     def apply(self,path,mode,*,size=None,before_apply=None):
+        # Legacy/headless path adapter; production uses apply_bitmap below.
         if mode=="system":
             if before_apply is not None:
                 before_apply()
             self.adapter(path)
             return
-        data=render(read_bmp(path),self.size() if size is None else size,mode)
-        parent=self.root/"generated"
-        cache=parent/"display"
-        if any(p.is_symlink() or (hasattr(p,"is_junction") and p.is_junction()) for p in (parent,cache)):
-            raise ValueError("Unsafe display cache link")
-        dest=cache/(sha256(data).hexdigest()+".bmp")
-        if dest.is_symlink():
-            raise ValueError("Unsafe rendered image link")
-        if not dest.exists() and len(managed_files(cache))>=2*CACHE_KEEP:
-            raise OSError("Display cache full after failed applications; restore OS wallpaper and clear generated cache")
-        try:
-            valid=read_bmp(dest)==data
-        except (OSError,ValueError):
-            valid=False
+        return self.apply_bitmap(read_bmp(path),mode,size=size,before_apply=before_apply)
+
+    def apply_bitmap(self,raw,mode,*,size=None,before_apply=None):
+        bmp_info(raw)
+        if mode=="system":
+            data=raw
+            cache=safe_generated_cache(self.root,"verified")
+        else:
+            data=render(raw,self.size() if size is None else size,mode)
+            cache=safe_generated_cache(self.root,"display")
         with CachePreparation() as preparation:
-            if not valid:
-                preparation.write(dest,data)
+            dest=verified_target(cache,data,preparation,limit=2*CACHE_KEEP)
             if before_apply is not None:
                 before_apply()
             preparation.retain()
             self.adapter(dest)
-        # Only after successful application; leave previous data on failure.
-        try:
-            candidates=sorted((p for p in managed_files(cache) if p!=dest),
-                              key=lambda p:p.stat().st_mtime_ns,reverse=True)
-            for old in candidates[CACHE_KEEP-1:]:
-                try:
-                    # A hash-shaped name alone is not proof of managed content.
-                    # Preserve unknown/damaged files and any non-verified bytes.
-                    if sha256(read_bmp(old)).hexdigest()+".bmp"==old.name:
-                        old.unlink()
-                except (OSError,ValueError):
-                    pass
-        except OSError:
-            pass
+        prune_after_success(cache,dest,CACHE_KEEP)
+        return dest
