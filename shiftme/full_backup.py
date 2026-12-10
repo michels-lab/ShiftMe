@@ -130,8 +130,10 @@ def archive_digest(handle,on_progress=None):
     handle.seek(0)
     return sha.hexdigest()
 
-def inspect_library(path, *, with_receipt=False, progress=None):
+def inspect_library(path, *, with_receipt=False, with_identity=False, progress=None):
     """Validate full payload, return counts and non-secret theme labels."""
+    if with_identity and not with_receipt:
+        raise ValueError("Content identity requires verified receipt")
     path=Path(path)
     if path.is_symlink() or not path.is_file() or path.stat().st_size>MAX_TOTAL+MAX_MANIFEST:
         raise ValueError("Unsafe or oversized snapshot")
@@ -157,6 +159,8 @@ def inspect_library(path, *, with_receipt=False, progress=None):
         if after!=before:
             raise ValueError("Snapshot changed during preview")
         result=(settings,tuple(row["name"] for row in rows))
+        if with_identity:
+            return (*result,before,content_identity(settings,rows))
         return (*result,before) if with_receipt else result
 
 def export_library(root,expected,dest,*,progress=None):

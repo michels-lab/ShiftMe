@@ -301,7 +301,7 @@ def main():
             keyboard(0x11,0,0,0); keyboard(0x55,0,0,0)
             keyboard(0x55,0,2,0); keyboard(0x11,0,2,0)
             update=wait_window(process,"Actualizaciones de ShiftMe",10)
-            if not user.SetWindowPos(update,None,20,20,470,315,0x0040):
+            if not user.SetWindowPos(update,None,20,20,470,355,0x0040):
                 raise RuntimeError("Cannot place update panel")
             time.sleep(.3)
             evidence["update_panel"]=capture(update,out,"updates","initial",artifact_digest)

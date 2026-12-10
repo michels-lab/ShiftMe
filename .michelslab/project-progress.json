@@ -8,7 +8,7 @@
   "verified_milestones": 4,
   "total_milestones": 10,
   "previous_progress_percent": 40,
-  "current_phase": "M04 verified; #27–29 exact candidate/main PASS, #30 native provenance reconciled candidate 4/4 PASS and merged. Physical and signed update gates pending.",
+  "current_phase": "M04 verified; #27–30 exact candidate and main PASS. Signed update preparation/restore-point/handoff candidate; physical Windows and production signer/feed pending.",
   "source_merge_sha": "4fff382611612304f4344ce06f3b39c54bef2ca7",
   "candidate_source_sha": "85dd94f730e97d8c81008a0eace8ea45522d1ecd",
   "owner_acceptance": false,
@@ -104,9 +104,9 @@
       "evidence": []
     }
   ],
-  "master_sync_status": "merged_checkpoint",
-  "master_sync_reason": "Central #189 merged f375a68bdc2dfe5db4b6126cd39ba8ac4beb907d; 40% verified in merged dashboard (checkpoint through #29). #30 final source evidence and post-merge outcomes still require central refresh.",
-  "next_action": "Verify #30 exact main, complete dependency review and approved signing, physical Windows acceptance before Android.",
+  "master_sync_status": "blocked",
+  "master_sync_reason": "MASTER_SYNC_BLOCKED: central source checkpoint #29; #30 exact main verified; candidate update preparation in progress. Reconcile on fresh master without concurrent overwrite.",
+  "next_action": "Verify signed preparation candidate; obtain approved signer/feed and full dependency obligations review; physical Windows acceptance before Android.",
   "last_granada": {
     "date": "2026-12-09",
     "progress_before": 40,
@@ -188,7 +188,7 @@
           48455491857,
           48455491914
         ],
-        "main_status": "in progress at checkpoint"
+        "main_status": "4/4 completed success"
       }
     ],
     "verified": {
@@ -201,7 +201,6 @@
     "blockers": [
       "Physical installed login/power/monitor/removable-media acceptance",
       "Approved signer/feed, signed installer handoff and full third-party obligations review",
-      "Exact #30 post-merge verification and central final evidence refresh",
       "Managed shared contract public-copy authorization unresolved"
     ],
     "candidates": [

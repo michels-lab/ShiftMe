@@ -116,3 +116,7 @@ Exact main `b739a7da360c7c2ccc86335c652600128d09f161` 5/5 SUCCESS: 48425798045/4
 ### Final integration checkpoint
 
 #30 reconciled exact 4/4 PASS (48455117652/48455117787/48455117618/48455108376), merged `4fff382611612304f4344ce06f3b39c54bef2ca7`; exact main runs 48455491933/48455491866/48455491857/48455491914 in progress at observation. Master #189 exact governance 48455375518 PASS, merged `f375a68bdc2dfe5db4b6126cd39ba8ac4beb907d`; 40% verified in central main dashboard through #29 checkpoint. Post-merge master governance 48455500220 pending; central evidence refresh for #30 remains. No stable release or physical acceptance.
+
+### Update preparation candidate
+
+40% (4/10). #30 exact main 4/4 PASS. Candidate implements local signed Setup staging, verified independent restore point and post-close interactive handoff, gated by approved signer (currently absent). Exact candidate QA pending. Physical Windows acceptance remains outstanding.

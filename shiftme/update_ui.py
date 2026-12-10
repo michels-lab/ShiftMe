@@ -18,8 +18,10 @@ def worker(check,queue):
         queue.put(Release("error"))
 
 class UpdateUI:
-    def __init__(self,window,header,root,*,check=check_latest,clock=monotonic):
+    def __init__(self,window,header,root,*,check=check_latest,clock=monotonic,install=None):
         self.window,self.root,self.check,self.clock=window,root,check,clock
+        self.install=install
+        self.install_button=None
         self.queue=Queue()
         self.running=False
         self.closed=False
@@ -85,10 +87,12 @@ class UpdateUI:
             msg="No se pudo comprobar la actualización. Intenta nuevamente."
         msg+="\nVersión actual: "+__version__+"\nÚltima versión: "+(latest or "No disponible")
         if SIGNER_SHA256 is None:
-            msg+="\nInstalación automática deshabilitada: falta un firmante aprobado."
+            msg+="\nInstalación deshabilitada: falta un firmante aprobado."
         self.status.set(msg)
         self.check_button.configure(state="disabled" if self.running else "normal")
         self.notes_button.configure(state="normal" if self.result and self.result.page else "disabled")
+        eligible=bool(self.install and SIGNER_SHA256 and self.result and self.result.state=="available" and self.result.asset_sha256 and not self.running)
+        self.install_button.configure(state="normal" if eligible else "disabled")
 
     def change_consent(self):
         try:
@@ -112,8 +116,8 @@ class UpdateUI:
         win=tk.Toplevel(self.window)
         self.dialog=win
         win.title("Actualizaciones de ShiftMe")
-        win.geometry("470x315")
-        win.minsize(420,290)
+        win.geometry("470x355")
+        win.minsize(420,330)
         win.protocol("WM_DELETE_WINDOW",self.close_dialog)
         panel=ttk.Frame(win,padding=15)
         panel.pack(fill="both",expand=True)
@@ -129,14 +133,20 @@ class UpdateUI:
         self.notes_button=ttk.Button(actions,text="Notas oficiales",command=self.open_notes)
         self.notes_button.pack(side="left",padx=5)
         ttk.Button(actions,text="Cerrar",command=self.close_dialog).pack(side="right")
+        self.install_button=ttk.Button(panel,text="Preparar instalador descargado",command=self.request_install)
+        self.install_button.pack(anchor="w",pady=3)
         self.render()
+
+    def request_install(self):
+        if self.install and self.result and SIGNER_SHA256 and self.result.state=="available" and not self.running:
+            self.install(self.result)
 
     def close_dialog(self):
         win=self.dialog
         self.dialog=None
         if win is not None:
             win.destroy()
-        self.status=self.choice=self.check_button=self.notes_button=None
+        self.status=self.choice=self.check_button=self.notes_button=self.install_button=None
 
     def close(self):
         self.closed=True
@@ -146,4 +156,5 @@ class UpdateUI:
         self.after=None
         self.close_dialog()
         self.button=None
+        self.install=None
         self.window=None
