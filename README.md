@@ -85,3 +85,7 @@ Hosted Windows tests exercise both localized license pages and explicit cancella
 ## Multi-image collection editing
 
 The collection editor can select one to six files at once, explicitly assign each to a distinct phase, confirm replacement of occupied draft slots, and validate the entire group off the Tk thread. Invalid files or cancellation leave the draft unchanged. Reorder or remove images before saving; originals and active wallpaper remain untouched. A complete new package still requires six phases.
+
+## Independent backup verification
+
+Verificar respaldo reads and decodes a portable .shiftme or .shiftmelibrary file without importing it, reports its SHA-256 and whether it matches the saved current profile. An older or foreign valid archive remains valid; an unreadable/busy local profile prevents comparison only. Runs on a cancellable worker; never pauses automatic wallpaper or overwrites files. This is a logical readback, not physical USB/disaster-recovery acceptance.
