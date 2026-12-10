@@ -28,6 +28,7 @@ from .startup import installed_startup
 from .install_lifecycle import installer_presence,remove_owned_startup
 from .tray import NativeTray
 from .about import About
+from .update_ui import UpdateUI
 from .product_brand import tk_product_icon
 from .full_backup import export_library,import_library,inspect_library,_all_ids
 from .archive_preview import PreviewJob,PreviewCancelled,wait_preview
@@ -96,6 +97,7 @@ class App:
         ttk.Button(header,text="Acerca de",command=self.about).pack(side="right")
         self.hide_button=ttk.Button(header,text="Bandeja",command=self.hide,state="disabled")
         self.hide_button.pack(side="right",padx=(0,5))
+        self.updates=UpdateUI(window,header,self.root)
         ttk.Label(panel,text="Your day. Your atmosphere.").pack(anchor="w")
         self.status=tk.StringVar(value=("Horario anterior migrado a seis fases; automatización pausada. Revisa y guarda los horarios." if self._schedule_migration else "Seis imágenes por colección. Cambio automático opcional."))
         self.live=tk.StringVar()
@@ -118,6 +120,7 @@ class App:
         self.refresh_gallery()
         window.bind("<Control-n>",lambda _:self.import_custom())
         window.bind("<Control-d>",lambda _:self.duplicate_theme())
+        window.bind("<Control-u>",lambda _:self.updates.open())
         self.preview=ttk.Label(panel)
         self.preview.pack(pady=6)
         self.preview_phase=tk.StringVar(value=LABELS[self.settings.schedule.phase(datetime.now())])
@@ -186,6 +189,8 @@ class App:
         if start_timer:
             self.tick()
         self._archive_ready=True
+        if start_timer:
+            self.updates.maybe_auto()
 
     @contextmanager
     def archive_scope(self):
@@ -477,6 +482,7 @@ class App:
                     self.status.set("Bandeja no disponible: "+(detail or "se detuvo"))
                 elif event in ("system-resume","display-change"):
                     self.reconcile_display()
+                    if event=="system-resume": self.updates.maybe_auto()
                     if event=="display-change": self.show_preview()
                     # Reconcile promptly on the GUI thread; coalesce repeated native events.
                     if self.timer_enabled and self.settings.automatic and self._timer_after is not None:
@@ -527,6 +533,7 @@ class App:
         self._tray_after=self._timer_after=self._activation_after=self._preview_after=None
         if self.tray is not None:
             self.tray.stop()
+        self.updates.close()
         if self.about_dialog is not None:
             self.about_dialog.close()
         if self.theme_editor is not None:
