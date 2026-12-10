@@ -1,8 +1,8 @@
 {
   "schema_version": 1,
   "audit_kind": "deterministic_full_tracked_tree",
-  "tracked_files_total": 128,
-  "classified_files_total": 123,
+  "tracked_files_total": 131,
+  "classified_files_total": 126,
   "docs_content_inspected": 10,
   "large_docs_skipped": 0,
   "excluded_reports": 5,
@@ -14,7 +14,7 @@
     "config": 8,
     "document": 7,
     "index": 2,
-    "source": 46,
+    "source": 49,
     "test": 31,
     "text_metadata": 5,
     "workflow": 7
@@ -23,8 +23,8 @@
     "POTENTIAL_UNLOGGED_CHANGES": 2
   },
   "finding_total": 2,
-  "inventory_fingerprint": "f216cb8e95dbb14033c92cca6f00272b45bd80024248b6d439668fe42b002e3d",
-  "evidence_fingerprint": "3da3493460fe9f41a9a51d0b99d0d5b8b00f67a78d3c03597685a0acecb2c693",
+  "inventory_fingerprint": "d8150d62038e2bef10f4a1346791d6897452fe8e3693eba880aaafc8dd7334f9",
+  "evidence_fingerprint": "211f45478ea4d98b3f8e6370ebe74deae82d447b61742724eac9242c63ea25d1",
   "untracked_audited": false,
   "ignored_audited": false,
   "binary_contents_audited": false,

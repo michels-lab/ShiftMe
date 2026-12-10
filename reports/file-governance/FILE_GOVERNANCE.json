@@ -1,8 +1,8 @@
 {
   "schema_version": 1,
   "audit_kind": "deterministic_full_tracked_tree",
-  "tracked_files_total": 128,
-  "classified_files_total": 123,
+  "tracked_files_total": 131,
+  "classified_files_total": 126,
   "docs_content_inspected": 10,
   "large_docs_skipped": 0,
   "excluded_reports": 5,
@@ -14,7 +14,7 @@
     "config": 8,
     "document": 7,
     "index": 2,
-    "source": 46,
+    "source": 49,
     "test": 31,
     "text_metadata": 5,
     "workflow": 7
@@ -23,8 +23,8 @@
     "POTENTIAL_UNLOGGED_CHANGES": 2
   },
   "finding_total": 2,
-  "inventory_fingerprint": "f216cb8e95dbb14033c92cca6f00272b45bd80024248b6d439668fe42b002e3d",
-  "evidence_fingerprint": "3da3493460fe9f41a9a51d0b99d0d5b8b00f67a78d3c03597685a0acecb2c693",
+  "inventory_fingerprint": "d8150d62038e2bef10f4a1346791d6897452fe8e3693eba880aaafc8dd7334f9",
+  "evidence_fingerprint": "211f45478ea4d98b3f8e6370ebe74deae82d447b61742724eac9242c63ea25d1",
   "files": [
     {
       "path": ".gitattributes",
@@ -87,7 +87,7 @@
       "role": "workflow",
       "purpose": "GitHub Actions automation",
       "certainty": "rule",
-      "blob": "f2af5d5009034db4be4dafe77db324aa91ad1b29"
+      "blob": "6e3fcba443d99897a3bde23a03a88c4a935c3e60"
     },
     {
       "path": ".github/workflows/windows-cross-version-upgrade.yml",
@@ -220,7 +220,7 @@
       "role": "index",
       "purpose": "navigation/onboarding",
       "certainty": "rule",
-      "blob": "31c2f1aa5368cb55d7ddcdb78a967b9eb7a52362"
+      "blob": "524dd4762b79702ebe6af6f273919846c8afc5d2"
     },
     {
       "path": "branding/README.md",
@@ -318,7 +318,7 @@
       "role": "build_script",
       "purpose": "platform build/project/installer script",
       "certainty": "inferred",
-      "blob": "e62b9a79dc3e02ae908b0819240fba8f002ee8f1"
+      "blob": "b3ce03162a7753216a63e647a2e33317f0e075ed"
     },
     {
       "path": "packaging/windows/TaskbarPinning.txt",
@@ -535,7 +535,7 @@
       "role": "source",
       "purpose": "code/test implementation",
       "certainty": "rule",
-      "blob": "c0e0db5003c5e6e7c5f31038288aabfc353644f4"
+      "blob": "97cb802ff437d0eeca642c19254e4ffe47dbc200"
     },
     {
       "path": "shiftme/update_ui.py",
@@ -549,7 +549,7 @@
       "role": "source",
       "purpose": "code/test implementation",
       "certainty": "rule",
-      "blob": "79b439f514c5c1559c09953c03ad9132fa14fad2"
+      "blob": "5485e7b61218ab93343190aa6e6bcb91655a4de4"
     },
     {
       "path": "shiftme/windows.py",
@@ -557,6 +557,13 @@
       "purpose": "code/test implementation",
       "certainty": "rule",
       "blob": "8f17c06414953a9a6aaae222f0adf0a395aa61b4"
+    },
+    {
+      "path": "shiftme/windows_signature.py",
+      "role": "source",
+      "purpose": "code/test implementation",
+      "certainty": "rule",
+      "blob": "d6f8e261baf95e4dd017c0cc13b81fc86a6647a0"
     },
     {
       "path": "tests/test_about.py",
@@ -724,7 +731,7 @@
       "role": "test",
       "purpose": "code/test implementation",
       "certainty": "rule",
-      "blob": "c3515207b32d9132338fed88916ec28e8d92bca6"
+      "blob": "083e4daabce822e181db84e46dca55af351b0898"
     },
     {
       "path": "tests/test_update_ui.py",
@@ -738,7 +745,7 @@
       "role": "test",
       "purpose": "code/test implementation",
       "certainty": "rule",
-      "blob": "6750a5792c37fea8565da25496a7732e6e04dac5"
+      "blob": "d375d5ece061411d2ae013d461e55b5415001668"
     },
     {
       "path": "tests/test_windows_monitor_native.py",
@@ -881,6 +888,20 @@
       "blob": "831e4226e65982ffbc80ff2f38c5b57ec0b55513"
     },
     {
+      "path": "tools/windows_signed_handoff.ps1",
+      "role": "source",
+      "purpose": "code/test implementation",
+      "certainty": "rule",
+      "blob": "647777025c16b60a5d52606a119a01310e932bac"
+    },
+    {
+      "path": "tools/windows_signed_handoff.py",
+      "role": "source",
+      "purpose": "code/test implementation",
+      "certainty": "rule",
+      "blob": "48bece72b5767528d83dedc825bd22bd52c765ba"
+    },
+    {
       "path": "tools/windows_upgrade_smoke.py",
       "role": "source",
       "purpose": "code/test implementation",
@@ -890,20 +911,20 @@
   ],
   "findings": [
     {
-      "id": "9449b8b4aa7d0f4c",
+      "id": "d4890a26a884ee44",
       "code": "POTENTIAL_UNLOGGED_CHANGES",
       "severity": "review",
       "path": "PROJECT_LOG.md",
-      "observation": "5 implementation/config paths changed since this log's last commit; examples: shiftme/__main__.py, shiftme/monitor_wallpaper.py, shiftme/runtime_diagnostics.py, tests/test_runtime_diagnostics.py, tests/test_ui.py",
+      "observation": "14 implementation/config paths changed since this log's last commit; examples: .github/workflows/windows-approved-setup.yml, packaging/windows/ShiftMe.iss, shiftme/__main__.py, shiftme/monitor_wallpaper.py, shiftme/runtime_diagnostics.py, shiftme/update_install.py",
       "recommendation": "Inspect diffs and reconcile only meaningful decisions/results in the canonical log",
       "state": "REVIEW_REQUIRED"
     },
     {
-      "id": "fefdb5527f97e11d",
+      "id": "14b0e278a4a00ac3",
       "code": "POTENTIAL_UNLOGGED_CHANGES",
       "severity": "review",
       "path": "docs/INFRASTRUCTURE_AUDIT.md",
-      "observation": "80 implementation/config paths changed since this log's last commit; examples: .gitattributes, .github/workflows/windows-approved-setup.yml, .github/workflows/windows-cross-version-upgrade.yml, .github/workflows/windows-native-runtime.yml, .github/workflows/windows-package-smoke.yml, .gitignore",
+      "observation": "83 implementation/config paths changed since this log's last commit; examples: .gitattributes, .github/workflows/windows-approved-setup.yml, .github/workflows/windows-cross-version-upgrade.yml, .github/workflows/windows-native-runtime.yml, .github/workflows/windows-package-smoke.yml, .gitignore",
       "recommendation": "Inspect diffs and reconcile only meaningful decisions/results in the canonical log",
       "state": "REVIEW_REQUIRED"
     }
