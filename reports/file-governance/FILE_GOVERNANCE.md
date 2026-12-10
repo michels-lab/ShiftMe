@@ -5,7 +5,7 @@ No file is auto-deleted or declared unused.
 
 ## Coverage
 
-Tracked: 136; classified: 131; readable documents: 10; above read cap: 0; findings: 1.
+Tracked: 137; classified: 132; readable documents: 10; above read cap: 0; findings: 2.
 
 ## File roles
 
@@ -19,13 +19,14 @@ Tracked: 136; classified: 131; readable documents: 10; above read cap: 0; findin
 | document | 7 |
 | index | 2 |
 | source | 51 |
-| test | 34 |
+| test | 35 |
 | text_metadata | 5 |
 | workflow | 7 |
 
 ## Findings (human review required)
 
-- **REVIEW / POTENTIAL_UNLOGGED_CHANGES** docs/INFRASTRUCTURE_AUDIT.md: 88 implementation/config paths changed since this log's last commit; examples: .gitattributes, .github/workflows/windows-approved-setup.yml, .github/workflows/windows-cross-version-upgrade.yml, .github/workflows/windows-native-runtime.yml, .github/workflows/windows-package-smoke.yml, .gitignore. Next: Inspect diffs and reconcile only meaningful decisions/results in the canonical log (ID 05af0d7cc7117d1b)
+- **REVIEW / POTENTIAL_UNLOGGED_CHANGES** PROJECT_LOG.md: 3 implementation/config paths changed since this log's last commit; examples: shiftme/display.py, shiftme/windows.py, tests/test_windows_verified_apply.py. Next: Inspect diffs and reconcile only meaningful decisions/results in the canonical log (ID fb56f37a659e0b55)
+- **REVIEW / POTENTIAL_UNLOGGED_CHANGES** docs/INFRASTRUCTURE_AUDIT.md: 89 implementation/config paths changed since this log's last commit; examples: .gitattributes, .github/workflows/windows-approved-setup.yml, .github/workflows/windows-cross-version-upgrade.yml, .github/workflows/windows-native-runtime.yml, .github/workflows/windows-package-smoke.yml, .gitignore. Next: Inspect diffs and reconcile only meaningful decisions/results in the canonical log (ID 3bb2bdfa6804c061)
 
 Complete path → purpose/role/certainty list lives in FILE_GOVERNANCE.json. SUMMARY.json has counts only for master polling.
 A dated file, duplicate, or suspicious name is an **investigation candidate**, not unwanted material.
