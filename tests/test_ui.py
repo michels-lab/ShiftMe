@@ -33,10 +33,14 @@ class UISmoke(unittest.TestCase):
                 from shiftme.core import PHASES
                 ident=create_theme(tmp,"Test gallery",{p:scene(p,32,18) for p in PHASES})
                 app.refresh_gallery(ident)
-                app.select_phase("dusk")
-                win.update()
-                self.assertEqual(app.selected_theme(),ident)
-                self.assertTrue(app.preview.cget("image"))
+                from shiftme.core import PHASE_LABELS
+                for phase in PHASES:
+                    app.select_phase(phase)
+                    win.update()
+                    self.assertEqual(app.preview_phase.get(),PHASE_LABELS[phase])
+                    self.assertEqual(app.selected_theme(),ident)
+                    self.assertTrue(app.preview.cget("image"))
+                self.assertEqual(len(app.timevars),6)
                 self.assertTrue(app.save())
                 app.display.size=lambda:(128,96)
                 app.display_var.set("Rellenar")
@@ -76,7 +80,15 @@ class UISmoke(unittest.TestCase):
                 dialog.changed()
                 win.update()
                 self.assertEqual(str(dialog.save_button["state"]),"normal")
-                self.assertEqual(len(dialog.photos),4)
+                self.assertEqual(len(dialog.photos),6)
+                self.assertEqual(set(dialog.labels),set(PHASES))
+                for phase in PHASES:
+                    widget=dialog.labels[phase]
+                    self.assertTrue(widget.winfo_ismapped())
+                    self.assertTrue(widget.cget("image"))
+                    self.assertLessEqual(widget.winfo_rootx()+widget.winfo_width(),dialog.window.winfo_rootx()+dialog.window.winfo_width())
+                    self.assertLessEqual(widget.winfo_rooty()+widget.winfo_height(),dialog.window.winfo_rooty()+dialog.window.winfo_height())
+                self.assertTrue(dialog.save_button.winfo_ismapped())
                 dialog.close()
                 self.assertIsNone(app.theme_editor)
                 self.assertEqual(len(library_health(root)[0]),1)
@@ -92,7 +104,7 @@ class UISmoke(unittest.TestCase):
                 self.assertEqual(load_settings(root),Settings())
                 app.duplicate_theme()
                 dialog=app.theme_editor
-                self.assertEqual(len(dialog.photos),4)
+                self.assertEqual(len(dialog.photos),6)
                 dialog.name.set("Copy")
                 dialog.save()
                 copy=app.selected_theme()
@@ -100,6 +112,51 @@ class UISmoke(unittest.TestCase):
                 self.assertEqual(originals(root,copy)[1],originals(root,ident)[1])
                 self.assertEqual(load_settings(root),Settings())
                 self.assertEqual(len(library_health(root)[0]),3)
+            finally:
+                if app is not None: app.quit()
+                else: win.destroy()
+                del app,win
+                gc.collect()
+
+    def test_historical_collection_cannot_activate_until_six_real_images(self):
+        import tkinter as tk
+        from shiftme.__main__ import App
+        from shiftme.art import scene
+        from shiftme.core import PHASES,LEGACY_PHASES,Settings,load_settings
+        from shiftme.library import create_theme,originals
+        with tempfile.TemporaryDirectory() as tmp:
+            root=Path(tmp); win=tk.Tk(); app=None
+            calls=[]
+            try:
+                old={p:scene(p,32,18) for p in LEGACY_PHASES}
+                ident=create_theme(root,"Historical",old,historical=True)
+                app=App(win,root,adapter=calls.append,start_timer=False)
+                app.refresh_gallery(ident)
+                self.assertIn("4/6",app.theme_var.get())
+                app.select_phase("noon")
+                self.assertFalse(app.preview.cget("image"))
+                with self.assertRaisesRegex(ValueError,"4/6"):
+                    app.commit(Settings(theme=ident,automatic=True))
+                self.assertEqual(load_settings(root),Settings())
+                self.assertEqual(calls,[])
+                app.duplicate_theme()
+                dialog=app.theme_editor
+                self.assertEqual(len(dialog.photos),4)
+                self.assertEqual(str(dialog.save_button["state"]),"disabled")
+                for phase in ("midnight","noon"):
+                    dialog.draft.replace(phase,scene(phase,32,18),phase)
+                    dialog.paint(phase)
+                dialog.changed()
+                self.assertEqual(str(dialog.save_button["state"]),"normal")
+                dialog.name.set("Completed six")
+                dialog.save()
+                complete=app.selected_theme()
+                self.assertNotEqual(complete,ident)
+                self.assertEqual(set(originals(root,complete)[1]),set(PHASES))
+                self.assertEqual(originals(root,ident)[1],old)
+                app.commit(Settings(theme=complete,automatic=True))
+                app.scheduler.apply_now(app.settings)
+                self.assertEqual(len(calls),1)
             finally:
                 if app is not None: app.quit()
                 else: win.destroy()

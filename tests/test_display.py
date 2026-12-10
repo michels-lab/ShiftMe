@@ -72,7 +72,7 @@ class DisplayTests(unittest.TestCase):
             root=Path(tmp); path=root/"settings.json"; path.write_text(json.dumps(legacy))
             old=load_settings(root)
             self.assertEqual(old.display_mode,"system")
-            self.assertTrue(old.automatic)
+            self.assertFalse(old.automatic)
             self.assertEqual(json.loads(path.read_text()),legacy)
             save_settings(root,Settings(display_mode="fill"),expected=old)
             self.assertEqual(load_settings(root).display_mode,"fill")

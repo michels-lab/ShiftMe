@@ -5,7 +5,7 @@ import tempfile
 import unittest
 from unittest.mock import patch
 from shiftme.art import scene
-from shiftme.core import PHASES,Settings,Schedule,save_settings,load_settings
+from shiftme.core import PHASES,LEGACY_PHASES,Settings,Schedule,save_settings,load_settings
 from shiftme.library import create_theme,originals,manifest,list_themes,theme_dir
 from shiftme.full_backup import export_library,import_library,inspect_library
 from shiftme.snapshots import create_generation,inventory
@@ -22,10 +22,11 @@ class RecoveryMigration(unittest.TestCase):
         legacy="1"*32
         folder=source/"themes"/legacy
         folder.mkdir(parents=True)
-        for phase,data in self.images.items():
+        historical={p:self.images[p] for p in LEGACY_PHASES}
+        for phase,data in historical.items():
             (folder/(phase+".bmp")).write_bytes(data)
         self.assertEqual(manifest(folder)["schema"],0)
-        settings=Settings(Schedule(("05:00","08:00","18:00","21:00")),legacy,True)
+        settings=Settings(Schedule(("00:30","05:00","08:00","12:30","18:00","21:00")),legacy,True)
         save_settings(source,settings)
         self.assertEqual(create_generation(source),(2,0))
         verified=inventory(source)[0]
@@ -39,8 +40,8 @@ class RecoveryMigration(unittest.TestCase):
         self.assertFalse(restored.automatic)
         self.assertEqual(restored.schedule,settings.schedule)
         self.assertEqual(manifest(theme_dir(target,restored.theme))["schema"],1)
-        self.assertEqual(originals(target,restored.theme)[1],self.images)
-        self.assertEqual(originals(source,legacy)[1],self.images)
+        self.assertEqual(originals(target,restored.theme)[1],historical)
+        self.assertEqual(originals(source,legacy)[1],historical)
         self.assertFalse((folder/"manifest.json").exists())
 
     def test_interrupted_second_promotion_does_not_replace_primary_or_existing_theme(self):

@@ -139,7 +139,7 @@ def exercise_gallery(exe,profile,out,artifact_digest):
             keyboard(key,0,2,0)
             keyboard(0x11,0,2,0)
             dialog=wait_window(process,"Colección de ShiftMe",15)
-            if not user.SetWindowPos(dialog,None,10,10,600,510,0x0040):
+            if not user.SetWindowPos(dialog,None,10,10,720,530,0x0040):
                 raise RuntimeError("Cannot place gallery editor")
             time.sleep(.4)
             results.append(capture(dialog,out,"gallery-editor",stage,artifact_digest))
@@ -170,7 +170,7 @@ def exercise_derived_repair(exe,profile,out,artifact_digest):
         raise RuntimeError("Repair fixture must be paused with a custom collection")
     before=fingerprint(root)
     name,images=originals(root,expected.theme)
-    target=root/"themes"/expected.theme/"day.bmp"
+    target=root/"themes"/expected.theme/"noon.bmp"
     target.write_bytes(b"synthetic damaged derived image")
     env={**os.environ,"LOCALAPPDATA":str(profile)}
     process=subprocess.Popen([str(exe)],cwd=exe.parent,env=env)
@@ -205,7 +205,7 @@ def exercise_missing_primary(exe,profile,out,artifact_digest):
     root=profile/"ShiftMe"
     images={p:scene(p,32,18) for p in PHASES}
     ident=create_theme(root,"Missing primary fixture",images)
-    expected=Settings(Schedule(("05:05","08:10","18:20","22:05")),ident,True,"fit")
+    expected=Settings(Schedule(("00:25","05:05","08:10","12:10","18:20","22:05")),ident,True,"fit")
     save_settings(root,expected)
     create_generation(root)
     (root/"settings.json").unlink()

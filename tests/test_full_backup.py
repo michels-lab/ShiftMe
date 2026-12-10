@@ -19,7 +19,7 @@ class FullLibrary(unittest.TestCase):
         self.images={p:scene(p,16,16) for p in PHASES}
         self.a=create_theme(self.root,"First",self.images)
         self.b=create_theme(self.root,"Inactive",self.images)
-        self.settings=Settings(Schedule(("05:00","08:00","18:00","21:00")),self.a,True)
+        self.settings=Settings(Schedule(("00:30","05:00","08:00","12:30","18:00","21:00")),self.a,True)
         save_settings(self.root,self.settings)
     def test_full_library_roundtrip_and_no_clobber(self):
         export_library(self.root,self.settings,self.archive)

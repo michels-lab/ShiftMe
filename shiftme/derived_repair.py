@@ -39,7 +39,7 @@ def _inspect(root,ident):
     if read_bounded(folder/"manifest.json",16384)!=raw:
         raise ValueError("El manifiesto cambió durante la revisión")
     damaged=[]; replacements={}
-    for phase in PHASES:
+    for phase in images:
         entry=obj["images"][phase]
         if digest(images[phase])!=entry["original_sha256"]:
             raise ValueError("Original cambió durante la revisión")

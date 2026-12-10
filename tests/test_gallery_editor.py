@@ -33,7 +33,7 @@ class GalleryTests(unittest.TestCase):
         self.assertEqual(draft.images["dawn"],selected)
         self.assertFalse(draft.ready())
         self.assertFalse(self.root.exists())
-        for phase in PHASES[1:]:
+        for phase in (p for p in PHASES if p!="dawn"):
             draft.replace(phase,self.images[phase],phase)
         self.assertTrue(draft.ready())
         ident=draft.commit(self.root)

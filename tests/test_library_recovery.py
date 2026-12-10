@@ -17,7 +17,7 @@ class LibraryRecovery(unittest.TestCase):
         self.tmp=tempfile.TemporaryDirectory()
         self.addCleanup(self.tmp.cleanup)
         self.root=Path(self.tmp.name)/"profile"
-        self.images={p:sample("JPEG" if i%2 else "PNG",(i*60,30,90)) for i,p in enumerate(PHASES)}
+        self.images={p:sample("JPEG" if i%2 else "PNG",(i*40,30,90)) for i,p in enumerate(PHASES)}
 
     def theme(self,name="Original"):
         return create_theme(self.root,name,self.images)
@@ -48,7 +48,7 @@ class LibraryRecovery(unittest.TestCase):
         with self.assertRaises(ValueError): create_theme(self.root," ",self.images)
 
     def test_export_roundtrip_and_no_clobber(self):
-        s=Settings(Schedule(("05:00","08:00","18:00","21:00")),self.theme(),True)
+        s=Settings(Schedule(("00:30","05:00","08:00","12:30","18:00","21:00")),self.theme(),True)
         save_settings(self.root,s)
         dest=Path(self.tmp.name)/"one.shiftme"
         export_selected(self.root,s,dest)

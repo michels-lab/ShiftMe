@@ -7,18 +7,19 @@ from pathlib import Path
 import tkinter as tk
 from tkinter import ttk, filedialog, messagebox
 from . import __version__
-from .core import (PHASES, Schedule, Settings, Controller, data_root,
+from .core import (PHASES, PHASE_LABELS, Schedule, Settings, Controller, data_root,
                    load_settings, save_settings, theme_path, read_bmp, atomic_bytes, minutes)
 from .art import scene, preview_ppm
 from .windows import apply_wallpaper,primary_display_size
 import os
+import json
 from .runtime import RuntimeScheduler,TICK_SECONDS
 from .display import DisplayAdapter,preview as display_preview
 from .library import library_health,library_usage,MAX_THEMES
 from .theme_draft import ThemeDraft
 from .theme_editor import ThemeEditor,RecoveryPicker
 from .derived_repair import inspect_repair,repair_derived
-from .recovery import candidates, restore, export_selected, import_selected, inspect_selected, validate_theme, receipt
+from .recovery import candidates, restore, export_selected, import_selected, inspect_selected, validate_theme, receipt, bounded_settings_bytes
 from .snapshots import create_generation,recovery_options,restore_generation,inventory
 from .locking import exclusive,BusyError
 from contextlib import ExitStack,contextmanager
@@ -33,7 +34,7 @@ from .archive_preview import PreviewJob,PreviewCancelled,wait_preview
 from .archive_publish import notify
 import zipfile
 
-LABELS=dict(zip(PHASES,("Amanecer","Día","Atardecer","Noche")))
+LABELS=PHASE_LABELS
 DISPLAY_LABELS={"system":"Windows","fit":"Ajustar","fill":"Rellenar"}
 ERRORS=(OSError,ValueError,RuntimeError,KeyError,TypeError,tk.TclError,zipfile.BadZipFile)
 
@@ -44,6 +45,11 @@ class App:
         if verified_settings is not None and self.settings!=verified_settings:
             raise ValueError("Los ajustes cambiaron durante el arranque; vuelve a abrir ShiftMe.")
         self._saved_settings=self.settings
+        # The historical file stays untouched until the user explicitly saves.
+        primary=self.root/"settings.json"
+        self._schedule_migration=False
+        if primary.is_file():
+            self._schedule_migration=json.loads(bounded_settings_bytes(primary).decode("utf-8")).get("schema") in (1,2)
         self.display=DisplayAdapter(self.root,adapter,self.display_size)
         self._display_size=None
         self.controller=Controller(self.apply_display,self.resolve)
@@ -91,7 +97,7 @@ class App:
         self.hide_button=ttk.Button(header,text="Bandeja",command=self.hide,state="disabled")
         self.hide_button.pack(side="right",padx=(0,5))
         ttk.Label(panel,text="Your day. Your atmosphere.").pack(anchor="w")
-        self.status=tk.StringVar(value="Preferencias locales. Cambio automático opcional.")
+        self.status=tk.StringVar(value=("Horario anterior migrado a seis fases; automatización pausada. Revisa y guarda los horarios." if self._schedule_migration else "Seis imágenes por colección. Cambio automático opcional."))
         self.live=tk.StringVar()
         ttk.Label(panel,textvariable=self.live).pack(anchor="w",pady=(5,0))
         gallery=ttk.Frame(panel)
@@ -117,16 +123,18 @@ class App:
         self.preview_phase=tk.StringVar(value=LABELS[self.settings.schedule.phase(datetime.now())])
         phases=ttk.Frame(panel)
         phases.pack(fill="x")
-        for phase,label in LABELS.items():
-            ttk.Button(phases,text=label,command=lambda p=phase:self.select_phase(p)).pack(side="left",expand=True,fill="x",padx=2)
+        for i,(phase,label) in enumerate(LABELS.items()):
+            phases.columnconfigure(i,weight=1)
+            ttk.Button(phases,text=label,command=lambda p=phase:self.select_phase(p)).grid(row=0,column=i,sticky="ew",padx=1)
         times=ttk.Frame(panel)
         times.pack(fill="x",pady=8)
         self.timevars=[]
         for i,phase in enumerate(PHASES):
+            times.columnconfigure(i,weight=1)
             ttk.Label(times,text=LABELS[phase]).grid(row=0,column=i,sticky="w")
             var=tk.StringVar(value=self.settings.schedule.times[i])
             self.timevars.append(var)
-            ttk.Entry(times,textvariable=var,width=9).grid(row=1,column=i,sticky="w",padx=(0,12))
+            ttk.Entry(times,textvariable=var,width=7).grid(row=1,column=i,sticky="ew",padx=(0,4))
         self.enabled=tk.BooleanVar(value=self.settings.automatic)
         options=ttk.Frame(panel)
         options.pack(fill="x")
@@ -265,7 +273,7 @@ class App:
             usage="Capacidad no verificable"
         self.health.set(usage+(f" · {len(damaged)} dañadas" if damaged else ""))
         self.recover_button.configure(state="normal" if damaged else "disabled")
-        self.choices={f"{t.name} [{t.id[:8]}]":t.id for t in themes}
+        self.choices={f"{t.name} [{t.id[:8]}]"+(" · 4/6: completar" if t.phase_count<len(PHASES) else ""):t.id for t in themes}
         target=selected or self.settings.theme
         if target not in self.choices.values():
             self.choices["Tema no disponible ["+target[:8]+"]"]=target
@@ -277,7 +285,7 @@ class App:
 
     def resolve(self,theme,phase):
         if theme=="horizon":
-            path=self.root/"generated"/(phase+".bmp")
+            path=self.root/"generated"/("v2-"+phase+".bmp")
             try:
                 read_bmp(path)
             except (OSError,ValueError):
@@ -294,6 +302,8 @@ class App:
         return next(k for k,v in DISPLAY_LABELS.items() if v==self.display_var.get())
 
     def apply_display(self,path):
+        from .library import require_complete
+        require_complete(self.root,self.settings.theme)
         self.display.apply(path,self.settings.display_mode)
 
     def reconcile_display(self):
@@ -337,12 +347,13 @@ class App:
 
     def commit(self,new):
         if new.theme!="horizon":
-            for p in PHASES:
-                self.resolve(new.theme,p)
-        changed=new!=self._saved_settings or not (self.root/"settings.json").exists()
+            from .library import require_complete
+            require_complete(self.root,new.theme)
+        changed=new!=self._saved_settings or getattr(self,"_schedule_migration",False) or not (self.root/"settings.json").exists()
         if changed:
             save_settings(self.root,new,expected=self._saved_settings)
             self._saved_settings=new
+            self._schedule_migration=False
         mode_changed=new.display_mode!=self.settings.display_mode
         self.settings=new
         if mode_changed:
@@ -696,7 +707,7 @@ class App:
         now=now or datetime.now()
         current=self.settings.schedule.phase(now)
         point=now.hour*60+now.minute
-        next_phase=next(((phase,start) for phase,start in zip(PHASES,self.settings.schedule.times) if minutes(start)>point),("dawn",self.settings.schedule.times[0]))
+        next_phase=next(((phase,start) for phase,start in zip(PHASES,self.settings.schedule.times) if minutes(start)>point),(PHASES[0],self.settings.schedule.times[0]))
         self.live.set("Ahora: "+LABELS[current]+"  ·  Próximo: "+LABELS[next_phase[0]]+" "+next_phase[1]+"  ·  "+("Automático" if self.settings.automatic else "Pausado"))
 
     def tick(self):

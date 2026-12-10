@@ -10,8 +10,22 @@ import struct
 import tempfile
 import uuid
 
-PHASES = ("dawn", "day", "dusk", "night")
-DEFAULT_TIMES = ("06:00", "09:00", "17:00", "20:00")
+LEGACY_PHASES = ("dawn", "day", "dusk", "night")
+PHASES = ("midnight", "dawn", "day", "noon", "dusk", "night")
+PHASE_LABELS = dict(zip(PHASES, ("Madrugada", "Amanecer", "Mañana", "Mediodía", "Tarde", "Noche")))
+DEFAULT_TIMES = ("00:00", "06:00", "09:00", "12:00", "17:00", "20:00")
+NEW_PHASES = ("midnight", "noon")
+
+
+def phase_set(keys, *, legacy=False):
+    """Return canonical ordered IDs; reject partial or ambiguous collections."""
+    keys=set(keys)
+    if keys==set(PHASES):
+        return PHASES
+    if legacy and keys==set(LEGACY_PHASES):
+        return LEGACY_PHASES
+    raise ValueError("Expected exactly six images (or an explicitly historical four-image package)")
+
 MAX_IMAGE = 64 * 1024 * 1024
 
 def minutes(value):
@@ -25,12 +39,27 @@ class Schedule:
     times: tuple = DEFAULT_TIMES
 
     def __post_init__(self):
-        if len(self.times) != 4:
-            raise ValueError("Exactly four phase start times are required")
+        if len(self.times) != len(PHASES):
+            raise ValueError("Exactly six phase start times are required")
         points = tuple(map(minutes, self.times))
         if any(a >= b for a, b in zip(points, points[1:])):
             raise ValueError("Phase start times must be strictly increasing")
         object.__setattr__(self, "times", tuple(self.times))
+
+    @classmethod
+    def migrate_legacy(cls, times):
+        """Preserve four historical boundaries when two new slots fit; otherwise propose defaults.
+        Historical settings are always paused on read and original bytes are not rewritten.
+        """
+        if len(times)!=len(LEGACY_PHASES):
+            raise ValueError("Invalid historical schedule")
+        dawn,day,dusk,night=map(minutes,times)
+        if not dawn<day<dusk<night:
+            raise ValueError("Invalid historical phase order")
+        if dawn==0 or dusk-day<2:
+            return cls()
+        noon=720 if day<720<dusk else (day+dusk)//2
+        return cls(("00:00",times[0],times[1],f"{noon//60:02}:{noon%60:02}",times[2],times[3]))
 
     def phase(self, moment):
         now = moment.hour * 60 + moment.minute
@@ -57,15 +86,19 @@ class Settings:
             raise ValueError("Invalid display mode")
 
     def encode(self):
-        return {"schema": 2, "times": list(self.schedule.times), "theme": self.theme, "automatic": self.automatic, "display_mode": self.display_mode}
+        return {"schema": 3, "times": list(self.schedule.times), "theme": self.theme, "automatic": self.automatic, "display_mode": self.display_mode}
 
     @classmethod
     def decode(cls, obj):
-        if not isinstance(obj, dict) or type(obj.get("schema")) is not int or obj["schema"] not in (1, 2):
+        if not isinstance(obj, dict) or type(obj.get("schema")) is not int or obj["schema"] not in (1, 2, 3):
             raise ValueError("Unsupported settings schema")
         if not isinstance(obj.get("times"), list):
             raise ValueError("Invalid times")
-        return cls(Schedule(tuple(obj["times"])), obj["theme"], obj["automatic"],
+        if type(obj.get("automatic")) is not bool:
+            raise ValueError("Invalid automatic setting")
+        historical=obj["schema"] in (1,2)
+        schedule=Schedule.migrate_legacy(tuple(obj["times"])) if historical else Schedule(tuple(obj["times"]))
+        return cls(schedule, obj["theme"], False if historical else obj["automatic"],
                    "system" if obj["schema"] == 1 else obj["display_mode"])
 
 def data_root():

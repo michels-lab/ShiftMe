@@ -66,7 +66,7 @@ class ArchivePreviewTests(unittest.TestCase):
             progress=[]
             result=inspect_library(path,with_receipt=True,progress=lambda *args:progress.append(args))
             self.assertEqual(result[:2],(settings,("Example",)))
-            self.assertIn(("Validando imágenes",4,4),progress)
+            self.assertIn(("Validando imágenes",6,6),progress)
             self.assertEqual(progress[-1][0],"Verificando que el archivo no cambió")
             def stop(label,done,total):
                 if label=="Validando imágenes":

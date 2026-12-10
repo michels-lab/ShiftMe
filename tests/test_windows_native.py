@@ -4,22 +4,30 @@ import tempfile
 import unittest
 from pathlib import Path
 from shiftme.art import scene
+from shiftme.core import PHASES, Controller, Settings, Schedule
+from datetime import datetime
 from shiftme.windows import get_wallpaper,apply_wallpaper,set_wallpaper
 
 @unittest.skipUnless(os.name=="nt" and os.environ.get("SHIFTME_NATIVE_SMOKE")=="1" and os.environ.get("GITHUB_ACTIONS")=="true" and os.environ.get("RUNNER_ENVIRONMENT")=="github-hosted","Hosted Windows isolated desktop only")
 class NativeWallpaper(unittest.TestCase):
-    def test_real_two_wallpapers_and_restore(self):
+    def test_real_six_scheduled_wallpapers_and_restore(self):
         before=get_wallpaper()
         # Refuse a mutation if the prior nonblank wallpaper is not restorable.
         if before and not Path(before).is_file():
             self.fail("Original wallpaper path is not restorable; refusing mutation")
         with tempfile.TemporaryDirectory(prefix="shiftme-native-") as tmp:
-            first,second=[Path(tmp)/(p+".bmp") for p in ("dawn","night")]
-            first.write_bytes(scene("dawn",128,72))
-            second.write_bytes(scene("night",128,72))
+            paths={phase:Path(tmp)/(phase+".bmp") for phase in PHASES}
+            for phase,path in paths.items():
+                path.write_bytes(scene(phase,128,72))
+            self.assertEqual(len({p.read_bytes() for p in paths.values()}),6)
+            controller=Controller(apply_wallpaper,lambda _theme,phase:paths[phase])
+            settings=Settings(automatic=True)
             try:
-                for path in (first,second):
-                    apply_wallpaper(path)
+                for phase,start in zip(PHASES,Schedule().times):
+                    hour,minute=map(int,start.split(":"))
+                    path=paths[phase]
+                    self.assertTrue(controller.tick(settings,datetime(2026,12,9,hour,minute)))
+                    self.assertEqual(controller.last,("horizon",phase))
                     observed=get_wallpaper()
                     self.assertTrue(observed,"OS returned empty wallpaper")
                     # SPI_GETDESKWALLPAPER can return a transcoded cache path.

@@ -3,6 +3,8 @@ import struct
 from .core import PHASES, bmp_info
 
 PALETTES = {
+    "midnight": ((4, 8, 25), (22, 30, 67), (20, 27, 54), (9, 16, 32), (164, 188, 225)),
+    "noon": ((37, 139, 207), (210, 239, 250), (94, 138, 156), (49, 100, 103), (255, 252, 219)),
     "dawn": ((55, 58, 100), (245, 161, 140), (69, 69, 108), (33, 47, 72), (255, 225, 171)),
     "day": ((45, 115, 170), (186, 223, 233), (72, 115, 142), (30, 77, 86), (255, 247, 208)),
     "dusk": ((46, 42, 91), (246, 145, 82), (87, 55, 96), (37, 40, 66), (255, 207, 122)),
@@ -21,7 +23,7 @@ def scene(phase, w=960, h=540):
                 return b + (d - b) * (x - a) / (c - a)
         return points[-1][1]
     silhouettes = [(height(x / max(w-1, 1), peaks1), height(x / max(w-1, 1), peaks2)) for x in range(w)]
-    cx, cy = .70, {"dawn":.49, "day":.22, "dusk":.50, "night":.23}[phase]
+    cx, cy = .70, {"midnight":.16, "dawn":.49, "day":.32, "noon":.12, "dusk":.50, "night":.23}[phase]
     for y in reversed(range(h)):
         fy = y / max(h-1, 1)
         sky = tuple(int(a + (b-a)*fy) for a,b in zip(top,bottom))
