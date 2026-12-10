@@ -8,6 +8,9 @@ on:
       - 'shiftme/**'
       - 'requirements.txt'
       - 'branding/**'
+      - 'artwork-source/**'
+      - 'artwork-approvals/**'
+      - 'tools/living_worlds*.py'
       - 'tools/windows_package_smoke.py'
       - 'tools/windows_profile_continuity.py'
       - 'packaging/windows/**'
@@ -28,6 +31,9 @@ on:
       - 'shiftme/**'
       - 'requirements.txt'
       - 'branding/**'
+      - 'artwork-source/**'
+      - 'artwork-approvals/**'
+      - 'tools/living_worlds*.py'
       - 'tools/windows_package_smoke.py'
       - 'tools/windows_profile_continuity.py'
       - 'packaging/windows/**'
@@ -59,6 +65,8 @@ jobs:
       - name: Require real approved product license before building
         run: python -m tools.build_windows_setup --check-only
       - run: python -m pip install -r requirements.txt -r packaging/windows/requirements-build.txt
+      - name: Verify official artwork source and approval
+        run: python -m tools.living_worlds_catalog_gate
       - name: Build normal executable
         run: |
           python -m tools.build_product_icon
