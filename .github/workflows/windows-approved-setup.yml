@@ -79,6 +79,7 @@ jobs:
       - name: Check actual localized installer wizard
         run: python -m tools.windows_setup_wizard --setup dist/setup/ShiftMe-Setup.exe --out wizard-evidence
       - name: Real disposable Authenticode signed handoff
+        timeout-minutes: 6
         shell: pwsh
         run: ./tools/windows_signed_handoff.ps1 -Setup dist/setup/ShiftMe-Setup.exe -Manifest dist/setup/setup-build.json -Evidence signed-handoff-evidence
       - uses: actions/upload-artifact@v4
