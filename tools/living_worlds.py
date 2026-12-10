@@ -43,6 +43,14 @@ def sha(data):
     return hashlib.sha256(data).hexdigest()
 
 
+def sha_file(path):
+    result = hashlib.sha256()
+    with Path(path).open("rb") as handle:
+        while chunk := handle.read(1024 * 1024):
+            result.update(chunk)
+    return result.hexdigest()
+
+
 def json_bytes(value):
     return (json.dumps(value, ensure_ascii=False, indent=2, sort_keys=True) + "\n").encode("utf-8")
 
@@ -254,16 +262,37 @@ def production_entry(manifest, name, description):
                            "sha256": manifest["images"][p]["sha256"]} for p in PHASES}}
 
 
+def isolated_destination(repo, world, revision, destination):
+    destination = checked_path(destination)
+    original = original_dir(repo, world, revision).resolve()
+    if destination.resolve().is_relative_to(original):
+        raise ValueError("Production staging cannot modify the original revision")
+    return destination
+
+
+def review(repo, world, revision, destination):
+    """Create an offline viewer with exact independent concept originals."""
+    from tools.living_worlds_delivery import review_html
+    manifest, snapshot = verify_directory(original_dir(repo, world, revision), world, revision)
+    destination = isolated_destination(repo, world, revision, destination)
+    with new_directory(destination) as stage:
+        originals = stage / "originals"
+        originals.mkdir()
+        for filename, data in snapshot.items():
+            (originals / filename).write_bytes(data)
+        verify_directory(originals, world, revision)
+        (stage / "review.html").write_text(review_html(manifest), encoding="utf-8")
+    return destination
+
+
 def prepare(repo, world, revision, destination, remote, branch, name, description, approval):
     """Prepare isolated production bytes + exact catalog row, never auto-edit live catalog."""
     approval = text_field(approval, 2000)
     manifest, snapshot = verify_directory(original_dir(repo, world, revision), world, revision)
     entry = production_entry(manifest, name, description)
     commit = remote_snapshot(repo, world, revision, snapshot, remote, branch)
-    destination = checked_path(destination)
-    original = original_dir(repo, world, revision).resolve()
-    if destination.resolve().is_relative_to(original):
-        raise ValueError("Production staging cannot modify the original revision")
+    from tools.living_worlds_delivery import portable_archive, review_html
+    destination = isolated_destination(repo, world, revision, destination)
     with new_directory(destination) as stage:
         pack = stage / "branding" / "wallpaper-packs" / world
         pack.mkdir(parents=True)
@@ -271,12 +300,20 @@ def prepare(repo, world, revision, destination, remote, branch, name, descriptio
             filename = entry["images"][phase]["file"]
             (pack / filename).write_bytes(snapshot[filename])
         (stage / "catalog-entry.json").write_bytes(json_bytes(entry))
+        # The native archive is a usable independent product deliverable.
+        # It contains the exact six originals and is intentionally paused.
+        archive = portable_archive(stage / (world + ".shiftme"), name,
+                                   {p: snapshot[entry["images"][p]["file"]] for p in PHASES})
+        (stage / "review.html").write_text(review_html(manifest,
+            prefix="branding/wallpaper-packs/" + world + "/", production=True), encoding="utf-8")
         (stage / "production-receipt.json").write_bytes(json_bytes({
             "schema": 1, "world": world, "revision": revision,
             "remote": remote, "branch": branch, "verified_commit": commit,
             "original_manifest_sha256": sha(snapshot["manifest.json"]),
             "approval_reference": approval,
             "catalog_entry_sha256": sha(json_bytes(entry)),
+            "portable_archive": {"file": archive.name, "sha256": sha_file(archive),
+                                 "automation": False},
             "note": "Owner visual/rights approval must be independently verified; staging is not a release.",
         }))
     return destination
@@ -297,7 +334,7 @@ def main(argv=None):
     parser = argparse.ArgumentParser(description=__doc__)
     parser.add_argument("--repo", type=Path, default=Path.cwd())
     sub = parser.add_subparsers(dest="action", required=True)
-    for action in ("capture", "verify", "prepare"):
+    for action in ("capture", "verify", "review", "prepare"):
         command = sub.add_parser(action)
         command.add_argument("world")
         command.add_argument("revision")
@@ -307,8 +344,9 @@ def main(argv=None):
         if action in ("verify", "prepare"):
             command.add_argument("--remote", default="origin")
             command.add_argument("--branch", default="main")
-        if action == "prepare":
+        if action in ("review", "prepare"):
             command.add_argument("destination", type=Path)
+        if action == "prepare":
             command.add_argument("--name", required=True)
             command.add_argument("--description", required=True)
             command.add_argument("--approval", required=True)
@@ -323,6 +361,9 @@ def main(argv=None):
             manifest, snapshot = verify_directory(original_dir(args.repo, args.world, args.revision), args.world, args.revision)
             commit = remote_snapshot(args.repo, args.world, args.revision, snapshot, args.remote, args.branch)
             print("REMOTE_ORIGINAL_BYTES_VERIFIED", commit, sha(snapshot["manifest.json"]))
+        elif args.action == "review":
+            output = review(args.repo, args.world, args.revision, args.destination)
+            print("ORIGINALS_REVIEW_READY_NOT_APPROVED", output)
         else:
             output = prepare(args.repo, args.world, args.revision, args.destination, args.remote, args.branch,
                              args.name, args.description, args.approval)
