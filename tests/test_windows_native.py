@@ -86,3 +86,43 @@ class NativeWallpaper(unittest.TestCase):
                 set_wallpaper(before)
                 self.assertEqual(os.path.normcase(get_wallpaper()),os.path.normcase(before))
 
+    def test_actual_detached_transaction_and_readback(self):
+        from shiftme.wallpaper_engine import JobSlot,ApplyRequest,apply_request
+        from shiftme.display import DisplayAdapter
+        from shiftme.library import create_theme
+        from shiftme.core import save_settings
+        before=get_wallpaper()
+        if before and not Path(before).is_file():
+            self.fail("Original wallpaper path is not restorable")
+        with tempfile.TemporaryDirectory(prefix="shiftme-worker-native-") as tmp:
+            root=Path(tmp)
+            ident=create_theme(root,"Native worker",{p:scene(p,128,72) for p in PHASES})
+            state=Settings(theme=ident,display_mode="fit")
+            save_settings(root,state)
+            applied=[]
+            def native(path):
+                apply_wallpaper(path)
+                applied.append(path)
+            display=DisplayAdapter(root,native,lambda:(144,256))
+            slot=JobSlot()
+            try:
+                slot.submit(lambda gate:apply_request(root,display,None,
+                    ApplyRequest(state,"noon",state,(144,256)),gate))
+                deadline=time.monotonic()+25
+                result=None
+                while result is None and time.monotonic()<deadline:
+                    result=slot.poll()
+                    time.sleep(.05)
+                self.assertIsNotNone(result)
+                self.assertIsNone(result.error)
+                self.assertTrue(result.mutated)
+                self.assertEqual(len(applied),1)
+                self.assert_readback(applied[0])
+                print("NATIVE_WORKER_TRANSACTION_PASS",flush=True)
+            finally:
+                if slot.busy:
+                    slot.cancel()
+                    slot.thread.join()
+                    slot.poll()
+                set_wallpaper(before)
+                self.assertEqual(os.path.normcase(get_wallpaper()),os.path.normcase(before))

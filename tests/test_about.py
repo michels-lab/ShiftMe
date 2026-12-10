@@ -1,3 +1,4 @@
+from ui_wait import close as close_app
 import os
 import gc
 import weakref
@@ -61,6 +62,6 @@ class AboutRuntime(unittest.TestCase):
                 app.about(); win.update()
                 self.assertTrue(app.about_dialog.validate_layout())
             finally:
-                app.quit()
+                close_app(app)
                 del app,win
                 gc.collect()  # Tk roots must be collected on their owner thread before native worker tests.

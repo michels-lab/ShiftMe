@@ -7,17 +7,17 @@ from pathlib import Path
 import tkinter as tk
 from tkinter import ttk, filedialog, messagebox
 from . import __version__
-from .core import (PHASES, PHASE_LABELS, Schedule, Settings, Controller, data_root,
-                   load_settings, save_settings, theme_path, read_bmp, atomic_bytes, minutes)
-from .art import scene, preview_ppm
+from .core import (PHASES, PHASE_LABELS, Schedule, Settings, data_root,
+                   load_settings, save_settings, minutes)
 from .windows import apply_wallpaper,primary_display_size
 import os
 import json
-from .runtime import RuntimeScheduler,TICK_SECONDS
+from .runtime import RuntimeScheduler,TickPlan,TICK_SECONDS
+from .wallpaper_engine import (JobSlot,PreviewRequest,ApplyRequest,render_preview,apply_request)
 from .runtime_diagnostics import Journal,export_report
-from .display import DisplayAdapter,preview as display_preview
+from .display import DisplayAdapter
 from .monitor_wallpaper import MonitorAdapter,ALL_MODES,native_desktop
-from .library import gallery_snapshot,preview_bitmap,image_path,MAX_THEMES
+from .library import gallery_snapshot,MAX_THEMES
 from .theme_draft import ThemeDraft
 from .theme_editor import ThemeEditor,RecoveryPicker
 from .derived_repair import inspect_repair,repair_derived
@@ -61,8 +61,16 @@ class App:
         backend=monitor_backend or (native_desktop if os.name=="nt" and adapter is apply_wallpaper else None)
         self.monitor_display=MonitorAdapter(self.root,backend) if backend is not None else None
         self._display_size=None
-        self.controller=Controller(self.apply_display,self.resolve)
-        self.scheduler=RuntimeScheduler(self.controller)
+        self.scheduler=RuntimeScheduler()
+        self._apply_job=JobSlot()
+        self._preview_job=JobSlot()
+        self._apply_context=None
+        self._preview_pending=None
+        self._preview_generation=0
+        self._preview_active_generation=0
+        self._worker_after=None
+        self._wallpaper_epoch=0
+        self._manual_pending=False
         self.timer_enabled=start_timer
         self.tray,self.startup=tray,startup
         self.tray_ready=False
@@ -318,16 +326,6 @@ class App:
     def selected_theme(self):
         return self.choices[self.theme_var.get()]
 
-    def resolve(self,theme,phase):
-        if theme=="horizon":
-            path=self.root/"generated"/("v2-"+phase+".bmp")
-            try:
-                read_bmp(path)
-            except (OSError,ValueError):
-                atomic_bytes(path,scene(phase))
-            return path
-        return image_path(self.root,theme,phase,complete=True)
-
     def display_size(self):
         if os.name=="nt":
             return primary_display_size()
@@ -335,19 +333,6 @@ class App:
 
     def selected_display(self):
         return next(k for k,v in DISPLAY_LABELS.items() if v==self.display_var.get())
-
-    def apply_display(self,path):
-        self.apply_theme_display(self.settings.theme,self.settings.display_mode,path)
-
-    def apply_theme_display(self,theme,mode,path):
-        # All callers use resolve(), which fully validates the six-phase
-        # collection before returning a path for an actual OS mutation.
-        if mode in ALL_MODES:
-            if self.monitor_display is None:
-                raise ValueError("La adaptación por monitor requiere Windows.")
-            self.monitor_display.apply(path,mode)
-        else:
-            self.display.apply(path,mode)
 
     def monitor_report(self):
         if self.monitor_display is None:
@@ -400,10 +385,104 @@ class App:
         except ERRORS as exc:
             messagebox.showerror("Diagnóstico no exportado",str(exc),parent=self.window)
 
+    def _invalidate_wallpaper(self):
+        self._wallpaper_epoch+=1
+        self._apply_job.cancel()
+        self.scheduler.reset()
+
     def reconcile_display(self):
         if self.settings.automatic:
-            self.scheduler.reset()
+            self._invalidate_wallpaper()
         self._display_size=None
+
+    def _ensure_worker_poll(self):
+        if self._worker_after is None and not self.closing:
+            self._worker_after=self.window.after(40,self._poll_workers)
+
+    def _start_preview(self):
+        if self._preview_job.busy or self._preview_pending is None or self._exit_pending:
+            return
+        generation,request=self._preview_pending
+        self._preview_pending=None
+        self._preview_active_generation=generation
+        root=self.root
+        self._preview_job.submit(lambda gate:render_preview(root,request,gate))
+        self._ensure_worker_poll()
+
+    def _submit_wallpaper(self,settings,phase,kind,plan=None):
+        if self.closing or self._exit_pending or self._archive_active or self._apply_job.busy:
+            return False
+        size=tuple(self.display.size()) if settings.display_mode in ("fit","fill") else None
+        request=ApplyRequest(settings,phase,self._saved_settings,size,automatic=kind=="timer")
+        root,display,monitor=self.root,self.display,self.monitor_display
+        self._apply_context=(self._wallpaper_epoch,request,kind,plan)
+        self._apply_job.submit(lambda gate:apply_request(root,display,monitor,request,gate))
+        self.status.set("Preparando fondo: "+LABELS[phase]+"…")
+        self._ensure_worker_poll()
+        return True
+
+    def _finish_wallpaper(self,outcome):
+        epoch,request,kind,plan=self._apply_context
+        self._apply_context=None
+        state,phase=request.settings,request.phase
+        current=epoch==self._wallpaper_epoch
+        if outcome.cancelled:
+            if current and kind=="timer":
+                self.scheduler.reset()
+                self.status.set("La fase cambió durante la preparación; se comprobará la actual.")
+            return
+        if kind=="timer":
+            result=self.scheduler.settle(plan,outcome.error) if current else None
+            if outcome.error is None:
+                event="timer-reconciled" if plan.gap else "timer-applied"
+                self.journal.record(event,state,phase_override=phase)
+                if current:
+                    self.status.set(("Fondo reconciliado: " if plan.gap else "Fondo actualizado: ")+LABELS[phase])
+            else:
+                self.journal.record("timer-retry" if current else "timer-error",state,phase_override=phase)
+                if current and result is not None:
+                    self.status.set(f"Cambio pendiente; reintento en {result.retry_seconds} s: {result.error}")
+        else:
+            event=kind+("-applied" if outcome.error is None else "-failed")
+            self.journal.record(event,state,phase_override=phase)
+            if current:
+                if outcome.error is not None:
+                    self.status.set("No se pudo aplicar: "+str(outcome.error))
+                elif kind=="preview":
+                    self.status.set("Vista aplicada: "+LABELS[phase]+". Preferencias sin cambios.")
+                else:
+                    # A confirmed manual current-phase apply can satisfy the
+                    # next automatic tick, but never a stale or paused intent.
+                    if state.automatic:
+                        self.scheduler.last=(state.theme,phase)
+                    self.status.set("Fondo actual aplicado.")
+        if not current and outcome.mutated and not self._exit_pending:
+            # A pause cannot undo a transaction that already crossed its
+            # first OS write. Its actual completion is reported, not hidden.
+            prefix="Automatización pausada. " if not self.settings.automatic else "Preferencias cambiadas. "
+            self.status.set(prefix+("La operación anterior terminó." if outcome.error is None else
+                "La operación anterior falló; comprueba el escritorio: "+str(outcome.error)))
+
+    def _poll_workers(self):
+        self._worker_after=None
+        if self.closing:
+            return
+        result=self._apply_job.poll()
+        if result is not None:
+            self._finish_wallpaper(result)
+        result=self._preview_job.poll()
+        if result is not None and self._preview_active_generation==self._preview_generation and not self._exit_pending:
+            if result.error is not None:
+                self.preview.configure(image="",text="Sin vista previa: "+str(result.error)[:100],wraplength=540)
+                self.photo=None
+            elif not result.cancelled:
+                self.photo=tk.PhotoImage(master=self.window,data=result.value,format="PPM")
+                self.preview.configure(image=self.photo,text="")
+        self._start_preview()
+        if self._exit_pending and not self._archive_active and not self._apply_job.busy and not self._preview_job.busy:
+            self.window.after_idle(self.quit)
+        elif self._apply_job.busy or self._preview_job.busy:
+            self._ensure_worker_poll()
 
     def select_phase(self,phase):
         self.follow_current=False
@@ -416,30 +495,21 @@ class App:
         self.show_preview()
 
     def apply_preview_phase(self):
-        """Explicit one-off wallpaper: never activate a collection or save drafts."""
-        if self.closing or self._archive_active or self._exit_pending or self.theme_editor is not None:
+        """Queue one explicit paused audition; True means accepted, not applied."""
+        if self.closing or self._archive_active or self._exit_pending or self.theme_editor is not None or self._manual_pending or self._apply_job.busy:
             return False
         if self.settings.automatic or self._saved_settings.automatic:
             self.status.set("Pausa y guarda la automatización antes de aplicar una vista.")
             return False
-        observed=None
-        phase=None
         try:
-            if load_settings(self.root)!=self._saved_settings:
-                raise ValueError("Las preferencias cambiaron; vuelve a abrir ShiftMe.")
             theme=self.selected_theme()
             mode=self.selected_display()
             phase=next(k for k,v in LABELS.items() if v==self.preview_phase.get())
             observed=replace(self.settings,theme=theme,display_mode=mode,automatic=False)
-            self.apply_theme_display(theme,mode,self.resolve(theme,phase))
-            self.scheduler.reset()
-            self.journal.record("preview-applied",observed,phase_override=phase)
-            self.status.set("Vista aplicada: "+LABELS[phase]+". Preferencias sin cambios.")
-            return True
+            self._invalidate_wallpaper()
+            return self._submit_wallpaper(observed,phase,"preview")
         except ERRORS as exc:
-            if observed is not None and phase is not None:
-                self.journal.record("preview-failed",observed,phase_override=phase)
-            self.status.set("No se pudo aplicar la vista: "+str(exc))
+            self.status.set("No se pudo preparar la vista: "+str(exc))
             return False
 
     def resize_preview(self,event):
@@ -461,17 +531,21 @@ class App:
             self.show_preview()
 
     def show_preview(self):
+        if self.closing or self._exit_pending:
+            return
+        self._preview_generation+=1
+        self._preview_job.cancel()
+        self._preview_pending=None
+        self.preview.configure(image="",text="Preparando vista…")
+        self.photo=None
         try:
             phase=next(k for k,v in LABELS.items() if v==self.preview_phase.get())
-            theme=self.selected_theme()
-            data=read_bmp(self.resolve(theme,phase)) if theme=="horizon" else preview_bitmap(self.root,theme,phase)
-            mode=self.selected_display()
-            data=display_preview(data,self.display_size(),ALL_MODES.get(mode,mode))
-            self.photo=tk.PhotoImage(data=preview_ppm(data,560,self._preview_height),format="PPM")
-            self.preview.configure(image=self.photo,text="")
+            request=PreviewRequest(self.selected_theme(),phase,self.selected_display(),
+                                   tuple(self.display_size()),self._preview_height)
+            self._preview_pending=(self._preview_generation,request)
+            self._start_preview()
         except ERRORS as exc:
-            self.preview.configure(image="",text="Sin vista previa")
-            self.status.set("Vista previa no disponible: "+str(exc))
+            self.preview.configure(image="",text="Sin vista previa: "+str(exc)[:100],wraplength=540)
 
     def proposed(self,theme=None):
         return Settings(Schedule(tuple(v.get() for v in self.timevars)),theme or self.selected_theme(),self.enabled.get(),self.selected_display())
@@ -481,14 +555,13 @@ class App:
             from .library import require_complete
             require_complete(self.root,new.theme)
         changed=new!=self._saved_settings or getattr(self,"_schedule_migration",False) or not (self.root/"settings.json").exists()
+        if new!=self.settings:
+            self._invalidate_wallpaper()
         if changed:
             save_settings(self.root,new,expected=self._saved_settings)
             self._saved_settings=new
             self._schedule_migration=False
-        mode_changed=new.display_mode!=self.settings.display_mode
         self.settings=new
-        if mode_changed:
-            self.scheduler.reset()
         if changed:
             self.backup_after_change()
         if not self.settings.automatic:
@@ -507,20 +580,26 @@ class App:
             return False
 
     def apply(self):
-        serial=getattr(self,"_pause_serial",0)
-        if self.save() and serial==getattr(self,"_pause_serial",0) and not getattr(self,"_exit_pending",False):
-            try:
-                self.scheduler.apply_now(self.settings)
-                self.journal.record("manual-applied",self.settings)
-                self.status.set("Fondo actual aplicado.")
-            except ERRORS as exc:
-                self.journal.record("manual-failed",self.settings)
-                self.status.set("No se pudo aplicar: "+str(exc))
+        if self._manual_pending or self._apply_job.busy or self._exit_pending or self._archive_active:
+            self.status.set("Hay una operación en curso; espera a que termine.")
+            return False
+        self._manual_pending=True
+        serial=self._pause_serial
+        try:
+            if self.save() and serial==self._pause_serial and not self._exit_pending:
+                self._invalidate_wallpaper()
+                return self._submit_wallpaper(self.settings,self.settings.schedule.phase(datetime.now()),"manual")
+            return False
+        except ERRORS as exc:
+            self.status.set("No se pudo preparar el fondo: "+str(exc))
+            return False
+        finally:
+            self._manual_pending=False
 
     def _pause_session(self):
         self.settings=replace(self.settings,automatic=False)
         self.enabled.set(False)
-        self.scheduler.reset()
+        self._invalidate_wallpaper()
         self.update_live()
 
     def pause(self):
@@ -537,7 +616,8 @@ class App:
             save_settings(self.root,self.settings,expected=self._saved_settings)
             self._saved_settings=self.settings
             self.backup_after_change()
-            self.status.set("Automatización pausada.")
+            suffix=" Una aplicación ya iniciada puede terminar." if self._apply_job.busy and self._apply_job.gate.started else ""
+            self.status.set("Automatización pausada."+suffix)
         except ERRORS as exc:
             self.status.set("Pausado en esta sesión; no se guardó: "+str(exc))
 
@@ -684,6 +764,11 @@ class App:
     def quit(self):
         if self.closing:
             return
+        self._exit_pending=True
+        self._invalidate_wallpaper()
+        self._preview_generation+=1
+        self._preview_pending=None
+        self._preview_job.cancel()
         if getattr(self,"_archive_active",False):
             self._exit_pending=True
             self._archive_quit=True
@@ -692,12 +777,16 @@ class App:
                 job.cancel()
             self.status.set("ShiftMe se cerrará al terminar la operación actual.")
             return
+        if self._apply_job.busy or self._preview_job.busy:
+            self.status.set("ShiftMe se cerrará al terminar las operaciones iniciadas.")
+            self._ensure_worker_poll()
+            return
         self.closing=True
-        for pending in (self._tray_after,self._timer_after,self._activation_after,self._preview_after):
+        for pending in (self._tray_after,self._timer_after,self._activation_after,self._preview_after,self._worker_after):
             if pending is not None:
                 try: self.window.after_cancel(pending)
                 except tk.TclError: pass
-        self._tray_after=self._timer_after=self._activation_after=self._preview_after=None
+        self._tray_after=self._timer_after=self._activation_after=self._preview_after=self._worker_after=None
         if self.tray is not None:
             self.tray.stop()
         self.updates.close()
@@ -775,6 +864,9 @@ class App:
         self._open_editor(lambda p:ThemeDraft.duplicate(root,ident,p),worker=True)
 
     def recover_theme(self):
+        if self._apply_job.busy:
+            self.status.set("Termina la aplicación del fondo antes de reparar una colección.")
+            return
         if getattr(self,"_archive_active",False):
             return
         if self.theme_editor is not None:
@@ -805,7 +897,7 @@ class App:
             if self.settings.theme==choice:
                 self.settings=replace(self.settings,automatic=False)
                 self.enabled.set(False)
-                self.scheduler.reset()
+                self._invalidate_wallpaper()
             self.refresh_gallery(choice)
             self.show_preview()
             self.update_live()
@@ -912,7 +1004,7 @@ class App:
                         heading="Importando colección",note="La restauración confirmada no puede interrumpirse durante la escritura.")
                     count=1
                 self.settings=self._saved_settings=restored
-                self.scheduler.reset()
+                self._invalidate_wallpaper()
                 for var,value in zip(self.timevars,self.settings.schedule.times):
                     var.set(value)
                 self.enabled.set(False)
@@ -941,11 +1033,14 @@ class App:
             self.show_preview()
 
     def tick(self):
-        if self.closing or getattr(self,"_exit_pending",False):
+        if self.closing or self._exit_pending:
             return
+        self._timer_after=None
         try:
             now=datetime.now()
-            if self.settings.display_mode!="system":
+            # Only the UI captures geometry. The native transaction verifies
+            # monitor topology independently before and after its own writes.
+            if not self._apply_job.busy and self.settings.display_mode!="system":
                 mode=self.settings.display_mode
                 if mode in ALL_MODES and self.monitor_display is not None:
                     size=self.monitor_display.monitors()
@@ -957,19 +1052,25 @@ class App:
                     self.show_preview()
                 self._display_size=size
             self.update_live(now)
-            result=self.scheduler.tick(self.settings,now)
-            if result.state in ("applied","reconciled"):
-                self.journal.record("timer-"+result.state,self.settings)
-                prefix="Fondo reconciliado: " if result.state=="reconciled" else "Fondo actualizado: "
-                self.status.set(prefix+LABELS[self.settings.schedule.phase(now)])
-            elif result.state=="retry":
+            if self._apply_job.busy:
+                epoch,request,kind,_=self._apply_context
+                if kind=="timer" and epoch==self._wallpaper_epoch and (
+                        not self.settings.automatic or self.settings.schedule.phase(now)!=request.phase):
+                    self._invalidate_wallpaper()
+                return
+            if self._archive_active or self._manual_pending:
+                return
+            plan=self.scheduler.plan(self.settings,now)
+            if isinstance(plan,TickPlan):
+                self._submit_wallpaper(plan.settings,plan.phase,"timer",plan)
+            elif plan.state=="retry":
                 self.journal.record("timer-retry",self.settings)
-                self.status.set(f"Cambio pendiente; reintento en {result.retry_seconds} s: {result.error}")
+                self.status.set(f"Cambio pendiente; reintento en {plan.retry_seconds} s: {plan.error}")
         except ERRORS as exc:
             self.journal.record("timer-error",self.settings)
             self.status.set("Cambio pendiente: "+str(exc))
         finally:
-            if not self.closing:
+            if not self.closing and not self._exit_pending:
                 self._timer_after=self.window.after(TICK_SECONDS*1000,self.tick)
 
     def _about_closed(self,dialog):
