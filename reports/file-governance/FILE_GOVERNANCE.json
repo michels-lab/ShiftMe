@@ -23,7 +23,7 @@
     "POTENTIAL_UNLOGGED_CHANGES": 1
   },
   "finding_total": 1,
-  "inventory_fingerprint": "55b3759269dd009a4c3775d2bba71014bbc9deea4ba2d7641d22e7813e873a39",
+  "inventory_fingerprint": "08fc6755e05553d40992e3c335feaeee44a53f4b293e668310100ad5670f9d65",
   "evidence_fingerprint": "65d3d56995329e7bed6797cee3f9edcae796cbe34084fc8726099ed531ede14c",
   "files": [
     {
@@ -164,7 +164,7 @@
       "role": "config",
       "purpose": "machine-readable configuration",
       "certainty": "rule",
-      "blob": "952e26cb6d28b8e9245581fb49bf85219c0e9884"
+      "blob": "270d4a50eddd055cecfe991f41b4587a5a10734a"
     },
     {
       "path": ".michelslab/project.yml",
@@ -213,14 +213,14 @@
       "role": "bitacora",
       "purpose": "technical/audit change history",
       "certainty": "rule",
-      "blob": "a3751350f21e901f3d8c1c1bd996602e0331c9b5"
+      "blob": "a542dec0ae04960cb9683f4c39efd48fc1146614"
     },
     {
       "path": "README.md",
       "role": "index",
       "purpose": "navigation/onboarding",
       "certainty": "rule",
-      "blob": "a1a182ee9cbdf56999a4852d6e00a302e223923a"
+      "blob": "85c09952d63e9daffc7850c0b5833e26d64670bc"
     },
     {
       "path": "branding/README.md",
@@ -297,21 +297,21 @@
       "role": "document",
       "purpose": "manual/decision/report/historical note",
       "certainty": "inferred",
-      "blob": "29c6813d92900096a4353a6b48fbed4076b112d0"
+      "blob": "0e69403bfca50def15eff6978fc5eb5117989285"
     },
     {
       "path": "docs/WINDOWS_PACKAGING.md",
       "role": "document",
       "purpose": "manual/decision/report/historical note",
       "certainty": "inferred",
-      "blob": "82943761992504cf3f854d63324ea60bf9e75283"
+      "blob": "2bfea95bbedb560fa055274ec69adf22d5aeba8b"
     },
     {
       "path": "docs/WINDOWS_RUNTIME_QA.md",
       "role": "document",
       "purpose": "manual/decision/report/historical note",
       "certainty": "inferred",
-      "blob": "a98e4db569be604f13432884448080ed98d186ec"
+      "blob": "91e41a8ccd6d1c091141a43a307d32d93faac82c"
     },
     {
       "path": "packaging/windows/ShiftMe.iss",
