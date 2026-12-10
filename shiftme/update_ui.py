@@ -67,7 +67,7 @@ class UpdateUI:
     def render(self):
         if self.closed:
             return
-        self.button.configure(text="Actualización disponible" if self.result and self.result.state=="available" else "Actualizaciones")
+        self.button.configure(text="Actualizaciones •" if self.result and self.result.state=="available" else "Actualizaciones")
         if self.dialog is None:
             return
         latest=self.result.latest if self.result else None

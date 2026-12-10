@@ -120,6 +120,7 @@ class App:
         self.refresh_gallery()
         window.bind("<Control-n>",lambda _:self.import_custom())
         window.bind("<Control-d>",lambda _:self.duplicate_theme())
+        window.bind("<Control-u>",lambda _:self.updates.open())
         self.preview=ttk.Label(panel)
         self.preview.pack(pady=6)
         self.preview_phase=tk.StringVar(value=LABELS[self.settings.schedule.phase(datetime.now())])
