@@ -85,8 +85,26 @@ def catalog(root=None):
                 raise ValueError("Aviso inválido")
             seen.add(relative.casefold())
             additions.append(LegalDocument("Terceros — "+relative,notices,relative,digest))
+        coverage=inventory.get("distribution_notice_coverage")
+        gaps=0
+        if coverage is not None:
+            if not isinstance(coverage,list) or not 1<=len(coverage)<=MAX_NOTICES:
+                raise ValueError("Cobertura de avisos inválida")
+            covered=set()
+            for row in coverage:
+                name,files,state=row["name"],row["notice_files"],row["status"]
+                if not isinstance(name,str) or name.casefold() in covered or not isinstance(files,list) or state not in ("collected","partial","missing"):
+                    raise ValueError("Cobertura de avisos inválida")
+                covered.add(name.casefold())
+                if any(not isinstance(x,str) or x.casefold() not in seen or relative_parts(x)[0]!=name for x in files):
+                    raise ValueError("Aviso de cobertura no vinculado")
+                if (state=="missing" and files) or (state!="missing" and not files):
+                    raise ValueError("Estado de cobertura inconsistente")
+                gaps+=state!="collected"
         documents.extend(additions)
         status=f"{len(additions)} avisos recopilados en la compilación; no implica revisión de redistribución completa."
+        if gaps:
+            status+=f" {gaps} componente(s) con avisos faltantes o parciales."
     except FileNotFoundError:
         status="Avisos de terceros no incluidos en este paquete."
     except (OSError,ValueError,KeyError,TypeError,UnicodeError):

@@ -12,6 +12,7 @@ import tkinter
 from PIL import features
 from tools.native_dependency_inventory import inventory,environment_sources
 from tools.package_payload_inventory import inventory as payload_inventory
+from tools.notice_coverage import NoticeCollector
 
 def main():
     parser=argparse.ArgumentParser()
@@ -22,37 +23,13 @@ def main():
         raise ValueError("Expected built Windows bundle")
     dest=bundle/"third-party-notices"
     dest.mkdir(exist_ok=False)
-    notices=[]
-    def save(component,source,filename):
-        raw=source.read_bytes()
-        if not raw.strip():
-            raise ValueError("Empty upstream notice")
-        target=dest/component/filename
-        target.parent.mkdir(exist_ok=True)
-        target.write_bytes(raw)
-        notices.append({"component":component,"file":target.relative_to(dest).as_posix(),
-                        "sha256":hashlib.sha256(raw).hexdigest()})
+    collector=NoticeCollector(dest)
+    save=collector.save
     python_root=Path(sys.base_prefix)
     source=next((x for x in (python_root/"LICENSE.txt",python_root/"LICENSE",python_root/"license.txt") if x.is_file()),None)
     if source is None:
         raise ValueError("CPython distribution notice unavailable")
     save("CPython",source,"LICENSE.txt")
-    for name in ("Pillow","pyinstaller"):
-        dist=md.distribution(name)
-        found=[]
-        for rel in dist.files or []:
-            parts=[x.lower() for x in rel.parts]
-            if not any(x.endswith(".dist-info") for x in parts):
-                continue
-            if "licenses" not in parts and not rel.name.lower().startswith(("license","copying","notice")):
-                continue
-            source=Path(dist.locate_file(rel))
-            if source.is_file():
-                found.append((source,rel))
-        if not found:
-            raise ValueError("Upstream notices unavailable: "+name)
-        for n,(source,rel) in enumerate(found,1):
-            save(name,source,f"{n:03d}-{rel.name}")
     for file in sorted((python_root/"tcl").rglob("license.terms")):
         if file.is_file():
             save("Tcl-Tk",file,file.parent.name+"-license.terms")
@@ -69,6 +46,9 @@ def main():
     if json.loads((dest/"native-provenance.json").read_text(encoding="utf-8"))!=native:
         raise ValueError("Native provenance serialization mismatch")
     embedded=payload_inventory(bundle)
+    coverage=collector.distributions(embedded,native)
+    notices=collector.notices
+    print("DISCOVERED_NOTICE_COVERAGE",json.dumps(coverage,ensure_ascii=True),flush=True)
     (dest/"embedded-payload.json").write_text(json.dumps(embedded,indent=2)+"\n",encoding="utf-8")
     if json.loads((dest/"embedded-payload.json").read_text(encoding="utf-8"))!=embedded:
         raise ValueError("Embedded payload serialization mismatch")
@@ -78,7 +58,7 @@ def main():
     data={"status":"NOTICE_COLLECTION_ONLY_RELEASE_REVIEW_REQUIRED","python":platform.python_version(),
           "pillow":md.version("Pillow"),"pyinstaller":md.version("pyinstaller"),
           "tcl":tkinter.Tcl().eval("info patchlevel"),"tk":tkinter.TkVersion,
-          "notices":notices,"binary_inventory":binary,"native_provenance":"native-provenance.json","native_summary":native["summary"],"embedded_payload":"embedded-payload.json","embedded_summary":embedded["classification_counts"],"pillow_features":detail.getvalue(),
+          "notices":notices,"distribution_notice_coverage":coverage,"binary_inventory":binary,"native_provenance":"native-provenance.json","native_summary":native["summary"],"embedded_payload":"embedded-payload.json","embedded_summary":embedded["classification_counts"],"pillow_features":detail.getvalue(),
           "remaining_review":["Map all bundled native libraries and static wheel dependencies to exact upstream obligations.",
                               "Confirm Tcl/Tk, Microsoft runtime and installer redistribution requirements.",
                               "Confirm source offers/attributions if applicable. No release approval inferred."]}
