@@ -93,3 +93,7 @@ Verificar respaldo reads and decodes a portable .shiftme or .shiftmelibrary file
 ## Local Windows session diagnostics
 
 The Diagnóstico action exports an explicit JSON snapshot of the last 128 meaningful session events, startup/tray state and monitor geometry/compatibility; no network, paths, names, monitor IDs, images or raw exceptions. Pantallas checks whether static wallpaper can be restored and the Windows placement supports per-monitor fit/fill, without mutation. Reports assist physical acceptance but never certify actual login or sleep on their own.
+
+## Exact installed tree validation
+
+Normal Setup manifests bind every bundled file plus the approved bilingual licenses and taskbar guide to exact SHA-256 and byte size. The actual compiler version and selected engine file hashes are recorded for review. Clean install, reinstall and historical upgrade verify the complete installed tree, allowing only explicit Inno-generated lifecycle files, and fail on unexpected stale/extra files. No user files are automatically deleted. Historical receipts without static hashes remain explicitly unbound.

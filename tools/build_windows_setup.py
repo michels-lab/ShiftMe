@@ -8,6 +8,7 @@ import re
 import subprocess
 import sys
 from shiftme import __version__
+from tools.installed_inventory import scan,row,safe_node,STATIC,INNO
 
 ROOT=Path(__file__).resolve().parents[1]
 APPROVAL="packaging/windows/license-approval.json"
@@ -72,18 +73,37 @@ def license_digest(root):
     return approved_licenses(root)["license_sha256"]
 
 def bundle_manifest(bundle):
-    bundle=Path(bundle)
-    if bundle.is_symlink() or not bundle.is_dir() or not (bundle/"ShiftMe.exe").is_file() or not (bundle/"_internal").is_dir():
+    bundle=safe_node(Path(bundle))
+    if not bundle.is_dir() or not (bundle/"ShiftMe.exe").is_file() or not (bundle/"_internal").is_dir():
         raise ValueError("Expected normal PyInstaller onedir bundle")
-    result=[]
-    for p in sorted(bundle.rglob("*")):
-        if p.is_symlink():
-            raise ValueError("Bundle symlink not permitted")
-        if p.is_file():
-            result.append({"path":p.relative_to(bundle).as_posix(),"sha256":sha(p),"bytes":p.stat().st_size})
-    if len(result)<2:
-        raise ValueError("Incomplete bundle")
+    result=scan(bundle)
+    if len(result)<2 or any(x["path"].casefold() in {n.casefold() for n in STATIC|INNO} for x in result):
+        raise ValueError("Incomplete bundle or collision with installer-owned files")
     return result
+
+def static_manifest(root):
+    root=Path(root)
+    sources={name:root/name for name in ("LICENSE.txt","LICENSE.es.txt","LICENSE.en.txt")}
+    sources["TaskbarPinning.txt"]=root/"packaging/windows/TaskbarPinning.txt"
+    return [row(sources[name],name) for name in sorted(sources)]
+
+def compiler_identity(iscc):
+    # Actual installed compiler and engine bytes, not an invented license grant.
+    import pefile
+    iscc=safe_node(Path(iscc))
+    exe=pefile.PE(str(iscc),fast_load=True)
+    try:
+        exe.parse_data_directories(directories=[pefile.DIRECTORY_ENTRY["IMAGE_DIRECTORY_ENTRY_RESOURCE"]])
+        fixed=exe.VS_FIXEDFILEINFO[0]
+        version=".".join(str(n) for n in (fixed.FileVersionMS>>16,fixed.FileVersionMS&0xffff,
+                         fixed.FileVersionLS>>16,fixed.FileVersionLS&0xffff))
+    finally:
+        exe.close()
+    names=("ISCC.exe","ISCmplr.dll","ISPP.dll","Setup.e32","SetupLdr.e32","Default.isl")
+    components=[row(iscc.parent/name,name) for name in names if (iscc.parent/name).is_file()]
+    if not any(x["path"]=="ISCC.exe" for x in components) or not any(x["path"]=="ISCmplr.dll" for x in components):
+        raise ValueError("Incomplete actual compiler provenance")
+    return {"version":version,"components":components,"status":"REDISTRIBUTION_REVIEW_REQUIRED"}
 
 def verify_source(source):
     if not re.fullmatch(r"[0-9a-f]{40}",source):
@@ -112,17 +132,20 @@ def main():
             subprocess.run(["git","ls-files","--error-unmatch",rel],cwd=ROOT,check=True,stdout=subprocess.DEVNULL)
         bundle=args.bundle.resolve(strict=True)
         manifest=bundle_manifest(bundle)
+        static=static_manifest(ROOT)
+        compiler=compiler_identity(args.iscc)
         output=ROOT/"dist/setup/ShiftMe-Setup.exe"
         if output.exists():
             raise ValueError("Refusing to reuse existing Setup output")
         cmd=[str(args.iscc),"/DAppVersion="+__version__,"/DBundleDir="+str(bundle),
              "/DVerifiedLicenseDigest="+digest,str(ROOT/"packaging/windows/ShiftMe.iss")]
         subprocess.run(cmd,cwd=ROOT,check=True)
-        if not output.is_file() or bundle_manifest(bundle)!=manifest or approved_licenses(ROOT)!=approval:
+        if not output.is_file() or bundle_manifest(bundle)!=manifest or static_manifest(ROOT)!=static or compiler_identity(args.iscc)!=compiler or approved_licenses(ROOT)!=approval:
             raise ValueError("Setup or source inputs changed during build")
         evidence={"schema":"shiftme-setup-build-v1","source_commit":args.source,
-                  "version":__version__,"setup_sha256":sha(output),"license_sha256":digest,"localized_license_sha256":approval["localized_sha256"],"license_version":approval["version"],"bundle":manifest}
+                  "version":__version__,"setup_sha256":sha(output),"license_sha256":digest,"localized_license_sha256":approval["localized_sha256"],"license_version":approval["version"],"bundle":manifest,"installed_static":static,"compiler":compiler}
         (output.parent/"setup-build.json").write_text(json.dumps(evidence,indent=2)+"\n",encoding="utf-8")
+        print("EXACT_BUILD_INPUTS",len(manifest),len(static),compiler["version"],len(compiler["components"]),flush=True)
         print("SETUP_BUILD_PASS",evidence["setup_sha256"])
         return 0
     except (OSError,ValueError,RuntimeError,subprocess.SubprocessError) as exc:

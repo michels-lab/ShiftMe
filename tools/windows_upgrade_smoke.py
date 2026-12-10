@@ -48,7 +48,9 @@ def main():
         startup=None
         def install_setup(setup,meta,label):
             run([setup,"/VERYSILENT","/SUPPRESSMSGBOXES","/NORESTART","/SP-","/TASKS=",f"/DIR={install}",f"/LOG={out/(label+'.log')}"],env)
-            installed_files(install,meta["bundle"])
+            checked=installed_files(install,meta["bundle"],meta.get("installed_static"))
+            evidence.setdefault("exact_installed_tree",{})[label]=checked
+            print("EXACT_INSTALLED_TREE_PASS",label,checked,flush=True)
             evidence["checks"].append(label)
         try:
             install_setup(old,old_meta,"BASELINE_INSTALLED")
