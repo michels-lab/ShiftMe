@@ -8,9 +8,9 @@
   "verified_milestones": 4,
   "total_milestones": 10,
   "previous_progress_percent": 40,
-  "current_phase": "M04 verified; #27–29 merged, exact candidate and main workflows PASS. #30 native provenance candidate reconciled; physical and signed update gates pending.",
-  "source_merge_sha": "e24b90dccced8c35aeeabe80de1833d2da24420f",
-  "candidate_source_sha": "fb73eab270a3b2d010568b080ed3c193ccce1045",
+  "current_phase": "M04 verified; #27–29 exact candidate/main PASS, #30 native provenance reconciled candidate 4/4 PASS and merged. Physical and signed update gates pending.",
+  "source_merge_sha": "4fff382611612304f4344ce06f3b39c54bef2ca7",
+  "candidate_source_sha": "85dd94f730e97d8c81008a0eace8ea45522d1ecd",
   "owner_acceptance": false,
   "milestones": [
     {
@@ -104,9 +104,9 @@
       "evidence": []
     }
   ],
-  "master_sync_status": "blocked",
-  "master_sync_reason": "MASTER_SYNC_BLOCKED: central #189 reconciled at f4dd881c79aefc9269f767361964f0e333c5c38e; exact governance run 48455375518 pending at checkpoint.",
-  "next_action": "Finish #30 exact reconciled candidate, signed updater and third-party legal review, physical Windows acceptance before Android.",
+  "master_sync_status": "merged_checkpoint",
+  "master_sync_reason": "Central #189 merged f375a68bdc2dfe5db4b6126cd39ba8ac4beb907d; 40% verified in merged dashboard (checkpoint through #29). #30 final source evidence and post-merge outcomes still require central refresh.",
+  "next_action": "Verify #30 exact main, complete dependency review and approved signing, physical Windows acceptance before Android.",
   "last_granada": {
     "date": "2026-12-09",
     "progress_before": 40,
@@ -171,6 +171,24 @@
           48455071036,
           48455070942
         ]
+      },
+      {
+        "pr": 30,
+        "sha": "4fff382611612304f4344ce06f3b39c54bef2ca7",
+        "candidate": "85dd94f730e97d8c81008a0eace8ea45522d1ecd",
+        "runs": [
+          48455117652,
+          48455117787,
+          48455117618,
+          48455108376
+        ],
+        "main_observed_runs": [
+          48455491933,
+          48455491866,
+          48455491857,
+          48455491914
+        ],
+        "main_status": "in progress at checkpoint"
       }
     ],
     "verified": {
@@ -183,8 +201,7 @@
     "blockers": [
       "Physical installed login/power/monitor/removable-media acceptance",
       "Approved signer/feed, signed installer handoff and full third-party obligations review",
-      "Native provenance exact reconciled candidate integration",
-      "Master #189 exact reconciliation pending",
+      "Exact #30 post-merge verification and central final evidence refresh",
       "Managed shared contract public-copy authorization unresolved"
     ],
     "candidates": [
@@ -204,7 +221,7 @@
           48455117787,
           48455108376
         ],
-        "state": "reconciled CI pending at checkpoint"
+        "state": "merged"
       }
     ]
   },

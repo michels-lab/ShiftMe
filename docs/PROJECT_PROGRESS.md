@@ -112,3 +112,7 @@ Exact main `b739a7da360c7c2ccc86335c652600128d09f161` 5/5 SUCCESS: 48425798045/4
 ## 2026-12-09 — Granada Grande convergence checkpoint
 
 40% (4/10), unchanged. #27 and #28 exact candidate/main PASS; #29 stable update discovery merged `e24b90dccced8c35aeeabe80de1833d2da24420f` candidate 6/6 and exact main 6/6 PASS (48455070936/48455070878/48455071015/48455071033/48455071036/48455070942). Public metadata check is opt-in for automatic discovery; no download/install without approved signer. #30 native PE provenance initial 4/4 PASS, reconciled against #29 at `85dd94f730e97d8c81008a0eace8ea45522d1ecd`; exact CI pending at checkpoint. Native identity/import evidence is not third-party redistribution clearance. Central #189 reconciled at `f4dd881c79aefc9269f767361964f0e333c5c38e`; MASTER_SYNC_BLOCKED until central merge verified. No physical owner acceptance, independent analyst execution or stable release. Local DNS unavailable; actual Windows checks ran in GitHub Actions. Windows-first gate remains.
+
+### Final integration checkpoint
+
+#30 reconciled exact 4/4 PASS (48455117652/48455117787/48455117618/48455108376), merged `4fff382611612304f4344ce06f3b39c54bef2ca7`; exact main runs 48455491933/48455491866/48455491857/48455491914 in progress at observation. Master #189 exact governance 48455375518 PASS, merged `f375a68bdc2dfe5db4b6126cd39ba8ac4beb907d`; 40% verified in central main dashboard through #29 checkpoint. Post-merge master governance 48455500220 pending; central evidence refresh for #30 remains. No stable release or physical acceptance.
