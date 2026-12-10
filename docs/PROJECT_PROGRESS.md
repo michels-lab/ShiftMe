@@ -1,6 +1,6 @@
 # ShiftMe initial acceptance route
 
-40% (4/10 verified), from 30%. M04 closes with the owner-selected Horizon canonical identity and exact packaged Home/About QA. M05 and later milestones remain pending: actual installed startup/Setup, updates, physical acceptance, Android and sync.
+40% (4/10 verified). M04 closed. #31 signed update preparation, #32 per-monitor modes and #33 actual bilingual interactive installed validation are integrated. Production signer, third-party review and physical Windows gates remain pending.
 
 - M01: Schedule/core source tests and integration — verified.
 - M02: Windows preview/import and automatic scheduling source/runtime QA — verified.
@@ -128,3 +128,7 @@ Exact main `b739a7da360c7c2ccc86335c652600128d09f161` 5/5 SUCCESS: 48425798045/4
 ### Per-monitor integration and bilingual wizard candidate
 
 40% (4/10). #31 exact candidate/main 6/6 PASS; #32 exact candidate 6/6 PASS and merged `2c13489849cd333587a075d6cb1884e3af17e2d6`. 156 Windows tests (3 separate native skips); actual native one-monitor apply/readback/restore and synthetic mixed orientations. #33 initial actual bilingual accepted installs and shortcuts 3/3 PASS; reconcile exact current source. No signed production handoff or physical owner acceptance. Master #215 pending.
+
+### Granada final integration checkpoint
+
+40% (4/10). #31 and #32 exact candidate/main PASS; #33 exact reconciled 3/3 PASS and merged `26235d6e4bdcbf1649d671dc76bb0009ed9137c9`. Main observations: 48471616548 completed/success; 48471616527 in_progress/pending; 48471616653 completed/success; 48471616604 completed/success. No release or physical owner acceptance. Master #215 synchronization pending.

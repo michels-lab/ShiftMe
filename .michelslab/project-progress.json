@@ -8,9 +8,9 @@
   "verified_milestones": 4,
   "total_milestones": 10,
   "previous_progress_percent": 40,
-  "current_phase": "M04 verified; #27–32 integrated after exact candidate PASS. #31 signed local staging/restore/handoff disabled until approved signer; #32 native one-monitor and synthetic mixed monitor PASS. #33 bilingual interactive installer candidate reconciled; physical Windows acceptance and signer pending.",
-  "source_merge_sha": "2c13489849cd333587a075d6cb1884e3af17e2d6",
-  "candidate_source_sha": "8a8a80984fce7a99820ee43a2e9bf1cf9bfa61d5",
+  "current_phase": "M04 verified; #31 verified signed-update preparation integrated (production signer absent), #32 per-monitor native and mixed synthetic integrated and exact main PASS, #33 actual bilingual interactive installed launch and shortcut validation integrated after exact candidate 3/3 PASS. Physical Windows and signer/feed remain pending.",
+  "source_merge_sha": "26235d6e4bdcbf1649d671dc76bb0009ed9137c9",
+  "candidate_source_sha": "8e85f69a1db66c3c99449e2832320f2a342eeb31",
   "owner_acceptance": false,
   "milestones": [
     {
@@ -105,8 +105,8 @@
     }
   ],
   "master_sync_status": "blocked",
-  "master_sync_reason": "MASTER_SYNC_BLOCKED: central #215 pending, current main evidence through #32 and #33 candidate not yet synchronized.",
-  "next_action": "Verify exact #32 main and reconciled #33; approve signer/feed and complete native/static redistribution review; physical login/power/mixed-monitor/removable-media acceptance before Android.",
+  "master_sync_reason": "MASTER_SYNC_BLOCKED: #215 reconciliation must include final #33 merge and exact observed main evidence; central merge not yet verified.",
+  "next_action": "Complete production signer/feed and native/static redistribution review; physical Windows login/power/mixed-monitor/removable-media acceptance. Verify any pending exact #33 main runs and master receipt; no Android before Windows acceptance.",
   "last_granada": {
     "date": "2026-12-09",
     "progress_before": 40,
@@ -266,12 +266,74 @@
         "native_monitor_job": 148893636089,
         "windows_tests": 156,
         "windows_skipped": 3
+      },
+      {
+        "pr": 33,
+        "sha": "26235d6e4bdcbf1649d671dc76bb0009ed9137c9",
+        "candidate": "8e85f69a1db66c3c99449e2832320f2a342eeb31",
+        "runs": [
+          48471320450,
+          48471320526,
+          48471320893
+        ],
+        "main_runs": [
+          {
+            "id": 48471616548,
+            "name": "File Steward - tracked-tree audit",
+            "status": "completed",
+            "conclusion": "success"
+          },
+          {
+            "id": 48471616527,
+            "name": "Windows approved Setup and installed lifecycle",
+            "status": "in_progress",
+            "conclusion": null
+          },
+          {
+            "id": 48471616653,
+            "name": "Windows actual cross-version upgrade",
+            "status": "completed",
+            "conclusion": "success"
+          },
+          {
+            "id": 48471616604,
+            "name": "ShiftMe CI",
+            "status": "completed",
+            "conclusion": "success"
+          }
+        ],
+        "main_status": "post-merge verification in progress",
+        "setup_job": 148895964029
       }
     ],
     "verified": {
       "installed_setup_job": 148834160001,
       "cross_version_upgrade_job": 148834159917,
-      "scope": "actual installed and historical upgrade, native message injection not physical power cycle"
+      "scope": "Hosted Windows signed-update preparation, actual per-monitor API and bilingual interactive installer; no physical owner hardware, production signed handoff or legal clearance.",
+      "update_prepare": {
+        "pr": 31,
+        "exact_candidate": "39079797786006d240ebed92e65e3063f89668ab",
+        "main": "569b6b75d0eb314f32ae30fa754345a4b2675820",
+        "production_signer": false
+      },
+      "monitor": {
+        "pr": 32,
+        "windows_tests": 156,
+        "skipped": 3,
+        "native_job": 148893636089,
+        "hosted_monitors": 1,
+        "synthetic_mixed_orientation": true,
+        "physical": false
+      },
+      "bilingual_setup": {
+        "pr": 33,
+        "job": 148895964029,
+        "english_desktop": false,
+        "spanish_desktop": true,
+        "installed_launch": true,
+        "uninstall": true,
+        "setup_sha256": "9f73db83b883ace0d6eeee6a609fab3a00756dd1c8fc1f0a82c3a4b67e962902"
+      }
     },
     "release_published": false,
     "owner_acceptance": false,
@@ -279,8 +341,8 @@
       "Approved production signer/feed and real signed updater acceptance",
       "Complete native/static third-party redistribution review",
       "Physical login/power/mixed-monitor/removable-media acceptance",
-      "Exact #32 main / reconciled #33 and central final evidence verification",
-      "Managed shared contract public-copy authorization unresolved"
+      "Managed shared contract public-copy authorization unresolved",
+      "Exact #33 main checks still running at checkpoint"
     ],
     "candidates": [
       {
@@ -301,18 +363,7 @@
         ],
         "state": "merged"
       }
-    ],
-    "current_candidate": {
-      "pr": 33,
-      "initial_sha": "d762752619dca1bfb123a0d34c6934eae940368b",
-      "initial_runs": [
-        48470830691,
-        48470830711,
-        48470830718
-      ],
-      "status": "initial 3/3 PASS; reconciliation required",
-      "setup_job": 148894307962
-    }
+    ]
   },
   "prior_granada": {
     "date": "2026-12-09",
