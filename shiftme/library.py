@@ -106,7 +106,14 @@ def manifest_metadata(folder):
         if any((folder/(p+".bmp")).exists() or (folder/(p+".bmp")).is_symlink() for p in NEW_PHASES):
             raise ValueError("Missing six-image manifest")
         return {"schema":0,"name":"Tema "+folder.name[:8]}
-    obj=json.loads(read_bounded(path,16384))
+    def unique(pairs):
+        result={}
+        for key,value in pairs:
+            if key in result:
+                raise ValueError("Duplicate theme manifest field")
+            result[key]=value
+        return result
+    obj=json.loads(read_bounded(path,16384),object_pairs_hook=unique)
     if not isinstance(obj,dict) or type(obj.get("schema")) is not int or obj["schema"] not in (1,2):
         raise ValueError("Unknown theme schema")
     safe_name(obj.get("name"))
@@ -138,19 +145,31 @@ def verified_image(folder,obj,phase,suffix):
     if obj["schema"]!=0:
         key="bmp_sha256" if suffix==".bmp" else "original_sha256"
         if digest(value)!=obj["images"][phase][key]:
+            if suffix==".original":
+                raise ValueError("Original integrity mismatch: "+phase)
             raise ValueError("Theme image integrity mismatch")
     if suffix==".bmp":
         bmp_info(value)
     return value
 
-def manifest(folder):
+def verify_collection(folder,*,retain_originals=False):
+    """Verify the collection once and optionally keep the exact verified bytes.
+
+    This prevents a second, unchecked read after the integrity decision.
+    Ordinary health scans do not retain all original bytes in memory.
+    """
     obj=manifest_metadata(folder)
     phases=PHASES if obj["schema"]==2 else LEGACY_PHASES
+    originals={}
     for phase in phases:
-        verified_image(folder,obj,phase,".bmp")
-        if obj["schema"]!=0:
-            verified_image(folder,obj,phase,".original")
-    return obj
+        bmp=verified_image(folder,obj,phase,".bmp")
+        original=bmp if obj["schema"]==0 else verified_image(folder,obj,phase,".original")
+        if retain_originals:
+            originals[phase]=original
+    return obj,originals
+
+def manifest(folder):
+    return verify_collection(folder)[0]
 
 def preview_bitmap(root,ident,phase):
     folder=theme_dir(root,ident)
@@ -292,39 +311,23 @@ def require_complete(root,ident):
         raise ValueError("Colección histórica 4/6: completa las seis imágenes mediante Duplicar antes de activar.")
 
 def originals(root,ident):
-    folder=theme_dir(root,ident)
-    obj=manifest(folder)
-    suffix=".original" if obj["schema"] in (1,2) else ".bmp"
-    phases=PHASES if obj["schema"]==2 else LEGACY_PHASES
-    return obj["name"],{phase:read_bounded(folder/(phase+suffix)) for phase in phases}
+    obj,images=verify_collection(theme_dir(root,ident),retain_originals=True)
+    return obj["name"],images
 
 
 def recoverable_originals(root,ident):
-    """Verify every independent original digest, even if a derived BMP is bad."""
+    """Verify and decode every independent original even if derived BMPs are bad."""
     folder=theme_dir(root,ident)
-    path=folder/"manifest.json"
-    if path.is_symlink() or not path.is_file():
+    obj=manifest_metadata(folder)
+    if obj["schema"]==0:
         raise ValueError("No verified original-image manifest")
-    obj=json.loads(read_bounded(path,16384))
-    if not isinstance(obj,dict) or type(obj.get("schema")) is not int or obj["schema"] not in (1,2):
-        raise ValueError("No verified original-image manifest")
-    name=safe_name(obj.get("name"))
-    entries=obj.get("images")
-    phases=LEGACY_PHASES if obj["schema"]==1 else PHASES
-    if not isinstance(entries,dict) or set(entries)!=set(phases):
-        raise ValueError("Incomplete original-image manifest")
+    phases=PHASES if obj["schema"]==2 else LEGACY_PHASES
     images={}
     for phase in phases:
-        entry=entries[phase]
-        p=folder/(phase+".original")
-        if not isinstance(entry,dict) or p.is_symlink() or not p.is_file():
-            raise ValueError("Unsafe or missing original")
-        data=read_bounded(p)
-        if digest(data)!=entry.get("original_sha256"):
-            raise ValueError("Original integrity mismatch: "+phase)
+        data=verified_image(folder,obj,phase,".original")
         normalize(data)
         images[phase]=data
-    return name,images
+    return obj["name"],images
 
 
 def durable_originals(root,ident):
@@ -335,16 +338,7 @@ def durable_originals(root,ident):
         raise ValueError("Unsafe theme manifest")
     if marker.exists():
         return recoverable_originals(root,ident)
-    # Legacy collections contain only their four BMPs. Never downgrade a
-    # modern collection with a missing manifest into this legacy format.
-    if any((folder/(p+".original")).exists() or (folder/(p+".original")).is_symlink() for p in PHASES):
-        raise ValueError("Missing original-image manifest")
-    manifest(folder)
-    images={}
-    for phase in LEGACY_PHASES:
-        p=folder/(phase+".bmp")
-        if p.is_symlink():
-            raise ValueError("Unsafe legacy image")
-        data=read_bmp(p)
-        images[phase]=data
-    return "Tema "+folder.name[:8],images
+    # Canonical metadata parser rejects a modern collection without its
+    # manifest; legacy data is verified and captured without reopening files.
+    obj,images=verify_collection(folder,retain_originals=True)
+    return obj["name"],images

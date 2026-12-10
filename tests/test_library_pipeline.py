@@ -31,6 +31,28 @@ class CollectionPipeline(unittest.TestCase):
                 image_path(root,ident,"night",complete=True)
             (folder/"night.bmp").write_bytes(images["dawn"])
             with self.assertRaises(ValueError): preview_bitmap(root,ident,"night")
+    def test_duplicate_snapshots_the_exact_verified_original_reads(self):
+        from shiftme import library
+        with tempfile.TemporaryDirectory() as tmp:
+            root=Path(tmp); images={p:scene(p,32,18) for p in PHASES}
+            ident=create_theme(root,"Six",images)
+            actual=library.read_bounded
+            counts={}
+            def read(path,*a,**kw):
+                name=Path(path).name
+                counts[name]=counts.get(name,0)+1
+                if name=="night.original" and counts[name]>1:
+                    return images["day"]
+                return actual(path,*a,**kw)
+            with patch("shiftme.library.read_bounded",side_effect=read):
+                self.assertEqual(originals(root,ident),("Six",images))
+            self.assertEqual(counts["night.original"],1)
+            self.assertEqual(sum(counts.values()),13)
+            marker=theme_dir(root,ident)/"manifest.json"
+            marker.write_text(marker.read_text().replace('"schema": 2','"schema": 2, "schema": 2'),encoding="utf-8")
+            with self.assertRaisesRegex(ValueError,"Duplicate"):
+                preview_bitmap(root,ident,"night")
+            self.assertEqual(gallery_snapshot(root).damaged,(ident,))
     def test_immutable_draft_commit_and_interrupted_staging(self):
         with tempfile.TemporaryDirectory() as tmp:
             root=Path(tmp); images={p:scene(p,32,18) for p in PHASES}
