@@ -11,6 +11,7 @@ import tempfile
 import uuid
 from PIL import Image, ImageOps
 from .core import PHASES, LEGACY_PHASES, NEW_PHASES, phase_set, MAX_IMAGE, atomic_bytes, bmp_info, read_bmp, Settings
+from .archive_publish import notify
 
 MAX_THEMES = 64
 MAX_TOTAL = 1024*1024*1024
@@ -87,7 +88,13 @@ def theme_dir(root, ident):
         raise ValueError("Unsafe theme directory")
     return folder
 
-def manifest(folder):
+def manifest_metadata(folder):
+    """Parse the collection contract without reading every image.
+
+    Full integrity checks remain mandatory for activation, archive creation
+    and library-health scans. Preview reads validate only the selected image
+    against this metadata, never accepting unbound modern bitmap bytes.
+    """
     path=folder/"manifest.json"
     if path.is_symlink():
         raise ValueError("Unsafe theme manifest")
@@ -98,11 +105,6 @@ def manifest(folder):
         # Historical unmanifested four-BMP layout only; never downgrade six-image data.
         if any((folder/(p+".bmp")).exists() or (folder/(p+".bmp")).is_symlink() for p in NEW_PHASES):
             raise ValueError("Missing six-image manifest")
-        for phase in LEGACY_PHASES:
-            p=folder/(phase+".bmp")
-            if p.is_symlink():
-                raise ValueError("Unsafe image")
-            read_bmp(p)
         return {"schema":0,"name":"Tema "+folder.name[:8]}
     obj=json.loads(read_bounded(path,16384))
     if not isinstance(obj,dict) or type(obj.get("schema")) is not int or obj["schema"] not in (1,2):
@@ -114,20 +116,47 @@ def manifest(folder):
         raise ValueError("Incomplete theme")
     for phase in phases:
         entry=entries[phase]
-        if not isinstance(entry,dict):
+        if not isinstance(entry,dict) or any(
+            not isinstance(entry.get(key),str) or not re.fullmatch(r"[0-9a-f]{64}",entry[key])
+            for key in ("bmp_sha256","original_sha256")
+        ):
             raise ValueError("Invalid image metadata")
-        for suffix,key in [(".bmp","bmp_sha256"),(".original","original_sha256")]:
-            p=folder/(phase+suffix)
-            if p.is_symlink():
-                raise ValueError("Unsafe image")
-            value=read_bounded(p)
-            if digest(value)!=entry.get(key):
-                raise ValueError("Theme image integrity mismatch")
-            if suffix==".bmp":
-                bmp_info(value)
     return obj
 
-def library_health(root):
+def verified_image(folder,obj,phase,suffix):
+    """Read exact verified bytes once; do not reopen the selected preview."""
+    if suffix not in (".bmp",".original") or phase not in PHASES:
+        raise ValueError("Invalid image selection")
+    if obj["schema"] in (0,1) and phase not in LEGACY_PHASES:
+        raise ValueError("Colección histórica 4/6: agrega la imagen faltante mediante Duplicar.")
+    if obj["schema"]==0 and suffix!=".bmp":
+        raise ValueError("Historical original is the bitmap")
+    p=folder/(phase+suffix)
+    if p.is_symlink() or not p.is_file():
+        raise ValueError("Unsafe or missing image")
+    value=read_bounded(p)
+    if obj["schema"]!=0:
+        key="bmp_sha256" if suffix==".bmp" else "original_sha256"
+        if digest(value)!=obj["images"][phase][key]:
+            raise ValueError("Theme image integrity mismatch")
+    if suffix==".bmp":
+        bmp_info(value)
+    return value
+
+def manifest(folder):
+    obj=manifest_metadata(folder)
+    phases=PHASES if obj["schema"]==2 else LEGACY_PHASES
+    for phase in phases:
+        verified_image(folder,obj,phase,".bmp")
+        if obj["schema"]!=0:
+            verified_image(folder,obj,phase,".original")
+    return obj
+
+def preview_bitmap(root,ident,phase):
+    folder=theme_dir(root,ident)
+    return verified_image(folder,manifest_metadata(folder),phase,".bmp")
+
+def library_health(root,*,progress=None):
     """Return valid collections and IDs of damaged/unsafe entries; never remove them."""
     result=[Theme("horizon","Horizon")]
     damaged=[]
@@ -136,9 +165,9 @@ def library_health(root):
         raise ValueError("Unsafe library root")
     if not parent.exists():
         return result,damaged
-    for item in sorted(parent.iterdir()):
-        if not ID.fullmatch(item.name):
-            continue
+    items=sorted(item for item in parent.iterdir() if ID.fullmatch(item.name))
+    for index,item in enumerate(items):
+        notify(progress,"Verificando colecciones",index,len(items))
         if not item.is_dir() or item.is_symlink() or (hasattr(item,"is_junction") and item.is_junction()):
             damaged.append(item.name)
             continue
@@ -147,7 +176,25 @@ def library_health(root):
             result.append(Theme(item.name,obj["name"],len(PHASES) if obj["schema"]==2 else len(LEGACY_PHASES)))
         except (ValueError,OSError,KeyError,TypeError):
             damaged.append(item.name)
+    notify(progress,"Colecciones verificadas",len(items),len(items))
     return result,damaged
+
+@dataclass(frozen=True)
+class GallerySnapshot:
+    themes: tuple
+    damaged: tuple
+    usage: tuple | None
+
+def gallery_snapshot(root,progress=None):
+    """Plain immutable result, suitable for a worker; never touches Tk."""
+    themes,damaged=library_health(root,progress=progress)
+    notify(progress,"Calculando capacidad",0,1)
+    try:
+        usage=library_usage(root)
+    except (OSError,ValueError):
+        usage=None
+    notify(progress,"Galería comprobada",1,1)
+    return GallerySnapshot(tuple(themes),tuple(damaged),usage)
 
 def list_themes(root):
     return library_health(root)[0]
@@ -189,7 +236,7 @@ def ensure_capacity(root,additional_count,additional_bytes):
         raise CapacityError("La biblioteca superaría el límite de respaldo (64 colecciones / 1 GiB de originales). No se modificaron colecciones existentes.")
     return count,total
 
-def create_theme(root,name,images,*,historical=False):
+def create_theme(root,name,images,*,historical=False,progress=None):
     name=safe_name(name)
     phases=phase_set(images,legacy=historical)
     if any(not isinstance(v,bytes) or not v or len(v)>MAX_IMAGE for v in images.values()):
@@ -203,15 +250,18 @@ def create_theme(root,name,images,*,historical=False):
     stage=Path(tempfile.mkdtemp(prefix=".import-",dir=parent))
     try:
         entries={}
-        for phase in phases:
+        for index,phase in enumerate(phases):
+            notify(progress,"Preparando "+phase,index,len(phases)+1)
             original=images[phase]
             bmp=normalize(original)
             atomic_bytes(stage/(phase+".original"),original)
             atomic_bytes(stage/(phase+".bmp"),bmp)
             entries[phase]={"original_sha256":digest(original),"bmp_sha256":digest(bmp)}
         atomic_bytes(stage/"manifest.json",(json.dumps({"schema":2 if phases==PHASES else 1,"name":name,"images":entries},ensure_ascii=False)+"\n").encode())
+        notify(progress,"Verificando colección completa",len(phases),len(phases)+1)
         manifest(stage)
         os.replace(stage,parent/ident)
+        # No cancellable callback after the atomic publication boundary.
     finally:
         if stage.exists():
             shutil.rmtree(stage)
@@ -223,11 +273,13 @@ def import_files(root,name,sources):
     # Exactly six bounded source files; input is never modified.
     return create_theme(root,name,{phase:read_bounded(sources[phase]) for phase in PHASES})
 
-def image_path(root,ident,phase):
+def image_path(root,ident,phase,*,complete=False):
     if phase not in PHASES:
         raise ValueError("Invalid phase")
     folder=theme_dir(root,ident)
     obj=manifest(folder)
+    if complete and obj["schema"]!=2:
+        raise ValueError("Colección histórica 4/6: completa las seis imágenes mediante Duplicar antes de activar.")
     # Historical previews expose only genuine originals; never synthesize missing phases.
     if obj["schema"] in (0,1) and phase not in LEGACY_PHASES:
         raise ValueError("Colección histórica 4/6: agrega la imagen faltante mediante Duplicar.")
