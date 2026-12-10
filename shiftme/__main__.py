@@ -221,8 +221,13 @@ class App:
 
     @contextmanager
     def archive_scope(self):
-        """Serialize UI archive actions, including dialogs and backup follow-up."""
-        if getattr(self,"_archive_active",False) or getattr(self,"_exit_pending",False):
+        """Single owner of profile-changing UI journeys, including deferred pause.
+
+        Keep the scope owned through the final safety-pause write and backup.
+        Nested Tk event loops may process pause/quit, but cannot start another
+        writer or resume the automation before the scope has settled.
+        """
+        if self._archive_active or self._exit_pending:
             yield False
             return
         self._archive_active=True
@@ -231,25 +236,37 @@ class App:
         try:
             yield True
         finally:
-            closing=self._archive_quit
-            deferred_pause=self._archive_pause
-            self._archive_active=False
-            self._archive_job=None
-            self._archive_quit=False
-            self._archive_pause=False
-            if deferred_pause and self.settings.automatic:
-                self._pause_session()
-            if deferred_pause and self._saved_settings!=self.settings:
-                try:
-                    save_settings(self.root,self.settings,expected=self._saved_settings)
-                    self._saved_settings=self.settings
-                    self.backup_status.set("Pausa guardada; verificando nueva generación…")
-                    self.backup_after_change()
-                    self.status.set("Automatización pausada.")
-                except ERRORS as exc:
-                    self.status.set("Pausado en esta sesión; no se guardó: "+str(exc))
-            if closing and not self.closing:
-                self.window.after(1,self.quit)
+            try:
+                if self._archive_pause:
+                    if self.settings.automatic:
+                        self._pause_session()
+                    self._persist_pause_in_scope()
+            finally:
+                closing=self._archive_quit
+                self._archive_active=False
+                self._archive_job=None
+                self._archive_quit=False
+                self._archive_pause=False
+                if closing and not self.closing:
+                    self.window.after(1,self.quit)
+
+    def _persist_pause_in_scope(self):
+        """Publish the latest paused profile, without re-entering ownership."""
+        try:
+            root,new,expected=self.root,self.settings,self._saved_settings
+            if new.automatic:
+                raise ValueError("Safety pause requires disabled automation")
+            # Do not rotate backups again if another pause already persisted.
+            if new!=expected or not (root/"settings.json").exists():
+                self.run_archive_job(lambda _:save_settings(root,new,expected=expected),
+                    heading="Guardando pausa",note="La automatización ya está pausada en esta sesión.")
+                self._saved_settings=new
+                self._schedule_migration=False
+                self.backup_after_change()
+            suffix=" Una aplicación ya iniciada puede terminar." if self._apply_job.busy and self._apply_job.gate.started else ""
+            self.status.set("Automatización pausada."+suffix)
+        except ERRORS as exc:
+            self.status.set("Pausado en esta sesión; no se guardó: "+str(exc))
 
     def run_archive_job(self,operation,*,heading=None,note=None,cancellable=False):
         if not self._archive_active or self._archive_job is not None:
@@ -551,32 +568,48 @@ class App:
         return Settings(Schedule(tuple(v.get() for v in self.timevars)),theme or self.selected_theme(),self.enabled.get(),self.selected_display())
 
     def commit(self,new):
-        if new.theme!="horizon":
-            from .library import require_complete
-            require_complete(self.root,new.theme)
-        changed=new!=self._saved_settings or getattr(self,"_schedule_migration",False) or not (self.root/"settings.json").exists()
+        if self._archive_active or self._exit_pending:
+            raise RuntimeError("Otra operación de perfil está activa.")
+        root,expected=self.root,self._saved_settings
+        changed=new!=expected or self._schedule_migration or not (root/"settings.json").exists()
         if new!=self.settings:
             self._invalidate_wallpaper()
-        if changed:
-            save_settings(self.root,new,expected=self._saved_settings)
-            self._saved_settings=new
+        serial=self._pause_serial
+        with self.archive_scope() as entered:
+            if not entered:
+                raise RuntimeError("Otra operación de perfil está activa.")
+            # Validation and publication share the profile lock and happen off Tk.
+            result=self.run_archive_job(lambda _:save_settings(root,new,expected=expected,
+                validate_theme=True,write=changed),heading="Verificando preferencias",
+                note="Se comprueba la colección completa antes de confirmar los ajustes.")
+            self._saved_settings=result
             self._schedule_migration=False
-        self.settings=new
-        if changed:
-            self.backup_after_change()
-        if not self.settings.automatic:
-            self.scheduler.reset()
-        self.update_live()
+            # A pause delivered through a nested GUI event loop wins over a
+            # save/resume that started before it. Persist it before releasing
+            # ownership; do not let the obsolete result re-enable automation.
+            if serial!=self._pause_serial or self._archive_pause:
+                self.settings=replace(result,automatic=False)
+                self.enabled.set(False)
+            else:
+                self.settings=result
+            if not self.settings.automatic:
+                self._invalidate_wallpaper()
+            self.update_live()
+            if changed and not self._archive_pause:
+                self.backup_after_change()
+        return self.settings==new and serial==self._pause_serial
 
     def save(self):
-        if getattr(self,"_archive_active",False) or getattr(self,"_exit_pending",False):
+        if self._archive_active or self._exit_pending:
             return False
         try:
-            self.commit(self.proposed())
-            self.status.set("Preferencias guardadas.")
-            return True
+            committed=self.commit(self.proposed())
+            if committed:
+                self.status.set("Preferencias guardadas.")
+            return committed
         except ERRORS as exc:
-            messagebox.showerror("ShiftMe",str(exc))
+            if not self._exit_pending:
+                messagebox.showerror("ShiftMe",str(exc))
             return False
 
     def apply(self):
@@ -603,33 +636,34 @@ class App:
         self.update_live()
 
     def pause(self):
-        # Invalid unsaved edits and in-flight archive locks must not prevent
-        # an immediate session safety pause.
-        self._pause_serial=getattr(self,"_pause_serial",0)+1
+        if self.closing:
+            return
+        # Pause the session immediately, even with invalid unsaved edits or a
+        # worker owning the profile. The owner publishes the deferred pause.
+        self._pause_serial+=1
         self._pause_session()
         self.journal.record("pause",self.settings)
-        if getattr(self,"_archive_active",False):
+        if self._archive_active:
             self._archive_pause=True
-            self.status.set("Pausado ahora; se guardará al terminar el respaldo.")
+            self.status.set("Pausado ahora; se guardará al terminar la operación.")
             return
-        try:
-            save_settings(self.root,self.settings,expected=self._saved_settings)
-            self._saved_settings=self.settings
-            self.backup_after_change()
-            suffix=" Una aplicación ya iniciada puede terminar." if self._apply_job.busy and self._apply_job.gate.started else ""
-            self.status.set("Automatización pausada."+suffix)
-        except ERRORS as exc:
-            self.status.set("Pausado en esta sesión; no se guardó: "+str(exc))
+        if self._exit_pending:
+            self.status.set("Pausado en esta sesión; cierre en curso.")
+            return
+        with self.archive_scope() as entered:
+            if entered:
+                self._persist_pause_in_scope()
 
     def resume(self):
-        if getattr(self,"_archive_active",False) or getattr(self,"_exit_pending",False):
-            self.status.set("Termina el respaldo antes de reactivar la automatización.")
+        if self._archive_active or self._exit_pending:
+            self.status.set("Termina la operación de perfil antes de reactivar la automatización.")
             return
         try:
-            self.commit(replace(self.settings,automatic=True))
+            committed=self.commit(replace(self.settings,automatic=True))
             self.enabled.set(self.settings.automatic)
-            if self.settings.automatic: self.journal.record("resume",self.settings)
-            self.status.set("Automatización reactivada." if self.settings.automatic else "Automatización pausada.")
+            if committed and self.settings.automatic:
+                self.journal.record("resume",self.settings)
+                self.status.set("Automatización reactivada.")
         except ERRORS as exc:
             self.status.set("No se reactivó: "+str(exc))
 
@@ -864,48 +898,64 @@ class App:
         self._open_editor(lambda p:ThemeDraft.duplicate(root,ident,p),worker=True)
 
     def recover_theme(self):
-        if self._apply_job.busy:
-            self.status.set("Termina la aplicación del fondo antes de reparar una colección.")
-            return
-        if getattr(self,"_archive_active",False):
+        if self._apply_job.busy or self._archive_active or self._exit_pending:
+            self.status.set("Termina la operación actual antes de reparar una colección.")
             return
         if self.theme_editor is not None:
             self.theme_editor.window.lift()
             return
         if not self.damaged:
             return
-        choice=RecoveryPicker(self.window,self.damaged).result
-        if not choice:
-            return
-        try:
-            plan=inspect_repair(self.root,choice)
-        except ERRORS:
-            self._open_editor(lambda p:ThemeDraft.recover(self.root,choice,p),worker=True)
-            return
-        if not plan.damaged:
-            self.refresh_gallery()
-            return
-        action=messagebox.askyesnocancel("Recuperar colección",f"Se pueden reparar {len(plan.damaged)} BMP sin cambiar los originales ni el ID. Se conservarán los bytes dañados. Si es la colección activa, se pausará la automatización.\n\nSí: reparar. No: crear una copia nueva. Cancelar: no cambiar nada.",parent=self.window)
-        if action is None:
-            return
-        if not action:
-            self._open_editor(lambda p:ThemeDraft.recover(self.root,choice,p),worker=True)
-            return
-        try:
-            count,state=repair_derived(self.root,plan,self._saved_settings)
-            self._saved_settings=state
-            if self.settings.theme==choice:
-                self.settings=replace(self.settings,automatic=False)
-                self.enabled.set(False)
-                self._invalidate_wallpaper()
-            self.refresh_gallery(choice)
-            self.show_preview()
-            self.update_live()
-            self.backup_after_change()
-            self.status.set(f"{count} BMP reparados. Originales y colección conservados.")
-        except ERRORS as exc:
-            self._pause_uncertain_import()
-            messagebox.showerror("ShiftMe",str(exc),parent=self.window)
+        copy=None
+        with self.archive_scope() as entered:
+            if not entered:
+                return
+            choice=RecoveryPicker(self.window,self.damaged).result
+            if not choice or self._archive_quit:
+                return
+            root=self.root
+            try:
+                plan=self.run_archive_job(lambda p:inspect_repair(root,choice,progress=p),
+                    heading="Comprobando originales",cancellable=True)
+            except PreviewCancelled:
+                return
+            except ERRORS:
+                copy=choice
+            else:
+                if not plan.damaged:
+                    self.refresh_gallery()
+                    return
+                if self._archive_quit:
+                    return
+                action=messagebox.askyesnocancel("Recuperar colección",f"Se pueden reparar {len(plan.damaged)} BMP sin cambiar los originales ni el ID. Se conservarán los bytes dañados. Si es la colección activa, se pausará la automatización.\n\nSí: reparar. No: crear una copia nueva. Cancelar: no cambiar nada.",parent=self.window)
+                if action is None or self._archive_quit:
+                    return
+                if not action:
+                    copy=choice
+                else:
+                    try:
+                        if self.settings.theme==choice:
+                            self._pause_session()
+                        expected=self._saved_settings
+                        count,state=self.run_archive_job(lambda p:repair_derived(root,plan,expected,progress=p),
+                            heading="Reparando imágenes derivadas",note="Se conservan los originales y las pruebas del daño.")
+                        self._saved_settings=state
+                        if self.settings.theme==choice:
+                            self.settings=replace(self.settings,automatic=False)
+                            self.enabled.set(False)
+                        self._invalidate_wallpaper()
+                        if not self._archive_quit:
+                            self.refresh_gallery(choice)
+                            self.show_preview()
+                            self.update_live()
+                        self.backup_after_change()
+                        self.status.set(f"{count} BMP reparados. Originales y colección conservados.")
+                    except ERRORS as exc:
+                        self._pause_uncertain_import()
+                        if not self._archive_quit:
+                            messagebox.showerror("ShiftMe",str(exc),parent=self.window)
+        if copy is not None and not self._exit_pending:
+            self._open_editor(lambda p:ThemeDraft.recover(self.root,copy,p),worker=True)
 
     def reset_theme(self):
         if getattr(self,"_archive_active",False):

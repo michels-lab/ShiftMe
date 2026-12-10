@@ -31,7 +31,7 @@ class RepairPlan:
     manifest_sha: str
     damaged: tuple
 
-def _inspect(root,ident):
+def _inspect(root,ident,progress=None):
     folder=theme_dir(root,ident)
     raw=read_bounded(safe_path(folder/"manifest.json"),16384)
     obj=json.loads(raw)
@@ -39,7 +39,8 @@ def _inspect(root,ident):
     if read_bounded(folder/"manifest.json",16384)!=raw:
         raise ValueError("El manifiesto cambió durante la revisión")
     damaged=[]; replacements={}
-    for phase in images:
+    for index,phase in enumerate(images):
+        notify(progress,"Comprobando fase "+phase,index,len(images))
         entry=obj["images"][phase]
         if digest(images[phase])!=entry["original_sha256"]:
             raise ValueError("Original cambió durante la revisión")
@@ -55,8 +56,8 @@ def _inspect(root,ident):
         replacements[phase]=regenerated
     return RepairPlan(ident,digest(raw),tuple(damaged)),replacements
 
-def inspect_repair(root,ident):
-    return _inspect(root,ident)[0]
+def inspect_repair(root,ident,progress=None):
+    return _inspect(root,ident,progress)[0]
 
 def repair_derived(root,plan,expected,*,expected_receipt=None,progress=None):
     """Compare exact preview and current settings; preserve damaged bytes before write.
