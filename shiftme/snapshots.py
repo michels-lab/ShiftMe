@@ -2,15 +2,17 @@
 from dataclasses import dataclass
 from datetime import datetime,timezone
 import json
+import os
+import tempfile
 from pathlib import Path
 import re
 import uuid
 import zipfile
 from .core import atomic_bytes,load_settings,read_settings
-from .full_backup import (_all_ids,_export_locked,_metadata,_images,archive_digest,
+from .full_backup import (_all_ids,write_verified_library,_metadata,_images,archive_digest,
                           stage_library,promote_library,content_identity,verified_source_identity)
 from .locking import exclusive
-from .archive_publish import notify
+from .archive_publish import notify,publish_new
 from .archive_preview import PreviewCancelled
 from .library import normalize
 from .recovery import receipt,bounded_settings_bytes,validate_theme
@@ -75,77 +77,122 @@ def inventory(root,*,progress=None,decode=False):
             damaged.append(path)
     return valid,damaged
 
+def exact_digest(path,progress=None):
+    """Confirm previously validated bytes without decoding the ZIP again."""
+    path=Path(path)
+    if path.is_symlink() or not path.is_file():
+        raise ValueError("Unsafe generation path")
+    with path.open("rb") as handle:
+        return archive_digest(handle,lambda d,t:notify(progress,"Verificando bytes históricos",d,t)) if progress is not None else archive_digest(handle)
+
 def _retain_two(valid,*,progress=None):
-    """Verify the entire deletion plan before removing any older archive."""
+    """Preflight the entire plan against previously verified exact digests."""
     if len(valid)<2:
         return
     for index,item in enumerate(valid):
         notify(progress,"Verificando retención",index,len(valid))
-        if inspect(item.path).sha256!=item.sha256:
+        if exact_digest(item.path,progress)!=item.sha256:
             raise ValueError("Generation changed; retention stopped")
     for item in valid[2:]:
-        # Recheck immediately before deletion as well, never delete damaged data.
-        if inspect(item.path).sha256!=item.sha256:
+        if exact_digest(item.path,progress)!=item.sha256:
             raise ValueError("Historical generation changed; retention stopped")
         item.path.unlink()
 
+@dataclass(frozen=True)
+class ProfileCapture:
+    settings: object
+    primary: str|None
+    ids: tuple
 
-def create_generation(root,*,progress=None):
-    """Publish a new verified snapshot before pruning older healthy generations.
-
-    Preserve damaged generations, don't rotate if source validation fails,
-    and never touch arbitrary files in the directory.
-    """
-    root=Path(root)
+def capture_profile(root):
+    # Short cooperative lock. No image decoding, ZIP work or archive reads.
     with exclusive(root/"settings.lock"):
         settings=load_settings(root)
-        if not (root/"settings.json").exists() and not _all_ids(root):
+        primary=receipt(root)["settings.json"]
+        if primary=="unreadable":
+            raise ValueError("Primary settings cannot be captured")
+        return ProfileCapture(settings,primary,tuple(_all_ids(root)))
+
+def require_capture(root,capture):
+    # Caller holds settings.lock for the final check and atomic publication.
+    if (load_settings(root)!=capture.settings or
+            receipt(root)["settings.json"]!=capture.primary or
+            tuple(_all_ids(root))!=capture.ids):
+        raise ValueError("El perfil cambió durante el respaldo; se conservan las generaciones anteriores.")
+
+def generation_path(folder):
+    stamp=datetime.now(timezone.utc).strftime("%Y%m%dT%H%M%S%fZ")
+    return folder/("generation-"+stamp+"-"+uuid.uuid4().hex+".shiftmelibrary")
+
+def publish_capture(root,capture,staged,item,folder):
+    dest=generation_path(folder)
+    with exclusive(root/"settings.lock"):
+        require_capture(root,capture)
+        publish_new(staged,dest)
+    return Generation(dest,item.settings,item.count,item.sha256,item.content_id)
+
+def seed_copy(source,destination,progress=None):
+    """Create an independent copy of exact, previously verified archive bytes."""
+    if source.path.is_symlink() or not source.path.is_file():
+        raise ValueError("Unsafe seed generation")
+    with source.path.open("rb") as reader,destination.open("xb") as writer:
+        total=max(1,os.fstat(reader.fileno()).st_size)
+        written=0
+        while chunk:=reader.read(1024*1024):
+            written+=len(chunk)
+            if written>total:
+                raise ValueError("Seed generation changed")
+            writer.write(chunk)
+            notify(progress,"Copiando segunda generación",written,total)
+        writer.flush()
+        os.fsync(writer.fileno())
+    if written!=total or exact_digest(destination,progress)!=source.sha256:
+        raise ValueError("Seed generation did not match verified source")
+    return Generation(destination,source.settings,source.count,source.sha256,source.content_id)
+
+def create_generation(root,*,progress=None):
+    """Serialize generation writers, but never lock the profile during ZIP I/O.
+
+    Published collections are append-only and originals immutable. Capture the
+    settings and collection IDs, validate original bytes into a private archive,
+    then compare the capture under settings.lock before exclusive publication.
+    A changed profile cannot become the newest automatic generation. A safety
+    pause may persist while this worker runs; existing generations survive.
+    """
+    root=Path(root)
+    with exclusive(root/"snapshots.lock"):
+        capture=capture_profile(root)
+        settings=capture.settings
+        if capture.primary is None and not capture.ids:
             return 0,0
         valid,damaged=inventory(root,progress=progress)
         notify(progress,"Comprobando originales actuales",0,1)
-        # A healthy unchanged profile needs no new archive, even when the
-        # directory has reached its retention limit. Verify live originals
-        # and both surviving archives before taking the no-write path.
-        if (len(valid)>=2 and valid[0].settings==settings and
-                valid[0].count==len(_all_ids(root)) and
-                verified_source_identity(root,settings)==valid[0].content_id):
+        same=(bool(valid) and valid[0].settings==settings and
+              valid[0].count==len(capture.ids) and
+              verified_source_identity(root,settings,progress=progress)==valid[0].content_id)
+        if same and len(valid)>=2:
+            with exclusive(root/"settings.lock"):
+                require_capture(root,capture)
             _retain_two(valid,progress=progress)
             return 2,len(damaged)
         if len(valid)+len(damaged)>=MAX_GENERATION_FILES:
             raise ValueError("Generation retention limit reached; review damaged files")
-        stamp=datetime.now(timezone.utc).strftime("%Y%m%dT%H%M%S%fZ")
-        path=directory(root)/("generation-"+stamp+"-"+uuid.uuid4().hex+".shiftmelibrary")
-        if progress is None:
-            _export_locked(root,settings,path)
-        else:
-            _export_locked(root,settings,path,progress=progress)
-        notify(progress,"Verificando nueva generación",0,1)
-        new=inspect(path)
-        # Never replace a surviving historical generation with identical state.
-        if valid and valid[0].content_id==new.content_id:
-            if len(valid)>=2:
-                path.unlink()
-            else:
-                # Seed two independently readable copies even before another change.
-                valid.insert(0,new)
-        else:
-            valid.insert(0,new)
-        # On first durable change seed a second independently readable archive,
-        # rather than relying on a later launch/change. A failed second write
-        # preserves the first archive and all previous healthy evidence.
-        if len(valid)==1 and len(damaged)+len(valid)<MAX_GENERATION_FILES:
-            stamp=datetime.now(timezone.utc).strftime("%Y%m%dT%H%M%S%fZ")
-            second=directory(root)/("generation-"+stamp+"-"+uuid.uuid4().hex+".shiftmelibrary")
-            if progress is None:
-                _export_locked(root,settings,second)
-            else:
-                _export_locked(root,settings,second,progress=progress)
-            notify(progress,"Verificando segunda generación",0,1)
-            seeded=inspect(second)
-            if seeded.content_id!=valid[0].content_id:
-                raise ValueError("Source changed while seeding second generation; retention stopped")
-            valid.insert(0,seeded)
-        # Recheck both survivors before deleting only older verified generated archives.
+        folder=directory(root)
+        with tempfile.TemporaryDirectory(prefix=".generation-stage-",dir=folder) as tmp:
+            stage=Path(tmp)
+            if not same:
+                path=stage/"new.shiftmelibrary"
+                write_verified_library(root,settings,path,progress=progress)
+                notify(progress,"Verificando nueva generación",0,1)
+                item=inspect(path,progress=progress)
+                # A stale/changed source is rejected before visible publication.
+                if item.settings!=settings or item.count!=len(capture.ids):
+                    raise ValueError("Generation does not match captured profile")
+                valid.insert(0,publish_capture(root,capture,path,item,folder))
+            if len(valid)==1 and len(damaged)+len(valid)<MAX_GENERATION_FILES:
+                path=stage/"second.shiftmelibrary"
+                seeded=seed_copy(valid[0],path,progress)
+                valid.insert(0,publish_capture(root,capture,path,seeded,folder))
         _retain_two(valid,progress=progress)
         return min(len(valid),2),len(damaged)
 

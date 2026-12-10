@@ -23,8 +23,9 @@ def content_identity(settings,rows):
 def verified_source_identity(root,settings,*,progress=None):
     """Read and decode every original; never trust manifest hashes alone.
 
-    Bounded to a collection at a time. Caller holds settings.lock. This path
-    does not create a temporary archive or mutate the profile.
+    Bounded to a collection at a time. Caller either holds settings.lock
+    or validates an optimistic profile snapshot before publication. This
+    path does not create a temporary archive or mutate the profile.
     """
     ids=_all_ids(root)
     if settings.theme!="horizon" and settings.theme not in ids:
@@ -177,7 +178,16 @@ def export_library(root,expected,dest,*,progress=None):
             _export_locked(root,expected,dest,progress=progress)
 
 def _export_locked(root,expected,dest,*,progress=None):
-    """Internal writer; caller holds settings.lock and owns destination policy."""
+    """Explicit export keeps the profile lock through publication."""
+    return write_verified_library(root,expected,dest,progress=progress)
+
+def write_verified_library(root,expected,dest,*,progress=None):
+    """Write and verify a new archive at a caller-owned exclusive destination.
+
+    A snapshot caller may use a private staging destination without holding
+    settings.lock. It must confirm the captured profile before publication
+    to the visible generation directory.
+    """
     ids=_all_ids(root)
     if expected.theme!="horizon" and expected.theme not in ids:
         raise ValueError("Selected theme missing")

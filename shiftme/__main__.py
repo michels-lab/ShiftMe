@@ -36,6 +36,7 @@ from .update_install import prepare as prepare_update, handoff as handoff_update
 from .product_brand import tk_product_icon
 from .full_backup import export_library,import_library,inspect_library,_all_ids
 from .backup_verify import verify_backup,summary as backup_verification_summary
+from .backup_coordinator import BackupCoordinator
 from .dashboard import configure_style,Timeline,PRESETS,BG,ACCENT,FG,MUTED
 from .gallery_browser import GalleryBrowser
 from .archive_preview import PreviewJob,PreviewCancelled,wait_preview
@@ -100,6 +101,8 @@ class App:
         self._archive_pause=False
         self._pause_serial=0
         self._archive_ready=False
+        backup_root=self.root
+        self._backup_lane=BackupCoordinator(lambda progress:create_generation(backup_root,progress=progress))
         self.window.protocol("WM_DELETE_WINDOW",self.quit)
         self.window.title("ShiftMe")
         self.window.geometry("900x790")
@@ -251,7 +254,8 @@ class App:
     def archive_scope(self):
         """Single owner of profile-changing UI journeys, including deferred pause.
 
-        Keep the scope owned through the final safety-pause write and backup.
+        Keep the scope owned through the final safety-pause write. Automatic
+        generation requests are coalesced in a separate background lane.
         Nested Tk event loops may process pause/quit, but cannot start another
         writer or resume the automation before the scope has settled.
         """
@@ -275,6 +279,7 @@ class App:
                 self._archive_job=None
                 self._archive_quit=False
                 self._archive_pause=False
+                self._start_backup()
                 if closing and not self.closing:
                     self.window.after(1,self.quit)
 
@@ -313,32 +318,42 @@ class App:
             self._archive_job=None
 
     def backup_after_change(self):
-        self.backup_status.set("Verificando respaldo automático de biblioteca…")
-        self.window.update_idletasks()
-        try:
-            root=self.root
-            if not getattr(self,"_archive_ready",False) or getattr(self,"_exit_pending",False) and not self._archive_active:
-                # Startup remains synchronous so background launch and recovery
-                # cannot expose an unexpected modal before the tray is ready.
-                count,damaged=create_generation(root)
+        if not self._archive_ready:
+            # Startup recovery/initial profile verification retains its
+            # existing explicit startup gate.
+            try:
+                count,damaged=create_generation(self.root)
+                self._show_backup_result(count,damaged)
+            except ERRORS as exc:
+                self.backup_status.set("Datos guardados; respaldo pendiente: "+str(exc))
+            return
+        self._backup_lane.request()
+        self.backup_status.set("Datos guardados; respaldo automático pendiente…")
+        self._start_backup()
+        self._ensure_worker_poll()
+
+    def _show_backup_result(self,count,damaged):
+        self.backup_status.set(f"Respaldo automático: {count}/2 generaciones verificadas; {damaged} dañadas conservadas.")
+
+    def _start_backup(self):
+        if self.closing or self._archive_active or not self._archive_ready:
+            return
+        if self._backup_lane.start():
+            self.backup_status.set("Datos guardados; verificando respaldo automático…")
+            self._ensure_worker_poll()
+
+    def _poll_backup(self):
+        outcome=self._backup_lane.poll()
+        if outcome is not None and outcome.revision==self._backup_lane.requested:
+            if outcome.success:
+                self._show_backup_result(*outcome.value)
             else:
-                def work(progress):
-                    return create_generation(root,progress=progress)
-                if self._archive_active:
-                    count,damaged=self.run_archive_job(work,heading="Respaldo automático")
-                else:
-                    with self.archive_scope() as entered:
-                        if not entered:
-                            raise RuntimeError("Otra operación de respaldo está activa")
-                        count,damaged=self.run_archive_job(work,heading="Respaldo automático")
-                        self.backup_status.set(f"Respaldo automático: {count}/2 generaciones verificadas; {damaged} dañadas conservadas.")
-                    # A deferred pause may have created a newer generation and
-                    # published its own result when the scope exited.
-                    return
-            self.backup_status.set(f"Respaldo automático: {count}/2 generaciones verificadas; {damaged} dañadas conservadas.")
-        except ERRORS as exc:
-            # A committed preference/import must not be described as failed or rolled back.
-            self.backup_status.set("Datos guardados; respaldo pendiente: "+str(exc))
+                self.backup_status.set("Datos guardados; respaldo pendiente: "+str(outcome.value))
+        self._start_backup()
+        progress=self._backup_lane.progress()
+        if progress is not None:
+            label,done,total,_=progress
+            self.backup_status.set(f"Datos guardados; respaldo: {label} ({done}/{total})")
 
     def refresh_gallery(self,selected=None,*,snapshot=None):
         if snapshot is None:
@@ -583,13 +598,15 @@ class App:
         if result is not None:
             self._finish_geometry(result)
         self._start_preview()
+        self._poll_backup()
         if self._exit_pending and not self._archive_active and not self._workers_busy():
             self.window.after_idle(self.quit)
         elif self._workers_busy():
             self._ensure_worker_poll()
 
     def _workers_busy(self):
-        return self._apply_job.busy or self._preview_job.busy or self._geometry_job.busy
+        return (self._apply_job.busy or self._preview_job.busy or self._geometry_job.busy
+                or self._backup_lane.outstanding)
 
     def _start_geometry(self):
         if self._geometry_job.busy:
@@ -945,8 +962,9 @@ class App:
                 job.cancel()
             self.status.set("ShiftMe se cerrará al terminar la operación actual.")
             return
+        self._start_backup()
         if self._workers_busy():
-            self.status.set("ShiftMe se cerrará al terminar las operaciones iniciadas.")
+            self.status.set("ShiftMe se cerrará al terminar las operaciones iniciadas, incluido el respaldo.")
             self._ensure_worker_poll()
             return
         self.closing=True
