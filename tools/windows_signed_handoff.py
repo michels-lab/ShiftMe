@@ -13,7 +13,7 @@ from shiftme.art import scene
 from shiftme.core import PHASES,Settings,save_settings,load_settings
 from shiftme.library import create_theme,originals
 from shiftme.full_backup import inspect_library
-from shiftme.updates import Release,RELEASES,SIGNER_SHA256,authenticode,verify_installer
+from shiftme.updates import Release,RELEASES,SIGNER_SHA256,authenticode,verify_installer,installer_identity
 from shiftme.update_install import prepare,handoff,discard
 from tools.build_windows_setup import sha
 from tools.windows_installed_smoke import installed_files,launch,run
@@ -43,6 +43,13 @@ def main():
     def check(label,fn):
         fn(); proof["checks"].append(label)
     try:
+        proof["observed_unsigned_identity"]=installer_identity(a.unsigned)
+        proof["observed_signed_identity"]=installer_identity(a.setup)
+        print("NATIVE_PE_IDENTITY",repr(proof["observed_unsigned_identity"]),repr(proof["observed_signed_identity"]),"expected",repr(("ShiftMe",build["version"]+".0")),flush=True)
+        actual_pin=authenticode(a.setup)
+        if actual_pin!=a.pin: raise RuntimeError("Native signer fingerprint mismatch")
+        proof["checks"].append("NATIVE_TRUST_AND_PIN_PASS")
+        print("NATIVE_TRUST_AND_PIN_PASS",flush=True)
         check("REAL_AUTHENTICODE_PIN",lambda:verify_installer(a.setup,release,signer_pin=a.pin))
         check("PRODUCTION_DISABLED",lambda:refuses(lambda:verify_installer(a.setup,release)))
         check("WRONG_PIN_REFUSED",lambda:refuses(lambda:verify_installer(a.setup,release,signer_pin="0"*64)))

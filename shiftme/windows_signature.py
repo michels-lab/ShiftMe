@@ -139,7 +139,13 @@ def installer_identity(path):
         p,count=lookup(key,2)
         if count>256:
             raise ValueError("Oversized product name")
-        names.add(c.wstring_at(p,count).rstrip("\x00"))
+        # VerQueryValue reports a character count including the terminator;
+        # stop at the first NUL and reject any nonzero trailing units.
+        chars=c.wstring_at(p,count)
+        name,sep,tail=chars.partition("\x00")
+        if sep and tail.strip("\x00"):
+            raise ValueError("Invalid trailing product-name data")
+        names.add(name)
     if len(names)!=1:
         raise ValueError("Ambiguous installer product identity")
     return names.pop(),version

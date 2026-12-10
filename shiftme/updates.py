@@ -141,6 +141,8 @@ def verify_installer(path,release,*,signer_pin=SIGNER_SHA256,signature=authentic
     if digest()!=release.asset_sha256 or signature(p)!=signer_pin:
         raise ValueError("Installer integrity or publisher mismatch")
     expected=".".join(map(str,version(release.latest)))+".0"
-    if identity(p)!=("ShiftMe",expected) or digest()!=release.asset_sha256:
-        raise ValueError("Installer product/version or final integrity mismatch")
+    if identity(p)!=("ShiftMe",expected):
+        raise ValueError("Installer product/version mismatch")
+    if digest()!=release.asset_sha256:
+        raise ValueError("Installer final integrity mismatch")
     return release.asset_sha256
