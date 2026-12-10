@@ -43,6 +43,14 @@ def sha(data):
     return hashlib.sha256(data).hexdigest()
 
 
+def sha_file(path):
+    result = hashlib.sha256()
+    with Path(path).open("rb") as handle:
+        while chunk := handle.read(1024 * 1024):
+            result.update(chunk)
+    return result.hexdigest()
+
+
 def json_bytes(value):
     return (json.dumps(value, ensure_ascii=False, indent=2, sort_keys=True) + "\n").encode("utf-8")
 
@@ -304,7 +312,7 @@ def prepare(repo, world, revision, destination, remote, branch, name, descriptio
             "original_manifest_sha256": sha(snapshot["manifest.json"]),
             "approval_reference": approval,
             "catalog_entry_sha256": sha(json_bytes(entry)),
-            "portable_archive": {"file": archive.name, "sha256": sha(archive.read_bytes()),
+            "portable_archive": {"file": archive.name, "sha256": sha_file(archive),
                                  "automation": False},
             "note": "Owner visual/rights approval must be independently verified; staging is not a release.",
         }))
