@@ -120,3 +120,7 @@ Exact main `b739a7da360c7c2ccc86335c652600128d09f161` 5/5 SUCCESS: 48425798045/4
 ### Update preparation candidate
 
 40% (4/10). #30 exact main 4/4 PASS. Candidate implements local signed Setup staging, verified independent restore point and post-close interactive handoff, gated by approved signer (currently absent). Exact candidate QA pending. Physical Windows acceptance remains outstanding.
+
+### Update preparation integrated; monitor candidate
+
+40% (4/10). #31 exact corrected 6/6 PASS and merged `569b6b75d0eb314f32ae30fa754345a4b2675820`. No signer authorized. #32 optional per-monitor fit/fill and rollback candidate; no physical hardware or release acceptance.

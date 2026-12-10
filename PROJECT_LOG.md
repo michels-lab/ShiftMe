@@ -138,3 +138,15 @@ Exact main `b739a7da360c7c2ccc86335c652600128d09f161` 5/5 SUCCESS: 48425798045/4
 ## 2026-12-09 — Verified update preparation Granada candidate
 
 40% (4/10). #30 exact main 4/4 SUCCESS (48455491933/48455491866/48455491857/48455491914). Implement explicit local signed installer staging, verified independent pre-update library export, cancellation and exact profile/backup revalidation after normal app exit, interactive handoff protected against write/delete. No production signer approved; real signed handoff unavailable. Candidate tests pending. No Android, release or physical acceptance. No analyst log in observed tree; independent native redistribution review remains recommended.
+
+### Signed update preparation integrated; monitor candidate
+
+#31 corrected candidate `39079797786006d240ebed92e65e3063f89668ab` 6/6 SUCCESS (48469733104/48469732752/48469732747/48469732737/48469732680/48469725849); merged `569b6b75d0eb314f32ae30fa754345a4b2675820`. Reconciliation protects exact library-content identity as well as archive digest and prevents backup inside installation; no production signer approved. #32 optional per-monitor rendering and native IDesktopWallpaper topology/readback, rollback, portable settings and mixed geometry tests, reconciled with #31. Candidate QA pending. Physical owner device, signed update and redistribution clearance remain pending. 40% (4/10), no release.
+
+### Native test isolation
+
+#32 first candidate `e3935e92` native run 48470054389/job 148891707783: real IDesktopWallpaper topology count 1 and per-monitor readback PASS; earlier SPI six-phase readback later failed exact RGB comparison. Retained strict exact-pixel criteria; isolated COM test in separate hosted VM and added bounded 5-second readback convergence for legacy SPI, exact-source checkout. New candidate CI required. Synthetic mixed geometry is not physical multi-monitor acceptance.
+
+### Windows path and compact layout correction
+
+Reconciled candidate 6e265de1 Windows job 148892331789 failed because cache path protection compared unresolved aliases and pruned an active generated file; compact Home also clipped a status control after the monitor button. Resolve existing paths and use same-file identity for native readback, never prune active cache aliases; compact button padding and preview sizing reserve full control/status area. Separate native jobs on b72d2a2e run 48470395027 both PASS. Re-run exact successor, do not merge failed candidate. #31 exact main 6/6 PASS (48470085075/48470083974/48470083926/48470083925/48470083904/48470083884).

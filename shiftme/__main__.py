@@ -15,6 +15,7 @@ import os
 import json
 from .runtime import RuntimeScheduler,TICK_SECONDS
 from .display import DisplayAdapter,preview as display_preview
+from .monitor_wallpaper import MonitorAdapter,ALL_MODES,native_desktop
 from .library import library_health,library_usage,MAX_THEMES
 from .theme_draft import ThemeDraft
 from .theme_editor import ThemeEditor,RecoveryPicker
@@ -37,11 +38,11 @@ from .archive_publish import notify
 import zipfile
 
 LABELS=PHASE_LABELS
-DISPLAY_LABELS={"system":"Windows","fit":"Ajustar","fill":"Rellenar"}
+DISPLAY_LABELS={"system":"Windows","fit":"Ajustar","fill":"Rellenar","fit_all":"Ajustar todas","fill_all":"Rellenar todas"}
 ERRORS=(OSError,ValueError,RuntimeError,KeyError,TypeError,tk.TclError,zipfile.BadZipFile)
 
 class App:
-    def __init__(self,window,root,adapter=apply_wallpaper,start_timer=True,*,tray=None,startup=None,background=False,activation=None,initial_backup=None,verified_settings=None):
+    def __init__(self,window,root,adapter=apply_wallpaper,start_timer=True,*,tray=None,startup=None,background=False,activation=None,initial_backup=None,verified_settings=None,monitor_backend=None):
         self.window,self.root=window,Path(root)
         self.settings=load_settings(self.root)
         if verified_settings is not None and self.settings!=verified_settings:
@@ -53,6 +54,8 @@ class App:
         if primary.is_file():
             self._schedule_migration=json.loads(bounded_settings_bytes(primary).decode("utf-8")).get("schema") in (1,2)
         self.display=DisplayAdapter(self.root,adapter,self.display_size)
+        backend=monitor_backend or (native_desktop if os.name=="nt" and adapter is apply_wallpaper else None)
+        self.monitor_display=MonitorAdapter(self.root,backend) if backend is not None else None
         self._display_size=None
         self.controller=Controller(self.apply_display,self.resolve)
         self.scheduler=RuntimeScheduler(self.controller)
@@ -87,6 +90,7 @@ class App:
         style.configure("TLabel",background="#151b2c",foreground="#eef0f7")
         style.configure("TCheckbutton",background="#151b2c",foreground="#eef0f7")
         style.configure("TButton",padding=7)
+        style.configure("Monitor.TButton",padding=(4,1))
         panel=ttk.Frame(window,padding=18)
         panel.pack(fill="both",expand=True)
         header=ttk.Frame(panel)
@@ -145,8 +149,8 @@ class App:
         options.pack(fill="x")
         ttk.Checkbutton(options,text="Cambio automático",variable=self.enabled).pack(side="left")
         self.display_var=tk.StringVar(value=DISPLAY_LABELS[self.settings.display_mode])
-        ttk.Label(options,text="Pantalla:").pack(side="left",padx=(10,3))
-        display_choice=ttk.Combobox(options,textvariable=self.display_var,state="readonly",width=10,values=list(DISPLAY_LABELS.values()))
+        ttk.Button(options,text="Pantallas",command=self.inspect_displays,style="Monitor.TButton").pack(side="left",padx=(5,3))
+        display_choice=ttk.Combobox(options,textvariable=self.display_var,state="readonly",width=13,values=list(DISPLAY_LABELS.values()))
         display_choice.pack(side="left")
         display_choice.bind("<<ComboboxSelected>>",lambda _:self.show_preview())
         self.startup_var=tk.BooleanVar(value=False)
@@ -311,7 +315,24 @@ class App:
     def apply_display(self,path):
         from .library import require_complete
         require_complete(self.root,self.settings.theme)
-        self.display.apply(path,self.settings.display_mode)
+        mode=self.settings.display_mode
+        if mode in ALL_MODES:
+            if self.monitor_display is None:
+                raise ValueError("La adaptación por monitor requiere Windows.")
+            self.monitor_display.apply(path,mode)
+        else:
+            self.display.apply(path,mode)
+
+    def inspect_displays(self):
+        try:
+            if self.monitor_display is None:
+                raise ValueError("Detección por monitor no disponible en este entorno.")
+            monitors=self.monitor_display.monitors()
+            lines=[f"Pantalla {i}: {m.size[0]} × {m.size[1]} · posición {m.rect[0]}, {m.rect[1]}" for i,m in enumerate(monitors,1)]
+            text="\\n".join(lines)+"\\n\\nAjustar todas / Rellenar todas: adaptación independiente. La vista principal es una referencia de la pantalla principal. Se conserva el modo de Windows; requiere fondo estático en Ajustar, Rellenar o Expandir."
+            messagebox.showinfo("Pantallas detectadas",text,parent=self.window)
+        except ERRORS as exc:
+            messagebox.showerror("Pantallas",str(exc),parent=self.window)
 
     def reconcile_display(self):
         if self.settings.automatic:
@@ -325,7 +346,9 @@ class App:
     def resize_preview(self,event):
         if self.closing or event.widget is not self.window:
             return
-        desired=max(150,min(285,event.height-500))
+        # Reserve space for all six phases, backup controls and the added
+        # monitor action at the compact minimum size.
+        desired=max(130,min(285,event.height-530))
         if desired==self._preview_height:
             return
         self._preview_height=desired
@@ -342,7 +365,8 @@ class App:
         try:
             phase=next(k for k,v in LABELS.items() if v==self.preview_phase.get())
             data=read_bmp(self.resolve(self.selected_theme(),phase))
-            data=display_preview(data,self.display_size(),self.selected_display())
+            mode=self.selected_display()
+            data=display_preview(data,self.display_size(),ALL_MODES.get(mode,mode))
             self.photo=tk.PhotoImage(data=preview_ppm(data,560,self._preview_height),format="PPM")
             self.preview.configure(image=self.photo,text="")
         except ERRORS as exc:
@@ -763,7 +787,11 @@ class App:
         try:
             now=datetime.now()
             if self.settings.display_mode!="system":
-                size=self.display_size()
+                mode=self.settings.display_mode
+                if mode in ALL_MODES and self.monitor_display is not None:
+                    size=self.monitor_display.monitors()
+                else:
+                    size=self.display_size()
                 if self._display_size is not None and size!=self._display_size:
                     self.reconcile_display()
                     self.show_preview()

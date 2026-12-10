@@ -1,6 +1,7 @@
 """Real isolated hosted Windows API gate, never runs on an owner's desktop."""
 import os
 import tempfile
+import time
 import unittest
 from pathlib import Path
 from shiftme.art import scene
@@ -10,6 +11,27 @@ from shiftme.windows import get_wallpaper,apply_wallpaper,set_wallpaper
 
 @unittest.skipUnless(os.name=="nt" and os.environ.get("SHIFTME_NATIVE_SMOKE")=="1" and os.environ.get("GITHUB_ACTIONS")=="true" and os.environ.get("RUNNER_ENVIRONMENT")=="github-hosted","Hosted Windows isolated desktop only")
 class NativeWallpaper(unittest.TestCase):
+    def assert_readback(self,expected):
+        # Windows may publish its transcoded cache asynchronously. Require the
+        # same strict source path or exact RGB pixel equality, within a bound.
+        from PIL import Image,ImageChops
+        deadline=time.monotonic()+5
+        observed=""
+        while True:
+            observed=get_wallpaper()
+            if observed and os.path.normcase(os.path.abspath(observed))==os.path.normcase(str(expected.resolve())):
+                return
+            try:
+                if observed:
+                    with Image.open(observed) as current,Image.open(expected) as source:
+                        if current.size==source.size and ImageChops.difference(current.convert("RGB"),source.convert("RGB")).getbbox() is None:
+                            return
+            except OSError:
+                pass
+            if time.monotonic()>=deadline:
+                self.fail("Windows readback did not reach exact expected pixels within 5 seconds")
+            time.sleep(.1)
+
     def test_real_six_scheduled_wallpapers_and_restore(self):
         before=get_wallpaper()
         # Refuse a mutation if the prior nonblank wallpaper is not restorable.
@@ -28,16 +50,7 @@ class NativeWallpaper(unittest.TestCase):
                     path=paths[phase]
                     self.assertTrue(controller.tick(settings,datetime(2026,12,9,hour,minute)))
                     self.assertEqual(controller.last,("horizon",phase))
-                    observed=get_wallpaper()
-                    self.assertTrue(observed,"OS returned empty wallpaper")
-                    # SPI_GETDESKWALLPAPER can return a transcoded cache path.
-                    # Distinguish exact source identity and decoded equivalence.
-                    if os.path.normcase(os.path.abspath(observed))!=os.path.normcase(str(path.resolve())):
-                        from PIL import Image,ImageChops
-                        with Image.open(observed) as current,Image.open(path) as expected:
-                            self.assertEqual(current.size,expected.size)
-                            difference=ImageChops.difference(current.convert("RGB"),expected.convert("RGB"))
-                            self.assertIsNone(difference.getbbox(),"Readback not exact pixel equivalent")
+                    self.assert_readback(path)
             finally:
                 set_wallpaper(before)
                 after=get_wallpaper()
@@ -66,14 +79,10 @@ class NativeWallpaper(unittest.TestCase):
                     path=applied[-1]
                     self.assertEqual(path.read_bytes(),render(original,(144,256),mode))
                     self.assertEqual(bmp_info(path.read_bytes())[:2],(144,256))
-                    observed=get_wallpaper()
-                    self.assertTrue(observed)
-                    if os.path.normcase(os.path.abspath(observed))!=os.path.normcase(str(path.resolve())):
-                        with Image.open(observed) as current,Image.open(path) as expected:
-                            self.assertEqual(current.size,expected.size)
-                            self.assertIsNone(ImageChops.difference(current.convert("RGB"),expected.convert("RGB")).getbbox())
+                    self.assert_readback(path)
                 self.assertNotEqual(applied[0],applied[1])
                 self.assertEqual(source.read_bytes(),original)
             finally:
                 set_wallpaper(before)
                 self.assertEqual(os.path.normcase(get_wallpaper()),os.path.normcase(before))
+

@@ -73,3 +73,7 @@ The fixed header opens the stable Windows update panel. It checks the public rel
 ## Signed update preparation and restore point (candidate)
 
 The update panel can prepare a locally downloaded official Setup only when a trusted signer pin and exact stable asset metadata are available. It copies the selected file to a unique staging directory, verifies digest and Authenticode, creates and verifies a user-selected independent library backup, and asks separately before closing ShiftMe and handing off to interactive Setup. Profile and backup are reverified after shutdown, and the executable is protected against write/delete during verification and launch. Cancel never executes the installer. Handoff is not installation success. No signer is approved, so the production action remains disabled; synthetic tests do not establish production signing or release readiness.
+
+## Per-monitor Windows modes (candidate)
+
+Ajustar todas / Rellenar todas adapt one phase image independently for each detected monitor, with bounded rendering, readback and rollback. The existing Windows/primary fit/fill modes remain unchanged. Per-monitor mode requires enabled static wallpaper, a restorable previous image on every monitor and compatible Windows global placement (Stretch, Fit or Fill); it never changes global placement or registry policy. The Pantallas action lists real monitor dimensions and positions. The primary preview remains a reference. Mixed physical monitors, sleep and topology changes on owner hardware remain separate acceptance gates.
