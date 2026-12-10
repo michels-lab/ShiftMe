@@ -8,7 +8,7 @@
   "verified_milestones": 4,
   "total_milestones": 10,
   "previous_progress_percent": 40,
-  "current_phase": "M04 verified. #37 bounded local diagnostic/monitor preflight; #35 native signed fixture handoff solved; #38 embedded provenance; #39 exact installed tree and actual compiler provenance merged. Physical Windows, production trust and full redistribution review pending.",
+  "current_phase": "M04 verified. #37 bounded local diagnostic/monitor preflight; #35 native signed fixture handoff solved; #38 embedded provenance; #39 exact installed tree and actual compiler provenance merged. Physical Windows, production trust and full redistribution review pending. Interactive preview and paused one-off phase application candidate prepared; exact QA pending.",
   "source_merge_sha": "c3ed87d76f0174869620b350f0d578ed1916615f",
   "candidate_source_sha": "5f5bc9bfe883b0cd7e90ef4515de809e09415bc6",
   "owner_acceptance": false,
@@ -104,9 +104,9 @@
       "evidence": []
     }
   ],
-  "master_sync_status": "merged_checkpoint",
-  "master_sync_reason": "Master #218 merged and row verified on ade3543be19c3161112671a38965da8b944c77a4; exact candidate governance 48574665736 and exact post-merge governance 48574871769 both PASS.",
-  "next_action": "independent redistribution and production trust review, then authorized physical Windows acceptance. No Android or stable release before applicable gates.",
+  "master_sync_status": "pending",
+  "master_sync_reason": "New product candidate not yet integrated; previous central checkpoint preserved.",
+  "next_action": "Validate and integrate interactive six-phase preview candidate; independent redistribution and production trust review, then authorized physical Windows acceptance.",
   "last_granada": {
     "date": "2026-12-10",
     "progress_before": 40,
@@ -499,5 +499,13 @@
     ],
     "release_published": false
   },
-  "master_sync_commit": "ade3543be19c3161112671a38965da8b944c77a4"
+  "master_sync_commit": "ade3543be19c3161112671a38965da8b944c77a4",
+  "current_granada_candidate": {
+    "branch": "feat/windows-phase-preview-controls",
+    "base_sha": "e00673c7e1e99bc0b5f67e85dcdf718b3765a138",
+    "scope": "Six-phase live following, next-boundary countdown, explicit paused one-off wallpaper, regression tests",
+    "status": "candidate validation pending",
+    "progress_before": 40,
+    "progress_after": 40
+  }
 }

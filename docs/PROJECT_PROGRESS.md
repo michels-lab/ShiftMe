@@ -159,3 +159,8 @@ Master [#217](https://github.com/michels-lab/Michel-Software-Standards/pull/217)
 ### Central convergence
 
 [Master #218](https://github.com/michels-lab/Michel-Software-Standards/pull/218) exact governance 48574665736 PASS, merged `ade3543be19c3161112671a38965da8b944c77a4`. Verified current ShiftMe row 40%, latest source c3ed87d7, all four PRs candidate and main PASS; other project rows preserved. Central post-merge governance 48574871769 queued at observation.
+
+
+### Windows six-phase interactive preview candidate
+
+40% (4/10) unchanged; candidate on `feat/windows-phase-preview-controls`, based on `e00673c7e1e99bc0b5f67e85dcdf718b3765a138`. Adds live phase following, next-transition countdown and explicit paused preview wallpaper application without altering the saved profile. Exact candidate QA and integration pending. Production trust, redistribution and physical acceptance remain open. No Android or release.
