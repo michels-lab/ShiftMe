@@ -287,6 +287,30 @@ def main():
                 evidence["screenshots"].append(capture(home,out,"home",viewport,artifact_digest))
                 dialog=open_about(process,home)
                 evidence["screenshots"].append(capture(dialog,out,"about",viewport,artifact_digest))
+                if viewport=="compact":
+                    # Exercise the packaged local viewer using its real About
+                    # accelerator, and independently verify the extracted bytes.
+                    from shiftme.legal import catalog,document_text
+                    docs,notice_status=catalog(extracted)
+                    if len(docs)<=2:
+                        raise RuntimeError("Portable candidate lacks collected third-party notices: "+notice_status)
+                    for doc in docs:
+                        document_text(doc)
+                    activate(dialog)
+                    keyboard=user.keybd_event
+                    keyboard.argtypes=(wintypes.BYTE,wintypes.BYTE,wintypes.DWORD,ctypes.c_size_t)
+                    keyboard.restype=None
+                    keyboard(0x11,0,0,0); keyboard(0x4C,0,0,0)
+                    keyboard(0x4C,0,2,0); keyboard(0x11,0,2,0)
+                    legal=wait_window(process,"Licencias y avisos de ShiftMe",10)
+                    evidence["legal_viewer"]={"capture":capture(legal,out,"licenses","local",artifact_digest),
+                                              "verified_documents":len(docs),"local_only":True}
+                    user.PostMessageW(legal,0x0010,0,0)
+                    end=time.monotonic()+5
+                    while find_window(process.pid,"Licencias y avisos de ShiftMe") and time.monotonic()<end:
+                        time.sleep(.1)
+                    if find_window(process.pid,"Licencias y avisos de ShiftMe"):
+                        raise RuntimeError("Legal viewer did not close")
                 user.PostMessageW(dialog,0x0010,0,0)
                 end=time.monotonic()+5
                 while find_window(process.pid,"Acerca de ShiftMe") and time.monotonic()<end:
@@ -334,6 +358,7 @@ def main():
     (out/"visual-evidence.json").write_text(json.dumps(visual,indent=2)+"\n",encoding="utf-8")
     print("PACKAGED_LAUNCH_CAPTURE_PASS",len(evidence["screenshots"]),evidence["executable_sha256"])
     print("PACKAGED_ARTIFACT_SHA256",artifact_digest)
+    print("PACKAGED_LEGAL_VIEWER_PASS",evidence["legal_viewer"]["verified_documents"])
     print("PACKAGED_PROFILE_CONTINUITY_PASS",len(evidence["profile_continuity"]))
     print("PACKAGED_GALLERY_EDITOR_CANCEL_PASS",len(evidence["gallery_editor"]))
     print("PACKAGED_DERIVED_REPAIR_PASS",evidence["derived_repair"]["id_preserved"])
