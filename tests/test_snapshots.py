@@ -22,7 +22,7 @@ class GenerationTests(unittest.TestCase):
         self.assertEqual(create_generation(self.root),(2,0))
         self.assertEqual(len(inventory(self.root)[0]),2)
         before=[g.sha256 for g in inventory(self.root)[0]]
-        with patch("shiftme.snapshots._export_locked",side_effect=AssertionError("unchanged data must not write an archive")):
+        with patch("shiftme.snapshots.write_verified_library",side_effect=AssertionError("unchanged data must not write an archive")):
             self.assertEqual(create_generation(self.root),(2,0))
         self.assertEqual([g.sha256 for g in inventory(self.root)[0]],before)
         save_settings(self.root,Settings())
@@ -34,28 +34,24 @@ class GenerationTests(unittest.TestCase):
         self.assertEqual(valid[0].count,1)
 
     def test_failed_second_seed_preserves_first_and_retry_completes(self):
-        from shiftme.full_backup import _export_locked
-        calls=[]
-        def write(*args):
-            calls.append(1)
-            if len(calls)==2:
-                raise OSError("second archive disk full")
-            return _export_locked(*args)
-        with patch("shiftme.snapshots._export_locked",side_effect=write):
+        with patch("shiftme.snapshots.seed_copy",side_effect=OSError("second archive disk full")):
             with self.assertRaisesRegex(OSError,"second archive"):
                 create_generation(self.root)
         valid,damaged=inventory(self.root)
         self.assertEqual((len(valid),len(damaged)),(1,0))
         first=valid[0]
-        self.assertEqual(create_generation(self.root),(2,0))
-        self.assertIn(first.sha256,[g.sha256 for g in inventory(self.root)[0]])
+        with patch("shiftme.snapshots.write_verified_library",side_effect=AssertionError("seed must not re-encode source")):
+            self.assertEqual(create_generation(self.root),(2,0))
+        copies=inventory(self.root)[0]
+        self.assertEqual({g.sha256 for g in copies},{first.sha256})
+        self.assertEqual(len({g.path for g in copies}),2)
         self.assertEqual(load_settings(self.root),self.settings)
 
     def test_bad_source_or_disk_failure_keeps_previous_generations(self):
         create_generation(self.root); create_generation(self.root)
         before={g.path:g.sha256 for g in inventory(self.root)[0]}
         save_settings(self.root,Settings())
-        with patch("shiftme.snapshots._export_locked",side_effect=OSError("disk full")):
+        with patch("shiftme.snapshots.write_verified_library",side_effect=OSError("disk full")):
             with self.assertRaises(OSError): create_generation(self.root)
         (self.root/"themes"/self.ident/"day.original").write_bytes(b"damaged")
         with self.assertRaises(ValueError): create_generation(self.root)
@@ -146,7 +142,7 @@ class GenerationTests(unittest.TestCase):
     def test_unchanged_at_retention_limit_does_not_write(self):
         create_generation(self.root)
         before={g.path:g.sha256 for g in inventory(self.root)[0]}
-        with patch("shiftme.snapshots.MAX_GENERATION_FILES",2), patch("shiftme.snapshots._export_locked",side_effect=AssertionError("unnecessary write")):
+        with patch("shiftme.snapshots.MAX_GENERATION_FILES",2), patch("shiftme.snapshots.write_verified_library",side_effect=AssertionError("unnecessary write")):
             self.assertEqual(create_generation(self.root),(2,0))
         self.assertEqual({g.path:g.sha256 for g in inventory(self.root)[0]},before)
 
@@ -162,7 +158,7 @@ class GenerationTests(unittest.TestCase):
         create_generation(self.root)
         before={g.path:g.sha256 for g in inventory(self.root)[0]}
         (self.root/"themes"/self.ident/"day.original").write_bytes(b"bad")
-        with patch("shiftme.snapshots._export_locked",side_effect=AssertionError("invalid source must not be written")):
+        with patch("shiftme.snapshots.write_verified_library",side_effect=AssertionError("invalid source must not be written")):
             with self.assertRaisesRegex(ValueError,"Original integrity mismatch"):
                 create_generation(self.root)
         self.assertEqual({g.path:g.sha256 for g in inventory(self.root)[0]},before)
@@ -184,3 +180,58 @@ class GenerationTests(unittest.TestCase):
             _retain_two(plan)
         self.assertTrue(older.exists())
         self.assertEqual(oldest.read_bytes(),b"damaged")
+
+    def test_profile_writer_not_blocked_and_stale_capture_never_published(self):
+        from threading import Event,Thread
+        from shiftme.full_backup import write_verified_library
+        from shiftme.locking import exclusive,BusyError
+        create_generation(self.root)
+        before={g.path:g.sha256 for g in inventory(self.root)[0]}
+        save_settings(self.root,Settings())
+        entered=Event(); release=Event(); errors=[]
+        def write(*args,**kwargs):
+            entered.set()
+            if not release.wait(5): raise RuntimeError("profile write was blocked")
+            return write_verified_library(*args,**kwargs)
+        def run():
+            try: create_generation(self.root)
+            except Exception as exc: errors.append(exc)
+        with patch("shiftme.snapshots.write_verified_library",side_effect=write):
+            worker=Thread(target=run)
+            worker.start()
+            try:
+                self.assertTrue(entered.wait(5))
+                # Only generation writers are excluded during archive I/O.
+                with self.assertRaises(BusyError):
+                    with exclusive(self.root/"snapshots.lock"): pass
+                save_settings(self.root,self.settings,expected=Settings())
+            finally:
+                release.set()
+                worker.join(10)
+            self.assertFalse(worker.is_alive())
+        self.assertEqual(len(errors),1)
+        self.assertIn("perfil cambió",str(errors[0]))
+        self.assertEqual({g.path:g.sha256 for g in inventory(self.root)[0]},before)
+        self.assertFalse(list((self.root/"snapshots").glob(".generation-stage-*")))
+
+    def test_new_collection_during_private_staging_rejects_capture(self):
+        from shiftme.full_backup import write_verified_library
+        create_generation(self.root)
+        before={g.path:g.sha256 for g in inventory(self.root)[0]}
+        save_settings(self.root,Settings())
+        def write(root,settings,dest,**kwargs):
+            write_verified_library(root,settings,dest,**kwargs)
+            create_theme(root,"Late addition",self.images)
+        with patch("shiftme.snapshots.write_verified_library",side_effect=write):
+            with self.assertRaisesRegex(ValueError,"perfil cambió"):
+                create_generation(self.root)
+        self.assertEqual({g.path:g.sha256 for g in inventory(self.root)[0]},before)
+        self.assertEqual(len(list_themes(self.root)),3)
+
+    def test_retention_does_not_redecode_verified_archives(self):
+        from shiftme.snapshots import _retain_two
+        create_generation(self.root)
+        valid,_=inventory(self.root)
+        with patch("shiftme.snapshots.inspect",side_effect=AssertionError("redundant ZIP verification")):
+            _retain_two(valid)
+        self.assertEqual(len(inventory(self.root)[0]),2)
