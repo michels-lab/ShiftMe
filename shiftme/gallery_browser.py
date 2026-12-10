@@ -20,7 +20,7 @@ def thumbnails(root,theme,gate):
         gate.check()
         try:
             raw=scene(phase,220,124) if theme.id=="horizon" else preview_bitmap(root,theme.id,phase)
-            result[phase]=preview_ppm(raw,180,101)
+            result[phase]=preview_ppm(raw,154,87)
         except (OSError,ValueError):
             result[phase]=None
     gate.check()
@@ -42,7 +42,7 @@ class GalleryBrowser:
         self.window=tk.Toplevel(parent)
         self.window.title("Galería de ShiftMe")
         self.window.geometry("850x485")
-        self.window.minsize(720,440)
+        self.window.minsize(760,440)
         self.window.configure(bg=BG)
         self.window.transient(parent)
         self.window.protocol("WM_DELETE_WINDOW",self.close)
@@ -188,6 +188,7 @@ class GalleryBrowser:
             self.window.after_cancel(self.after)
         for var,trace in self.traces:
             var.trace_remove("write",trace)
+        self.traces.clear()
         for label in self.labels.values():
             label.configure(image="")
         self.photos.clear()

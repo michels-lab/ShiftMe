@@ -26,8 +26,8 @@ class ThemeEditor:
         self.window.withdraw()
         self.window.title("Colección de ShiftMe")
         self.window.transient(parent)
-        self.window.geometry("810x600")
-        self.window.minsize(690,550)
+        self.window.geometry("810x640")
+        self.window.minsize(690,590)
         self.window.configure(bg=BG)
         self.window.protocol("WM_DELETE_WINDOW",self.close)
         self.window.bind("<Escape>",lambda _:self.close())
@@ -52,8 +52,9 @@ class ThemeEditor:
         ttk.Label(batch,textvariable=self.completion,font=("Segoe UI",10,"bold")).pack(side="right")
         self.progress=ttk.Progressbar(body,maximum=6,mode="determinate")
         self.progress.pack(fill="x",pady=(5,0))
+        # The expanding image grid is packed last. Header and footer are
+        # fixed chrome; the layout must never sacrifice the Save action.
         grid=ttk.Frame(body)
-        grid.pack(fill="both",expand=True,pady=6)
         self.photos={}
         self.labels={}
         self.details={}
@@ -82,14 +83,13 @@ class ThemeEditor:
             image.bind("<Double-Button-1>",lambda _,p=phase:self.choose(p))
             self.labels[phase]=image
             self.image_area[phase]=area
-            detail=ttk.Label(cell,text="Falta una imagen",style="CardMuted.TLabel",wraplength=185,anchor="center")
+            detail=ttk.Label(cell,text="Falta una imagen",style="CardMuted.TLabel",anchor="center")
             detail.pack(fill="x")
             self.details[phase]=detail
             load=ttk.Button(cell,text="Elegir / cambiar",style="Tiny.TButton",command=lambda p=phase:self.choose(p))
             load.pack(fill="x")
             self.load_buttons[phase]=load
         quick=ttk.Frame(body)
-        quick.pack(fill="x")
         self.selection_label=tk.StringVar(master=self.window)
         ttk.Label(quick,textvariable=self.selection_label,style="Muted.TLabel").pack(side="left")
         self.remove_button=ttk.Button(quick,text="Quitar imagen",command=self.remove_selected,style="Tiny.TButton")
@@ -97,9 +97,12 @@ class ThemeEditor:
         self.swap_button=ttk.Button(quick,text="Intercambiar fase",command=self.begin_swap,style="Tiny.TButton")
         self.swap_button.pack(side="right",padx=5)
         self.status=tk.StringVar(master=self.window,value=("Colección histórica: agrega las dos fases que faltan; los cuatro originales se conservan." if len(draft.images)==4 else "Las imágenes originales no se modifican."))
-        ttk.Label(body,textvariable=self.status,wraplength=520).pack(anchor="w")
+        status_label=ttk.Label(body,textvariable=self.status,wraplength=620)
         actions=ttk.Frame(body)
-        actions.pack(fill="x")
+        actions.pack(side="bottom",fill="x")
+        status_label.pack(side="bottom",fill="x",pady=(2,3))
+        quick.pack(side="bottom",fill="x")
+        grid.pack(fill="both",expand=True,pady=(5,3))
         ttk.Button(actions,text="Cancelar",command=self.close).pack(side="right")
         self.save_button=ttk.Button(actions,text="Guardar colección",command=self.save,style="Accent.TButton")
         self.save_button.pack(side="right",padx=5)
@@ -108,6 +111,12 @@ class ThemeEditor:
             if phase in draft.images:
                 self.paint(phase)
         self.changed()
+        # Respect native font/DPI requirements rather than relying on a
+        # hard-coded height. All six cards and the bottom controls fit.
+        self.window.update_idletasks()
+        minimum=(max(690,body.winfo_reqwidth()),max(590,body.winfo_reqheight()))
+        self.window.minsize(*minimum)
+        self.window.geometry(f"{max(810,minimum[0])}x{max(640,minimum[1])}")
         self.window.deiconify()
         self.window.grab_set()
     def changed(self,*_):
@@ -224,7 +233,7 @@ class ThemeEditor:
         self.labels[phase].configure(image=photo,text="")
         self.photos[phase]=photo
         w,h=item.dimensions
-        self.details[phase].configure(text=f"{item.label[:28]} · {w}×{h}")
+        self.details[phase].configure(text=f"{item.label[:14]} · {w}×{h}")
     def choose(self,phase):
         if self.closed or self.busy:
             return

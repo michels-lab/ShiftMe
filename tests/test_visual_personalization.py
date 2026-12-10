@@ -114,6 +114,16 @@ class VisualUI(unittest.TestCase):
                     editor.draft.replace(phase,data,phase)
                     editor.paint(phase)
                 editor.changed()
+                # Native minimum geometry includes fixed chrome. The action
+                # must be visible at both minimum and preferred dimensions.
+                for width,height in (editor.window.minsize(),(810,640)):
+                    editor.window.geometry(f"{width}x{height}")
+                    win.update()
+                    widgets=[editor.save_button,editor.batch_button,editor.template_button,*editor.labels.values()]
+                    for widget in widgets:
+                        self.assertTrue(widget.winfo_ismapped(),str(widget))
+                        self.assertLessEqual(widget.winfo_rooty()+widget.winfo_height(),
+                                             editor.window.winfo_rooty()+editor.window.winfo_height())
                 editor.select("dawn"); editor.begin_swap(); editor.select("night")
                 self.assertEqual(editor.draft.images["night"].data,images["dawn"])
                 editor.undo()
