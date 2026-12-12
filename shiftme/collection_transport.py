@@ -11,6 +11,7 @@ import hashlib
 from pathlib import Path
 import re
 import stat
+import struct
 import tempfile
 import zipfile
 
@@ -61,6 +62,30 @@ def _regular(path, limit):
         raise ValueError("Archivo de colección no seguro o demasiado grande.")
 
 
+def _preflight(handle, remaining):
+    """Bound the central directory before ZipFile allocates its entry objects.
+
+    Generated ShiftMe lots are ordinary single-disk ZIPs, under 1.01 GiB.
+    ZIP64, split archives, prepended executables and trailing junk are not
+    part of this transport contract.
+    """
+    handle.seek(0, 2)
+    size = handle.tell()
+    tail_size = min(size, 65535 + 22)
+    handle.seek(size-tail_size)
+    tail = handle.read(tail_size)
+    pos = tail.rfind(b"PK\x05\x06")
+    if pos < 0 or len(tail)-pos < 22:
+        raise ValueError("ZIP sin directorio final válido.")
+    _, disk, central_disk, disk_count, count, central_size, offset, comment = struct.unpack_from("<4s4H2LH",tail,pos)
+    if (disk or central_disk or disk_count != count or not 1 <= count <= remaining
+            or central_size > 2*1024*1024 or central_size < 46*count
+            or offset+central_size != size-tail_size+pos
+            or pos+22+comment != len(tail)):
+        raise ValueError("ZIP dividido, excesivo o con directorio no admitido.")
+    handle.seek(0)
+
+
 def _members(archive, remaining):
     infos = archive.infolist()
     if not 1 <= len(infos) <= remaining:
@@ -105,7 +130,7 @@ def _materialize(paths, progress=None, expected_lots=None):
                     if expected_lots is not None and digest != expected_lots[index]:
                         raise ValueError("El ZIP cambió después de la vista previa.")
                     digests.append(digest)
-                    handle.seek(0)
+                    _preflight(handle, MAX_THEMES - len(files))
                     with zipfile.ZipFile(handle) as archive:
                         infos = _members(archive, MAX_THEMES - len(files))
                         declared = sum(info.file_size for info in infos)
