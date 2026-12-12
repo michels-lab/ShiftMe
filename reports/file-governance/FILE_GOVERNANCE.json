@@ -1,8 +1,8 @@
 {
   "schema_version": 1,
   "audit_kind": "deterministic_full_tracked_tree",
-  "tracked_files_total": 163,
-  "classified_files_total": 158,
+  "tracked_files_total": 164,
+  "classified_files_total": 159,
   "docs_content_inspected": 11,
   "large_docs_skipped": 0,
   "excluded_reports": 5,
@@ -14,7 +14,7 @@
     "config": 8,
     "document": 8,
     "index": 2,
-    "source": 63,
+    "source": 64,
     "test": 48,
     "text_metadata": 5,
     "workflow": 7
@@ -23,8 +23,8 @@
     "POTENTIAL_UNLOGGED_CHANGES": 2
   },
   "finding_total": 2,
-  "inventory_fingerprint": "27c5ed580e483ebed9596127ef87dd66b7b30ccb019db93afecf3b30e988b442",
-  "evidence_fingerprint": "d7347f0d0573aa397ad6199e6d2bb7c061ea62150caeb0f88fea5646c99e7444",
+  "inventory_fingerprint": "e39592927e9c64af7e325ce0854afd96ce003d6ee405869966e47596bed12283",
+  "evidence_fingerprint": "1ade8c217148184951981afcb1268eb998c242e8a2a4d0c01071f2d12f542526",
   "files": [
     {
       "path": ".gitattributes",
@@ -297,7 +297,7 @@
       "role": "document",
       "purpose": "manual/decision/report/historical note",
       "certainty": "inferred",
-      "blob": "361204139d65a98eef617a021faf2a6f6ad1c8d3"
+      "blob": "e8b169cca1b8d5abce83d0956b5660f4dfd5a620"
     },
     {
       "path": "docs/PROJECT_PROGRESS.md",
@@ -731,7 +731,7 @@
       "role": "test",
       "purpose": "code/test implementation",
       "certainty": "rule",
-      "blob": "0103e1ad08da5afe7774a5d2d6a44b0bfb087afc"
+      "blob": "f59bc918389ab0d70a190c1bd84f7f2df486dea7"
     },
     {
       "path": "tests/test_living_worlds_catalog_gate.py",
@@ -983,7 +983,14 @@
       "role": "source",
       "purpose": "code/test implementation",
       "certainty": "rule",
-      "blob": "1ab0909a1ab83a92940873b7715e05fb3c289db7"
+      "blob": "7bf5e04019e67c893da31bf15bc212abf8ba63d4"
+    },
+    {
+      "path": "tools/living_worlds_batch_verify.py",
+      "role": "source",
+      "purpose": "code/test implementation",
+      "certainty": "rule",
+      "blob": "778350c9643b5220c0ace136d1518ff446608ff0"
     },
     {
       "path": "tools/living_worlds_catalog_gate.py",
@@ -1135,20 +1142,20 @@
   ],
   "findings": [
     {
-      "id": "d85853d297f9f6d0",
+      "id": "88aae0167780666e",
       "code": "POTENTIAL_UNLOGGED_CHANGES",
       "severity": "review",
       "path": "PROJECT_LOG.md",
-      "observation": "60 implementation/config paths changed since this log's last commit; examples: .github/workflows/ci.yml, .github/workflows/windows-approved-setup.yml, .github/workflows/windows-cross-version-upgrade.yml, .github/workflows/windows-package-smoke.yml, shiftme/__main__.py, shiftme/about.py",
+      "observation": "61 implementation/config paths changed since this log's last commit; examples: .github/workflows/ci.yml, .github/workflows/windows-approved-setup.yml, .github/workflows/windows-cross-version-upgrade.yml, .github/workflows/windows-package-smoke.yml, shiftme/__main__.py, shiftme/about.py",
       "recommendation": "Inspect diffs and reconcile only meaningful decisions/results in the canonical log",
       "state": "REVIEW_REQUIRED"
     },
     {
-      "id": "5aa26b788294126c",
+      "id": "7b6923f2d10202c9",
       "code": "POTENTIAL_UNLOGGED_CHANGES",
       "severity": "review",
       "path": "docs/INFRASTRUCTURE_AUDIT.md",
-      "observation": "115 implementation/config paths changed since this log's last commit; examples: .gitattributes, .github/workflows/ci.yml, .github/workflows/windows-approved-setup.yml, .github/workflows/windows-cross-version-upgrade.yml, .github/workflows/windows-native-runtime.yml, .github/workflows/windows-package-smoke.yml",
+      "observation": "116 implementation/config paths changed since this log's last commit; examples: .gitattributes, .github/workflows/ci.yml, .github/workflows/windows-approved-setup.yml, .github/workflows/windows-cross-version-upgrade.yml, .github/workflows/windows-native-runtime.yml, .github/workflows/windows-package-smoke.yml",
       "recommendation": "Inspect diffs and reconcile only meaningful decisions/results in the canonical log",
       "state": "REVIEW_REQUIRED"
     }
