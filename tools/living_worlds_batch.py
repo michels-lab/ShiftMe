@@ -14,6 +14,7 @@ from shiftme.core import PHASES, MAX_IMAGE
 from shiftme.library import MAX_THEMES, MAX_TOTAL, safe_name
 from tools import living_worlds as art
 from tools.living_worlds_delivery import portable_archive, review_html
+from tools.living_worlds_batch_verify import gallery_html, verify
 
 
 def selection(audit, backups):
@@ -172,9 +173,13 @@ def build(audit, backups, destination, *, lot_bytes=DEFAULT_LOT_BYTES):
                                      "sha256": art.sha_file(package), "automation": False}
             records.append(record)
         lots = distribution_lots(stage, records, lot_bytes)
-        (stage / "manifest.json").write_bytes(art.json_bytes({
+        manifest = {
             "schema": 1, "status": "preview_only_not_official", "audit_sha256": audit_sha,
-            **counts, "worlds": records, "distribution_lots": lots}))
+            **counts, "worlds": records, "distribution_lots": lots}
+        raw = art.json_bytes(manifest)
+        (stage / "manifest.json").write_bytes(raw)
+        (stage / "index.html").write_text(gallery_html(manifest), encoding="utf-8")
+        verify(stage, expected_manifest_sha=art.sha(raw))
     return destination
 
 
@@ -187,8 +192,10 @@ def main(argv=None):
                         help="Target ZIP payload size; a larger single pack remains intact")
     args = parser.parse_args(argv)
     try:
-        print("PREVIEW_ONLY", build(args.audit, args.backups, args.destination,
-                                    lot_bytes=args.max_lot_mib * 1024 * 1024))
+        destination = build(args.audit, args.backups, args.destination,
+                            lot_bytes=args.max_lot_mib * 1024 * 1024)
+        print("PREVIEW_ONLY", destination)
+        print("MANIFEST_SHA256", art.sha_file(destination / "manifest.json"))
         return 0
     except (ValueError, OSError, TypeError, KeyError, zipfile.BadZipFile) as exc:
         print("BATCH_BLOCKED:", exc)
