@@ -41,3 +41,26 @@ Review the staged pack, merge its catalog entry into the live catalog without ov
 ## Scope
 
 The automated tests use synthetic colored fixtures and a disposable bare Git remote, not production artwork. This pipeline does not transfer any existing local archive from ChatGPT or prove a physical/visual acceptance. It requires a real GitHub-accessible checkout for the production commands.
+
+
+## Official artwork quality and build gate
+
+Owner correction, 2026-12-10: the first Deep Forest Fantasy and Cyberpunk Neon Rain batches were rejected for cartoon-like, artificial rendering. Preserve their originals as rejected concepts when available; never place them in the official catalog. Further image generation requires the owner's instruction. New candidates must use cinematic photorealism, credible materials/reflections, natural lighting and restrained colors; no mere palette filters, illustration-like textures or replacement geometry.
+
+The package builder now requires an explicit reviewed record at artwork-approvals/<world>.json for every official catalog entry. The record must bind the preserved revision and exact catalog entry. Its keys are:
+
+- schema (1), world, revision, decision ("approved" only after actual approval)
+- owner_approval_reference (real, independently reviewed approval evidence)
+- source_commit (40-character original-backup commit)
+- original_manifest_sha256 (SHA-256 of the preserved manifest bytes)
+- catalog_entry_sha256 (SHA-256 of canonical tools.living_worlds.json_bytes(entry))
+- review, containing exactly six true decisions: photorealistic_cinematic, natural_lighting, fixed_camera_geometry, six_distinct_phases, native_resolution, rights_and_provenance.
+
+Do not create approved records for test art, rejected concepts or unreviewed generated images. An empty official catalog is valid; drafts belong under artwork-source, outside branding. The gate checks actual six original bytes, native file dimensions, decoded pixel uniqueness, catalog metadata and exact packaging inventory. Human reviewers must separately verify the approval reference, whether resolution was native rather than upscaled, scene continuity and artistic quality; the tool does not authenticate an approval or make aesthetic judgments. The source commit is a reference, not a remote readback receipt. Retain the independent remote-byte proof described above.
+
+Run from the checkout:
+
+    python -m tools.living_worlds_catalog_gate
+    python -m tools.living_worlds_catalog_gate --bundle dist/ShiftMe
+
+CI runs the source gate before Windows build and compares actual packaged files before executable/Setup acceptance. The historical upgrade baseline remains unchanged. No production artwork is approved by adding this policy or its tests.
