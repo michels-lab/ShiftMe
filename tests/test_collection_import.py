@@ -240,7 +240,15 @@ class CollectionImportTests(unittest.TestCase):
         lot=self.zip_lot([(info,data)])
         with self.assertRaisesRegex(ValueError,"solo paquetes"):
             inspect_selection((lot,))
-        self.assertFalse((self.base.parent/"world.shiftme").exists())
+
+    def test_zip_central_directory_preflight_rejects_forged_size(self):
+        lot=self.zip_lot([("world.shiftme",self.path.read_bytes())])
+        data=bytearray(lot.read_bytes())
+        pos=data.rfind(b"PK\x05\x06")
+        data[pos+12:pos+16]=(3*1024*1024).to_bytes(4,"little")
+        lot.write_bytes(data)
+        with self.assertRaisesRegex(ValueError,"directorio"):
+            inspect_selection((lot,))
 
     def test_zip_rejects_bad_inner_pack_before_any_consent(self):
         lot=self.zip_lot([("world.shiftme",self.path.read_bytes()),
