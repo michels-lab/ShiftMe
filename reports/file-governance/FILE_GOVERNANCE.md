@@ -5,7 +5,7 @@ No file is auto-deleted or declared unused.
 
 ## Coverage
 
-Tracked: 151; classified: 146; readable documents: 10; above read cap: 0; findings: 2.
+Tracked: 160; classified: 155; readable documents: 11; above read cap: 0; findings: 2.
 
 ## File roles
 
@@ -16,17 +16,17 @@ Tracked: 151; classified: 146; readable documents: 10; above read cap: 0; findin
 | bitacora | 1 |
 | build_script | 1 |
 | config | 8 |
-| document | 7 |
+| document | 8 |
 | index | 2 |
-| source | 56 |
-| test | 44 |
+| source | 61 |
+| test | 47 |
 | text_metadata | 5 |
 | workflow | 7 |
 
 ## Findings (human review required)
 
-- **REVIEW / POTENTIAL_UNLOGGED_CHANGES** PROJECT_LOG.md: 43 implementation/config paths changed since this log's last commit; examples: .github/workflows/windows-package-smoke.yml, shiftme/__main__.py, shiftme/about.py, shiftme/backup_coordinator.py, shiftme/core.py, shiftme/derived_repair.py. Next: Inspect diffs and reconcile only meaningful decisions/results in the canonical log (ID ea735dccfe7fd48c)
-- **REVIEW / POTENTIAL_UNLOGGED_CHANGES** docs/INFRASTRUCTURE_AUDIT.md: 103 implementation/config paths changed since this log's last commit; examples: .gitattributes, .github/workflows/windows-approved-setup.yml, .github/workflows/windows-cross-version-upgrade.yml, .github/workflows/windows-native-runtime.yml, .github/workflows/windows-package-smoke.yml, .gitignore. Next: Inspect diffs and reconcile only meaningful decisions/results in the canonical log (ID 391b06f55b8d8509)
+- **REVIEW / POTENTIAL_UNLOGGED_CHANGES** PROJECT_LOG.md: 56 implementation/config paths changed since this log's last commit; examples: .github/workflows/ci.yml, .github/workflows/windows-approved-setup.yml, .github/workflows/windows-cross-version-upgrade.yml, .github/workflows/windows-package-smoke.yml, shiftme/__main__.py, shiftme/about.py. Next: Inspect diffs and reconcile only meaningful decisions/results in the canonical log (ID 78bbe3e48e83a1ab)
+- **REVIEW / POTENTIAL_UNLOGGED_CHANGES** docs/INFRASTRUCTURE_AUDIT.md: 112 implementation/config paths changed since this log's last commit; examples: .gitattributes, .github/workflows/ci.yml, .github/workflows/windows-approved-setup.yml, .github/workflows/windows-cross-version-upgrade.yml, .github/workflows/windows-native-runtime.yml, .github/workflows/windows-package-smoke.yml. Next: Inspect diffs and reconcile only meaningful decisions/results in the canonical log (ID 03aecb1eecaf30b9)
 
 Complete path → purpose/role/certainty list lives in FILE_GOVERNANCE.json. SUMMARY.json has counts only for master polling.
 A dated file, duplicate, or suspicious name is an **investigation candidate**, not unwanted material.

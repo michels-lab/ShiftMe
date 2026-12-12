@@ -199,3 +199,47 @@ class VisualUI(unittest.TestCase):
                 else: win.destroy()
                 del app,win
                 gc.collect()
+
+    def test_import_multiple_worlds_then_find_in_visual_gallery(self):
+        import tkinter as tk
+        from unittest.mock import patch
+        from shiftme.__main__ import App
+        from shiftme.core import save_settings
+        from shiftme.recovery import export_selected
+        from ui_wait import until,close
+        with tempfile.TemporaryDirectory() as tmp:
+            base=Path(tmp); source=base/"source"; root=base/"target"
+            images={p:scene(p,32,18) for p in PHASES}
+            archives=[]
+            for index,name in enumerate(("Living Forest","Living Garden")):
+                ident=create_theme(source,name,images)
+                state=Settings(theme=ident)
+                save_settings(source,state)
+                path=base/f"world{index}.shiftme"
+                export_selected(source,state,path)
+                archives.append(str(path))
+            root.mkdir()
+            win=tk.Tk(); app=None; calls=[]
+            try:
+                app=App(win,root,adapter=calls.append,start_timer=False)
+                with patch("shiftme.__main__.filedialog.askopenfilenames",return_value=tuple(archives)), \
+                     patch("shiftme.__main__.ask_collections",return_value=True):
+                    app.add_portable_collection()
+                self.assertEqual(app.selected_theme(),"horizon")
+                self.assertEqual(load_settings(root),Settings())
+                self.assertEqual(calls,[])
+                app.browse_gallery()
+                dialog=app.gallery_browser
+                dialog.query.set("Living")
+                until(win,lambda:not dialog.job.busy and dialog.pending is None)
+                self.assertEqual({t.name for t in dialog.visible},{"Living Forest","Living Garden"})
+                self.assertEqual(set(dialog.photos),set(PHASES))
+                dialog.choose()
+                self.assertNotEqual(app.selected_theme(),"horizon")
+                self.assertEqual(load_settings(root),Settings())
+                self.assertEqual(calls,[])
+            finally:
+                if app is not None: close(app)
+                else: win.destroy()
+                del app,win
+                gc.collect()

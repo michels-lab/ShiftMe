@@ -100,9 +100,26 @@ def export_selected(root,settings,destination,*,progress=None):
         _export_selected_locked(root,settings,dest,progress)
 
 
-def _export_selected_locked(root,settings,dest,progress):
+def export_collection(root,ident,expected,destination,*,progress=None):
+    """Share a six-image collection, not the owner's schedule or display preferences."""
+    root=Path(root).resolve()
+    dest=new_destination(root,destination)
+    if dest.suffix.lower()!=".shiftme":
+        raise ValueError("Usa la extensión .shiftme")
+    if ident=="horizon":
+        raise ValueError("Elige una colección de seis imágenes, no el tema original.")
+    portable=Settings(theme=ident)
+    with exclusive(root/"settings.lock"):
+        if load_settings(root)!=expected:
+            raise ValueError("Las preferencias cambiaron; vuelve a abrir la exportación.")
+        _export_selected_locked(root,portable,dest,progress,collection_only=True)
+
+
+def _export_selected_locked(root,settings,dest,progress,*,collection_only=False):
     notify(progress,"Validando originales",0,1)
     name,images=("Horizon",{}) if settings.theme=="horizon" else durable_originals(root,settings.theme)
+    if collection_only and set(images)!=set(PHASES):
+        raise ValueError("Completa las seis imágenes antes de compartir la colección.")
     header={"schema":2,"product":"ShiftMe","name":name,"settings":settings.encode(),
             "sha256":{phase:digest(data) for phase,data in images.items()}}
     fd,tmp=tempfile.mkstemp(prefix=".shiftme-export-",dir=dest.parent)

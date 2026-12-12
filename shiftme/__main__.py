@@ -41,6 +41,9 @@ from .dashboard import configure_style,Timeline,PRESETS,BG,ACCENT,FG,MUTED
 from .gallery_browser import GalleryBrowser
 from .archive_preview import PreviewJob,PreviewCancelled,wait_preview
 from .archive_publish import notify
+from .collection_import import inspect_collections,add_collections,PartialCollectionImport
+from .collection_review import ask_collections
+from .recovery import export_collection
 import zipfile
 
 LABELS=PHASE_LABELS
@@ -215,6 +218,8 @@ class App:
         backup.pack(fill="x",pady=(0,6))
         ttk.Button(backup,text="Exportar tema y ajustes",command=self.export).pack(side="left",padx=(0,5))
         ttk.Button(backup,text="Importar respaldo",command=self.import_backup).pack(side="left")
+        ttk.Button(backup,text="Agregar colección",command=self.add_portable_collection).pack(side="left",padx=5)
+        ttk.Button(backup,text="Compartir colección",command=self.share_collection).pack(side="left")
         library=ttk.Frame(panel)
         library.pack(fill="x",pady=(0,5))
         ttk.Button(library,text="Exportar biblioteca completa",command=self.export_all).pack(side="left",padx=(0,5))
@@ -1135,6 +1140,27 @@ class App:
     def export_all(self):
         self._export_archive(True)
 
+    def share_collection(self):
+        """Share the selected preview collection, not the active profile."""
+        with self.archive_scope() as entered:
+            if not entered:
+                return
+            try:
+                root,ident,expected=self.root,self.selected_theme(),self._saved_settings
+                if ident=="horizon":
+                    raise ValueError("Elige una colección personalizada de seis imágenes.")
+                dest=filedialog.asksaveasfilename(parent=self.window,title="Compartir colección sin tus ajustes",
+                    defaultextension=".shiftme",filetypes=[("Colección ShiftMe","*.shiftme")])
+                if not dest or self._archive_quit:
+                    return
+                self.run_archive_job(lambda p:export_collection(root,ident,expected,dest,progress=p),
+                    heading="Preparando paquete independiente",
+                    note="Se compartirán los seis originales con horarios predeterminados y automatización desactivada.")
+                self.status.set("Colección compartida y verificada. Tus preferencias no se incluyeron.")
+            except ERRORS as exc:
+                if not self._archive_quit:
+                    messagebox.showerror("No se pudo compartir la colección",str(exc),parent=self.window)
+
     def _export_archive(self,full):
         with self.archive_scope() as entered:
             if not entered:
@@ -1177,6 +1203,45 @@ class App:
             except ERRORS as exc:
                 if not self._archive_quit:
                     messagebox.showerror("No se pudo verificar el respaldo",str(exc),parent=self.window)
+
+    def add_portable_collection(self):
+        """One preview and one confirmed batch; keep active settings untouched."""
+        with self.archive_scope() as entered:
+            if not entered:
+                return
+            paths=filedialog.askopenfilenames(parent=self.window,title="Agregar colecciones sin activar",
+                                             filetypes=[("Colecciones ShiftMe","*.shiftme")])
+            if not paths or self._archive_quit:
+                return
+            selected=self.selected_theme()
+            try:
+                previews=self.run_archive_job(lambda p:inspect_collections(paths,progress=p),
+                    heading="Comprobando las colecciones",note="Solo lectura. No se cambiarán tus preferencias.",cancellable=True)
+                if self._archive_quit or not ask_collections(self.window,previews,cancelled=lambda:self._archive_quit):
+                    return
+                if self._archive_quit:
+                    return
+                root,expected=self.root,self._saved_settings
+                requests=tuple((path,preview.archive_sha256) for path,preview in zip(paths,previews))
+                results=self.run_archive_job(
+                    lambda p:add_collections(root,requests,expected,progress=p),
+                    heading="Agregando colecciones",note="Se conservan el fondo activo y la programación.")
+                count=sum(r.added for r in results)
+                if count:
+                    self.backup_after_change()
+                if not self._archive_quit:
+                    self.refresh_gallery(selected)
+                    self.status.set(f"Agregadas: {count} · Ya existentes: {len(results)-count}. Fondo y horarios sin cambios.")
+            except PreviewCancelled:
+                self.status.set("Vista previa cancelada. No se agregaron colecciones.")
+            except PartialCollectionImport as exc:
+                self.backup_after_change()
+                if not self._archive_quit:
+                    self.refresh_gallery(selected)
+                    messagebox.showerror("Importación parcial",str(exc),parent=self.window)
+            except ERRORS as exc:
+                if not self._archive_quit:
+                    messagebox.showerror("No se pudieron agregar las colecciones",str(exc),parent=self.window)
 
     def import_backup(self):
         self._import_archive(False)
