@@ -38,8 +38,8 @@ from .backup_verify import verify_backup,summary as backup_verification_summary
 from .backup_coordinator import BackupCoordinator
 from .archive_preview import PreviewJob,PreviewCancelled,wait_preview
 from .archive_publish import notify
-from .collection_import import inspect_collection,add_collection
-from .collection_review import ask_collection
+from .collection_import import inspect_collections,add_collections,PartialCollectionImport
+from .collection_review import ask_collections
 from .recovery import export_collection
 import zipfile
 
@@ -1119,37 +1119,43 @@ class App:
                     messagebox.showerror("No se pudo verificar el respaldo",str(exc),parent=self.window)
 
     def add_portable_collection(self):
-        """Library-only import: preserve active preferences and current draft selection."""
+        """One preview and one confirmed batch; keep active settings untouched."""
         with self.archive_scope() as entered:
             if not entered:
                 return
-            path=filedialog.askopenfilename(parent=self.window,title="Agregar colección sin activar",
-                                            filetypes=[("Colección ShiftMe","*.shiftme")])
-            if not path or self._archive_quit:
+            paths=filedialog.askopenfilenames(parent=self.window,title="Agregar colecciones sin activar",
+                                             filetypes=[("Colecciones ShiftMe","*.shiftme")])
+            if not paths or self._archive_quit:
                 return
+            selected=self.selected_theme()
             try:
-                preview=self.run_archive_job(lambda p:inspect_collection(path,progress=p),
-                    heading="Comprobando las seis imágenes",note="Solo lectura. No se cambiarán tus preferencias.",cancellable=True)
-                if self._archive_quit or not ask_collection(self.window,preview,cancelled=lambda:self._archive_quit):
+                previews=self.run_archive_job(lambda p:inspect_collections(paths,progress=p),
+                    heading="Comprobando las colecciones",note="Solo lectura. No se cambiarán tus preferencias.",cancellable=True)
+                if self._archive_quit or not ask_collections(self.window,previews,cancelled=lambda:self._archive_quit):
                     return
                 if self._archive_quit:
                     return
                 root,expected=self.root,self._saved_settings
-                selected=self.selected_theme()
-                result=self.run_archive_job(
-                    lambda p:add_collection(root,path,expected,expected_digest=preview.archive_sha256,progress=p),
-                    heading="Agregando colección",note="Se conservan el fondo activo y la programación.")
-                if result.added:
+                requests=tuple((path,preview.archive_sha256) for path,preview in zip(paths,previews))
+                results=self.run_archive_job(
+                    lambda p:add_collections(root,requests,expected,progress=p),
+                    heading="Agregando colecciones",note="Se conservan el fondo activo y la programación.")
+                count=sum(r.added for r in results)
+                if count:
                     self.backup_after_change()
                 if not self._archive_quit:
                     self.refresh_gallery(selected)
-                    self.status.set(("Colección agregada: " if result.added else "La colección ya está en tu biblioteca: ")+
-                                    result.name+". Fondo y horarios sin cambios.")
+                    self.status.set(f"Agregadas: {count} · Ya existentes: {len(results)-count}. Fondo y horarios sin cambios.")
             except PreviewCancelled:
-                self.status.set("Vista previa cancelada. No se agregó la colección.")
+                self.status.set("Vista previa cancelada. No se agregaron colecciones.")
+            except PartialCollectionImport as exc:
+                self.backup_after_change()
+                if not self._archive_quit:
+                    self.refresh_gallery(selected)
+                    messagebox.showerror("Importación parcial",str(exc),parent=self.window)
             except ERRORS as exc:
                 if not self._archive_quit:
-                    messagebox.showerror("No se pudo agregar la colección",str(exc),parent=self.window)
+                    messagebox.showerror("No se pudieron agregar las colecciones",str(exc),parent=self.window)
 
     def import_backup(self):
         self._import_archive(False)

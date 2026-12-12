@@ -113,3 +113,8 @@ The dashboard follows the saved schedule's current phase automatically until a p
 ## Share or add a collection independently
 
 Windows has two independent collection actions. **Agregar colección** opens a six-phase read-only preview of a .shiftme file, then adds its verified originals without activating it, changing the schedule/display mode, or pausing/resuming the existing automation. Re-importing an identical healthy collection (same name and original bytes) reuses it. Damaged or different originals are never silently replaced. **Compartir colección** exports the currently selected complete custom collection with neutral default scheduling, system display mode and automation disabled, without exposing personal settings or changing the active collection. The existing backup/restore actions retain their distinct profile-restoration behavior. Historical four-phase backups can still be restored through their original workflow.
+
+
+### Batch add without restoring settings
+
+The gallery's Add collection action accepts multiple .shiftme files in one file picker. All six frames of every selected pack are decoded before confirmation; select each pack in the review dropdown. Confirmed import stages the complete batch under the profile lock, revalidates exact receipts and checks combined capacity before promoting new immutable collections. Exact existing or repeated packs are reused. The active collection, draft selection, schedule, automation and settings files are unchanged. A storage error during promotion may preserve complete additions; the UI reports a partial result, refreshes and backs up, and retry reuses the exact additions. It is not a full-library restore.
