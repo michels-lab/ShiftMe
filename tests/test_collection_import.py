@@ -7,7 +7,7 @@ import unittest
 from unittest.mock import patch
 
 from shiftme.art import scene
-from shiftme.collection_import import inspect_collection, add_collection
+from shiftme.collection_import import inspect_collection, add_collection, inspect_collections, add_collections
 from shiftme.core import PHASES, LEGACY_PHASES, Schedule, Settings, save_settings, load_settings
 from shiftme.library import create_theme, originals, theme_dir
 from shiftme.recovery import export_selected, export_collection, verify_bundle
@@ -120,6 +120,55 @@ class CollectionImportTests(unittest.TestCase):
         self.assertFalse((self.base / "legacy.shiftme").exists())
         self.assertEqual(self.preferences(), before)
 
+    def second_pack(self):
+        ident = create_theme(self.source, "Another World", self.images)
+        state = Settings(theme=ident)
+        save_settings(self.source, state)
+        path = self.base/"another.shiftme"
+        export_selected(self.source,state,path)
+        return path
+
+    def test_batch_preview_commit_dedupe_and_preferences(self):
+        second = self.second_pack()
+        before = self.preferences()
+        paths = (self.path,second,self.path)
+        previews = inspect_collections(paths)
+        requests = tuple((p,v.archive_sha256) for p,v in zip(paths,previews))
+        result = add_collections(self.root, requests, self.current)
+        self.assertEqual([r.added for r in result],[True,True,False])
+        self.assertEqual(result[0].ident,result[2].ident)
+        self.assertEqual(originals(self.root,result[1].ident),("Another World",self.images))
+        self.assertEqual(self.preferences(),before)
+        again=add_collections(self.root,requests,self.current)
+        self.assertFalse(any(r.added for r in again))
+        self.assertEqual([r.ident for r in result],[r.ident for r in again])
+
+    def test_batch_changed_last_archive_publishes_nothing(self):
+        second=self.second_pack()
+        paths=(self.path,second)
+        previews=inspect_collections(paths)
+        before=self.preferences()
+        ids=set((self.root/"themes").iterdir())
+        with second.open("ab") as handle:
+            handle.write(b"changed")
+        with self.assertRaises(ValueError):
+            add_collections(self.root,tuple((p,v.archive_sha256) for p,v in zip(paths,previews)),self.current)
+        self.assertEqual(self.preferences(),before)
+        self.assertEqual(set((self.root/"themes").iterdir()),ids)
+
+    def test_batch_capacity_preflight_preserves_live_library(self):
+        second=self.second_pack()
+        paths=(self.path,second)
+        previews=inspect_collections(paths)
+        before=self.preferences()
+        ids=set((self.root/"themes").iterdir())
+        # Active plus two additions would exceed this test ceiling.
+        with patch("shiftme.library.MAX_THEMES",2):
+            with self.assertRaises(ValueError):
+                add_collections(self.root,tuple((p,v.archive_sha256) for p,v in zip(paths,previews)),self.current)
+        self.assertEqual(self.preferences(),before)
+        self.assertEqual(set((self.root/"themes").iterdir()),ids)
+
     def test_empty_profile_remains_default_without_settings_file(self):
         root = self.base / "new"
         preview = inspect_collection(self.path)
@@ -159,12 +208,21 @@ class CollectionImportUI(unittest.TestCase):
                 review=CollectionReview(window,inspect_collection(archive))
                 review.confirm()
                 self.assertTrue(review.result)
-                with patch("shiftme.__main__.filedialog.askopenfilename",return_value=str(archive)), \
-                     patch("shiftme.__main__.ask_collection",return_value=False):
+                preview=inspect_collection(archive)
+                review=CollectionReview(window,preview,additional=(preview,))
+                review.selector.current(1)
+                review.show_preview(1)
+                window.update()
+                self.assertEqual(len(review.photos),6)
+                self.assertTrue(review.confirm_button.winfo_ismapped())
+                review.close()
+                self.assertFalse(review.result)
+                with patch("shiftme.__main__.filedialog.askopenfilenames",return_value=(str(archive),)), \
+                     patch("shiftme.__main__.ask_collections",return_value=False):
                     app.add_portable_collection()
                 self.assertEqual(len(list((root/"themes").iterdir())),1)
-                with patch("shiftme.__main__.filedialog.askopenfilename",return_value=str(archive)), \
-                     patch("shiftme.__main__.ask_collection",return_value=True):
+                with patch("shiftme.__main__.filedialog.askopenfilenames",return_value=(str(archive),)), \
+                     patch("shiftme.__main__.ask_collections",return_value=True):
                     app.add_portable_collection()
                 self.assertEqual(len(list((root/"themes").iterdir())),2)
                 self.assertEqual(app.settings,settings)
