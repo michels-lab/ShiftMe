@@ -4,6 +4,7 @@ No image synthesis, approval, network, official catalog writes or live profile a
 Input is the explicit Living Worlds phase audit and its original ZIP backups.
 """
 import argparse
+import hashlib
 import json
 from pathlib import Path, PurePosixPath
 import re
@@ -18,7 +19,8 @@ from tools.living_worlds_delivery import portable_archive, review_html
 def selection(audit, backups):
     audit = art.checked_path(audit)
     backups = art.checked_path(backups)
-    obj = json.loads(art.bounded(audit, 512 * 1024), object_pairs_hook=art.unique_object)
+    audit_bytes = art.bounded(audit, 512 * 1024)
+    obj = json.loads(audit_bytes, object_pairs_hook=art.unique_object)
     if not isinstance(obj, dict) or type(obj.get("schema")) is not int or obj["schema"] != 1:
         raise ValueError("Unsupported selection schema")
     rows = obj.get("worlds")
@@ -91,10 +93,65 @@ def selection(audit, backups):
     for key, value in expected.items():
         if type(obj.get(key)) is not int or obj[key] != value:
             raise ValueError("Audit count disagrees with selection: " + key)
-    return result, expected, art.sha_file(audit)
+    return result, expected, art.sha(audit_bytes)
 
 
-def build(audit, backups, destination):
+DEFAULT_LOT_BYTES = 100 * 1024 * 1024
+
+
+def distribution_lots(stage, records, lot_bytes=DEFAULT_LOT_BYTES):
+    """Group complete native archives by payload size, never split a pack.
+
+    A single pack larger than the target gets its own lot. Read back every
+    member and hash it before the containing staging directory is published.
+    """
+    if type(lot_bytes) is not int or not 1 <= lot_bytes <= MAX_TOTAL:
+        raise ValueError("Invalid lot payload size")
+    packs = [r for r in records if "package" in r]
+    if not packs:
+        return []
+    folder = stage / "lots"
+    folder.mkdir()
+    groups, current, size = [], [], 0
+    for row in packs:
+        item = row["package"]
+        path = stage / item["file"]
+        count = path.stat().st_size
+        if current and size + count > lot_bytes:
+            groups.append(current)
+            current, size = [], 0
+        current.append((row["id"], path, count, item["sha256"]))
+        size += count
+    if current:
+        groups.append(current)
+    lots = []
+    for index, group in enumerate(groups, 1):
+        filename = f"living-worlds-preview-{index:02d}.zip"
+        output = folder / filename
+        expected = {world + ".shiftme": (count, digest)
+                    for world, _, count, digest in group}
+        with zipfile.ZipFile(output, "x", compression=zipfile.ZIP_STORED) as archive:
+            for world, path, _, _ in group:
+                archive.write(path, world + ".shiftme")
+        with zipfile.ZipFile(output) as archive:
+            infos = archive.infolist()
+            if len(infos) != len(expected) or {i.filename for i in infos} != set(expected):
+                raise ValueError("Distribution ZIP inventory mismatch")
+            for info in infos:
+                count, digest = expected[info.filename]
+                actual = hashlib.sha256()
+                with archive.open(info) as handle:
+                    while chunk := handle.read(1024 * 1024):
+                        actual.update(chunk)
+                if info.file_size != count or actual.hexdigest() != digest:
+                    raise ValueError("Distribution ZIP readback mismatch")
+        lots.append({"file": "lots/" + filename, "sha256": art.sha_file(output),
+                     "bytes": output.stat().st_size,
+                     "worlds": [world for world, _, _, _ in group]})
+    return lots
+
+
+def build(audit, backups, destination, *, lot_bytes=DEFAULT_LOT_BYTES):
     rows, counts, audit_sha = selection(audit, backups)
     destination = art.checked_path(destination)
     with art.new_directory(destination) as stage:
@@ -114,9 +171,10 @@ def build(audit, backups, destination):
                 record["package"] = {"file": ident + "/" + package.name,
                                      "sha256": art.sha_file(package), "automation": False}
             records.append(record)
+        lots = distribution_lots(stage, records, lot_bytes)
         (stage / "manifest.json").write_bytes(art.json_bytes({
             "schema": 1, "status": "preview_only_not_official", "audit_sha256": audit_sha,
-            **counts, "worlds": records}))
+            **counts, "worlds": records, "distribution_lots": lots}))
     return destination
 
 
@@ -125,9 +183,12 @@ def main(argv=None):
     parser.add_argument("audit", type=Path)
     parser.add_argument("backups", type=Path)
     parser.add_argument("destination", type=Path)
+    parser.add_argument("--max-lot-mib", type=int, default=100,
+                        help="Target ZIP payload size; a larger single pack remains intact")
     args = parser.parse_args(argv)
     try:
-        print("PREVIEW_ONLY", build(args.audit, args.backups, args.destination))
+        print("PREVIEW_ONLY", build(args.audit, args.backups, args.destination,
+                                    lot_bytes=args.max_lot_mib * 1024 * 1024))
         return 0
     except (ValueError, OSError, TypeError, KeyError, zipfile.BadZipFile) as exc:
         print("BATCH_BLOCKED:", exc)

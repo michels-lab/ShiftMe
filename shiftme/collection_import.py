@@ -5,12 +5,15 @@ The original recovery format/parser remains the single source of truth.
 """
 from dataclasses import dataclass
 from pathlib import Path
+import re
+import tempfile
 
 from .art import preview_ppm
 from .archive_publish import notify
 from .core import PHASES, Settings, bmp_info, load_settings
 from .library import (ID, create_theme, digest, manifest_metadata, normalize,
-                      originals, theme_dir)
+                      originals, theme_dir, MAX_THEMES, MAX_TOTAL, MAX_MANIFEST)
+from .full_backup import promote_library
 from .locking import exclusive
 from .recovery import _read_exact
 
@@ -88,26 +91,89 @@ def _existing_exact(root, name, images, progress):
     return None
 
 
-def add_collection(root, path, expected, *, expected_digest, progress=None):
-    """Import under the profile lock without writing or rotating preferences.
+class PartialCollectionImport(OSError):
+    """A storage failure occurred after one or more complete directories moved."""
+    def __init__(self, count):
+        self.count = count
+        super().__init__(f"Solo se agregaron {count} colecciones completas. Las anteriores se conservan; vuelve a intentar el lote.")
 
-    Revalidate the exact archive after consent. Never activate the new
-    collection, apply wallpaper, pause/resume the scheduler or alter settings.
+
+def _batch_paths(paths):
+    paths = tuple(Path(p) for p in paths)
+    if not 1 <= len(paths) <= MAX_THEMES:
+        raise ValueError("Selecciona de 1 a 64 paquetes ShiftMe.")
+    return paths
+
+
+def inspect_collections(paths, *, progress=None):
+    """Read every selected archive before offering a single confirmation."""
+    paths = _batch_paths(paths)
+    result, total = [], 0
+    for i, path in enumerate(paths):
+        notify(progress, "Revisando " + path.name, i, len(paths))
+        preview = inspect_collection(path, progress=lambda label, done, steps:
+            notify(progress, label, i*7+done, len(paths)*7))
+        total += preview.original_bytes
+        if total > MAX_TOTAL-MAX_MANIFEST:
+            raise ValueError("El lote excede el límite de respaldo de originales.")
+        result.append(preview)
+    return tuple(result)
+
+
+def add_collections(root, requests, expected, *, progress=None):
+    """Stage and verify every new pack under the existing profile lock.
+
+    No preference writes, activation, or replacement. Invalid input or capacity
+    failure publishes nothing. A storage failure during the final directory
+    moves may leave complete additions; retry reuses their exact originals.
     """
     if not isinstance(expected, Settings):
         raise ValueError("Preferencias esperadas inválidas")
-    if not isinstance(expected_digest, str) or len(expected_digest) != 64:
-        raise ValueError("Confirma primero la vista previa del paquete")
-    notify(progress, "Verificando paquete confirmado", 0, 1)
-    name, images, _ = _collection_contents(path, expected_digest)
+    requests = tuple(requests)
+    paths = _batch_paths(path for path, _ in requests)
+    receipts = tuple(receipt for _, receipt in requests)
+    if any(not isinstance(x, str) or not re.fullmatch(r"[0-9a-f]{64}", x) for x in receipts):
+        raise ValueError("Confirma primero la vista previa de todos los paquetes")
     root = Path(root)
     with exclusive(root / "settings.lock"):
         if load_settings(root) != expected:
-            raise ValueError("Las preferencias cambiaron; vuelve a abrir la colección.")
-        ident = _existing_exact(root, name, images, progress)
-        if ident is not None:
-            return CollectionImportResult(ident, name, False)
-        ident = create_theme(root, name, images, progress=progress)
-        # create_theme verifies all source/derived bytes before publication.
-        # No callbacks after promotion; cancellation cannot be misreported.
-        return CollectionImportResult(ident, name, True)
+            raise ValueError("Las preferencias cambiaron; vuelve a abrir el lote.")
+        with tempfile.TemporaryDirectory(prefix=".collection-batch-", dir=root) as tmp:
+            stage = Path(tmp)
+            results, mapping, total = [], {}, 0
+            for i, (path, receipt) in enumerate(zip(paths, receipts)):
+                notify(progress, "Verificando " + path.name, i, len(paths))
+                name, images, _ = _collection_contents(path, receipt)
+                total += sum(map(len, images.values()))
+                if total > MAX_TOTAL-MAX_MANIFEST:
+                    raise ValueError("El lote excede el límite de respaldo de originales.")
+                ident = _existing_exact(root, name, images, progress)
+                if ident is None:
+                    ident = _existing_exact(stage, name, images, progress)
+                if ident is not None:
+                    results.append(CollectionImportResult(ident, name, False))
+                    continue
+                ident = create_theme(stage, name, images, progress=progress)
+                mapping[i] = ident
+                results.append(CollectionImportResult(ident, name, True))
+            if load_settings(root) != expected:
+                raise ValueError("Las preferencias cambiaron durante la preparación.")
+            # Shared promotion validates the combined capacity before any move.
+            if mapping:
+                notify(progress, "Guardando colecciones verificadas", len(paths), len(paths))
+                try:
+                    promote_library(root, stage, mapping)
+                except (OSError, ValueError) as exc:
+                    moved = sum(not (stage/"themes"/ident).exists()
+                                and (root/"themes"/ident).is_dir()
+                                for ident in mapping.values())
+                    if moved:
+                        raise PartialCollectionImport(moved) from exc
+                    raise
+            return tuple(results)
+
+
+def add_collection(root, path, expected, *, expected_digest, progress=None):
+    """Single-pack compatibility uses the same staging and promotion path."""
+    return add_collections(root, ((path, expected_digest),), expected,
+                           progress=progress)[0]

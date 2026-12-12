@@ -8,7 +8,7 @@ import zipfile
 
 from PIL import Image, PngImagePlugin
 from shiftme.core import PHASES, Settings, load_settings
-from shiftme.collection_import import inspect_collection, add_collection
+from shiftme.collection_import import inspect_collection, add_collection, inspect_collections, add_collections
 from shiftme.library import originals
 from tools import living_worlds as art
 from tools.living_worlds_batch import build
@@ -57,6 +57,12 @@ class BatchReviewTests(unittest.TestCase):
         self.assertEqual(report["worlds"][1]["missing"],["night"])
         self.assertFalse((self.dest/"garden").exists())
         archive = self.dest/"forest"/"forest.shiftme"
+        lot = report["distribution_lots"][0]
+        self.assertEqual(lot["worlds"],["forest"])
+        self.assertEqual(art.sha_file(self.dest/lot["file"]),lot["sha256"])
+        with zipfile.ZipFile(self.dest/lot["file"]) as z:
+            self.assertEqual(z.namelist(),["forest.shiftme"])
+            self.assertEqual(z.read("forest.shiftme"),archive.read_bytes())
         preview = inspect_collection(archive)
         profile = self.root/"test-profile"
         profile.mkdir()
@@ -70,6 +76,55 @@ class BatchReviewTests(unittest.TestCase):
         self.assertEqual(before,self.archive.read_bytes())
         with self.assertRaises(FileExistsError):
             build(self.audit,self.root,self.dest)
+
+    def test_distribution_lots_roundtrip_through_native_multi_import(self):
+        out=BytesIO()
+        Image.new("RGB",(64,36),(155,120,91)).save(out,"PNG")
+        data=out.getvalue()
+        member="Garden/night.png"
+        with zipfile.ZipFile(self.archive,"a") as z:
+            z.writestr(member,data)
+        self.data[member]=data
+        self.rows[1]["phases"]["night"]={"status":"visual_candidate",
+            "zip":self.archive.name,"path":member,"sha256":art.sha(data),"size":[64,36]}
+        self.rows[1]["missing"]=[]
+        self.save(candidate_count=12,missing_count=0,complete_visual_candidates=2)
+        build(self.audit,self.root,self.dest,lot_bytes=1)
+        report=json.loads((self.dest/"manifest.json").read_bytes())
+        self.assertEqual(report["audit_sha256"],art.sha(self.audit.read_bytes()))
+        lots=report["distribution_lots"]
+        self.assertEqual([x["worlds"] for x in lots],[["forest"],["garden"]])
+        paths=[]
+        for item in lots:
+            path=self.dest/item["file"]
+            self.assertEqual(art.sha_file(path),item["sha256"])
+            self.assertEqual(path.stat().st_size,item["bytes"])
+            with zipfile.ZipFile(path) as z:
+                self.assertEqual(len(z.namelist()),1)
+                world=item["worlds"][0]
+                selected=self.root/(world+".shiftme")
+                selected.write_bytes(z.read(world+".shiftme"))
+                self.assertEqual(selected.read_bytes(),
+                                 (self.dest/world/(world+".shiftme")).read_bytes())
+                paths.append(selected)
+        profile=self.root/"multi-profile"
+        profile.mkdir()
+        previews=inspect_collections(paths)
+        requests=tuple((path,preview.archive_sha256) for path,preview in zip(paths,previews))
+        result=add_collections(profile,requests,Settings())
+        self.assertEqual([r.name for r in result],["Forest","Garden"])
+        self.assertTrue(all(r.added for r in result))
+        for row in result:
+            self.assertEqual(originals(profile,row.ident),
+                (row.name,{p:self.data[row.name+"/"+p+".png"] for p in PHASES}))
+        self.assertEqual(load_settings(profile),Settings())
+        self.assertFalse((profile/"settings.json").exists())
+        self.assertFalse(any(r.added for r in add_collections(profile,requests,Settings())))
+
+    def test_invalid_lot_size_never_publishes(self):
+        with self.assertRaisesRegex(ValueError,"lot payload"):
+            build(self.audit,self.root,self.dest,lot_bytes=0)
+        self.assertFalse(self.dest.exists())
 
     def test_invalid_incomplete_world_blocks_whole_publication(self):
         self.rows[1]["phases"]["noon"]["sha256"] = "0"*64

@@ -23,7 +23,7 @@
     "POTENTIAL_UNLOGGED_CHANGES": 2
   },
   "finding_total": 2,
-  "inventory_fingerprint": "679fc6d6055e1969f1f5f57ecaa9c9680260123de12286cbfaba0e0bb0f57717",
+  "inventory_fingerprint": "d9d7dcec26695f5322be29204ec082cbd7c9b9460afc11f451e33466127b57bd",
   "evidence_fingerprint": "a141c9ab99177dbf3ed40da33c14ef39c4a4faf94aaf48f9ab3a6652c5a53733",
   "files": [
     {
@@ -220,7 +220,7 @@
       "role": "index",
       "purpose": "navigation/onboarding",
       "certainty": "rule",
-      "blob": "0ce0214225794fca4309b817247ade112f70e76c"
+      "blob": "4b93f95d80f9b1b2a0d8b30576f0b8fb49198bdf"
     },
     {
       "path": "branding/README.md",
@@ -374,7 +374,7 @@
       "role": "source",
       "purpose": "code/test implementation",
       "certainty": "rule",
-      "blob": "c882f957a9b55757318d3f3c8714040a65d2c126"
+      "blob": "72027f7639faa4ff1c561b2dbeb47f1ac8dcbf9e"
     },
     {
       "path": "shiftme/about.py",
@@ -430,14 +430,14 @@
       "role": "source",
       "purpose": "code/test implementation",
       "certainty": "rule",
-      "blob": "f7f2f036a0b63bacbe79ee018b84380d956afd8f"
+      "blob": "0af19032696b60744c7839b50a13a65e3ea2983b"
     },
     {
       "path": "shiftme/collection_review.py",
       "role": "source",
       "purpose": "code/test implementation",
       "certainty": "rule",
-      "blob": "1365df52fbf51f5db5cd40ce1b63fd9954230046"
+      "blob": "e207ca676f25904cb1e24c56394e261900eacdd9"
     },
     {
       "path": "shiftme/core.py",
@@ -654,7 +654,7 @@
       "role": "test",
       "purpose": "code/test implementation",
       "certainty": "rule",
-      "blob": "d90786d68d65c5b731f3c04485dd6aec80ccb15c"
+      "blob": "98d90d487ba01677ac62ae5040f65641ae4b4877"
     },
     {
       "path": "tests/test_core.py",
