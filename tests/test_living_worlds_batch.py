@@ -4,6 +4,7 @@ import json
 from pathlib import Path
 import tempfile
 import unittest
+from unittest.mock import patch
 import zipfile
 
 from PIL import Image, PngImagePlugin
@@ -12,6 +13,7 @@ from shiftme.collection_import import inspect_collection, add_collection, inspec
 from shiftme.library import originals
 from tools import living_worlds as art
 from tools.living_worlds_batch import build
+from tools.living_worlds_batch_verify import verify
 
 
 class BatchReviewTests(unittest.TestCase):
@@ -120,6 +122,95 @@ class BatchReviewTests(unittest.TestCase):
         self.assertEqual(load_settings(profile),Settings())
         self.assertFalse((profile/"settings.json").exists())
         self.assertFalse(any(r.added for r in add_collections(profile,requests,Settings())))
+
+    def test_offline_index_and_independent_manifest_receipt(self):
+        build(self.audit,self.root,self.dest)
+        receipt=art.sha_file(self.dest/"manifest.json")
+        report=verify(self.dest,expected_manifest_sha=receipt)
+        self.assertEqual(report,{"manifest_sha256":receipt,"complete_worlds":1,
+                                "lots":1,"selected_phases":11,"manifest_pinned":True})
+        self.assertFalse(verify(self.dest)["manifest_pinned"])
+        html=(self.dest/"index.html").read_text(encoding="utf-8")
+        self.assertIn('href="forest/review.html"',html)
+        self.assertIn('href="forest/forest.shiftme"',html)
+        self.assertIn("Garden",html)
+        self.assertIn("Incompleto",html)
+        self.assertNotIn('href="garden/',html)
+        self.assertNotIn("https://",html)
+        with self.assertRaisesRegex(ValueError,"Manifest digest"):
+            verify(self.dest,expected_manifest_sha="0"*64)
+
+    def test_independent_verifier_detects_corrupt_original_and_extra_file(self):
+        build(self.audit,self.root,self.dest)
+        original=self.dest/"forest"/"originals"/"day.png"
+        before=original.read_bytes()
+        original.write_bytes(self.data["Forest/noon.png"])
+        with self.assertRaisesRegex(ValueError,"Original mismatch"):
+            verify(self.dest)
+        original.write_bytes(before)
+        extra=self.dest/"unexpected.txt"
+        extra.write_text("unrelated")
+        with self.assertRaisesRegex(ValueError,"Unexpected delivery inventory"):
+            verify(self.dest)
+        extra.unlink()
+        self.assertEqual(verify(self.dest)["complete_worlds"],1)
+
+    def test_independent_verifier_detects_changed_native_package_and_viewer(self):
+        build(self.audit,self.root,self.dest)
+        package=self.dest/"forest"/"forest.shiftme"
+        before=package.read_bytes()
+        package.write_bytes(before+b"changed")
+        with self.assertRaisesRegex(ValueError,"Delivery digest mismatch"):
+            verify(self.dest)
+        package.write_bytes(before)
+        viewer=self.dest/"forest"/"review.html"
+        viewer.write_text("<html>modified</html>",encoding="utf-8")
+        with self.assertRaisesRegex(ValueError,"Viewer mismatch"):
+            verify(self.dest)
+
+    def test_forged_lot_digest_does_not_hide_substituted_native_bytes(self):
+        build(self.audit,self.root,self.dest)
+        path=self.dest/"manifest.json"
+        report=json.loads(path.read_bytes())
+        lot=report["distribution_lots"][0]
+        archive=self.dest/lot["file"]
+        with zipfile.ZipFile(archive) as z:
+            data=z.read("forest.shiftme")
+        with zipfile.ZipFile(archive,"w",compression=zipfile.ZIP_STORED) as z:
+            z.writestr("forest.shiftme",bytes([data[0]^1])+data[1:])
+        lot["sha256"]=art.sha_file(archive)
+        lot["bytes"]=archive.stat().st_size
+        path.write_bytes(art.json_bytes(report))
+        with self.assertRaisesRegex(ValueError,"Lot member mismatch"):
+            verify(self.dest)
+
+    def test_missing_lot_coverage_fails_even_with_consistent_manifest(self):
+        build(self.audit,self.root,self.dest)
+        path=self.dest/"manifest.json"
+        report=json.loads(path.read_bytes())
+        report["distribution_lots"]=[]
+        path.write_bytes(art.json_bytes(report))
+        with self.assertRaisesRegex(ValueError,"Missing package in distribution lots"):
+            verify(self.dest)
+
+    def test_readback_failure_prevents_publication(self):
+        with patch("tools.living_worlds_batch.verify",side_effect=ValueError("readback failure")):
+            with self.assertRaisesRegex(ValueError,"readback failure"):
+                build(self.audit,self.root,self.dest)
+        self.assertFalse(self.dest.exists())
+        self.assertFalse((self.root/".delivery.authoring.lock").exists())
+        self.assertEqual(list(self.root.glob(".world-*")),[])
+
+    def test_all_incomplete_worlds_have_no_packages_or_downloads(self):
+        self.rows[0]["phases"]["night"]={"status":"missing_or_insufficient"}
+        self.rows[0]["missing"]=["night"]
+        self.save(candidate_count=10,missing_count=2,complete_visual_candidates=0)
+        build(self.audit,self.root,self.dest)
+        self.assertEqual(verify(self.dest)["complete_worlds"],0)
+        self.assertEqual(verify(self.dest)["lots"],0)
+        html=(self.dest/"index.html").read_text(encoding="utf-8")
+        self.assertNotIn(".shiftme",html)
+        self.assertFalse((self.dest/"lots").exists())
 
     def test_invalid_lot_size_never_publishes(self):
         with self.assertRaisesRegex(ValueError,"lot payload"):
