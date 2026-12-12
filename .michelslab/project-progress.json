@@ -8,7 +8,7 @@
   "verified_milestones": 4,
   "total_milestones": 10,
   "previous_progress_percent": 40,
-  "current_phase": "#60 native ZIP import merged; #52 visual personalization reconciled with current main, exact combined CI pending; M04 verified.",
+  "current_phase": "M04 verified. #60 merged and exact main six of six PASS; #52 reconciled and six of six exact candidate PASS, draft retained pending art; Eden X partial original-byte backup verified.",
   "source_merge_sha": "592d14f064718260dc94b4f5509317397e644db2",
   "candidate_source_sha": "40c96adc4876577cf76622b82e5b858ed8cf63d9",
   "owner_acceptance": false,
@@ -106,7 +106,7 @@
   ],
   "master_sync_status": "MASTER_SYNC_BLOCKED",
   "master_sync_reason": "Central receipt not verified on master main; concurrent report PRs #257–259, local DNS blocked; source 592d14f064718260dc94b4f5509317397e644db2.",
-  "next_action": "Verify combined #52 and post-merge #60 exact Windows CI; keep art approval separate, converge central receipt without overwriting concurrent writers.",
+  "next_action": "Finish native-resolution coherent six-phase artwork and independent review, resolve production trust and redistribution gates; reconcile central progress on fresh master base.",
   "last_granada": {
     "date": "2026-12-12",
     "progress_before": 40,
@@ -145,14 +145,14 @@
         "candidate_status": "5/5 PASS",
         "main_runs": [
           {
-            "id": 49022717648,
-            "name": "Windows actual wallpaper readback",
-            "status": "in_progress",
-            "conclusion": null
-          },
-          {
             "id": 49022717644,
             "name": "File Steward - tracked-tree audit",
+            "status": "completed",
+            "conclusion": "success"
+          },
+          {
+            "id": 49022717526,
+            "name": "Windows actual cross-version upgrade",
             "status": "completed",
             "conclusion": "success"
           },
@@ -163,31 +163,31 @@
             "conclusion": "success"
           },
           {
-            "id": 49022717619,
-            "name": "ShiftMe CI",
-            "status": "in_progress",
-            "conclusion": null
-          },
-          {
             "id": 49022717649,
             "name": "Windows approved Setup and installed lifecycle",
             "status": "completed",
             "conclusion": "success"
           },
           {
-            "id": 49022717526,
-            "name": "Windows actual cross-version upgrade",
+            "id": 49022717648,
+            "name": "Windows actual wallpaper readback",
+            "status": "completed",
+            "conclusion": "success"
+          },
+          {
+            "id": 49022717619,
+            "name": "ShiftMe CI",
             "status": "completed",
             "conclusion": "success"
           }
         ],
-        "main_status": "4/6 PASS at observation"
+        "main_status": "6/6 PASS"
       }
     ],
     "candidate": {
       "pr": 52,
       "sha": "40c96adc4876577cf76622b82e5b858ed8cf63d9",
-      "status": "Reconciled draft; exact combined QA pending",
+      "status": "6/6 exact combined checks PASS; remains draft pending art review",
       "prior_sha": "2567f009b50bfd455931e9aabf68041881e98bbd",
       "prior_runs": [
         48995196947,
@@ -198,45 +198,61 @@
       ],
       "runs": [
         {
-          "id": 49022840009,
-          "name": "Windows actual cross-version upgrade",
-          "status": "queued",
-          "conclusion": null
-        },
-        {
-          "id": 49022840012,
-          "name": "Windows approved Setup and installed lifecycle",
-          "status": "queued",
-          "conclusion": null
-        },
-        {
           "id": 49022840003,
           "name": "Windows actual wallpaper readback",
-          "status": "queued",
-          "conclusion": null
+          "status": "completed",
+          "conclusion": "success"
         },
         {
           "id": 49022839994,
           "name": "Windows packaged executable launch and capture",
-          "status": "queued",
-          "conclusion": null
+          "status": "completed",
+          "conclusion": "success"
         },
         {
           "id": 49022840047,
           "name": "ShiftMe CI",
-          "status": "in_progress",
-          "conclusion": null
+          "status": "completed",
+          "conclusion": "success"
+        },
+        {
+          "id": 49022840009,
+          "name": "Windows actual cross-version upgrade",
+          "status": "completed",
+          "conclusion": "success"
+        },
+        {
+          "id": 49022840012,
+          "name": "Windows approved Setup and installed lifecycle",
+          "status": "completed",
+          "conclusion": "success"
         },
         {
           "id": 49022836320,
           "name": "ShiftMe CI",
-          "status": "in_progress",
-          "conclusion": null
+          "status": "completed",
+          "conclusion": "success"
         }
       ]
     },
     "owner_acceptance": false,
-    "release_published": false
+    "release_published": false,
+    "artwork": {
+      "world": "Eden X",
+      "branch": "artwork/2026-12-12-tanda01-originals",
+      "original_byte_commit": "95b67cd1b1be42e8ad2574b1a489c48eded96481",
+      "receipt_commit": "30ce4669f48eafb5dd1a5ae404e9e7441ebc44e6",
+      "verified_originals": 2,
+      "original_bytes": 5732256,
+      "readback": "Full base64 exact equality; no LFS",
+      "candidate": "midnight-03",
+      "rejected": "dawn-midnight collage",
+      "native_full_hd": false,
+      "owner_approval": false,
+      "missing": [
+        "dawn"
+      ]
+    }
   },
   "prior_granada": {
     "date": "2026-12-10",
@@ -408,7 +424,7 @@
     "branch": "feat/windows-visual-personalization",
     "base_sha": "2db3d872b9aad7e264f11cdbe7162697d8876085",
     "scope": "Combined visual personalization and native ZIP import",
-    "status": "Draft, exact combined QA pending",
+    "status": "Draft, exact combined QA 6/6 PASS; art remains unapproved",
     "progress_before": 40,
     "progress_after": 40
   },
