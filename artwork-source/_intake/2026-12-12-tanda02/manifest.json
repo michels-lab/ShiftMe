@@ -5,7 +5,7 @@
   "source_backup_zip": "ShiftMe_Eden_X_tanda02_originales.zip",
   "source_backup_zip_sha256": "12e9c13fa92edba042f253d3224cec04582a5da0da2ffba0a3dd3c0db7471e13",
   "source_zip_uploaded": false,
-  "readback": "Git blob identities matched local original-byte SHA-1; independent remote content readback pending.",
+  "readback": "Both complete standalone original PNGs fetched at original_byte_commit via GitHub base64 and compared exactly to source byte encoding; expected Git blob SHA matched, no LFS pointer.",
   "production_ready": false,
   "reference_geometry_verified": false,
   "owner_approval": false,
@@ -43,5 +43,8 @@
         "path": "eden-x/rejected/dawn-midnight-collage.png"
       }
     }
-  ]
+  ],
+  "original_byte_commit": "95b67cd1b1be42e8ad2574b1a489c48eded96481",
+  "remote_originals_verified": 2,
+  "transport_method": "Authorized GitHub connector; original binary base64 transported as bounded text line ranges, concatenated with exact length, Git blob SHA verified before commit and full base64 equality verified after commit. No DNS or shell Git dependency."
 }
