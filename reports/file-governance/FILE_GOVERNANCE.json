@@ -1,8 +1,8 @@
 {
   "schema_version": 1,
   "audit_kind": "deterministic_full_tracked_tree",
-  "tracked_files_total": 160,
-  "classified_files_total": 155,
+  "tracked_files_total": 163,
+  "classified_files_total": 158,
   "docs_content_inspected": 11,
   "large_docs_skipped": 0,
   "excluded_reports": 5,
@@ -14,8 +14,8 @@
     "config": 8,
     "document": 8,
     "index": 2,
-    "source": 61,
-    "test": 47,
+    "source": 63,
+    "test": 48,
     "text_metadata": 5,
     "workflow": 7
   },
@@ -23,8 +23,8 @@
     "POTENTIAL_UNLOGGED_CHANGES": 2
   },
   "finding_total": 2,
-  "inventory_fingerprint": "d9d7dcec26695f5322be29204ec082cbd7c9b9460afc11f451e33466127b57bd",
-  "evidence_fingerprint": "a141c9ab99177dbf3ed40da33c14ef39c4a4faf94aaf48f9ab3a6652c5a53733",
+  "inventory_fingerprint": "27c5ed580e483ebed9596127ef87dd66b7b30ccb019db93afecf3b30e988b442",
+  "evidence_fingerprint": "d7347f0d0573aa397ad6199e6d2bb7c061ea62150caeb0f88fea5646c99e7444",
   "files": [
     {
       "path": ".gitattributes",
@@ -66,7 +66,7 @@
       "role": "workflow",
       "purpose": "GitHub Actions automation",
       "certainty": "rule",
-      "blob": "5bd639d57414f8c9951b2738ed3c39a6e61f72b4"
+      "blob": "685e04675795d5ed7c6354d00777bdb4b12b4f88"
     },
     {
       "path": ".github/workflows/file-governance-audit.yml",
@@ -297,7 +297,7 @@
       "role": "document",
       "purpose": "manual/decision/report/historical note",
       "certainty": "inferred",
-      "blob": "4f5ed0ab289c873b1dc90220910b4660a00ac9bb"
+      "blob": "361204139d65a98eef617a021faf2a6f6ad1c8d3"
     },
     {
       "path": "docs/PROJECT_PROGRESS.md",
@@ -493,7 +493,7 @@
       "role": "source",
       "purpose": "code/test implementation",
       "certainty": "rule",
-      "blob": "cf8caf14a9a722e0d9c442254d00309379eaa5c1"
+      "blob": "2db16f4dd2609595dabe160b15baa25edc22aed8"
     },
     {
       "path": "shiftme/monitor_wallpaper.py",
@@ -727,6 +727,13 @@
       "blob": "69bfc9994ec60f1d86829d85c4473411fe732a03"
     },
     {
+      "path": "tests/test_living_worlds_batch.py",
+      "role": "test",
+      "purpose": "code/test implementation",
+      "certainty": "rule",
+      "blob": "0103e1ad08da5afe7774a5d2d6a44b0bfb087afc"
+    },
+    {
       "path": "tests/test_living_worlds_catalog_gate.py",
       "role": "test",
       "purpose": "code/test implementation",
@@ -787,7 +794,7 @@
       "role": "test",
       "purpose": "code/test implementation",
       "certainty": "rule",
-      "blob": "35980144876b7e7eab0fc69a34d74d53cfe134db"
+      "blob": "7c483eaaa91dd84d24ea4abbc60f3a4243446858"
     },
     {
       "path": "tests/test_recovery_migration.py",
@@ -972,6 +979,13 @@
       "blob": "1b0a882796bb02a98bc2a061bc58deecdb643c1c"
     },
     {
+      "path": "tools/living_worlds_batch.py",
+      "role": "source",
+      "purpose": "code/test implementation",
+      "certainty": "rule",
+      "blob": "1ab0909a1ab83a92940873b7715e05fb3c289db7"
+    },
+    {
       "path": "tools/living_worlds_catalog_gate.py",
       "role": "source",
       "purpose": "code/test implementation",
@@ -1105,6 +1119,13 @@
       "blob": "58021c790d374e0fff9562dbadc1cde86b4fdde1"
     },
     {
+      "path": "tools/windows_ui_suite.py",
+      "role": "source",
+      "purpose": "code/test implementation",
+      "certainty": "rule",
+      "blob": "7b16d3cf729b26a7ae745ec97e8cbd8339a77d63"
+    },
+    {
       "path": "tools/windows_upgrade_smoke.py",
       "role": "source",
       "purpose": "code/test implementation",
@@ -1114,20 +1135,20 @@
   ],
   "findings": [
     {
-      "id": "78bbe3e48e83a1ab",
+      "id": "d85853d297f9f6d0",
       "code": "POTENTIAL_UNLOGGED_CHANGES",
       "severity": "review",
       "path": "PROJECT_LOG.md",
-      "observation": "56 implementation/config paths changed since this log's last commit; examples: .github/workflows/ci.yml, .github/workflows/windows-approved-setup.yml, .github/workflows/windows-cross-version-upgrade.yml, .github/workflows/windows-package-smoke.yml, shiftme/__main__.py, shiftme/about.py",
+      "observation": "60 implementation/config paths changed since this log's last commit; examples: .github/workflows/ci.yml, .github/workflows/windows-approved-setup.yml, .github/workflows/windows-cross-version-upgrade.yml, .github/workflows/windows-package-smoke.yml, shiftme/__main__.py, shiftme/about.py",
       "recommendation": "Inspect diffs and reconcile only meaningful decisions/results in the canonical log",
       "state": "REVIEW_REQUIRED"
     },
     {
-      "id": "03aecb1eecaf30b9",
+      "id": "5aa26b788294126c",
       "code": "POTENTIAL_UNLOGGED_CHANGES",
       "severity": "review",
       "path": "docs/INFRASTRUCTURE_AUDIT.md",
-      "observation": "112 implementation/config paths changed since this log's last commit; examples: .gitattributes, .github/workflows/ci.yml, .github/workflows/windows-approved-setup.yml, .github/workflows/windows-cross-version-upgrade.yml, .github/workflows/windows-native-runtime.yml, .github/workflows/windows-package-smoke.yml",
+      "observation": "115 implementation/config paths changed since this log's last commit; examples: .gitattributes, .github/workflows/ci.yml, .github/workflows/windows-approved-setup.yml, .github/workflows/windows-cross-version-upgrade.yml, .github/workflows/windows-native-runtime.yml, .github/workflows/windows-package-smoke.yml",
       "recommendation": "Inspect diffs and reconcile only meaningful decisions/results in the canonical log",
       "state": "REVIEW_REQUIRED"
     }
