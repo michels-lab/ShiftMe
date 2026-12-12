@@ -38,6 +38,81 @@ class ProfileTransaction(unittest.TestCase):
             paused=Settings(theme=ident,automatic=False)
             self.assertEqual(save_settings(root,paused,expected=new),paused)
             self.assertEqual(load_settings(root),paused)
+    def test_background_profile_capture_and_foreground_save_serialize(self):
+        from threading import Thread
+        from shiftme import locking
+        from shiftme.snapshots import capture_profile
+        from time import monotonic
+        with tempfile.TemporaryDirectory() as tmp:
+            root=Path(tmp)
+            entered,release,attempted,finished=Event(),Event(),Event(),Event()
+            errors=[]
+            before=Settings()
+            after=Settings(automatic=True)
+            def snapshot_owner():
+                try:
+                    with exclusive(root/"settings.lock"):
+                        entered.set()
+                        if not release.wait(4):
+                            raise AssertionError("Fixture release timed out")
+                except BaseException as exc:
+                    errors.append(exc)
+            def foreground():
+                attempted.set()
+                try:
+                    save_settings(root,after,expected=before)
+                except BaseException as exc:
+                    errors.append(exc)
+                finally:
+                    finished.set()
+            reader=Thread(target=snapshot_owner)
+            writer=Thread(target=foreground)
+            reader.start()
+            try:
+                self.assertTrue(entered.wait(2))
+                writer.start()
+                self.assertTrue(attempted.wait(2))
+                self.assertFalse(finished.wait(.15))
+                self.assertEqual(load_settings(root),before)
+            finally:
+                release.set()
+                reader.join(6)
+                if writer.ident is not None:
+                    writer.join(6)
+            self.assertFalse(reader.is_alive() or writer.is_alive())
+            self.assertEqual(errors,[])
+            self.assertEqual(load_settings(root),after)
+            self.assertEqual(capture_profile(root).settings,after)
+            self.assertEqual(locking._profile_owners,{})
+
+    def test_profile_lane_bounded_wait_and_released_after_exception(self):
+        from threading import Thread
+        from shiftme import locking
+        with tempfile.TemporaryDirectory() as tmp:
+            root=Path(tmp)
+            errors=[]
+            def blocked():
+                try:
+                    with exclusive(root/"settings.lock"):
+                        self.fail("Concurrent transaction entered")
+                except BaseException as exc:
+                    errors.append(exc)
+            with patch.object(locking,"_PROFILE_WAIT_SECONDS",.1):
+                with exclusive(root/"settings.lock"):
+                    worker=Thread(target=blocked)
+                    worker.start()
+                    worker.join(3)
+                    self.assertFalse(worker.is_alive())
+                    self.assertEqual(len(errors),1)
+                    self.assertIsInstance(errors[0],BusyError)
+                    with self.assertRaises(BusyError):
+                        with exclusive(root/"settings.lock"): pass
+            with self.assertRaisesRegex(ValueError,"fixture"):
+                with exclusive(root/"settings.lock"):
+                    raise ValueError("fixture")
+            with exclusive(root/"settings.lock"): pass
+            self.assertEqual(locking._profile_owners,{})
+
     def test_readonly_validation_cannot_publish_or_ignore_stale_profile(self):
         with tempfile.TemporaryDirectory() as tmp:
             root=Path(tmp); on=Settings(automatic=True)

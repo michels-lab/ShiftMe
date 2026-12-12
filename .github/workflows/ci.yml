@@ -21,6 +21,7 @@ jobs:
       - run: python -m unittest discover -s tests -v
   windows:
     runs-on: windows-latest
+    timeout-minutes: 15
     env:
       SHIFTME_UI_SMOKE: '1'
     steps:
@@ -31,4 +32,4 @@ jobs:
       - run: |
           python -m pip install --only-binary=:all: -r requirements.txt
       - run: python -m tools.living_worlds_catalog_gate
-      - run: python -m unittest discover -s tests -v
+      - run: python -m tools.windows_ui_suite
