@@ -1,8 +1,8 @@
 {
   "schema_version": 1,
   "audit_kind": "deterministic_full_tracked_tree",
-  "tracked_files_total": 164,
-  "classified_files_total": 159,
+  "tracked_files_total": 165,
+  "classified_files_total": 160,
   "docs_content_inspected": 11,
   "large_docs_skipped": 0,
   "excluded_reports": 5,
@@ -14,7 +14,7 @@
     "config": 8,
     "document": 8,
     "index": 2,
-    "source": 64,
+    "source": 65,
     "test": 48,
     "text_metadata": 5,
     "workflow": 7
@@ -23,8 +23,8 @@
     "POTENTIAL_UNLOGGED_CHANGES": 2
   },
   "finding_total": 2,
-  "inventory_fingerprint": "e39592927e9c64af7e325ce0854afd96ce003d6ee405869966e47596bed12283",
-  "evidence_fingerprint": "1ade8c217148184951981afcb1268eb998c242e8a2a4d0c01071f2d12f542526",
+  "inventory_fingerprint": "67e022b859b1801ef65c463424f185fa9a71a50c5936ba16c262e31cc9febdff",
+  "evidence_fingerprint": "c9b5748843d62336efe836ec935438863e865336c505c7becb23c351147af109",
   "files": [
     {
       "path": ".gitattributes",
@@ -220,7 +220,7 @@
       "role": "index",
       "purpose": "navigation/onboarding",
       "certainty": "rule",
-      "blob": "4b93f95d80f9b1b2a0d8b30576f0b8fb49198bdf"
+      "blob": "e7723d93c3590409db67e9a4726cc5d1edc0e199"
     },
     {
       "path": "branding/README.md",
@@ -374,7 +374,7 @@
       "role": "source",
       "purpose": "code/test implementation",
       "certainty": "rule",
-      "blob": "72027f7639faa4ff1c561b2dbeb47f1ac8dcbf9e"
+      "blob": "d7359488fcf5091f41ec3106d3fb57e1155494ae"
     },
     {
       "path": "shiftme/about.py",
@@ -438,6 +438,13 @@
       "purpose": "code/test implementation",
       "certainty": "rule",
       "blob": "e207ca676f25904cb1e24c56394e261900eacdd9"
+    },
+    {
+      "path": "shiftme/collection_transport.py",
+      "role": "source",
+      "purpose": "code/test implementation",
+      "certainty": "rule",
+      "blob": "4943aa168d1df0d9bcd8cc49ca8ffbf722550cdf"
     },
     {
       "path": "shiftme/core.py",
@@ -654,7 +661,7 @@
       "role": "test",
       "purpose": "code/test implementation",
       "certainty": "rule",
-      "blob": "98d90d487ba01677ac62ae5040f65641ae4b4877"
+      "blob": "31e3dbf00560e3c5e5ea94f44db9ba7cb5f52a6e"
     },
     {
       "path": "tests/test_core.py",
@@ -1142,20 +1149,20 @@
   ],
   "findings": [
     {
-      "id": "88aae0167780666e",
+      "id": "1f10d8e9cf545232",
       "code": "POTENTIAL_UNLOGGED_CHANGES",
       "severity": "review",
       "path": "PROJECT_LOG.md",
-      "observation": "61 implementation/config paths changed since this log's last commit; examples: .github/workflows/ci.yml, .github/workflows/windows-approved-setup.yml, .github/workflows/windows-cross-version-upgrade.yml, .github/workflows/windows-package-smoke.yml, shiftme/__main__.py, shiftme/about.py",
+      "observation": "62 implementation/config paths changed since this log's last commit; examples: .github/workflows/ci.yml, .github/workflows/windows-approved-setup.yml, .github/workflows/windows-cross-version-upgrade.yml, .github/workflows/windows-package-smoke.yml, shiftme/__main__.py, shiftme/about.py",
       "recommendation": "Inspect diffs and reconcile only meaningful decisions/results in the canonical log",
       "state": "REVIEW_REQUIRED"
     },
     {
-      "id": "7b6923f2d10202c9",
+      "id": "7656b8c3a4acf04e",
       "code": "POTENTIAL_UNLOGGED_CHANGES",
       "severity": "review",
       "path": "docs/INFRASTRUCTURE_AUDIT.md",
-      "observation": "116 implementation/config paths changed since this log's last commit; examples: .gitattributes, .github/workflows/ci.yml, .github/workflows/windows-approved-setup.yml, .github/workflows/windows-cross-version-upgrade.yml, .github/workflows/windows-native-runtime.yml, .github/workflows/windows-package-smoke.yml",
+      "observation": "117 implementation/config paths changed since this log's last commit; examples: .gitattributes, .github/workflows/ci.yml, .github/workflows/windows-approved-setup.yml, .github/workflows/windows-cross-version-upgrade.yml, .github/workflows/windows-native-runtime.yml, .github/workflows/windows-package-smoke.yml",
       "recommendation": "Inspect diffs and reconcile only meaningful decisions/results in the canonical log",
       "state": "REVIEW_REQUIRED"
     }

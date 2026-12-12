@@ -8,9 +8,9 @@
   "verified_milestones": 4,
   "total_milestones": 10,
   "previous_progress_percent": 40,
-  "current_phase": "M04 verified. #59 integrated and exact main 5/5 PASS; #60 direct Windows ZIP collection import candidate source PASS, Windows gates pending. #52 draft redesign needs reconciliation.",
-  "source_merge_sha": "023cfff26d460130dccf80fc2fe7cd860a8846a9",
-  "candidate_source_sha": "c0c3bd7c600379b2e883f25797614fab479e33b7",
+  "current_phase": "#60 native ZIP import merged; #52 visual personalization reconciled with current main, exact combined CI pending; M04 verified.",
+  "source_merge_sha": "592d14f064718260dc94b4f5509317397e644db2",
+  "candidate_source_sha": "40c96adc4876577cf76622b82e5b858ed8cf63d9",
   "owner_acceptance": false,
   "milestones": [
     {
@@ -105,8 +105,8 @@
     }
   ],
   "master_sync_status": "MASTER_SYNC_BLOCKED",
-  "master_sync_reason": "Central validated receipt not yet integrated; source SHA 023cfff26d460130dccf80fc2fe7cd860a8846a9.",
-  "next_action": "Verify exact #60 Windows CI, integrate if green and reconcile #52 and central receipt.",
+  "master_sync_reason": "Central receipt not verified on master main; concurrent report PRs #257–259, local DNS blocked; source 592d14f064718260dc94b4f5509317397e644db2.",
+  "next_action": "Verify combined #52 and post-merge #60 exact Windows CI; keep art approval separate, converge central receipt without overwriting concurrent writers.",
   "last_granada": {
     "date": "2026-12-12",
     "progress_before": 40,
@@ -130,24 +130,110 @@
           48997958125
         ],
         "main_status": "5/5 PASS"
+      },
+      {
+        "pr": 60,
+        "sha": "592d14f064718260dc94b4f5509317397e644db2",
+        "candidate": "c0c3bd7c600379b2e883f25797614fab479e33b7",
+        "runs": [
+          48998306036,
+          48998306065,
+          48998306090,
+          48998306054,
+          48998306086
+        ],
+        "candidate_status": "5/5 PASS",
+        "main_runs": [
+          {
+            "id": 49022717648,
+            "name": "Windows actual wallpaper readback",
+            "status": "in_progress",
+            "conclusion": null
+          },
+          {
+            "id": 49022717644,
+            "name": "File Steward - tracked-tree audit",
+            "status": "completed",
+            "conclusion": "success"
+          },
+          {
+            "id": 49022717592,
+            "name": "Windows packaged executable launch and capture",
+            "status": "completed",
+            "conclusion": "success"
+          },
+          {
+            "id": 49022717619,
+            "name": "ShiftMe CI",
+            "status": "in_progress",
+            "conclusion": null
+          },
+          {
+            "id": 49022717649,
+            "name": "Windows approved Setup and installed lifecycle",
+            "status": "completed",
+            "conclusion": "success"
+          },
+          {
+            "id": 49022717526,
+            "name": "Windows actual cross-version upgrade",
+            "status": "completed",
+            "conclusion": "success"
+          }
+        ],
+        "main_status": "4/6 PASS at observation"
       }
     ],
     "candidate": {
-      "pr": 60,
-      "sha": "c0c3bd7c600379b2e883f25797614fab479e33b7",
-      "source_job": 150708686688,
-      "tests": 280,
-      "passed": 240,
-      "skipped": 40,
-      "new_tests_passed": 8,
-      "native_wallpaper_run": 48998306090,
-      "remaining_runs": [
-        48998306065,
-        48998306054,
-        48998306036,
-        48998306086
+      "pr": 52,
+      "sha": "40c96adc4876577cf76622b82e5b858ed8cf63d9",
+      "status": "Reconciled draft; exact combined QA pending",
+      "prior_sha": "2567f009b50bfd455931e9aabf68041881e98bbd",
+      "prior_runs": [
+        48995196947,
+        48995196895,
+        48995196969,
+        48995196951,
+        48995196906
       ],
-      "status": "Windows gates pending at observation"
+      "runs": [
+        {
+          "id": 49022840009,
+          "name": "Windows actual cross-version upgrade",
+          "status": "queued",
+          "conclusion": null
+        },
+        {
+          "id": 49022840012,
+          "name": "Windows approved Setup and installed lifecycle",
+          "status": "queued",
+          "conclusion": null
+        },
+        {
+          "id": 49022840003,
+          "name": "Windows actual wallpaper readback",
+          "status": "queued",
+          "conclusion": null
+        },
+        {
+          "id": 49022839994,
+          "name": "Windows packaged executable launch and capture",
+          "status": "queued",
+          "conclusion": null
+        },
+        {
+          "id": 49022840047,
+          "name": "ShiftMe CI",
+          "status": "in_progress",
+          "conclusion": null
+        },
+        {
+          "id": 49022836320,
+          "name": "ShiftMe CI",
+          "status": "in_progress",
+          "conclusion": null
+        }
+      ]
     },
     "owner_acceptance": false,
     "release_published": false
@@ -319,10 +405,10 @@
   },
   "master_sync_commit": "ade3543be19c3161112671a38965da8b944c77a4",
   "current_granada_candidate": {
-    "branch": "granada/native-zip-collection-import",
-    "base_sha": "023cfff26d460130dccf80fc2fe7cd860a8846a9",
-    "scope": "Direct mixed ZIP/native collection import",
-    "status": "Source PASS; Windows pending",
+    "branch": "feat/windows-visual-personalization",
+    "base_sha": "2db3d872b9aad7e264f11cdbe7162697d8876085",
+    "scope": "Combined visual personalization and native ZIP import",
+    "status": "Draft, exact combined QA pending",
     "progress_before": 40,
     "progress_after": 40
   },
@@ -552,5 +638,11 @@
       "Managed shared contract public-copy authorization unresolved"
     ],
     "independent_review": "No ShiftMe-specific independent analyst evidence located. Independent redistribution and production trust review remains recommended; no execution claimed."
+  },
+  "historical_checkpoint_pr43": {
+    "pr": 43,
+    "sha": "cdd2c4689b4abf9ba600784e812a38e5639fb416",
+    "reference": "https://github.com/michels-lab/ShiftMe/pull/43",
+    "status": "Historical observations, superseded by current checkpoint; retained branch and handoff"
   }
 }

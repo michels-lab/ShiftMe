@@ -4,10 +4,13 @@ import os
 from pathlib import Path
 import tempfile
 import unittest
+import zipfile
+import stat
 from unittest.mock import patch
 
 from shiftme.art import scene
 from shiftme.collection_import import inspect_collection, add_collection, inspect_collections, add_collections
+from shiftme.collection_transport import inspect_selection, add_selection
 from shiftme.core import PHASES, LEGACY_PHASES, Schedule, Settings, save_settings, load_settings
 from shiftme.library import create_theme, originals, theme_dir
 from shiftme.recovery import export_selected, export_collection, verify_bundle
@@ -169,6 +172,125 @@ class CollectionImportTests(unittest.TestCase):
         self.assertEqual(self.preferences(),before)
         self.assertEqual(set((self.root/"themes").iterdir()),ids)
 
+    def zip_lot(self, entries):
+        path = self.base/"lot.zip"
+        with zipfile.ZipFile(path,"w",compression=zipfile.ZIP_STORED) as archive:
+            for name,data in entries:
+                archive.writestr(name,data)
+        return path
+
+    def test_zip_and_individual_pack_mixed_import_preserves_preferences(self):
+        second=self.second_pack()
+        lot=self.zip_lot([("world.shiftme",self.path.read_bytes()),
+                          ("another.shiftme",second.read_bytes())])
+        before=self.preferences()
+        original_lot=lot.read_bytes()
+        ids=set((self.root/"themes").iterdir())
+        selection=inspect_selection((lot,self.path))
+        self.assertEqual([v.name for v in selection.previews],
+                         ["Living World","Another World","Living World"])
+        self.assertEqual(set((self.root/"themes").iterdir()),ids)
+        self.assertEqual(selection.labels,("lot.zip / world.shiftme",
+                         "lot.zip / another.shiftme","world.shiftme"))
+        results=add_selection(self.root,selection,self.current)
+        self.assertEqual([r.added for r in results],[True,True,False])
+        self.assertEqual(originals(self.root,results[1].ident),("Another World",self.images))
+        self.assertFalse(any(r.added for r in add_selection(self.root,selection,self.current)))
+        self.assertEqual(lot.read_bytes(),original_lot)
+        self.assertEqual(self.preferences(),before)
+
+    def test_changed_zip_after_review_blocks_entire_mixed_selection(self):
+        second=self.second_pack()
+        lot=self.zip_lot([("another.shiftme",second.read_bytes())])
+        selection=inspect_selection((self.path,lot))
+        before=self.preferences()
+        ids=set((self.root/"themes").iterdir())
+        with lot.open("ab") as handle:
+            handle.write(b"changed after review")
+        with self.assertRaisesRegex(ValueError,"ZIP cambió"):
+            add_selection(self.root,selection,self.current)
+        self.assertEqual(self.preferences(),before)
+        self.assertEqual(set((self.root/"themes").iterdir()),ids)
+
+    def test_changed_individual_pack_after_zip_review_blocks_all(self):
+        second=self.second_pack()
+        lot=self.zip_lot([("another.shiftme",second.read_bytes())])
+        selection=inspect_selection((lot,self.path))
+        ids=set((self.root/"themes").iterdir())
+        with self.path.open("ab") as handle:
+            handle.write(b"changed")
+        with self.assertRaises(ValueError):
+            add_selection(self.root,selection,self.current)
+        self.assertEqual(set((self.root/"themes").iterdir()),ids)
+
+    def test_zip_rejects_unsafe_members_duplicates_and_unrelated_files(self):
+        data=self.path.read_bytes()
+        for entries in ([("../world.shiftme",data)],
+                        [("folder/world.shiftme",data)],
+                        [("world.shiftme",data),("WORLD.SHIFTME",data)],
+                        [("world.shiftme",data),("readme.txt",b"notes")],
+                        [("other.zip",data)]):
+            with self.subTest(entries=[name for name,_ in entries]):
+                lot=self.zip_lot(entries)
+                with self.assertRaisesRegex(ValueError,"solo paquetes"):
+                    inspect_selection((lot,))
+        info=zipfile.ZipInfo("linked.shiftme")
+        info.create_system=3
+        info.external_attr=(stat.S_IFLNK|0o777)<<16
+        lot=self.zip_lot([(info,data)])
+        with self.assertRaisesRegex(ValueError,"solo paquetes"):
+            inspect_selection((lot,))
+
+    def test_zip_central_directory_preflight_rejects_forged_size(self):
+        lot=self.zip_lot([("world.shiftme",self.path.read_bytes())])
+        data=bytearray(lot.read_bytes())
+        pos=data.rfind(b"PK\x05\x06")
+        data[pos+12:pos+16]=(3*1024*1024).to_bytes(4,"little")
+        lot.write_bytes(data)
+        with self.assertRaisesRegex(ValueError,"directorio"):
+            inspect_selection((lot,))
+
+    def test_zip_rejects_bad_inner_pack_before_any_consent(self):
+        lot=self.zip_lot([("world.shiftme",self.path.read_bytes()),
+                          ("invalid.shiftme",b"not a portable archive")])
+        ids=set((self.root/"themes").iterdir())
+        with self.assertRaises((ValueError,zipfile.BadZipFile)):
+            inspect_selection((lot,))
+        self.assertEqual(set((self.root/"themes").iterdir()),ids)
+
+    def test_zip_transport_limits_and_combined_collection_capacity(self):
+        second=self.second_pack()
+        lot=self.zip_lot([("world.shiftme",self.path.read_bytes()),
+                          ("another.shiftme",second.read_bytes())])
+        with patch("shiftme.collection_transport.MAX_THEMES",1):
+            with self.assertRaises(ValueError):
+                inspect_selection((lot,))
+        with patch("shiftme.collection_transport.TRANSPORT_LIMIT",10):
+            with self.assertRaises(ValueError):
+                inspect_selection((lot,))
+        selection=inspect_selection((lot,))
+        ids=set((self.root/"themes").iterdir())
+        before=self.preferences()
+        with patch("shiftme.library.MAX_THEMES",2):
+            with self.assertRaises(ValueError):
+                add_selection(self.root,selection,self.current)
+        self.assertEqual(set((self.root/"themes").iterdir()),ids)
+        self.assertEqual(self.preferences(),before)
+
+    def test_cancelled_transport_cleans_temporary_members(self):
+        lot=self.zip_lot([("world.shiftme",self.path.read_bytes())])
+        with tempfile.TemporaryDirectory() as work:
+            original=tempfile.TemporaryDirectory
+            def private(**kwargs):
+                return original(dir=work,**kwargs)
+            def cancel(label,done,total):
+                if label.startswith("Leyendo"):
+                    raise RuntimeError("cancelled")
+            with patch("shiftme.collection_transport.tempfile.TemporaryDirectory",side_effect=private):
+                with self.assertRaisesRegex(RuntimeError,"cancelled"):
+                    inspect_selection((lot,),progress=cancel)
+            self.assertEqual(list(Path(work).iterdir()),[])
+
     def test_empty_profile_remains_default_without_settings_file(self):
         root = self.base / "new"
         preview = inspect_collection(self.path)
@@ -192,6 +314,9 @@ class CollectionImportUI(unittest.TestCase):
             src=Settings(theme=ident)
             save_settings(source,src)
             archive=base/"world.shiftme"; export_selected(source,src,archive)
+            lot=base/"worlds.zip"
+            with zipfile.ZipFile(lot,"w") as archive_zip:
+                archive_zip.write(archive,"world.shiftme")
             active=create_theme(root,"Current",images)
             settings=Settings(theme=active,automatic=True)
             save_settings(root,settings)
@@ -217,11 +342,11 @@ class CollectionImportUI(unittest.TestCase):
                 self.assertTrue(review.confirm_button.winfo_ismapped())
                 review.close()
                 self.assertFalse(review.result)
-                with patch("shiftme.__main__.filedialog.askopenfilenames",return_value=(str(archive),)), \
+                with patch("shiftme.__main__.filedialog.askopenfilenames",return_value=(str(lot),)), \
                      patch("shiftme.__main__.ask_collections",return_value=False):
                     app.add_portable_collection()
                 self.assertEqual(len(list((root/"themes").iterdir())),1)
-                with patch("shiftme.__main__.filedialog.askopenfilenames",return_value=(str(archive),)), \
+                with patch("shiftme.__main__.filedialog.askopenfilenames",return_value=(str(lot),)), \
                      patch("shiftme.__main__.ask_collections",return_value=True):
                     app.add_portable_collection()
                 self.assertEqual(len(list((root/"themes").iterdir())),2)

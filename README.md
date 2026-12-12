@@ -118,3 +118,8 @@ Windows has two independent collection actions. **Agregar colección** opens a s
 ### Batch add without restoring settings
 
 The gallery's Add collection action accepts multiple .shiftme files in one file picker. All six frames of every selected pack are decoded before confirmation; select each pack in the review dropdown. Confirmed import stages the complete batch under the profile lock, revalidates exact receipts and checks combined capacity before promoting new immutable collections. Exact existing or repeated packs are reused. The active collection, draft selection, schedule, automation and settings files are unchanged. A storage error during promotion may preserve complete additions; the UI reports a partial result, refreshes and backs up, and retry reuses the exact additions. It is not a full-library restore.
+
+
+### Direct Living Worlds ZIP import
+
+The same **Agregar colección** picker accepts individual .shiftme files and flat ZIP lots containing only .shiftme packages, including mixed selections. Each member is reviewed as a genuine six-image collection before one confirmation. The ZIP itself is SHA-256 bound to the reviewed selection; after confirmation, the complete lot and individual package digests are checked again. No files are extracted into the user's library or arbitrary paths: temporary numbered transport snapshots are discarded and the existing staged library-only import owns promotion. Unsafe paths, links, duplicate names, unrelated entries, encrypted packages and excessive sizes/counts are rejected. Existing collections, personal scheduling and active wallpaper are preserved. This is not a general ZIP extractor or a full-library restore.
