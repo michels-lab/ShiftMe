@@ -1,0 +1,47 @@
+{
+  "schema": "shiftme-artwork-intake-receipt-v1",
+  "date": "2026-12-12",
+  "provenance": "ChatGPT image generation; original PNG bytes preserved unchanged",
+  "source_backup_zip": "ShiftMe_Eden_X_tanda02_originales.zip",
+  "source_backup_zip_sha256": "12e9c13fa92edba042f253d3224cec04582a5da0da2ffba0a3dd3c0db7471e13",
+  "source_zip_uploaded": false,
+  "readback": "Git blob identities matched local original-byte SHA-1; independent remote content readback pending.",
+  "production_ready": false,
+  "reference_geometry_verified": false,
+  "owner_approval": false,
+  "missing": [
+    "dawn"
+  ],
+  "files": [
+    {
+      "path": "eden-x/candidates/midnight-03.png",
+      "bytes": 2821524,
+      "sha256": "cbd3180b667cb78e5bba766b53d1796bece8c23e66bcb161236cb26ae997ca49",
+      "git_blob_sha": "f5bd40bb959cd36767e20123bcfcf3572ea1150e",
+      "dimensions": [
+        1672,
+        941
+      ],
+      "status": "candidate_unreviewed",
+      "storage": {
+        "kind": "standalone_png",
+        "path": "eden-x/candidates/midnight-03.png"
+      }
+    },
+    {
+      "path": "eden-x/rejected/dawn-midnight-collage.png",
+      "bytes": 2910732,
+      "sha256": "79e72162f742dc2f98433ae0077b848d7ba8009f96178f0d038321011b02eb99",
+      "git_blob_sha": "6aa3ab9d0a73c4ef35cc97b7414d6522de154788",
+      "dimensions": [
+        1672,
+        941
+      ],
+      "status": "rejected_collage",
+      "storage": {
+        "kind": "standalone_png",
+        "path": "eden-x/rejected/dawn-midnight-collage.png"
+      }
+    }
+  ]
+}
