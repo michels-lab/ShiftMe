@@ -1,0 +1,118 @@
+{
+  "schema": "shiftme-artwork-intake-receipt-v1",
+  "date": "2026-12-12",
+  "provenance": "ChatGPT image generation, Living Worlds art continuation, original PNG files preserved without conversion",
+  "source_backup_zip": "ShiftMe_Living_Worlds_2026-12-12_pendientes_tanda01.zip",
+  "source_backup_zip_sha256": "f120aae9da4ecbdcf9492f09db86d48c1cb60a26cf6d83121702a5ca95ae5bf1",
+  "source_zip_uploaded": false,
+  "original_byte_commit": "1e883c53fe43920ba10685db5a3d2719883ca4d2",
+  "readback": "All seven stored objects read via GitHub base64 at original_byte_commit and compared exactly to source byte encoding. Five standalone PNG originals; one split rejected collage, both ordered raw parts exact. No LFS pointers.",
+  "production_ready": false,
+  "reference_geometry_verified": false,
+  "owner_approval": false,
+  "files": [
+    {
+      "path": "eden-x/candidates/midnight-option-01.png",
+      "bytes": 2216500,
+      "sha256": "c4d6f52b6d21a9a4f1046cb85a693b9dfcda0047d89ad703d88706a3e3641846",
+      "git_blob_sha": "3f4c74d2585a8323fddd5d0fb2aa88ec04f0997e",
+      "dimensions": [
+        1672,
+        941
+      ],
+      "status": "candidate_unreviewed",
+      "storage": {
+        "kind": "standalone_png",
+        "path": "eden-x/candidates/midnight-option-01.png"
+      }
+    },
+    {
+      "path": "eden-x/candidates/midnight-option-02.png",
+      "bytes": 2209577,
+      "sha256": "48cd09ec66a95cc598163d75f7a23938d2c4f1a3b808717cc579eafda46e798c",
+      "git_blob_sha": "d1cb1b3871eef9a32c0dea96885334f74f796293",
+      "dimensions": [
+        1672,
+        941
+      ],
+      "status": "alternative_unreviewed",
+      "storage": {
+        "kind": "standalone_png",
+        "path": "eden-x/candidates/midnight-option-02.png"
+      }
+    },
+    {
+      "path": "rejected/01-dashboard-collage.png",
+      "bytes": 3008002,
+      "sha256": "8ec57d51038c9d1f84d27cdbca609dff6ce6723253cf3b3af4d1aa30e2cfd12e",
+      "git_blob_sha": "c5d2203151b5c602fd73ec01923ddd1accf179d5",
+      "dimensions": [
+        1536,
+        1024
+      ],
+      "status": "rejected_collage",
+      "storage": {
+        "kind": "standalone_png",
+        "path": "rejected/01-dashboard-collage.png"
+      }
+    },
+    {
+      "path": "rejected/02-six-panel-collage.png",
+      "bytes": 3411433,
+      "sha256": "6794081e2b69dce0eeb32b9e6785a986f1f8a7033c799d0193fc06005536427b",
+      "git_blob_sha": "becea3c87c8e6b584723bad26592c20e58990bb0",
+      "dimensions": [
+        1536,
+        1024
+      ],
+      "status": "rejected_collage",
+      "storage": {
+        "kind": "ordered_raw_parts",
+        "parts": [
+          {
+            "path": "rejected/02-six-panel-collage.png.part01",
+            "bytes": 1705728,
+            "sha256": "49e136f2d138b7da23610d401ac4ce959b4d502094dcec41cb53c1bb4fa435f2",
+            "git_blob_sha": "626b37b2e974ee40d24009d755a29888a6b76ccb"
+          },
+          {
+            "path": "rejected/02-six-panel-collage.png.part02",
+            "bytes": 1705705,
+            "sha256": "f99f63baab7c4dc7e81babbf974ce4b02f88ced98158fe7f6244c46eaafd79fd",
+            "git_blob_sha": "d0ad484976d819ca4475b16826fef99b14566634"
+          }
+        ]
+      }
+    },
+    {
+      "path": "rejected/03-poster-collage.png",
+      "bytes": 2904946,
+      "sha256": "1ee1aac4e4c99bd8493e70fee56b9a241a28e4946c20139500a440062ac415eb",
+      "git_blob_sha": "4d9dca9ab02571495359dac69688fde1320e01af",
+      "dimensions": [
+        1536,
+        1024
+      ],
+      "status": "rejected_collage",
+      "storage": {
+        "kind": "standalone_png",
+        "path": "rejected/03-poster-collage.png"
+      }
+    },
+    {
+      "path": "rejected/04-montage-collage.png",
+      "bytes": 2801894,
+      "sha256": "ac52a65082742858042097804ba495d9b46326089317f51bd1b9fd8d36ee30fa",
+      "git_blob_sha": "53426c3432c9a4fc609a1628fd10557227cb4ea4",
+      "dimensions": [
+        1672,
+        941
+      ],
+      "status": "rejected_collage",
+      "storage": {
+        "kind": "standalone_png",
+        "path": "rejected/04-montage-collage.png"
+      }
+    }
+  ]
+}
