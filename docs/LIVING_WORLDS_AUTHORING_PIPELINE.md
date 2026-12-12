@@ -64,3 +64,9 @@ Run from the checkout:
     python -m tools.living_worlds_catalog_gate --bundle dist/ShiftMe
 
 CI runs the source gate before Windows build and compares actual packaged files before executable/Setup acceptance. The historical upgrade baseline remains unchanged. No production artwork is approved by adding this policy or its tests.
+
+## Batch preview delivery from existing ZIP backups
+
+    python -m tools.living_worlds_batch AUDIT.json BACKUP_DIRECTORY NEW_OUTPUT_DIRECTORY
+
+Uses the explicit six-slot phase audit (schema 1) and validates every selected original, including partial worlds, against SHA-256, native dimensions, decoder bounds and global decoded pixel uniqueness. Counts are recomputed and checked; incomplete worlds are reported but never filled or exported. Complete selections are published together to a new directory with separate original PNG/JPEG files, a six-phase offline viewer, native .shiftme archives produced by the actual exporter and a manifest. Import via Add collection, not Restore library, to preserve personal preferences. The workflow is preview-only, independent of official art approval, full-HD production, and remote binary backup. It never writes the catalog or actual profile.
