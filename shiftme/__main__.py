@@ -19,6 +19,7 @@ from .display import DisplayAdapter
 from .monitor_wallpaper import MonitorAdapter,ALL_MODES,native_desktop
 from .library import gallery_snapshot,MAX_THEMES
 from .theme_draft import ThemeDraft
+from .starter_collections import starter_draft
 from .theme_editor import ThemeEditor,RecoveryPicker
 from .derived_repair import inspect_repair,repair_derived
 from .recovery import candidates, restore, export_selected, import_selected, inspect_selected, validate_theme, receipt, bounded_settings_bytes
@@ -36,6 +37,8 @@ from .product_brand import tk_product_icon
 from .full_backup import export_library,import_library,inspect_library,_all_ids
 from .backup_verify import verify_backup,summary as backup_verification_summary
 from .backup_coordinator import BackupCoordinator
+from .dashboard import configure_style,Timeline,PRESETS,BG,ACCENT,FG,MUTED
+from .gallery_browser import GalleryBrowser
 from .archive_preview import PreviewJob,PreviewCancelled,wait_preview
 from .archive_publish import notify
 from .collection_import import inspect_collections,add_collections,PartialCollectionImport
@@ -93,6 +96,7 @@ class App:
         self.activation=activation
         self.about_dialog=None
         self.theme_editor=None
+        self.gallery_browser=None
         self._archive_active=False
         self._archive_job=None
         self._archive_quit=False
@@ -104,17 +108,11 @@ class App:
         self._backup_lane=BackupCoordinator(lambda progress:create_generation(backup_root,progress=progress))
         self.window.protocol("WM_DELETE_WINDOW",self.quit)
         self.window.title("ShiftMe")
-        self.window.geometry("820x760")
+        self.window.geometry("900x790")
         self.window.minsize(650,690)
-        self.window.configure(bg="#151b2c")
-        style=ttk.Style(window)
-        style.theme_use("clam")
-        style.configure("TFrame",background="#151b2c")
-        style.configure("TLabel",background="#151b2c",foreground="#eef0f7")
-        style.configure("TCheckbutton",background="#151b2c",foreground="#eef0f7")
-        style.configure("TButton",padding=7)
-        style.configure("Monitor.TButton",padding=(4,1))
-        panel=ttk.Frame(window,padding=18)
+        self.window.configure(bg=BG)
+        configure_style(window)
+        panel=ttk.Frame(window,padding=(16,12))
         panel.pack(fill="both",expand=True)
         header=ttk.Frame(panel)
         header.pack(fill="x")
@@ -127,10 +125,11 @@ class App:
         self.hide_button.pack(side="right",padx=(0,5))
         self.prepared_update=None
         self.updates=UpdateUI(window,header,self.root,install=self.install_update)
-        ttk.Label(panel,text="Your day. Your atmosphere.").pack(anchor="w")
+        ttk.Label(panel,text="Tu día. Tu ambiente.",style="Muted.TLabel").pack(anchor="w")
         self.status=tk.StringVar(value=("Horario anterior migrado a seis fases; automatización pausada. Revisa y guarda los horarios." if self._schedule_migration else "Seis imágenes por colección. Cambio automático opcional."))
         self.live=tk.StringVar()
-        ttk.Label(panel,textvariable=self.live).pack(anchor="w",pady=(5,0))
+        self.live_label=ttk.Label(panel,textvariable=self.live,font=("Segoe UI",10,"bold"))
+        self.live_label.pack(anchor="w",pady=(4,0))
         gallery=ttk.Frame(panel)
         gallery.pack(fill="x",pady=5)
         ttk.Label(gallery,text="Colección").pack(side="left",padx=(0,8))
@@ -138,12 +137,13 @@ class App:
         self.gallery=ttk.Combobox(gallery,textvariable=self.theme_var,state="readonly",width=35)
         self.gallery.pack(side="left",fill="x",expand=True)
         self.gallery.bind("<<ComboboxSelected>>",lambda _:self.show_preview())
-        ttk.Button(gallery,text="Nueva",command=self.import_custom).pack(side="left",padx=4)
+        ttk.Button(gallery,text="Explorar",command=self.browse_gallery,style="Accent.TButton").pack(side="left",padx=4)
+        ttk.Button(gallery,text="Nueva",command=self.import_custom).pack(side="left",padx=(0,4))
         ttk.Button(gallery,text="Duplicar",command=self.duplicate_theme).pack(side="left")
         self.health=tk.StringVar(master=window)
         healthrow=ttk.Frame(panel)
         healthrow.pack(fill="x")
-        ttk.Label(healthrow,textvariable=self.health).pack(side="left")
+        ttk.Label(healthrow,textvariable=self.health,style="Muted.TLabel").pack(side="left")
         self.recover_button=ttk.Button(healthrow,text="Recuperar copia",command=self.recover_theme,state="disabled")
         self.recover_button.pack(side="right")
         self.diagnostics_button=ttk.Button(healthrow,text="Diagnóstico",command=self.runtime_diagnostics)
@@ -151,20 +151,42 @@ class App:
         self.refresh_gallery(snapshot=initial_gallery)
         window.bind("<Control-n>",lambda _:self.import_custom())
         window.bind("<Control-d>",lambda _:self.duplicate_theme())
+        window.bind("<Control-g>",lambda _:self.browse_gallery())
         window.bind("<Control-u>",lambda _:self.updates.open())
-        self.preview=ttk.Label(panel)
-        self.preview.pack(pady=6)
+        hero=ttk.Frame(panel,style="Card.TFrame",padding=(6,4))
+        hero.pack(fill="x",pady=(4,3))
+        hero_head=ttk.Frame(hero,style="Card.TFrame")
+        hero_head.pack(fill="x")
+        self.preview_caption=tk.StringVar(master=window)
+        ttk.Label(hero_head,textvariable=self.preview_caption,style="Card.TLabel",font=("Segoe UI",11,"bold")).pack(side="left")
+        ttk.Label(hero_head,text="VISTA PREVIA · no modifica el escritorio",style="CardMuted.TLabel").pack(side="right")
+        self.preview=ttk.Label(hero,style="Card.TLabel",anchor="center")
+        self.preview.pack(pady=(3,0))
         self.follow_current=True
         self.preview_phase=tk.StringVar(value=LABELS[self.settings.schedule.phase(datetime.now())])
         phases=ttk.Frame(panel)
         phases.pack(fill="x")
+        self.phase_buttons={}
         for i,(phase,label) in enumerate(LABELS.items()):
             phases.columnconfigure(i,weight=1)
-            ttk.Button(phases,text=label,command=lambda p=phase:self.select_phase(p)).grid(row=0,column=i,sticky="ew",padx=1)
+            button=ttk.Button(phases,text=label,command=lambda p=phase:self.select_phase(p),style="Phase.TButton")
+            button.grid(row=0,column=i,sticky="ew",padx=1)
+            self.phase_buttons[phase]=button
         self.follow_button=ttk.Button(phases,text="Ahora",command=self.follow_phase)
         self.follow_button.grid(row=0,column=len(PHASES),sticky="ew",padx=1)
+        self.timeline=Timeline(panel,self.select_phase)
+        self.timeline.pack(fill="x",pady=(2,0))
+        schedule_head=ttk.Frame(panel)
+        schedule_head.pack(fill="x")
+        ttk.Label(schedule_head,text="Horario de seis fases",font=("Segoe UI",10,"bold")).pack(side="left")
+        self.schedule_state=tk.StringVar(master=window)
+        ttk.Label(schedule_head,textvariable=self.schedule_state,style="Muted.TLabel").pack(side="left",padx=7)
+        self.preset_var=tk.StringVar(master=window,value="Preajustes")
+        presets=ttk.Combobox(schedule_head,textvariable=self.preset_var,state="readonly",width=12,values=list(PRESETS))
+        presets.pack(side="right")
+        presets.bind("<<ComboboxSelected>>",lambda _:self.choose_preset(self.preset_var.get()))
         times=ttk.Frame(panel)
-        times.pack(fill="x",pady=8)
+        times.pack(fill="x",pady=(2,4))
         self.timevars=[]
         for i,phase in enumerate(PHASES):
             times.columnconfigure(i,weight=1)
@@ -172,6 +194,7 @@ class App:
             var=tk.StringVar(value=self.settings.schedule.times[i])
             self.timevars.append(var)
             ttk.Entry(times,textvariable=var,width=7).grid(row=1,column=i,sticky="ew",padx=(0,4))
+        self._time_traces=[var.trace_add("write",self.refresh_timeline) for var in self.timevars]
         self.enabled=tk.BooleanVar(value=self.settings.automatic)
         options=ttk.Frame(panel)
         options.pack(fill="x")
@@ -188,7 +211,7 @@ class App:
         buttons=ttk.Frame(panel)
         buttons.pack(fill="x",pady=7)
         for title,cmd in (("Guardar",self.save),("Aplicar fase actual",self.apply),("Pausar",self.pause),("Tema original",self.reset_theme)):
-            ttk.Button(buttons,text=title,command=cmd).pack(side="left",padx=(0,5))
+            ttk.Button(buttons,text=title,command=cmd,style="Accent.TButton" if title=="Guardar" else "TButton").pack(side="left",padx=(0,5))
         self.apply_preview_button=ttk.Button(buttons,text="Aplicar vista",command=self.apply_preview_phase)
         self.apply_preview_button.pack(side="left")
         backup=ttk.Frame(panel)
@@ -204,7 +227,7 @@ class App:
         self.verify_backup_button=ttk.Button(library,text="Verificar respaldo",command=self.verify_portable_backup)
         self.verify_backup_button.pack(side="left",padx=5)
         self.backup_status=tk.StringVar(value="Respaldo automático: pendiente")
-        self.backup_label=ttk.Label(panel,textvariable=self.backup_status,wraplength=590)
+        self.backup_label=ttk.Label(panel,textvariable=self.backup_status,wraplength=590,style="Muted.TLabel")
         self.backup_label.pack(anchor="w")
         self.status_label=ttk.Label(panel,textvariable=self.status,wraplength=590)
         self.status_label.pack(anchor="w")
@@ -351,6 +374,7 @@ class App:
                     snapshot=self.run_archive_job(lambda p:gallery_snapshot(root,p),heading="Verificando galería")
         themes,damaged=snapshot.themes,snapshot.damaged
         self.damaged=damaged
+        self.gallery_themes=tuple(themes)
         if snapshot.usage is None:
             usage="Capacidad no verificable"
         else:
@@ -367,6 +391,47 @@ class App:
 
     def selected_theme(self):
         return self.choices[self.theme_var.get()]
+
+    def browse_gallery(self):
+        if self.closing or self._exit_pending or self._archive_active or self.theme_editor is not None:
+            return
+        if self.gallery_browser is not None:
+            self.gallery_browser.window.lift()
+            return
+        self.gallery_browser=GalleryBrowser(self.window,self.root,self.gallery_themes,
+            self.selected_theme(),self.settings.theme,self._gallery_selected,self._gallery_closed)
+
+    def _gallery_selected(self,ident):
+        if not self.closing and not self._exit_pending and not self._archive_active:
+            self.theme_var.set(next(k for k,v in self.choices.items() if v==ident))
+            self.show_preview()
+            self.status.set("Colección seleccionada. Guarda para activar sus preferencias.")
+
+    def _gallery_closed(self,dialog):
+        if self.gallery_browser is dialog:
+            self.gallery_browser=None
+        if self._exit_pending and not self.closing:
+            self.window.after_idle(self.quit)
+
+    def refresh_timeline(self,*_):
+        if self.closing:
+            return
+        now=datetime.now()
+        times=tuple(v.get() for v in self.timevars)
+        selected=next((p for p,v in LABELS.items() if v==self.preview_phase.get()),None)
+        self.timeline.set_state(times,now.hour*60+now.minute,selected)
+        self.schedule_state.set(("Sin guardar" if times!=self.settings.schedule.times else "Guardado")
+                                if self.timeline.valid else "Horario inválido")
+        for p,b in self.phase_buttons.items():
+            b.configure(style="SelectedPhase.TButton" if p==selected else "Phase.TButton")
+
+    def choose_preset(self,name):
+        if name not in PRESETS or self._archive_active or self._exit_pending:
+            return
+        for var,value in zip(self.timevars,PRESETS[name]):
+            var.set(value)
+        self.preset_var.set("Preajustes")
+        self.status.set("Horario de "+name+" preparado. Guarda para confirmar.")
 
     def display_size(self):
         return self.display.size()
@@ -612,7 +677,7 @@ class App:
             return
         # Reserve space for all six phases, backup controls and the added
         # monitor action at the compact minimum size.
-        desired=max(130,min(285,event.height-530))
+        desired=max(110,min(285,event.height-560))
         if desired==self._preview_height:
             return
         self._preview_height=desired
@@ -628,6 +693,9 @@ class App:
     def show_preview(self):
         if self.closing or self._exit_pending:
             return
+        self.refresh_timeline()
+        selected=next((t.name for t in self.gallery_themes if t.id==self.selected_theme()),"Colección")
+        self.preview_caption.set(selected[:32]+" · "+self.preview_phase.get())
         self._preview_generation+=1
         self._preview_job.cancel()
         self._preview_pending=None
@@ -887,6 +955,10 @@ class App:
         self._preview_generation+=1
         self._preview_pending=None
         self._preview_job.cancel()
+        if self.gallery_browser is not None:
+            self.gallery_browser.close()
+            if self.gallery_browser is not None:
+                return
         if getattr(self,"_archive_active",False):
             self._exit_pending=True
             self._archive_quit=True
@@ -918,8 +990,10 @@ class App:
         self.photo=None
         self.product_header.configure(image="")
         self._product_icon=None
+        for var,trace in zip(self.timevars,self._time_traces):
+            var.trace_remove("write",trace)
         self.timevars.clear()
-        for name in ("status","live","theme_var","preview_phase","enabled","startup_var","backup_status","display_var","health"):
+        for name in ("status","live","theme_var","preview_phase","enabled","startup_var","backup_status","display_var","health","preview_caption","schedule_state","preset_var"):
             setattr(self,name,None)
         self.window.destroy()
 
@@ -952,7 +1026,18 @@ class App:
             items=self.run_archive_job(lambda progress:ThemeDraft.read_batch(assignment,progress),heading="Validando imágenes del borrador",note="No se modifican colecciones guardadas.",cancellable=True)
         return None if self._exit_pending or self.closing else items
 
+    def _read_editor_template(self,template):
+        with self.archive_scope() as entered:
+            if not entered:
+                raise RuntimeError("Otra operación está activa.")
+            draft=self.run_archive_job(lambda p:starter_draft(template,p),heading="Verificando seis imágenes originales",
+                note="Se verifican los archivos originales; no se guardarán hasta que lo confirmes.",cancellable=True)
+        return None if self._exit_pending or self.closing else draft
+
     def _open_editor(self,draft_factory,*,worker=False):
+        if self.gallery_browser is not None:
+            self.gallery_browser.window.lift()
+            return
         if getattr(self,"_archive_active",False):
             return
         if self.theme_editor is not None and not self.theme_editor.closed:
@@ -969,7 +1054,8 @@ class App:
                     return
             else:
                 draft=draft_factory()
-            self.theme_editor=ThemeEditor(self.window,draft,self._editor_saved,self._editor_closed,read_batch=self._read_editor_batch)
+            self.theme_editor=ThemeEditor(self.window,draft,self._editor_saved,self._editor_closed,
+                read_batch=self._read_editor_batch,read_template=self._read_editor_template)
         except PreviewCancelled:
             self.status.set("Preparación cancelada; no se guardaron cambios.")
         except ERRORS as exc:
@@ -1223,6 +1309,7 @@ class App:
         hours,mins=divmod(remaining,60)
         countdown=(f"{hours}h " if hours else "")+f"{mins}m"
         self.live.set("Ahora: "+LABELS[current]+" · Próximo: "+LABELS[next_phase]+" "+start+" ("+countdown+") · "+("Automático" if self.settings.automatic else "Pausado"))
+        self.refresh_timeline()
         if self.follow_current and self.preview_phase.get()!=LABELS[current]:
             self.preview_phase.set(LABELS[current])
             self.show_preview()
