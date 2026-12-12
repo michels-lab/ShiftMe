@@ -72,3 +72,14 @@ CI runs the source gate before Windows build and compares actual packaged files 
 Uses the explicit six-slot phase audit (schema 1) and validates every selected original, including partial worlds, against SHA-256, native dimensions, decoder bounds and global decoded pixel uniqueness. Counts are recomputed and checked; incomplete worlds are reported but never filled or exported. Complete selections are published together to a new directory with separate original PNG/JPEG files, a six-phase offline viewer, native .shiftme archives produced by the actual exporter and a manifest. Import via Add collection, not Restore library, to preserve personal preferences. The workflow is preview-only, independent of official art approval, full-HD production, and remote binary backup. It never writes the catalog or actual profile.
 
 The batch tool also creates verified distribution ZIPs in `lots/`, containing only complete native .shiftme files, grouped by a configurable payload target (default 100 MiB, `--max-lot-mib`). It never splits an individual pack or silently omits a complete selection. Each ZIP member is read back and compared with its exact native archive digest before publication. Extract the ZIPs and use the Windows multi-file Add collections action, not Restore library. The manifest includes lot hashes and covered worlds; the audit hash binds the exact input bytes parsed. No official approval or remote backup is inferred.
+
+
+### Offline collection gallery and delivery readback
+
+Open the generated top-level `index.html` offline. Every complete world has its original noon frame, an individual six-phase review link and a native package link. Incomplete worlds are explicitly listed with the missing phases and have no package links. The index links all distribution lots.
+
+Batch publication now requires a complete staged readback: original SHA-256 and decoded identity, native archive content and neutral settings, individual HTML viewers, lot member hashes/coverage, index and exact inventory. A failure prevents promotion. Retain the printed MANIFEST_SHA256 independently, then after copying the delivery run:
+
+    python -m tools.living_worlds_batch_verify DELIVERY_DIRECTORY --manifest-sha256 EXPECTED_DIGEST
+
+The verifier is read-only and does not need the source ZIPs or real profile. Without the separately retained digest it establishes internal consistency only; it cannot establish authenticity against a replaced manifest. Incomplete worlds have metadata only and their unavailable output originals are not reverified. The verifier applies to new deliveries containing the top-level index; rerun the batch generator for old deliveries in a fresh directory. A PASS is not an artistic approval, production-quality certification, remote backup or installation result.

@@ -41,7 +41,8 @@ from .dashboard import configure_style,Timeline,PRESETS,BG,ACCENT,FG,MUTED
 from .gallery_browser import GalleryBrowser
 from .archive_preview import PreviewJob,PreviewCancelled,wait_preview
 from .archive_publish import notify
-from .collection_import import inspect_collections,add_collections,PartialCollectionImport
+from .collection_import import PartialCollectionImport
+from .collection_transport import inspect_selection,add_selection
 from .collection_review import ask_collections
 from .recovery import export_collection
 import zipfile
@@ -1210,21 +1211,20 @@ class App:
             if not entered:
                 return
             paths=filedialog.askopenfilenames(parent=self.window,title="Agregar colecciones sin activar",
-                                             filetypes=[("Colecciones ShiftMe","*.shiftme")])
+                                             filetypes=[("Colecciones y lotes ShiftMe","*.shiftme *.zip"),("Colecciones ShiftMe","*.shiftme"),("Lotes ZIP","*.zip")])
             if not paths or self._archive_quit:
                 return
             selected=self.selected_theme()
             try:
-                previews=self.run_archive_job(lambda p:inspect_collections(paths,progress=p),
+                selection=self.run_archive_job(lambda p:inspect_selection(paths,progress=p),
                     heading="Comprobando las colecciones",note="Solo lectura. No se cambiarán tus preferencias.",cancellable=True)
-                if self._archive_quit or not ask_collections(self.window,previews,cancelled=lambda:self._archive_quit):
+                if self._archive_quit or not ask_collections(self.window,selection.previews,cancelled=lambda:self._archive_quit):
                     return
                 if self._archive_quit:
                     return
                 root,expected=self.root,self._saved_settings
-                requests=tuple((path,preview.archive_sha256) for path,preview in zip(paths,previews))
                 results=self.run_archive_job(
-                    lambda p:add_collections(root,requests,expected,progress=p),
+                    lambda p:add_selection(root,selection,expected,progress=p),
                     heading="Agregando colecciones",note="Se conservan el fondo activo y la programación.")
                 count=sum(r.added for r in results)
                 if count:
