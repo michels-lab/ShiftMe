@@ -523,3 +523,12 @@ Automatic evidence deltas, pending human triage. No deletion authority.
 - NEW — POTENTIAL_UNLOGGED_CHANGES at `docs/INFRASTRUCTURE_AUDIT.md` (ID 7656b8c3a4acf04e).
 - NO_LONGER_DETECTED — POTENTIAL_UNLOGGED_CHANGES at `docs/INFRASTRUCTURE_AUDIT.md` (ID 7b6923f2d10202c9).
 - NO_LONGER_DETECTED — POTENTIAL_UNLOGGED_CHANGES at `PROJECT_LOG.md` (ID 88aae0167780666e).
+
+## 2026-12-13 07:25 UTC
+
+- All tracked 167; findings 2; inventory 4fccdbbf1a35; evidence 0cfc02e13ca1. Full local report in reports/file-governance/. Status REVIEW_REQUIRED.
+- Finding changes: 2 NEW; 2 NO_LONGER_DETECTED (not necessarily resolved). Inventory: 2 new paths, 0 removed paths, 0 reclassified paths.
+- NEW — POTENTIAL_UNLOGGED_CHANGES at `PROJECT_LOG.md` (ID 3399287f8269f27e).
+- NEW — POTENTIAL_UNLOGGED_CHANGES at `docs/INFRASTRUCTURE_AUDIT.md` (ID d61b21ded1807357).
+- NO_LONGER_DETECTED — POTENTIAL_UNLOGGED_CHANGES at `PROJECT_LOG.md` (ID 1f10d8e9cf545232).
+- NO_LONGER_DETECTED — POTENTIAL_UNLOGGED_CHANGES at `docs/INFRASTRUCTURE_AUDIT.md` (ID 7656b8c3a4acf04e).

@@ -1,8 +1,8 @@
 {
   "schema_version": 1,
   "audit_kind": "deterministic_full_tracked_tree",
-  "tracked_files_total": 165,
-  "classified_files_total": 160,
+  "tracked_files_total": 167,
+  "classified_files_total": 162,
   "docs_content_inspected": 11,
   "large_docs_skipped": 0,
   "excluded_reports": 5,
@@ -14,8 +14,8 @@
     "config": 8,
     "document": 8,
     "index": 2,
-    "source": 65,
-    "test": 48,
+    "source": 66,
+    "test": 49,
     "text_metadata": 5,
     "workflow": 7
   },
@@ -23,8 +23,8 @@
     "POTENTIAL_UNLOGGED_CHANGES": 2
   },
   "finding_total": 2,
-  "inventory_fingerprint": "67e022b859b1801ef65c463424f185fa9a71a50c5936ba16c262e31cc9febdff",
-  "evidence_fingerprint": "c9b5748843d62336efe836ec935438863e865336c505c7becb23c351147af109",
+  "inventory_fingerprint": "4fccdbbf1a354ab7ff6dcf6a12bc9cf88ecc20f7d73fe7dd8c53662cfe530c85",
+  "evidence_fingerprint": "0cfc02e13ca138db60c1a011cdecba914ce02586110fd15f89558ab94120c221",
   "files": [
     {
       "path": ".gitattributes",
@@ -297,7 +297,7 @@
       "role": "document",
       "purpose": "manual/decision/report/historical note",
       "certainty": "inferred",
-      "blob": "e8b169cca1b8d5abce83d0956b5660f4dfd5a620"
+      "blob": "a9b24d1a36aef900bfd26341f760a016c57f2765"
     },
     {
       "path": "docs/PROJECT_PROGRESS.md",
@@ -734,6 +734,13 @@
       "blob": "69bfc9994ec60f1d86829d85c4473411fe732a03"
     },
     {
+      "path": "tests/test_living_worlds_audit_merge.py",
+      "role": "test",
+      "purpose": "code/test implementation",
+      "certainty": "rule",
+      "blob": "d7ed93eba33720618e5a6db14725f5efe22766bf"
+    },
+    {
       "path": "tests/test_living_worlds_batch.py",
       "role": "test",
       "purpose": "code/test implementation",
@@ -986,6 +993,13 @@
       "blob": "1b0a882796bb02a98bc2a061bc58deecdb643c1c"
     },
     {
+      "path": "tools/living_worlds_audit_merge.py",
+      "role": "source",
+      "purpose": "code/test implementation",
+      "certainty": "rule",
+      "blob": "6401bd10838bef1b1958ad46e2199171cf22b2e6"
+    },
+    {
       "path": "tools/living_worlds_batch.py",
       "role": "source",
       "purpose": "code/test implementation",
@@ -1149,20 +1163,20 @@
   ],
   "findings": [
     {
-      "id": "1f10d8e9cf545232",
+      "id": "3399287f8269f27e",
       "code": "POTENTIAL_UNLOGGED_CHANGES",
       "severity": "review",
       "path": "PROJECT_LOG.md",
-      "observation": "62 implementation/config paths changed since this log's last commit; examples: .github/workflows/ci.yml, .github/workflows/windows-approved-setup.yml, .github/workflows/windows-cross-version-upgrade.yml, .github/workflows/windows-package-smoke.yml, shiftme/__main__.py, shiftme/about.py",
+      "observation": "64 implementation/config paths changed since this log's last commit; examples: .github/workflows/ci.yml, .github/workflows/windows-approved-setup.yml, .github/workflows/windows-cross-version-upgrade.yml, .github/workflows/windows-package-smoke.yml, shiftme/__main__.py, shiftme/about.py",
       "recommendation": "Inspect diffs and reconcile only meaningful decisions/results in the canonical log",
       "state": "REVIEW_REQUIRED"
     },
     {
-      "id": "7656b8c3a4acf04e",
+      "id": "d61b21ded1807357",
       "code": "POTENTIAL_UNLOGGED_CHANGES",
       "severity": "review",
       "path": "docs/INFRASTRUCTURE_AUDIT.md",
-      "observation": "117 implementation/config paths changed since this log's last commit; examples: .gitattributes, .github/workflows/ci.yml, .github/workflows/windows-approved-setup.yml, .github/workflows/windows-cross-version-upgrade.yml, .github/workflows/windows-native-runtime.yml, .github/workflows/windows-package-smoke.yml",
+      "observation": "119 implementation/config paths changed since this log's last commit; examples: .gitattributes, .github/workflows/ci.yml, .github/workflows/windows-approved-setup.yml, .github/workflows/windows-cross-version-upgrade.yml, .github/workflows/windows-native-runtime.yml, .github/workflows/windows-package-smoke.yml",
       "recommendation": "Inspect diffs and reconcile only meaningful decisions/results in the canonical log",
       "state": "REVIEW_REQUIRED"
     }
