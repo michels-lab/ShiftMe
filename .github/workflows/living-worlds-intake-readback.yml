@@ -1,0 +1,58 @@
+name: Living Worlds backed-up intake readback
+on:
+  pull_request:
+    paths:
+      - 'tools/living_worlds_intake.py'
+      - 'tests/test_living_worlds_intake.py'
+      - '.github/workflows/living-worlds-intake-readback.yml'
+  push:
+    branches: [main]
+    paths:
+      - 'tools/living_worlds_intake.py'
+      - 'tests/test_living_worlds_intake.py'
+      - '.github/workflows/living-worlds-intake-readback.yml'
+permissions:
+  contents: read
+jobs:
+  actual-intake:
+    runs-on: ubuntu-latest
+    timeout-minutes: 10
+    steps:
+      - uses: actions/checkout@v4
+        with:
+          persist-credentials: false
+      - uses: actions/setup-python@v5
+        with:
+          python-version: '3.11'
+      - run: python -m pip install -r requirements.txt
+      - name: Fetch pinned original-byte receipt branch
+        run: |
+          git fetch --no-tags origin 30ce4669f48eafb5dd1a5ae404e9e7441ebc44e6
+          test "$(git rev-parse FETCH_HEAD)" = 30ce4669f48eafb5dd1a5ae404e9e7441ebc44e6
+          mkdir -p "$RUNNER_TEMP/intake-source"
+          git archive FETCH_HEAD artwork-source/_intake/2026-12-12-tanda01 artwork-source/_intake/2026-12-12-tanda02 | tar -x -C "$RUNNER_TEMP/intake-source"
+      - name: Reconstruct and verify eight actual originals without selecting art
+        run: |
+          python - <<'PY'
+          import json, os
+          from pathlib import Path
+          from shiftme.core import PHASES
+          from tools import living_worlds as art
+          from tools.living_worlds_intake import bridge
+          temp = Path(os.environ["RUNNER_TEMP"])
+          root = temp / "intake-source/artwork-source/_intake"
+          batches = ("2026-12-12-tanda01", "2026-12-12-tanda02")
+          plan = {"schema": 1, "batches": {b: art.sha_file(root/b/"manifest.json") for b in batches},
+                  "worlds": [{"world": "Eden X", "phases": dict.fromkeys(PHASES)}]}
+          plan_path = temp / "intake-plan.json"
+          plan_path.write_bytes(art.json_bytes(plan))
+          output = bridge(root, plan_path, temp / "intake-preview")
+          receipt = json.loads((output/"receipt.json").read_bytes())
+          assert receipt["restored_originals"] == 8, receipt
+          assert receipt["candidate_count"] == 0 and receipt["missing_count"] == 6, receipt
+          assert not list((output/"delivery").rglob("*.shiftme"))
+          print("ACTUAL_INTAKE_READBACK_PASS", art.sha_file(output/"receipt.json"))
+          print(json.dumps(receipt, indent=2))
+          PY
+      - name: Regression tests
+        run: python -m unittest discover -s tests -p test_living_worlds_intake.py -v
