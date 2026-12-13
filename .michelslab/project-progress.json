@@ -1,6 +1,6 @@
 {
   "schema": "michels-lab-project-progress-v1",
-  "as_of": "2026-12-12",
+  "as_of": "2026-12-13",
   "repository": "michels-lab/ShiftMe",
   "state": "measured",
   "scope": "Initial finite Windows-first ShiftMe Windows/Android synchronized stable product route",
@@ -8,9 +8,9 @@
   "verified_milestones": 4,
   "total_milestones": 10,
   "previous_progress_percent": 40,
-  "current_phase": "M04 verified. #60 merged and exact main six of six PASS; #52 reconciled and six of six exact candidate PASS, draft retained pending art; Eden X partial original-byte backup verified.",
-  "source_merge_sha": "592d14f064718260dc94b4f5509317397e644db2",
-  "candidate_source_sha": "40c96adc4876577cf76622b82e5b858ed8cf63d9",
+  "current_phase": "M04 verified. #62 partial audit convergence integrated; #63 actual eight-original intake readback and six regressions PASS, remaining candidate and main CI pending; #52 draft pending art.",
+  "source_merge_sha": "67c00a8bb1cb4b0b36c75069729e3512f13f2c0d",
+  "candidate_source_sha": "8fad3b93253ac7c1965e1692c1c522490a6fbb76",
   "owner_acceptance": false,
   "milestones": [
     {
@@ -105,8 +105,8 @@
     }
   ],
   "master_sync_status": "MASTER_SYNC_BLOCKED",
-  "master_sync_reason": "Central receipt not verified on master main; concurrent report PRs #257–259, local DNS blocked; source 592d14f064718260dc94b4f5509317397e644db2.",
-  "next_action": "Finish native-resolution coherent six-phase artwork and independent review, resolve production trust and redistribution gates; reconcile central progress on fresh master base.",
+  "master_sync_reason": "Canonical central receipt for source 67c00a8bb1cb4b0b36c75069729e3512f13f2c0d not yet integrated; current central row verified older; local DNS unavailable.",
+  "next_action": "Verify exact #63 Windows gates, reconcile and integrate eligible candidate, reconcile central receipt, continue coherent native-resolution artwork and production trust/redistribution.",
   "last_granada": {
     "date": "2026-12-12",
     "progress_before": 40,
@@ -252,6 +252,48 @@
       "missing": [
         "dawn"
       ]
+    },
+    "followup_20261213": {
+      "progress_before": 40,
+      "progress_after": 40,
+      "merged": {
+        "pr": 62,
+        "candidate": "f843c959416f17f636f17983181abd5f7de88c73",
+        "sha": "67c00a8bb1cb4b0b36c75069729e3512f13f2c0d",
+        "candidate_runs": [
+          49081336388,
+          49081336435,
+          49081336448,
+          49081336411
+        ],
+        "candidate_status": "4/4 PASS",
+        "main_runs": [
+          49081637492,
+          49081637469,
+          49081637482,
+          49081637478,
+          49081637511
+        ],
+        "main_status": "queued at observation"
+      },
+      "candidate": {
+        "pr": 63,
+        "sha": "8fad3b93253ac7c1965e1692c1c522490a6fbb76",
+        "actual_intake_run": 49081622712,
+        "actual_intake_job": 150977714679,
+        "receipt_sha256": "0f3784a97d98325eb84613530279a34e05271d6f60ff1695dc4fb904d49ec4ce",
+        "originals": 8,
+        "regressions": 6,
+        "status": "actual intake and regression PASS; remaining CI in progress",
+        "remaining_runs": [
+          49081622693,
+          49081622620,
+          49081622709,
+          49081622617
+        ]
+      },
+      "release_published": false,
+      "owner_acceptance": false
     }
   },
   "prior_granada": {
