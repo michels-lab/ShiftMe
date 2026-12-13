@@ -83,3 +83,9 @@ Batch publication now requires a complete staged readback: original SHA-256 and 
     python -m tools.living_worlds_batch_verify DELIVERY_DIRECTORY --manifest-sha256 EXPECTED_DIGEST
 
 The verifier is read-only and does not need the source ZIPs or real profile. Without the separately retained digest it establishes internal consistency only; it cannot establish authenticity against a replaced manifest. Incomplete worlds have metadata only and their unavailable output originals are not reverified. The verifier applies to new deliveries containing the top-level index; rerun the batch generator for old deliveries in a fresh directory. A PASS is not an artistic approval, production-quality certification, remote backup or installation result.
+
+### Consolidate independently backed-up partial audits
+
+    python -m tools.living_worlds_audit_merge BACKUP_DIRECTORY NEW_MERGED_DIRECTORY AUDIT_A.json AUDIT_B.json
+
+The command validates each audit against the original ZIPs, fills explicitly missing phases, retains the first reference to identical verified bytes, and rejects conflicting selected phases rather than choosing the latest silently. It revalidates the union (including global decoded-pixel uniqueness and capacity), then publishes a new audit and source-digest receipt together. Input audits and ZIPs are unchanged. Use the merged audit with the existing batch builder; incomplete worlds still cannot become native packages. A successful merge is candidate integrity, not visual approval, native Full HD or remote backup.
