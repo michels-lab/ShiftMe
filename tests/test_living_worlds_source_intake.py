@@ -52,7 +52,7 @@ class IntakeTests(unittest.TestCase):
         self.assertEqual(digest,receipt["audit_sha256"])
         self.assertEqual(counts["complete_visual_candidates"],1)
         self.assertEqual(rows[1][4],["night"])
-        with zipfile.ZipFile(self.output/BACKUP) as z:
+        with zipfile.ZipFile(self.output/receipt["backup_file"]) as z:
             self.assertEqual(len(z.infolist()),11)
             for (name,phase),data in self.data.items():
                 self.assertEqual(z.read(name.lower().replace(" ","-")+"/"+phase+".png"),data)
