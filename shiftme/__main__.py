@@ -42,6 +42,8 @@ from .collection_import import PartialCollectionImport
 from .collection_transport import inspect_selection,add_selection
 from .collection_review import ask_collections
 from .recovery import export_collection
+from .collection_export import export_collection_lot
+from .collection_share import ask_share, shareable_themes
 import zipfile
 
 LABELS=PHASE_LABELS
@@ -202,6 +204,7 @@ class App:
         library.pack(fill="x",pady=(0,5))
         ttk.Button(library,text="Exportar biblioteca completa",command=self.export_all).pack(side="left",padx=(0,5))
         ttk.Button(library,text="Importar biblioteca",command=self.import_all).pack(side="left")
+        ttk.Button(library,text="Compartir lote ZIP",command=self.share_lot).pack(side="left",padx=5)
         self.verify_backup_button=ttk.Button(library,text="Verificar respaldo",command=self.verify_portable_backup)
         self.verify_backup_button.pack(side="left",padx=5)
         self.backup_status=tk.StringVar(value="Respaldo automático: pendiente")
@@ -1075,6 +1078,36 @@ class App:
             except ERRORS as exc:
                 if not self._archive_quit:
                     messagebox.showerror("No se pudo compartir la colección",str(exc),parent=self.window)
+
+    def share_lot(self):
+        """Export only explicitly selected six-phase collections."""
+        with self.archive_scope() as entered:
+            if not entered:
+                return
+            try:
+                root,expected=self.root,self._saved_settings
+                snapshot=self.run_archive_job(lambda p:gallery_snapshot(root,p),
+                    heading="Verificando colecciones",cancellable=True)
+                if self._archive_quit:
+                    return
+                if not shareable_themes(snapshot.themes):
+                    raise ValueError("No hay colecciones personalizadas completas para compartir.")
+                selected=ask_share(self.window,snapshot.themes,self.selected_theme(),
+                                   cancelled=lambda:self._archive_quit)
+                if not selected or self._archive_quit:
+                    return
+                dest=filedialog.asksaveasfilename(parent=self.window,title="Compartir lote sin tus ajustes",
+                    defaultextension=".zip",filetypes=[("Lote de colecciones ShiftMe","*.zip")])
+                if not dest or self._archive_quit:
+                    return
+                result=self.run_archive_job(lambda p:export_collection_lot(root,selected,expected,dest,progress=p),
+                    heading="Preparando lote ZIP",note="Se verifican los originales y los paquetes antes de publicar el ZIP.")
+                self.status.set(f"{result.count} colecciones compartidas · {result.bytes/1048576:.1f} MiB. Sin tus preferencias.")
+            except PreviewCancelled:
+                self.status.set("Selección cancelada. No se creó un lote.")
+            except ERRORS as exc:
+                if not self._archive_quit:
+                    messagebox.showerror("No se pudo compartir el lote",str(exc),parent=self.window)
 
     def _export_archive(self,full):
         with self.archive_scope() as entered:
