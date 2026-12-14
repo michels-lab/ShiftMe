@@ -8,9 +8,9 @@
   "verified_milestones": 4,
   "total_milestones": 10,
   "previous_progress_percent": 40,
-  "current_phase": "M04 verified. #37 bounded local diagnostic/monitor preflight; #35 native signed fixture handoff solved; #38 embedded provenance; #39 exact installed tree and actual compiler provenance merged. Physical Windows, production trust and full redistribution review pending. Interactive preview and paused one-off phase application candidate prepared; exact QA pending.",
-  "source_merge_sha": "c3ed87d76f0174869620b350f0d578ed1916615f",
-  "candidate_source_sha": "5f5bc9bfe883b0cd7e90ef4515de809e09415bc6",
+  "current_phase": "M04 verified. #54 native package and reviewer merged; #55 library-only add/share and #56 official-art source/payload gate awaiting exact QA. First art batches rejected; no further generation without owner instruction. Physical Windows, production trust and redistribution pending.",
+  "source_merge_sha": "cdc8fa12749adf91a2054060270a559ae7036560",
+  "candidate_source_sha": "3b42c4d55b6c35b4e664f16d1909386d5845532b",
   "owner_acceptance": false,
   "milestones": [
     {
@@ -104,10 +104,98 @@
       "evidence": []
     }
   ],
-  "master_sync_status": "pending",
-  "master_sync_reason": "New product candidate not yet integrated; previous central checkpoint preserved.",
-  "next_action": "Validate and integrate interactive six-phase preview candidate; independent redistribution and production trust review, then authorized physical Windows acceptance.",
+  "master_sync_status": "MASTER_SYNC_BLOCKED",
+  "master_sync_reason": "Active central PR #233 head 9390aed711bd5cb54ab2c26aeb9221bb0cf19401 touches both progress reports; reconcile current master preserving concurrent rows.",
+  "next_action": "Complete exact #55/#56 QA, reconcile #52 independently of rejected art, verify physical Windows and production trust/redistribution. Preserve originals when available; no new generation without owner instruction.",
   "last_granada": {
+    "date": "2026-12-10",
+    "progress_before": 40,
+    "progress_after": 40,
+    "merged_prs": [
+      {
+        "pr": 49,
+        "sha": "1b5e66cab6d5c43362a285d06cb8dd22c8d3ef04",
+        "candidate": "0cf4e167f75d1a49bd3f0bfb29fda0bb608c6c7b",
+        "runs": [
+          48599722326,
+          48599719645,
+          48599720116,
+          48599719833,
+          48599720005
+        ],
+        "candidate_status": "5/5 PR PASS",
+        "main_runs": [
+          48603109650,
+          48603109550,
+          48603109555,
+          48603109556,
+          48603109691,
+          48603109502
+        ],
+        "main_status": "packaged and steward PASS, other exact QA pending at observation"
+      }
+    ],
+    "verified": {
+      "scope": "Visible product focus: timeline with presets, gallery, six-tile studio, three local six-image starter collections. Actual previous package gallery capture PASS; seven new visual tests PASS; two existing layout failures corrected. #48 main 6/6 PASS.",
+      "prior_visual_sha": "3709077a54ff97964f90dcf1f3d9a1cbdb52a253",
+      "windows_job": 149354137089,
+      "tests": 228,
+      "new_tests_passed": 7,
+      "failures": 2,
+      "skips": 4,
+      "packaged_run": 48602969391,
+      "packaged_job": 149354135015,
+      "marker": "PACKAGED_GALLERY_CAPTURE_PASS",
+      "artifact": 16432722867
+    },
+    "open_candidates": [
+      {
+        "pr": 52,
+        "sha": "84e543bcb0a279c6f5e39c90022b9bffdd8aa696",
+        "runs": [
+          48604617254,
+          48604617543,
+          48604617148,
+          48604617175,
+          48604617378,
+          48604600208
+        ],
+        "status": "corrected native minimum editor geometry; exact CI queued",
+        "cause": "Save was not mapped due to expanding grid consuming footer space; fixed layout ownership, reserved footer, native minimum size and compact geometry test"
+      },
+      {
+        "pr": 50,
+        "sha": "d04bf1483878993e67f48adfeb41041379365209",
+        "prior": "cc8ca575e01634239de467cbdd909922983b2a51",
+        "prior_result": "5/5 PASS",
+        "status": "reconciled with #49"
+      },
+      {
+        "pr": 51,
+        "sha": "6e1c589d9cabf83d91699034c4b845c8f1e72476",
+        "status": "prior 5/5 PASS; stacked on #50"
+      },
+      {
+        "branch": "feat/windows-shared-archive-reader",
+        "sha": "e8b98215db652279c2364d44e6d9e21bd165574d",
+        "status": "source push 48600752637 PASS"
+      },
+      {
+        "branch": "fix/windows-backup-pause-lock-boundary",
+        "sha": "84724b54e0ebb1a5addff90d00cd3926a6741088",
+        "status": "source push 48601036827 PASS"
+      }
+    ],
+    "release_published": false,
+    "owner_acceptance": false,
+    "blockers": [
+      "Approved production signer/feed and real production signed updater acceptance",
+      "Complete native/static third-party redistribution review",
+      "Physical login/power/mixed-monitor/removable-media acceptance",
+      "Managed shared contract public-copy authorization unresolved"
+    ]
+  },
+  "prior_granada": {
     "date": "2026-12-10",
     "progress_before": 40,
     "progress_after": 40,
@@ -334,7 +422,65 @@
     ],
     "independent_review": "No ShiftMe-specific independent analyst evidence located. Independent redistribution and production trust review remains recommended; no execution claimed."
   },
-  "prior_granada": {
+  "master_sync_pr": null,
+  "last_six_phase_integration": {
+    "pr": 27,
+    "sha": "973da76fe9767e9f7b08db54dd22ac5b6f150f32",
+    "candidate": "6355a090de960d81e177e4bd2ba401ba5328dc6e",
+    "runs": [
+      48432402090,
+      48432402065,
+      48432402043,
+      48432401995,
+      48432401950
+    ],
+    "release_published": false
+  },
+  "master_sync_commit": "6a709f6dc04efe0ee2b25f34da3ec23f571ecc0d",
+  "current_granada_candidate": {
+    "status": "Prioritize visual #52 exact corrected QA",
+    "open_candidates": [
+      {
+        "pr": 52,
+        "sha": "84e543bcb0a279c6f5e39c90022b9bffdd8aa696",
+        "runs": [
+          48604617254,
+          48604617543,
+          48604617148,
+          48604617175,
+          48604617378,
+          48604600208
+        ],
+        "status": "corrected native minimum editor geometry; exact CI queued",
+        "cause": "Save was not mapped due to expanding grid consuming footer space; fixed layout ownership, reserved footer, native minimum size and compact geometry test"
+      },
+      {
+        "pr": 50,
+        "sha": "d04bf1483878993e67f48adfeb41041379365209",
+        "prior": "cc8ca575e01634239de467cbdd909922983b2a51",
+        "prior_result": "5/5 PASS",
+        "status": "reconciled with #49"
+      },
+      {
+        "pr": 51,
+        "sha": "6e1c589d9cabf83d91699034c4b845c8f1e72476",
+        "status": "prior 5/5 PASS; stacked on #50"
+      },
+      {
+        "branch": "feat/windows-shared-archive-reader",
+        "sha": "e8b98215db652279c2364d44e6d9e21bd165574d",
+        "status": "source push 48600752637 PASS"
+      },
+      {
+        "branch": "fix/windows-backup-pause-lock-boundary",
+        "sha": "84724b54e0ebb1a5addff90d00cd3926a6741088",
+        "status": "source push 48601036827 PASS"
+      }
+    ],
+    "progress_before": 40,
+    "progress_after": 40
+  },
+  "prior_granada_history_20261210": {
     "date": "2026-12-10",
     "progress_before": 40,
     "progress_after": 40,
@@ -485,27 +631,648 @@
       "Managed shared contract public-copy authorization unresolved"
     ]
   },
-  "master_sync_pr": 218,
-  "last_six_phase_integration": {
-    "pr": 27,
-    "sha": "973da76fe9767e9f7b08db54dd22ac5b6f150f32",
-    "candidate": "6355a090de960d81e177e4bd2ba401ba5328dc6e",
-    "runs": [
-      48432402090,
-      48432402065,
-      48432402043,
-      48432401995,
-      48432401950
-    ],
-    "release_published": false
-  },
-  "master_sync_commit": "ade3543be19c3161112671a38965da8b944c77a4",
-  "current_granada_candidate": {
-    "branch": "feat/windows-phase-preview-controls",
-    "base_sha": "e00673c7e1e99bc0b5f67e85dcdf718b3765a138",
-    "scope": "Six-phase live following, next-boundary countdown, explicit paused one-off wallpaper, regression tests",
-    "status": "candidate validation pending",
+  "history_interaction_granada_20261210": {
+    "date": "2026-12-10",
     "progress_before": 40,
-    "progress_after": 40
+    "progress_after": 40,
+    "merged_prs": [
+      {
+        "pr": 40,
+        "sha": "c3908894238b18e80f675a6c1b4bf434e805c712",
+        "candidate": "0e721a6fb4bd97c9b3794e1f149d23d9e514c6eb",
+        "runs": [
+          48576957249,
+          48577002263,
+          48577002428,
+          48577002429,
+          48577002323,
+          48577002630
+        ],
+        "main_runs": [
+          48578061048,
+          48578061353,
+          48578061095,
+          48578061457,
+          48578061109,
+          48578061080
+        ],
+        "main_status": "6/6 PASS"
+      }
+    ],
+    "open_candidates": [
+      {
+        "pr": 41,
+        "sha": "2345d4f8d651e871305abae9af254905c66f6d20",
+        "original": "78366adcce2338bfb9ce239cb794637accf156d2",
+        "original_runs": [
+          48577555435,
+          48577571984,
+          48577572149,
+          48577572253,
+          48577571932,
+          48577572224
+        ],
+        "original_status": "6/6 PASS",
+        "current_success": [
+          48578753835,
+          48578753883
+        ],
+        "current_pending": [
+          48578753981,
+          48578753960,
+          48578753806
+        ]
+      },
+      {
+        "pr": 42,
+        "sha": "c5b59be3255fcb7160bb63b33ee042ca6039ade8",
+        "current_success": [
+          48578618769,
+          48578618894
+        ],
+        "current_pending": [
+          48578618770,
+          48578618819,
+          48578618751
+        ]
+      }
+    ],
+    "verified": {
+      "scope": "Merged six-phase interactive preview; Windows 183 tests with 3 native-separated skips; current candidates native and legal viewer gates partially verified.",
+      "windows_job": 149260108848
+    },
+    "release_published": false,
+    "owner_acceptance": false,
+    "blockers": [
+      "Approved production signer/feed and real production signed updater acceptance",
+      "Complete native/static third-party redistribution review",
+      "Physical login/power/mixed-monitor/removable-media acceptance",
+      "Managed shared contract public-copy authorization unresolved"
+    ]
+  },
+  "history_library_tray_granada_20261210": {
+    "date": "2026-12-10",
+    "progress_before": 40,
+    "progress_after": 40,
+    "merged_prs": [
+      {
+        "pr": 41,
+        "sha": "5897dfc2ce56e3532e9280cb48ea4839d94679f7",
+        "candidate": "2345d4f8d651e871305abae9af254905c66f6d20",
+        "runs": [
+          48578733528,
+          48578753835,
+          48578753883,
+          48578753806,
+          48578753981,
+          48578753960
+        ],
+        "main_runs": [
+          48585139387,
+          48585137913,
+          48585138699,
+          48584856456,
+          48584847124,
+          48584846659
+        ],
+        "main_status": "6/6 PASS"
+      },
+      {
+        "pr": 42,
+        "sha": "a2a44a88268e4bbbddc26ce7a4d3ca50ff1a100c",
+        "candidate": "67e192c20ad036dc6ad2108a2c570f8563c4a5d2",
+        "runs": [
+          48585262911,
+          48585258520,
+          48585258597,
+          48585258389,
+          48585258881
+        ],
+        "main_runs": [
+          48586794117,
+          48586793439,
+          48586793357,
+          48586793168,
+          48586793196,
+          48586793297
+        ],
+        "main_status": "queued at observation"
+      }
+    ],
+    "open_candidates": [
+      {
+        "pr": 44,
+        "sha": "e21ee965256cb2e7a54e602da6a934e9a83cc134",
+        "branch": "feat/windows-library-transaction-pipeline",
+        "original": "6434320d232ed93a13bb8bc0ce38b84dd8a18d7d",
+        "original_windows_job": 149293360886,
+        "original_windows_result": "194 tests, 3 skipped, 6 new cases PASS",
+        "current_runs": [
+          48587029589,
+          48587029271,
+          48587029363,
+          48587029425,
+          48587029540,
+          48587009611
+        ]
+      },
+      {
+        "pr": 45,
+        "sha": "030ddc441da10c3529bf7fb561dea8c686bd87e8",
+        "branch": "fix/windows-tray-registration-lifecycle",
+        "current_runs": [
+          48586635633,
+          48586635450,
+          48586635654,
+          48586635607,
+          48586635834,
+          48586620287
+        ]
+      }
+    ],
+    "verified": {
+      "scope": "Integrated verified wallpaper and bilingual local legal viewer, root library transaction pipeline with single verified original read, and native tray recovery candidate.",
+      "legal_viewer_job": 149289793553,
+      "legal_documents": 7
+    },
+    "release_published": false,
+    "owner_acceptance": false,
+    "blockers": [
+      "Approved production signer/feed and real production signed updater acceptance",
+      "Complete native/static third-party redistribution review",
+      "Physical login/power/mixed-monitor/removable-media acceptance",
+      "Managed shared contract public-copy authorization unresolved"
+    ]
+  },
+  "history_detached_engine_granada_20261210": {
+    "date": "2026-12-10",
+    "progress_before": 40,
+    "progress_after": 40,
+    "merged_prs": [
+      {
+        "pr": 44,
+        "sha": "2ebc46ea4d54e3833f352702677e99788baefc5c",
+        "candidate": "e21ee965256cb2e7a54e602da6a934e9a83cc134",
+        "runs": [
+          48587029271,
+          48587029363,
+          48587029540,
+          48587029589,
+          48587029425,
+          48587009611
+        ],
+        "main_runs": [
+          48590144625,
+          48590144096,
+          48590144333,
+          48590144236,
+          48590144212,
+          48590144288,
+          48592065793
+        ],
+        "main_status": "7/7 PASS including duplicate source CI"
+      },
+      {
+        "pr": 45,
+        "sha": "9ebc394b744c15a37d7a302774c63ac669eae478",
+        "candidate": "b3cbfcdd42f30ebe0e6066397c434f8687e4fd87",
+        "runs": [
+          48591049662,
+          48591049658,
+          48591049832,
+          48591049623,
+          48591049610
+        ],
+        "candidate_status": "5/5 PR PASS; redundant push 48591025567 queued at merge; no protected gate bypass",
+        "main_runs": [
+          48592775411,
+          48592775345,
+          48592775170,
+          48592775125,
+          48592774936,
+          48592775214
+        ],
+        "main_status": "2/6 PASS, remaining pending at observation"
+      }
+    ],
+    "verified": {
+      "scope": "Integrated library and native tray recovery; detached wallpaper engine verified on previous exact candidate before reconciliation; discovered notice collection candidate with real upgrade case mismatch found and fixed.",
+      "legal_main": {
+        "pr": 42,
+        "sha": "a2a44a88268e4bbbddc26ce7a4d3ca50ff1a100c",
+        "status": "6/6 PASS",
+        "runs": [
+          48586793439,
+          48586794117,
+          48586793357,
+          48586793168,
+          48586793297,
+          48586793196
+        ]
+      },
+      "library_main_job": 149307474125,
+      "tray_candidate_job": 149310730862,
+      "engine_candidate": {
+        "sha": "8bd27516462c444ceb44f434acb9c19f449ab325",
+        "status": "5/5 PR PASS",
+        "runs": [
+          48591586919,
+          48591586867,
+          48591586854,
+          48591587008,
+          48591586960
+        ],
+        "windows_job": 149312662493,
+        "tests": 208,
+        "skipped": 4,
+        "new_tests_passed": 9,
+        "native_job": 149312662628,
+        "native_marker": "NATIVE_WORKER_TRANSACTION_PASS",
+        "monitor_job": 149312661857,
+        "monitor_marker": "NATIVE_PER_MONITOR_READBACK_PASS 1"
+      }
+    },
+    "open_candidates": [
+      {
+        "pr": 46,
+        "branch": "refactor/windows-wallpaper-operation-engine",
+        "sha": "dba6c8afa8830af67a62791147046d7961491573",
+        "runs": [
+          48592956136,
+          48592956178,
+          48592956111,
+          48592956154,
+          48592956123
+        ],
+        "status": "1/5 PASS, other exact-head workflows pending"
+      },
+      {
+        "pr": 47,
+        "branch": "feat/windows-discovered-notice-coverage",
+        "sha": "486aec56ab97868fb5ce8588c3c61f548304922a",
+        "runs": [
+          48593355436,
+          48593355433,
+          48593355474,
+          48593355501,
+          48593355438,
+          48593338457
+        ],
+        "status": "current corrected SHA queued",
+        "failure": {
+          "sha": "d8831ae43487c52f9bafb30b7c3ffe666b130fe8",
+          "run": 48592291274,
+          "job": 149315222849,
+          "error": "Installed content mismatch: third-party-notices/pillow/001-LICENSE",
+          "cause": "Windows historical Pillow directory spelling retained, wheel metadata supplied lowercase pillow",
+          "correction": "Stable historical component paths independent of distribution spelling; exact installed tree gate unchanged. Re-run actual upgrade."
+        }
+      }
+    ],
+    "release_published": false,
+    "owner_acceptance": false,
+    "blockers": [
+      "Approved production signer/feed and real production signed updater acceptance",
+      "Complete native/static third-party redistribution review",
+      "Physical login/power/mixed-monitor/removable-media acceptance",
+      "Managed shared contract public-copy authorization unresolved"
+    ]
+  },
+  "history_profile_granada_20261210": {
+    "date": "2026-12-10",
+    "progress_before": 40,
+    "progress_after": 40,
+    "merged_prs": [
+      {
+        "pr": 46,
+        "sha": "981f8a4fdaf1b0b084587f66fb001fc538be19c8",
+        "candidate": "dba6c8afa8830af67a62791147046d7961491573",
+        "runs": [
+          48592956123,
+          48592956111,
+          48592956154,
+          48592956136,
+          48592956178
+        ],
+        "candidate_status": "5/5 PR PASS",
+        "main_runs": [
+          48595162936,
+          48595162982,
+          48595163033,
+          48595162952,
+          48595163040,
+          48595162888
+        ],
+        "main_status": "6/6 PASS"
+      },
+      {
+        "pr": 47,
+        "sha": "ce4c1b4703e20267fdb2fbd87dcf1a0449a6231e",
+        "candidate": "3af88705faf8ce816199678ed51859022d7ed0c1",
+        "runs": [
+          48595344109,
+          48595344291,
+          48595344171,
+          48595344270,
+          48595344228,
+          48595325901
+        ],
+        "candidate_status": "6/6 PASS",
+        "main_runs": [
+          48597661482,
+          48597661508,
+          48597661551,
+          48597661493,
+          48597661560,
+          48597661513
+        ],
+        "main_status": "queued at observation"
+      }
+    ],
+    "verified": {
+      "scope": "Detached wallpaper engine integrated; profile transaction and bitmap handoff developed. Earlier #45 exact main 6/6 PASS. #48 217 Windows tests, 213 PASS and 4 native-separated skips, 5 new tests PASS.",
+      "profile_windows_job": 149326001924,
+      "engine_main_windows_job": 149325636235,
+      "notice_prior": {
+        "sha": "486aec56ab97868fb5ce8588c3c61f548304922a",
+        "status": "6/6 PASS",
+        "runs": [
+          48593355436,
+          48593355433,
+          48593355474,
+          48593355501,
+          48593355438,
+          48593338457
+        ]
+      }
+    },
+    "open_candidates": [
+      {
+        "pr": 48,
+        "sha": "18ee32fcd17c9de205ef78555fd903136a2c96db",
+        "prior": "1eb7792eb3a04c34f5c7a47de907b9b0ac16458c",
+        "prior_windows_job": 149326001924,
+        "prior_result": "217 tests; 213 PASS, four separate native skips; five new PASS",
+        "runs": [
+          48597837925,
+          48597837853,
+          48597837766,
+          48597837749
+        ],
+        "status": "reconciled exact QA pending"
+      },
+      {
+        "pr": 49,
+        "sha": "5a613e3d45662ad782ea389f9923087d7549c14b",
+        "prior": "b683ee6a545284b4829453684cb0b440dce6f04c",
+        "prior_pass": [
+          48596334384,
+          48596334652,
+          48596334305
+        ],
+        "runs": [
+          48597916160,
+          48597916207,
+          48597916333,
+          48597916631,
+          48597916302
+        ],
+        "status": "reconciled exact QA pending"
+      }
+    ],
+    "release_published": false,
+    "owner_acceptance": false,
+    "blockers": [
+      "Approved production signer/feed and real production signed updater acceptance",
+      "Complete native/static third-party redistribution review",
+      "Physical login/power/mixed-monitor/removable-media acceptance",
+      "Managed shared contract public-copy authorization unresolved"
+    ]
+  },
+  "history_snapshot_granada_20261210": {
+    "date": "2026-12-10",
+    "progress_before": 40,
+    "progress_after": 40,
+    "merged_prs": [
+      {
+        "pr": 48,
+        "sha": "f4e022dbdefe80d7e50257058fee0a787c4aaaeb",
+        "candidate": "18ee32fcd17c9de205ef78555fd903136a2c96db",
+        "runs": [
+          48597837925,
+          48597837915,
+          48597837749,
+          48597837766,
+          48597837853
+        ],
+        "candidate_status": "5/5 PR PASS",
+        "main_runs": [
+          48599590035,
+          48599590244,
+          48599590051,
+          48599589920,
+          48599590906,
+          48599590321
+        ],
+        "main_status": "3/6 PASS, remaining pending at observation"
+      }
+    ],
+    "verified": {
+      "scope": "Profile transaction integrated, #47 main 6/6 PASS, new snapshot and backup lanes plus shared archive reader developed.",
+      "profile_prior_windows_job": 149326001924
+    },
+    "open_candidates": [
+      {
+        "pr": 49,
+        "sha": "0cf4e167f75d1a49bd3f0bfb29fda0bb608c6c7b",
+        "runs": [
+          48599722326,
+          48599720005,
+          48599719645,
+          48599720116
+        ],
+        "status": "native PASS; other gates pending"
+      },
+      {
+        "pr": 50,
+        "sha": "cc8ca575e01634239de467cbdd909922983b2a51",
+        "runs": [
+          48599816014,
+          48599810039,
+          48599810165,
+          48599810074,
+          48599810452
+        ],
+        "status": "QA pending"
+      },
+      {
+        "pr": 51,
+        "sha": "6e1c589d9cabf83d91699034c4b845c8f1e72476",
+        "runs": [
+          48600228620,
+          48600228699,
+          48600228728,
+          48600228669,
+          48600228916
+        ],
+        "status": "stacked #50; upgrade PASS, other gates pending"
+      },
+      {
+        "branch": "feat/windows-shared-archive-reader",
+        "sha": "e8b98215db652279c2364d44e6d9e21bd165574d",
+        "runs": [
+          48600752637
+        ],
+        "status": "source push queued; PR creation connector failure"
+      },
+      {
+        "branch": "fix/windows-backup-pause-lock-boundary",
+        "sha": "84724b54e0ebb1a5addff90d00cd3926a6741088",
+        "runs": [
+          48601036827
+        ],
+        "status": "source push queued; expected-head #51 update connector failure, preserved alternate branch"
+      }
+    ],
+    "release_published": false,
+    "owner_acceptance": false,
+    "blockers": [
+      "Approved production signer/feed and real production signed updater acceptance",
+      "Complete native/static third-party redistribution review",
+      "Physical login/power/mixed-monitor/removable-media acceptance",
+      "Managed shared contract public-copy authorization unresolved"
+    ]
+  },
+  "living_worlds_handoff_20261210": {
+    "approved_concepts": 18,
+    "expected_phases": 108,
+    "approved_packs": 0,
+    "approved_phase_assets": 0,
+    "local_originals": 10,
+    "remote_backup_verified": false,
+    "archive_sha256": "8f6d50be09192ef289e5173eedb441b85083d9744e29e6e4e05b2692989460f9",
+    "source_pr": 52,
+    "cross_app_issue": 270,
+    "main_observed": "44c9cca73156238931a69ba839a15fc135e0bdcd",
+    "candidate_runs_pass": [
+      48627784594,
+      48627784641,
+      48627784780,
+      48627784602,
+      48627784789
+    ],
+    "additional_run_pending": 48627769987
+  },
+  "living_worlds_delivery_20261210": {
+    "date": "2026-12-10",
+    "progress_before": 40,
+    "progress_after": 40,
+    "approved_worlds": 0,
+    "total_worlds": 18,
+    "approved_phase_assets": 0,
+    "total_phase_assets": 108,
+    "merged": {
+      "pr": 53,
+      "sha": "e67025413a7f6f35d7c7713f9b1e76ce256abd26",
+      "candidate": "eaff81f725d7efd405136340cbd24a1665b4063c",
+      "candidate_runs": [
+        48631262337,
+        48631262753
+      ],
+      "candidate_status": "2/2 PASS",
+      "post_merge_pending": [
+        48632493305,
+        48632422165,
+        48632422263
+      ]
+    },
+    "candidates": [
+      {
+        "pr": 52,
+        "head": "d16c7aa087a9c00e2e989a2f6870d548733f84d7",
+        "draft": true,
+        "pending_runs": [
+          48632064560,
+          48632064684,
+          48632064687,
+          48632064849,
+          48632064606
+        ]
+      },
+      {
+        "pr": 54,
+        "head": "a37a027b49865597e517cb937202594728542286",
+        "pending_runs": [
+          48632922360,
+          48632922399
+        ]
+      }
+    ],
+    "master_conflict": "https://github.com/michels-lab/Michel-Software-Standards/pull/230",
+    "release_published": false,
+    "owner_acceptance": false
+  },
+  "collection_workflow_granada_20261210": {
+    "date": "2026-12-10",
+    "progress_before": 40,
+    "progress_after": 40,
+    "approved_worlds": 0,
+    "total_worlds": 18,
+    "approved_phase_assets": 0,
+    "total_phase_assets": 108,
+    "merged": {
+      "pr": 54,
+      "sha": "cdc8fa12749adf91a2054060270a559ae7036560",
+      "candidate": "a37a027b49865597e517cb937202594728542286",
+      "candidate_runs": [
+        48632922360,
+        48632922399
+      ],
+      "main_success": [
+        48663716901,
+        48663716871,
+        48663716917
+      ],
+      "main_pending": [
+        48663860255,
+        48664550381
+      ]
+    },
+    "candidates": [
+      {
+        "pr": 55,
+        "head": "1c6d19b62b0311744849160d8a2d6d7b98afe0bd",
+        "pending_runs": [
+          48664327965,
+          48664328037,
+          48664328171,
+          48664328039
+        ]
+      },
+      {
+        "pr": 56,
+        "head": "3b42c4d55b6c35b4e664f16d1909386d5845532b",
+        "status": "Exact QA not yet observed"
+      },
+      {
+        "pr": 52,
+        "head": "d16c7aa087a9c00e2e989a2f6870d548733f84d7",
+        "draft": true,
+        "pr_success": [
+          48632064560,
+          48632064687,
+          48632064606,
+          48632064684
+        ],
+        "pr_pending": [
+          48632064849
+        ],
+        "push_success": [
+          48632053688
+        ]
+      }
+    ],
+    "release_published": false,
+    "owner_acceptance": false
   }
 }
