@@ -8,9 +8,9 @@
   "verified_milestones": 4,
   "total_milestones": 10,
   "previous_progress_percent": 40,
-  "current_phase": "M04 verified. #65 exact main 7/7 PASS. #66 share ZIP integrated, candidate 6/6 PASS, post-merge CI pending at observation. #67 M05 native session recovery candidate in validation. #52 art hold.",
-  "source_merge_sha": "b14ad0c5af759e5d24bb9fc30b070d4314392ef9",
-  "candidate_source_sha": "ce07120ab5de606fd5a07c49a79d5b3da9ccf1c2",
+  "current_phase": "M04 verified. #66 and #67 exact main 7/7 PASS each. #69 installer-owned lifecycle and update consent candidate pending. #52 artwork hold.",
+  "source_merge_sha": "dc43aa27d656737757a76527a1fd85980af6b961",
+  "candidate_source_sha": "d2796e2317af0b2af8675460a5d6bb4ffa2ccfd6",
   "owner_acceptance": false,
   "milestones": [
     {
@@ -105,8 +105,8 @@
     }
   ],
   "master_sync_status": "MASTER_SYNC_BLOCKED",
-  "master_sync_reason": "Master receipt #271 not integrated on latest master; concurrent central writes.",
-  "next_action": "Finish #66 main and #67 candidate exact CI, integrate eligible work. Production trust/redistribution, coherent native art; owner physical review post-release.",
+  "master_sync_reason": "Central #271 earlier governance PASS but base advanced concurrently; current receipt needs reconciliation.",
+  "next_action": "Complete #69 exact QA, reconcile M05 automated evidence separately from post-release owner review, production trust/redistribution and coherent artwork.",
   "last_granada": {
     "date": "2026-12-12",
     "progress_before": 40,
@@ -400,6 +400,32 @@
           49336840215,
           49336840352,
           49336825918
+        ]
+      },
+      "release_published": false,
+      "owner_acceptance": false
+    },
+    "followup_20261214_setup_guard": {
+      "date": "2026-12-14",
+      "progress_before": 40,
+      "progress_after": 40,
+      "merged": {
+        "pr": 67,
+        "sha": "dc43aa27d656737757a76527a1fd85980af6b961",
+        "candidate": "ce07120ab5de606fd5a07c49a79d5b3da9ccf1c2",
+        "candidate_status": "6/6 PASS",
+        "main_status": "7/7 PASS"
+      },
+      "candidate": {
+        "pr": 69,
+        "sha": "d2796e2317af0b2af8675460a5d6bb4ffa2ccfd6",
+        "status": "pending exact QA",
+        "runs": [
+          49350913036,
+          49350913074,
+          49350912760,
+          49350913337,
+          49350913194
         ]
       },
       "release_published": false,

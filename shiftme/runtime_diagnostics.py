@@ -12,7 +12,7 @@ from .archive_publish import new_destination,publish_new
 from .core import PHASES
 
 EVENTS=frozenset(("session-start","tray-ready","tray-unavailable","native-resume",
-    "native-display-change","geometry-change","manual-applied","manual-failed",
+    "native-display-change","native-session-unlock","geometry-change","manual-applied","manual-failed",
     "pause","resume","timer-applied","timer-reconciled","timer-retry","timer-error",
     "preview-applied","preview-failed"))
 MAX_EVENTS=128
@@ -46,7 +46,7 @@ class Journal:
         if event=="session-start":
             row["background_requested"]=bool(background)
         # Deduplicate consecutive repeated retry/errors, but retain every native
-        # resume/display notification and every actual applied wallpaper.
+        # reconciliation batch reason and every actual applied wallpaper.
         key=(event,phase,mode,settings.automatic)
         if event in ("timer-retry","timer-error") and key==self.last:
             return
