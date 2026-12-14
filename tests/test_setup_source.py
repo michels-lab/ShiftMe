@@ -1,9 +1,10 @@
 import hashlib
 import json
+import os
 from pathlib import Path
 import tempfile
 import unittest
-from shiftme.install_lifecycle import remove_owned_startup,installer_presence,APP_MUTEX
+from shiftme.install_lifecycle import remove_owned_startup,installer_presence,APP_MUTEX,SETUP_MUTEX,setup_active,SetupBusyError
 from shiftme.locking import exclusive
 from shiftme.startup import Startup
 from tools.build_windows_setup import license_digest,bundle_manifest,APPROVAL
@@ -59,7 +60,7 @@ class SetupSourceTests(unittest.TestCase):
         root=Path(__file__).resolve().parents[1]
         script=(root/"packaging/windows/ShiftMe.iss").read_text()
         for token in ("DisableWelcomePage=no",r"LicenseFile=..\..\LICENSE.txt","PrivilegesRequired=lowest",
-                      "AppMutex="+APP_MUTEX,"Flags: unchecked","Tasks: desktopicon",
+                      "AppMutex="+APP_MUTEX,"SetupMutex="+SETUP_MUTEX,"CheckForMutexes('"+APP_MUTEX+"')","Flags: unchecked","Tasks: desktopicon",
                       "postinstall skipifsilent unchecked","--remove-owned-startup","Overlaps("):
             self.assertIn(token,script)
         self.assertIn(r'Name: "english"; MessagesFile: "compiler:Default.isl"; LicenseFile: "..\..\LICENSE.en.txt"',script)
@@ -97,3 +98,31 @@ class SetupSourceTests(unittest.TestCase):
         self.assertIn("installed_shot=launch(exe,env,out",source)
         self.assertIn("Unchecked taskbar instructions unexpectedly opened",source)
         self.assertIn("not exe.exists() and not desktop.exists() and not programs.exists()",source)
+
+
+    @unittest.skipUnless(os.name=="nt" and os.environ.get("GITHUB_ACTIONS")=="true"
+        and os.environ.get("RUNNER_ENVIRONMENT")=="github-hosted","Hosted Windows only")
+    def test_native_setup_guard_refuses_app_presence_and_releases(self):
+        import ctypes as c
+        from ctypes import wintypes as w
+        from tools.windows_packaged_startup import mutex_present
+        kernel=c.WinDLL("kernel32",use_last_error=True)
+        create=kernel.CreateMutexW
+        create.argtypes=(c.c_void_p,w.BOOL,w.LPCWSTR); create.restype=w.HANDLE
+        close=kernel.CloseHandle
+        close.argtypes=(w.HANDLE,); close.restype=w.BOOL
+        self.assertFalse(setup_active())
+        handle=create(None,False,SETUP_MUTEX)
+        self.assertTrue(handle)
+        try:
+            self.assertTrue(setup_active())
+            with self.assertRaises(SetupBusyError):
+                with installer_presence():
+                    self.fail("App entered Setup-owned session")
+            self.assertFalse(mutex_present())
+        finally:
+            close(handle)
+        self.assertFalse(setup_active())
+        with installer_presence():
+            self.assertTrue(mutex_present())
+        self.assertFalse(mutex_present())

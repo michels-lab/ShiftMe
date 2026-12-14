@@ -4,13 +4,13 @@
   "repository": "michels-lab/ShiftMe",
   "state": "measured",
   "scope": "Initial finite Windows-first ShiftMe Windows/Android synchronized stable product route",
-  "progress_percent": 40,
-  "verified_milestones": 4,
+  "progress_percent": 50,
+  "verified_milestones": 5,
   "total_milestones": 10,
   "previous_progress_percent": 40,
-  "current_phase": "M04 verified. #66 and #67 exact main 7/7 PASS each. #69 installer-owned lifecycle and update consent candidate pending. #52 artwork hold.",
-  "source_merge_sha": "dc43aa27d656737757a76527a1fd85980af6b961",
-  "candidate_source_sha": "d2796e2317af0b2af8675460a5d6bb4ffa2ccfd6",
+  "current_phase": "M05 automated Windows installed startup, tray and resume acceptance verified; #69 installer lifecycle integrated; #70 verified official download candidate pending; physical owner review deferred to M10 post-release. #52 art hold.",
+  "source_merge_sha": "4f3bdf0107edc0270085c619a02971b255dd9463",
+  "candidate_source_sha": "dbca653d354d79d39627bd5a25ada1e61492e728",
   "owner_acceptance": false,
   "milestones": [
     {
@@ -70,8 +70,17 @@
     {
       "id": "M05",
       "goal": "Windows installed startup, tray and power/resume",
-      "verified": false,
-      "evidence": []
+      "verified": true,
+      "evidence": [
+        "https://github.com/michels-lab/ShiftMe/pull/67",
+        "https://github.com/michels-lab/ShiftMe/commit/dc43aa27d656737757a76527a1fd85980af6b961",
+        "https://github.com/michels-lab/ShiftMe/actions/runs/49349787606/job/151867548281",
+        "https://github.com/michels-lab/ShiftMe/actions/runs/49349788044/job/151867553938",
+        "https://github.com/michels-lab/ShiftMe/actions/runs/49349788388",
+        "https://github.com/michels-lab/ShiftMe/actions/runs/49349789023",
+        "https://github.com/michels-lab/ShiftMe/pull/69",
+        "https://github.com/michels-lab/ShiftMe/actions/runs/49350913194/job/151871632699"
+      ]
     },
     {
       "id": "M06",
@@ -105,8 +114,8 @@
     }
   ],
   "master_sync_status": "MASTER_SYNC_BLOCKED",
-  "master_sync_reason": "Central #271 earlier governance PASS but base advanced concurrently; current receipt needs reconciliation.",
-  "next_action": "Complete #69 exact QA, reconcile M05 automated evidence separately from post-release owner review, production trust/redistribution and coherent artwork.",
+  "master_sync_reason": "Central #271 earlier governance PASS but concurrent master advances; reconcile 50% receipt on current base.",
+  "next_action": "Complete exact #69 main and #70 candidate QA; production trust/feed, redistribution and coherent artwork. Physical owner review post-release (M10).",
   "last_granada": {
     "date": "2026-12-12",
     "progress_before": 40,
@@ -426,6 +435,45 @@
           49350912760,
           49350913337,
           49350913194
+        ]
+      },
+      "release_published": false,
+      "owner_acceptance": false
+    },
+    "followup_20261214_verified_download": {
+      "date": "2026-12-14",
+      "progress_before": 40,
+      "progress_after": 50,
+      "milestone": "M05",
+      "automated_evidence": [
+        "https://github.com/michels-lab/ShiftMe/pull/67",
+        "https://github.com/michels-lab/ShiftMe/commit/dc43aa27d656737757a76527a1fd85980af6b961",
+        "https://github.com/michels-lab/ShiftMe/actions/runs/49349787606/job/151867548281",
+        "https://github.com/michels-lab/ShiftMe/actions/runs/49349788044/job/151867553938",
+        "https://github.com/michels-lab/ShiftMe/actions/runs/49349788388",
+        "https://github.com/michels-lab/ShiftMe/actions/runs/49349789023",
+        "https://github.com/michels-lab/ShiftMe/pull/69",
+        "https://github.com/michels-lab/ShiftMe/actions/runs/49350913194/job/151871632699"
+      ],
+      "physical_owner_review": "PENDING POST-RELEASE OWNER REVIEW",
+      "merged": {
+        "pr": 69,
+        "sha": "4f3bdf0107edc0270085c619a02971b255dd9463",
+        "candidate": "d2796e2317af0b2af8675460a5d6bb4ffa2ccfd6",
+        "candidate_status": "6/6 PASS",
+        "main_status": "six PASS, redundant CI ongoing at observation"
+      },
+      "candidate": {
+        "pr": 70,
+        "sha": "dbca653d354d79d39627bd5a25ada1e61492e728",
+        "status": "pending exact QA",
+        "runs": [
+          49353032477,
+          49353032436,
+          49353032341,
+          49353032384,
+          49353032321,
+          49353022099
         ]
       },
       "release_published": false,
