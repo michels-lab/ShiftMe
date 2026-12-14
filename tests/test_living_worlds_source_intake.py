@@ -86,6 +86,25 @@ class IntakeTests(unittest.TestCase):
         with self.assertRaisesRegex(ValueError,"Unexpected intake inventory"):
             verify_intake(self.output)
 
+    def test_same_originals_produce_identical_backup_across_intakes(self):
+        self.run_intake()
+        second=self.root/"second"
+        intake(self.source,second,provenance="Second independent capture")
+        first=json.loads((self.output/"receipt.json").read_bytes())
+        other=json.loads((second/"receipt.json").read_bytes())
+        self.assertEqual(first["backup_file"],other["backup_file"])
+        self.assertEqual((self.output/first["backup_file"]).read_bytes(),
+                         (second/other["backup_file"]).read_bytes())
+
+    def test_missing_delivery_pin_fails_closed(self):
+        self.run_intake()
+        path=self.output/"receipt.json"
+        receipt=json.loads(path.read_bytes())
+        receipt["delivery_manifest_sha256"]=None
+        path.write_bytes(art.json_bytes(receipt))
+        with self.assertRaisesRegex(ValueError,"Invalid delivery manifest digest"):
+            verify_intake(self.output)
+
     def test_duplicate_phase_is_never_chosen_automatically(self):
         (self.source/"Eden X"/"dawn.jpg").write_bytes(self.data["Eden X","dawn"])
         with self.assertRaisesRegex(ValueError,"Ambiguous phase"):
