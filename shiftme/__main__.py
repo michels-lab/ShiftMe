@@ -28,7 +28,7 @@ from .locking import exclusive,BusyError
 from contextlib import ExitStack,contextmanager
 from .activation import activation_receiver,notify_existing
 from .startup import installed_startup
-from .install_lifecycle import installer_presence,remove_owned_startup
+from .install_lifecycle import installer_presence,remove_owned_startup,SetupBusyError
 from .tray import NativeTray
 from .about import About
 from .update_ui import UpdateUI
@@ -1467,7 +1467,12 @@ def main(argv=None):
                     return 1
                 raise RuntimeError("ShiftMe está ocupado iniciando o actualizándose. Vuelve a abrirlo al terminar.")
             # A rejected duplicate must not create the Setup presence mutex.
-            stack.enter_context(installer_presence())
+            try:
+                stack.enter_context(installer_presence())
+            except SetupBusyError:
+                if args.background:
+                    return 1
+                raise
             activation=stack.enter_context(activation_receiver(root))
             window=tk.Tk()
             window.title("ShiftMe — preparación")
@@ -1503,19 +1508,13 @@ def main(argv=None):
             window.mainloop()
             prepared=app.prepared_update
         if prepared is not None:
-            window=None
             try:
-                code=handoff_update(root,prepared)
+                # Do not keep the old installed process alive: Windows may
+                # otherwise lock the executable and DLLs that Setup replaces.
+                handoff_update(root,prepared)
             except Exception as exc:
-                raise RuntimeError("No se confirmó la finalización del instalador. El respaldo y el candidato se conservan. "+str(exc)) from exc
-            # Only a completed process permits removal of this exact staged
-            # candidate; never remove the independently published backup.
-            try:
-                discard_update(root,prepared)
-            except (OSError,ValueError) as exc:
-                raise RuntimeError("Setup terminó; no se pudo limpiar el candidato. El respaldo se conserva. "+str(exc)) from exc
-            if code!=0:
-                raise RuntimeError(f"Setup terminó con código {code}. El respaldo se conserva; no se confirma una actualización instalada.")
+                window=None
+                raise RuntimeError("No se abrió el instalador. El respaldo se conserva. "+str(exc)) from exc
     except ERRORS as exc:
         try:
             if window is None:
