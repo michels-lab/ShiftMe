@@ -45,3 +45,6 @@ Archive name `ShiftMe_Living_Worlds_Handoff_2026-12-10.zip` (31,834,666 bytes; S
 ## Other open technical work
 
 #50 and #51 merged; #51 main 6/6 PASS. Pending isolated strict archive reader `e8b98215db652279c2364d44e6d9e21bd165574d` and bounded pause lock `84724b54e0ebb1a5addff90d00cd3926a6741088`; reconcile, do not duplicate. #43 docs checkpoint needs convergence with current main. Master #229 overlap; central sync not claimed. Physical Windows installed login/power/mixed monitors/removable media, production signing/updater and redistribution still pending, Android deferred. No stable release.
+
+
+2026-12-14 update: #63 and #64 integrated; #65 native selective review candidate. Original art hold unchanged; see current project progress for exact runs.

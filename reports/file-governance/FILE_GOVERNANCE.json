@@ -1,9 +1,9 @@
 {
   "schema_version": 1,
   "audit_kind": "deterministic_full_tracked_tree",
-  "tracked_files_total": 165,
-  "classified_files_total": 160,
-  "docs_content_inspected": 11,
+  "tracked_files_total": 171,
+  "classified_files_total": 166,
+  "docs_content_inspected": 12,
   "large_docs_skipped": 0,
   "excluded_reports": 5,
   "roles": {
@@ -12,19 +12,19 @@
     "bitacora": 1,
     "build_script": 1,
     "config": 8,
-    "document": 8,
+    "document": 9,
     "index": 2,
-    "source": 65,
-    "test": 48,
+    "source": 67,
+    "test": 50,
     "text_metadata": 5,
-    "workflow": 7
+    "workflow": 8
   },
   "finding_counts": {
     "POTENTIAL_UNLOGGED_CHANGES": 2
   },
   "finding_total": 2,
-  "inventory_fingerprint": "67e022b859b1801ef65c463424f185fa9a71a50c5936ba16c262e31cc9febdff",
-  "evidence_fingerprint": "c9b5748843d62336efe836ec935438863e865336c505c7becb23c351147af109",
+  "inventory_fingerprint": "6b084f5e3124eb240f467be68cde8b5f4cc6d32de54643c7314edd85c9e5f34e",
+  "evidence_fingerprint": "cdb9c6e7f2682d42f8d800b5e7c4ff37a7e0853cfd8a266c905098d443c20c83",
   "files": [
     {
       "path": ".gitattributes",
@@ -81,6 +81,13 @@
       "purpose": "GitHub Actions automation",
       "certainty": "rule",
       "blob": "44083053b8fbb47c4fb6f252a2ad4d16ba1aa974"
+    },
+    {
+      "path": ".github/workflows/living-worlds-intake-readback.yml",
+      "role": "workflow",
+      "purpose": "GitHub Actions automation",
+      "certainty": "rule",
+      "blob": "8b824c44d5e0d884a4f811c109763093d9b1d213"
     },
     {
       "path": ".github/workflows/windows-approved-setup.yml",
@@ -297,7 +304,14 @@
       "role": "document",
       "purpose": "manual/decision/report/historical note",
       "certainty": "inferred",
-      "blob": "e8b169cca1b8d5abce83d0956b5660f4dfd5a620"
+      "blob": "a9b24d1a36aef900bfd26341f760a016c57f2765"
+    },
+    {
+      "path": "docs/LIVING_WORLDS_INTAKE_BRIDGE.md",
+      "role": "document",
+      "purpose": "manual/decision/report/historical note",
+      "certainty": "inferred",
+      "blob": "bfd703d309c5bfbbf7e90cff3cd6e27ea6e0d8d5"
     },
     {
       "path": "docs/PROJECT_PROGRESS.md",
@@ -734,6 +748,13 @@
       "blob": "69bfc9994ec60f1d86829d85c4473411fe732a03"
     },
     {
+      "path": "tests/test_living_worlds_audit_merge.py",
+      "role": "test",
+      "purpose": "code/test implementation",
+      "certainty": "rule",
+      "blob": "d7ed93eba33720618e5a6db14725f5efe22766bf"
+    },
+    {
       "path": "tests/test_living_worlds_batch.py",
       "role": "test",
       "purpose": "code/test implementation",
@@ -746,6 +767,13 @@
       "purpose": "code/test implementation",
       "certainty": "rule",
       "blob": "c619430ff2358b7caa829d3079205cdf937ac215"
+    },
+    {
+      "path": "tests/test_living_worlds_intake.py",
+      "role": "test",
+      "purpose": "code/test implementation",
+      "certainty": "rule",
+      "blob": "473fcd2aadc435f9c1d4b7ce1508f12fa6de7636"
     },
     {
       "path": "tests/test_living_worlds_pipeline.py",
@@ -986,6 +1014,13 @@
       "blob": "1b0a882796bb02a98bc2a061bc58deecdb643c1c"
     },
     {
+      "path": "tools/living_worlds_audit_merge.py",
+      "role": "source",
+      "purpose": "code/test implementation",
+      "certainty": "rule",
+      "blob": "6401bd10838bef1b1958ad46e2199171cf22b2e6"
+    },
+    {
       "path": "tools/living_worlds_batch.py",
       "role": "source",
       "purpose": "code/test implementation",
@@ -1012,6 +1047,13 @@
       "purpose": "code/test implementation",
       "certainty": "rule",
       "blob": "ac2624662926275a51c3367a57d102940b3aa110"
+    },
+    {
+      "path": "tools/living_worlds_intake.py",
+      "role": "source",
+      "purpose": "code/test implementation",
+      "certainty": "rule",
+      "blob": "2febdef2cfa36c8718a124bd47483b945b2e965e"
     },
     {
       "path": "tools/native_dependency_inventory.py",
@@ -1149,20 +1191,20 @@
   ],
   "findings": [
     {
-      "id": "1f10d8e9cf545232",
+      "id": "cb717f7933d4d4d8",
       "code": "POTENTIAL_UNLOGGED_CHANGES",
       "severity": "review",
       "path": "PROJECT_LOG.md",
-      "observation": "62 implementation/config paths changed since this log's last commit; examples: .github/workflows/ci.yml, .github/workflows/windows-approved-setup.yml, .github/workflows/windows-cross-version-upgrade.yml, .github/workflows/windows-package-smoke.yml, shiftme/__main__.py, shiftme/about.py",
+      "observation": "67 implementation/config paths changed since this log's last commit; examples: .github/workflows/ci.yml, .github/workflows/living-worlds-intake-readback.yml, .github/workflows/windows-approved-setup.yml, .github/workflows/windows-cross-version-upgrade.yml, .github/workflows/windows-package-smoke.yml, shiftme/__main__.py",
       "recommendation": "Inspect diffs and reconcile only meaningful decisions/results in the canonical log",
       "state": "REVIEW_REQUIRED"
     },
     {
-      "id": "7656b8c3a4acf04e",
+      "id": "2d26cd97df250801",
       "code": "POTENTIAL_UNLOGGED_CHANGES",
       "severity": "review",
       "path": "docs/INFRASTRUCTURE_AUDIT.md",
-      "observation": "117 implementation/config paths changed since this log's last commit; examples: .gitattributes, .github/workflows/ci.yml, .github/workflows/windows-approved-setup.yml, .github/workflows/windows-cross-version-upgrade.yml, .github/workflows/windows-native-runtime.yml, .github/workflows/windows-package-smoke.yml",
+      "observation": "122 implementation/config paths changed since this log's last commit; examples: .gitattributes, .github/workflows/ci.yml, .github/workflows/living-worlds-intake-readback.yml, .github/workflows/windows-approved-setup.yml, .github/workflows/windows-cross-version-upgrade.yml, .github/workflows/windows-native-runtime.yml",
       "recommendation": "Inspect diffs and reconcile only meaningful decisions/results in the canonical log",
       "state": "REVIEW_REQUIRED"
     }
