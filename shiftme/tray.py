@@ -116,6 +116,7 @@ class NativeTray:
         user=c.WinDLL("user32",use_last_error=True)
         kernel=c.WinDLL("kernel32",use_last_error=True)
         shell=c.WinDLL("shell32",use_last_error=True)
+        wts=c.WinDLL("wtsapi32",use_last_error=True)
         H=w.HANDLE
         L=c.c_ssize_t
         PROC=c.WINFUNCTYPE(L,w.HWND,w.UINT,w.WPARAM,w.LPARAM)
@@ -153,6 +154,8 @@ class NativeTray:
         menu_destroy=bind(user,"DestroyMenu",(H,),w.BOOL)
         cursor=bind(user,"GetCursorPos",(c.POINTER(w.POINT),),w.BOOL)
         foreground=bind(user,"SetForegroundWindow",(w.HWND,),w.BOOL)
+        session_register=bind(wts,"WTSRegisterSessionNotification",(w.HWND,w.DWORD),w.BOOL)
+        session_unregister=bind(wts,"WTSUnRegisterSessionNotification",(w.HWND,),w.BOOL)
         taskbar=bind(user,"RegisterWindowMessageW",(w.LPCWSTR,),w.UINT)("TaskbarCreated")
         set_timer=bind(user,"SetTimer",(w.HWND,c.c_size_t,w.UINT,c.c_void_p),c.c_size_t)
         kill_timer=bind(user,"KillTimer",(w.HWND,c.c_size_t),w.BOOL)
@@ -195,7 +198,7 @@ class NativeTray:
                     post(hwnd,0x0010,0,0)
         @PROC
         def wndproc(hwnd,msg,wp,lp):
-            nonlocal close_pending
+            nonlocal close_pending,session_registered
             try:
                 if msg==callback:
                     if lp==0x0203: self.events.put(("open",None))
@@ -204,6 +207,9 @@ class NativeTray:
                 if msg==0x0218 and wp in (7,18):
                     self.events.put(("system-resume",None))
                     return 1
+                if msg==0x02B1 and wp==8:  # WTS_SESSION_UNLOCK
+                    self.events.put(("session-unlock",None))
+                    return 0
                 if msg==0x007E:
                     self.events.put(("display-change",None))
                     return 0
@@ -226,6 +232,9 @@ class NativeTray:
                         destroy(hwnd)
                     return 0
                 if msg==0x0002:
+                    if session_registered:
+                        session_unregister(hwnd)
+                        session_registered=False
                     if registration is not None:
                         registration.close()
                     quitmsg(0); return 0
@@ -239,11 +248,15 @@ class NativeTray:
             destroy_icon(icon)
             raise c.WinError(error)
         hwnd=None
+        session_registered=False
         try:
             hwnd=create(0,name,"ShiftMe tray",0,0,0,0,0,None,None,module,None)
             if not hwnd: raise c.WinError(c.get_last_error())
             self._hwnd=hwnd; nid.hwnd=hwnd
             if self._closing.is_set(): return
+            # Current session only; optional when Terminal Services is not ready.
+            # Resume/display notifications and timer reconciliation remain active.
+            session_registered=bool(session_register(hwnd,0))
             def arm(seconds):
                 if not set_timer(hwnd,retry_timer,seconds*1000,None):
                     raise OSError("No se pudo programar la recuperación de bandeja.")
@@ -264,6 +277,8 @@ class NativeTray:
         finally:
             if registration is not None:
                 registration.close()
+            if hwnd and session_registered:
+                session_unregister(hwnd)
             if hwnd: destroy(hwnd)
             unregister(name,module)
             destroy_icon(icon)

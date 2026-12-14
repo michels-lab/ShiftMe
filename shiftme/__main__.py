@@ -13,6 +13,7 @@ from .windows import apply_wallpaper,primary_display_size
 import os
 import json
 from .runtime import RuntimeScheduler,TickPlan,TICK_SECONDS
+from .native_events import NativeEventBatch,EVENTS as NATIVE_EVENTS,BATCH_MS
 from .wallpaper_engine import (JobSlot,PreviewRequest,ApplyRequest,render_preview,apply_request)
 from .runtime_diagnostics import Journal,export_report
 from .display import DisplayAdapter
@@ -89,6 +90,8 @@ class App:
         self.background_requested=background
         self.closing=False
         self._tray_after=None
+        self._native_after=None
+        self._native_batch=NativeEventBatch()
         self._timer_after=None
         self._activation_after=None
         self._preview_after=None
@@ -816,15 +819,8 @@ class App:
                     self.hide_button.configure(state="disabled")
                     self.show()
                     self.status.set("Bandeja no disponible: "+(detail or "se detuvo"))
-                elif event in ("system-resume","display-change"):
-                    self.journal.record("native-resume" if event=="system-resume" else "native-display-change",self.settings)
-                    self.reconcile_display()
-                    if event=="system-resume": self.updates.maybe_auto()
-                    if event=="display-change": self.show_preview()
-                    # Reconcile promptly on the GUI thread; coalesce repeated native events.
-                    if self.timer_enabled and self.settings.automatic and self._timer_after is not None:
-                        self.window.after_cancel(self._timer_after)
-                        self._timer_after=self.window.after_idle(self.tick)
+                elif event in NATIVE_EVENTS:
+                    self.queue_native_reconcile(event)
                 elif event=="open": self.show()
                 elif event=="pause": self.pause()
                 elif event=="resume": self.resume()
@@ -834,6 +830,34 @@ class App:
                         return
         except Empty:
             pass
+
+    def queue_native_reconcile(self,event):
+        if self.closing or self._exit_pending:
+            return
+        if self._native_batch.receive(event):
+            # Fence stale work immediately; no new timer transaction begins
+            # until the bounded batch settles. Further notifications share it.
+            self.reconcile_display()
+            self._native_after=self.window.after(BATCH_MS,self.flush_native_reconcile)
+
+    def flush_native_reconcile(self):
+        if self._native_after is not None:
+            self.window.after_cancel(self._native_after)
+            self._native_after=None
+        events=self._native_batch.take()
+        if not events or self.closing or self._exit_pending:
+            return
+        labels={"system-resume":"native-resume","session-unlock":"native-session-unlock",
+                "display-change":"native-display-change"}
+        for event in events:
+            self.journal.record(labels[event],self.settings)
+        if "system-resume" in events:
+            self.updates.maybe_auto()
+        if "display-change" in events or "session-unlock" in events:
+            self.show_preview()
+        if self.timer_enabled and self.settings.automatic and self._timer_after is not None:
+            self.window.after_cancel(self._timer_after)
+            self._timer_after=self.window.after_idle(self.tick)
 
     def poll_activation(self):
         if self.closing:
@@ -887,6 +911,10 @@ class App:
         if self.closing:
             return
         self._exit_pending=True
+        if self._native_after is not None:
+            self.window.after_cancel(self._native_after)
+            self._native_after=None
+        self._native_batch.take()
         self._invalidate_wallpaper()
         self._preview_generation+=1
         self._preview_pending=None
@@ -1285,7 +1313,7 @@ class App:
                         not self.settings.automatic or self.settings.schedule.phase(now)!=request.phase):
                     self._invalidate_wallpaper()
                 return
-            if self._archive_active or self._manual_pending:
+            if self._archive_active or self._manual_pending or self._native_batch.pending:
                 return
             if self.settings.display_mode!="system":
                 self._start_geometry()
