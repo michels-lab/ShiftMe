@@ -10,6 +10,8 @@ import tempfile
 import time
 from tools.windows_package_smoke import user,ENUM,capture,sha,title
 from tools.windows_installed_smoke import launch
+from shiftme.install_lifecycle import setup_active
+from tools.windows_packaged_startup import mutex_present
 
 user.EnumChildWindows.argtypes=(w.HWND,ENUM,w.LPARAM)
 user.EnumChildWindows.restype=w.BOOL
@@ -74,6 +76,40 @@ def click(hwnd):
     user.mouse_event(2,0,0,0,0)
     user.mouse_event(4,0,0,0,0)
     time.sleep(.3)
+
+def cancel_wizard(hwnd, process):
+    click(wait(lambda:button(hwnd,{"cancel","cancelar"})))
+    def confirmation():
+        for h in top("#32770"):
+            b=button(h,{"yes","sí","si","ok","aceptar"})
+            if b:
+                return b
+        return None
+    click(wait(confirmation,10))
+    process.wait(timeout=30)
+    wait(lambda:not setup_active(),10)
+
+
+def verify_installed_setup_exclusion(setup,exe,target,env):
+    """Actual second Setup owns the mutex; the installed EXE must not start."""
+    if setup_active() or mutex_present() or top("TWizardForm"):
+        raise RuntimeError("Existing Setup/app instance")
+    p=subprocess.Popen([str(setup),"/LANG=english","/NORESTART","/SP-","/DIR="+str(target)],env=env)
+    try:
+        hwnd=wait(lambda:(top("TWizardForm") or [None])[0])
+        if not setup_active():
+            raise RuntimeError("Real Setup did not own its lifecycle guard")
+        rival=subprocess.run([str(exe),"--background"],cwd=exe.parent,env=env,timeout=20)
+        if rival.returncode!=1 or mutex_present():
+            raise RuntimeError("Installed app started during real Setup")
+        cancel_wizard(hwnd,p)
+        if not exe.is_file() or setup_active():
+            raise RuntimeError("Cancel changed installed app or leaked Setup guard")
+        return True
+    finally:
+        if p.poll() is None:
+            p.kill(); p.wait(timeout=10)
+
 
 def known_folder(identifier):
     from uuid import UUID
@@ -177,6 +213,8 @@ def exercise(setup,lang,out,digest,folder,*,install=False,desktop_shortcut=False
     p=subprocess.Popen([str(setup),"/LANG="+lang,"/NORESTART","/DIR="+str(target)],env=env)
     try:
         hwnd=wait(lambda: (top("TWizardForm") or [None])[0])
+        if not setup_active():
+            raise RuntimeError("Actual Setup lifecycle guard missing")
         next_labels={"next >","next","siguiente >","siguiente"}
         nxt=wait(lambda:button(hwnd,next_labels))
         if user.IsWindowEnabled(nxt):
@@ -252,6 +290,7 @@ def exercise(setup,lang,out,digest,folder,*,install=False,desktop_shortcut=False
                     raise RuntimeError("Unchecked taskbar instructions unexpectedly opened")
                 # Launch the actual accepted interactive installation, not a bundle.
                 installed_shot=launch(exe,env,out,"wizard-"+lang,digest)
+                guard_verified=verify_installed_setup_exclusion(setup,exe,target,env) if lang=="english" else False
             finally:
                 rc=subprocess.run([str(uninstall),"/VERYSILENT","/SUPPRESSMSGBOXES","/NORESTART"],env=env,timeout=120).returncode
                 if rc!=0:
@@ -261,18 +300,9 @@ def exercise(setup,lang,out,digest,folder,*,install=False,desktop_shortcut=False
                     "desktop_shortcut_selected":desktop_shortcut,"desktop_shortcut_verified":True,
                     "start_menu_shortcut_verified":True,"taskbar_help_offer":offer[2],
                     "taskbar_help_evidence":offer[3],"taskbar_help_default_did_not_open":True,
-                    "uninstall":True,"screenshots":[shot1,shot2,*task_shots,shot3,installed_shot]}
+                    "uninstall":True,"installed_setup_exclusion_verified":guard_verified,"screenshots":[shot1,shot2,*task_shots,shot3,installed_shot]}
         # Cancel before copying, verify absence of target program.
-        cancel=wait(lambda:button(hwnd,{"cancel","cancelar"}))
-        click(cancel)
-        def confirmation():
-            for h in top("#32770"):
-                b=button(h,{"yes","sí","si","ok","aceptar"})
-                if b:
-                    return b
-            return None
-        click(wait(confirmation,10))
-        p.wait(timeout=30)
+        cancel_wizard(hwnd,p)
         if (target/"ShiftMe.exe").exists():
             raise RuntimeError("Files copied after cancellation")
         return {"language":lang,"full_text_match":True,"decline_blocked":True,"accept_enables_next":True,"cancel_no_copy":True,"screenshots":[shot1,shot2]}

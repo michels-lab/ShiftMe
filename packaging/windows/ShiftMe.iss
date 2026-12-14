@@ -26,6 +26,7 @@ DisableDirPage=yes
 UsePreviousAppDir=no
 LicenseFile=..\..\LICENSE.txt
 AppMutex=Local\MichelLab.ShiftMe.InstallGuard.v1
+SetupMutex=Local\MichelLab.ShiftMe.SetupGuard.v1
 CloseApplications=no
 RestartApplications=no
 SetupIconFile=..\..\build\product-brand\ShiftMe.ico
@@ -67,6 +68,11 @@ end;
 function PrepareToInstall(var NeedsRestart: Boolean): String;
 begin
   Result := '';
+  if CheckForMutexes('Local\MichelLab.ShiftMe.InstallGuard.v1') then
+  begin
+    Result := 'Close ShiftMe before continuing installation.';
+    Exit;
+  end;
   if Overlaps(ExpandConstant('{app}'), ExpandConstant('{localappdata}\ShiftMe')) then
     Result := 'Installation directory must not overlap the ShiftMe user profile.';
 end;
