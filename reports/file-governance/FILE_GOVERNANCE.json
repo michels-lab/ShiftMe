@@ -1,9 +1,9 @@
 {
   "schema_version": 1,
   "audit_kind": "deterministic_full_tracked_tree",
-  "tracked_files_total": 176,
-  "classified_files_total": 171,
-  "docs_content_inspected": 12,
+  "tracked_files_total": 177,
+  "classified_files_total": 172,
+  "docs_content_inspected": 13,
   "large_docs_skipped": 0,
   "excluded_reports": 5,
   "roles": {
@@ -12,7 +12,7 @@
     "bitacora": 1,
     "build_script": 1,
     "config": 8,
-    "document": 9,
+    "document": 10,
     "index": 2,
     "source": 70,
     "test": 52,
@@ -23,8 +23,8 @@
     "POTENTIAL_UNLOGGED_CHANGES": 2
   },
   "finding_total": 2,
-  "inventory_fingerprint": "ecdc2f6e7d1bc0582b4f9fde96dee0dabff276314d50ca9d41db74bc88465565",
-  "evidence_fingerprint": "de876e1772e69fa578bd1eb191d43aca40f261558c752b132aba6d2a5f2ce3c9",
+  "inventory_fingerprint": "24c10ed9780d47484339ff73ef1ddfd4f73fbe59028f975d2b4b8b5af1a100dc",
+  "evidence_fingerprint": "8b77f3ecc612387df1f2088e5b01a65d9442e92c1a0739c62ab2e469c3b0034a",
   "files": [
     {
       "path": ".gitattributes",
@@ -171,7 +171,7 @@
       "role": "config",
       "purpose": "machine-readable configuration",
       "certainty": "rule",
-      "blob": "64562572bcd3e668d148250c4cb40924fd92b72e"
+      "blob": "6aa67ee8e97b1b71950aed00a638beb66b8b7df7"
     },
     {
       "path": ".michelslab/project.yml",
@@ -220,7 +220,7 @@
       "role": "bitacora",
       "purpose": "technical/audit change history",
       "certainty": "rule",
-      "blob": "2d4702cc7f0773189b414a54c60d451d3bb43cb3"
+      "blob": "8e58e5887ffd4ad7bcea5a9f992dbea025e484bd"
     },
     {
       "path": "README.md",
@@ -307,6 +307,13 @@
       "blob": "6f4b9007d11b473cb128d8f071a0179fb863a05a"
     },
     {
+      "path": "docs/LIVING_WORLDS_HANDOFF.md",
+      "role": "document",
+      "purpose": "manual/decision/report/historical note",
+      "certainty": "inferred",
+      "blob": "98b76a9751628b446cc049b7f7786d993b0da273"
+    },
+    {
       "path": "docs/LIVING_WORLDS_INTAKE_BRIDGE.md",
       "role": "document",
       "purpose": "manual/decision/report/historical note",
@@ -318,7 +325,7 @@
       "role": "document",
       "purpose": "manual/decision/report/historical note",
       "certainty": "inferred",
-      "blob": "9f7e33d634369e382ce03ae49754d186833a885f"
+      "blob": "fbc9d272800e3a3582f34c06e74ddcd91bdf18c4"
     },
     {
       "path": "docs/WINDOWS_PACKAGING.md",
@@ -1226,11 +1233,11 @@
   ],
   "findings": [
     {
-      "id": "d822212ac86f68f9",
+      "id": "a64e8a6ae6801799",
       "code": "POTENTIAL_UNLOGGED_CHANGES",
       "severity": "review",
       "path": "PROJECT_LOG.md",
-      "observation": "13 implementation/config paths changed since this log's last commit; examples: .github/workflows/living-worlds-intake-readback.yml, shiftme/__main__.py, shiftme/collection_export.py, shiftme/collection_import.py, shiftme/collection_review.py, shiftme/collection_share.py",
+      "observation": "4 implementation/config paths changed since this log's last commit; examples: shiftme/__main__.py, shiftme/collection_export.py, shiftme/collection_share.py, tests/test_collection_export.py",
       "recommendation": "Inspect diffs and reconcile only meaningful decisions/results in the canonical log",
       "state": "REVIEW_REQUIRED"
     },
