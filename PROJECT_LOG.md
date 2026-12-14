@@ -190,3 +190,8 @@ Master [#217](https://github.com/michels-lab/Michel-Software-Standards/pull/217)
 ## 2026-12-10 — Six-phase interactive Windows preview candidate
 
 40% (4/10) unchanged. Isolated branch `feat/windows-phase-preview-controls` from `e00673c7e1e99bc0b5f67e85dcdf718b3765a138`: current-phase following, next transition countdown (including wrap), explicit paused one-off application of a selected phase/collection/display mode without preference promotion, and accurate anonymous session journal outcomes. Incomplete historical collections, live/persisted automatic mode and changed settings block one-off application. Source/Tk regression tests added; no hosted result, merge, physical acceptance, legal clearance or release claimed at creation. Existing production signer/feed and redistribution gates remain.
+
+
+## 2026-12-14 — Living Worlds original intake candidate
+
+40% (4/10 recorded), unchanged pending milestone evidence. Baseline source 67c00a8bb1cb4b0b36c75069729e3512f13f2c0d: five hosted push runs observed success (49081637482, 49081637478, 49081637511, 49081637492, 49081637469); current main f8b0f530a6795486a6305b4583868fcc6dc538a0 is its report checkpoint. New isolated candidate automates explicit selected phase folder intake, content-addressed original ZIP including partial worlds, canonical audit, native preview packs/lots and independent receipt readback; rejects ambiguous, duplicate and unassigned originals and never writes official art or profile. Synthetic regression suite added. Local Git DNS unavailable; hosted exact candidate CI required. No new original artwork, remote binary backup, approval, stable release or Android work claimed. Central progress remains to reconcile after candidate validation.
