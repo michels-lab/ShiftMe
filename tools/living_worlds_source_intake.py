@@ -71,7 +71,11 @@ def intake(source, destination, *, provenance, lot_bytes=DEFAULT_LOT_BYTES):
                     if total > MAX_TOTAL:
                         raise ValueError("Selected originals exceed capacity")
                     member = ident + "/" + path.name
-                    archive.writestr(member, data)
+                    # Fixed ZIP metadata makes the backup content-addressed across runs.
+                    entry = zipfile.ZipInfo(member, date_time=(1980, 1, 1, 0, 0, 0))
+                    entry.create_system = 3
+                    entry.external_attr = 0o100644 << 16
+                    archive.writestr(entry, data, compress_type=zipfile.ZIP_STORED)
                     phases[phase] = {"status": "visual_candidate", "zip": BACKUP,
                                      "path": member, "sha256": info["sha256"],
                                      "size": info["dimensions"]}
@@ -122,7 +126,7 @@ def verify_intake(root, *, expected_receipt_sha=None):
     if expected_receipt_sha is not None and digest != expected_receipt_sha:
         raise ValueError("Intake receipt digest mismatch")
     receipt = json.loads(raw, object_pairs_hook=art.unique_object)
-    if (type(receipt.get("schema")) is not int or receipt["schema"] != 1
+    if (not isinstance(receipt, dict) or type(receipt.get("schema")) is not int or receipt["schema"] != 1
             or receipt.get("status") != "preview_only_not_official"
             or receipt.get("remote_backup_verified") is not False):
         raise ValueError("Invalid intake receipt")
@@ -153,7 +157,10 @@ def verify_intake(root, *, expected_receipt_sha=None):
             if art.sha(archive.read(member)) != expected[member.filename]:
                 raise ValueError("Original backup member mismatch")
     delivery = root / "delivery"
-    result = verify(delivery, expected_manifest_sha=receipt["delivery_manifest_sha256"])
+    delivery_digest = receipt["delivery_manifest_sha256"]
+    if not isinstance(delivery_digest, str) or not art.SHA.fullmatch(delivery_digest):
+        raise ValueError("Invalid delivery manifest digest")
+    result = verify(delivery, expected_manifest_sha=delivery_digest)
     from tools.living_worlds_batch_verify import MANIFEST_LIMIT
     manifest = json.loads(art.bounded(delivery / "manifest.json", MANIFEST_LIMIT),
                           object_pairs_hook=art.unique_object)
@@ -190,7 +197,7 @@ def main(argv=None):
         print("PREVIEW_INTAKE_COMPLETE", output)
         print("RECEIPT_SHA256", art.sha_file(output / "receipt.json"))
         return 0
-    except (ValueError, OSError, TypeError, KeyError, zipfile.BadZipFile) as exc:
+    except (ValueError, OSError, TypeError, KeyError, AttributeError, zipfile.BadZipFile) as exc:
         print("INTAKE_BLOCKED:", exc)
         return 1
 
