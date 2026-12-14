@@ -104,3 +104,34 @@ class UpdateInstallTests(unittest.TestCase):
                 self.prepare()
         self.assertTrue(self.backup.is_file())
         self.assertEqual(list((self.root/"update-staging").iterdir()),[])
+
+
+    def test_download_and_local_use_same_signature_backup_and_cleanup(self):
+        from unittest.mock import patch
+        def download(dest,release,progress):
+            dest.write_bytes(RAW)
+        with patch("shiftme.update_install.download_candidate",side_effect=download) as fetch:
+            with self.assertRaises(ValueError):
+                prepare(self.root,self.release,None,self.backup)
+            fetch.assert_not_called()
+            with self.assertRaises(ValueError):
+                prepare(self.root,self.release,None,self.backup,signer_pin=PIN,signature=lambda _:"b"*64)
+            self.assertFalse(self.backup.exists())
+            self.assertEqual(list((self.root/"update-staging").iterdir()),[])
+            p=prepare(self.root,self.release,None,self.backup,signer_pin=PIN,signature=lambda _:PIN,identity=lambda _:("ShiftMe","0.3.0.0"))
+            self.assertEqual(fetch.call_count,2)
+            self.assertEqual(p.installer.read_bytes(),RAW)
+            self.assertTrue(self.backup.is_file())
+            discard(self.root,p)
+            self.assertTrue(self.backup.is_file())
+
+    def test_interrupted_download_never_creates_backup_or_leaves_staging(self):
+        from unittest.mock import patch
+        def broken(dest,release,progress):
+            dest.write_bytes(RAW[:2])
+            raise OSError("fixture interruption")
+        with patch("shiftme.update_install.download_candidate",side_effect=broken):
+            with self.assertRaises(OSError):
+                prepare(self.root,self.release,None,self.backup,signer_pin=PIN)
+        self.assertFalse(self.backup.exists())
+        self.assertEqual(list((self.root/"update-staging").iterdir()),[])

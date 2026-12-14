@@ -143,3 +143,44 @@ class UpdateUIRuntime(unittest.TestCase):
                 else: window.destroy()
                 del app,window
                 gc.collect()
+
+
+    def test_explicit_download_choice_requires_confirmation_and_no_local_file(self):
+        import tkinter as tk
+        from unittest.mock import patch
+        from shiftme.__main__ import App
+        from shiftme.updates import Release,RELEASES
+        with tempfile.TemporaryDirectory() as tmp:
+            root=Path(tmp)
+            window=tk.Tk()
+            app=None
+            try:
+                app=App(window,root,adapter=lambda _:None,start_timer=False)
+                update=Release("available","0.3.0",RELEASES+"/tag/v0.3.0","ShiftMe-Setup.exe","a"*64,1048576)
+                app.updates.result=update
+                app.updates.open()
+                self.assertEqual(str(app.updates.download_button.cget("state")),"disabled")
+                prepared=object()
+                with patch("shiftme.update_ui.SIGNER_SHA256","b"*64), \
+                     patch("shiftme.__main__.filedialog.askopenfilename") as local, \
+                     patch("shiftme.__main__.filedialog.asksaveasfilename",return_value="fixture.shiftmelibrary"), \
+                     patch("shiftme.__main__.messagebox.askyesno",side_effect=[False,True,False]) as confirm, \
+                     patch("shiftme.__main__.prepare_update",return_value=prepared) as prepare, \
+                     patch("shiftme.__main__.discard_update") as discard, \
+                     patch.object(app,"run_archive_job",side_effect=lambda operation,**kw:operation(None)):
+                    app.updates.render()
+                    self.assertEqual(str(app.updates.download_button.cget("state")),"normal")
+                    app.updates.download_button.invoke()
+                    prepare.assert_not_called()
+                    app.updates.open()
+                    app.updates.download_button.invoke()
+                    prepare.assert_called_once_with(root,update,None,"fixture.shiftmelibrary",progress=None)
+                    discard.assert_called_once_with(root,prepared)
+                    local.assert_not_called()
+                    self.assertIn("1.0 MiB",confirm.call_args_list[0].args[1])
+                self.assertFalse(app.closing)
+            finally:
+                if app is not None: close_app(app)
+                else: window.destroy()
+                del app,window
+                gc.collect()
