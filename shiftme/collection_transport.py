@@ -165,12 +165,25 @@ def inspect_selection(paths, *, progress=None):
     return CollectionSelection(paths, digests, previews, labels)
 
 
-def add_selection(root, selection, expected, *, progress=None):
+def selected_indices(indices, count):
+    """Canonical, nonempty set of explicitly reviewed package positions."""
+    if type(count) is not int or not 1 <= count <= MAX_THEMES:
+        raise ValueError("Selección de paquetes inválida.")
+    if indices is None:
+        return tuple(range(count))
+    indices = tuple(indices)
+    if (not indices or any(type(i) is not int or not 0 <= i < count for i in indices)
+            or len(set(indices)) != len(indices)):
+        raise ValueError("Selecciona al menos un paquete válido, sin duplicados.")
+    return tuple(sorted(indices))
+
+
+def add_selection(root, selection, expected, *, indices=None, progress=None):
     if not isinstance(selection, CollectionSelection) or not selection.previews:
         raise ValueError("Confirma primero la vista previa de los paquetes.")
+    chosen = selected_indices(indices, len(selection.previews))
     with _materialize(selection.paths, progress, selection.lot_digests) as (files, _, labels):
         if labels != selection.labels or len(files) != len(selection.previews):
             raise ValueError("La selección cambió después de la vista previa.")
-        requests = tuple((path, preview.archive_sha256)
-                         for path, preview in zip(files, selection.previews))
+        requests = tuple((files[i], selection.previews[i].archive_sha256) for i in chosen)
         return add_collections(root, requests, expected, progress=progress)
