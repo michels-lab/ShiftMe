@@ -4,6 +4,7 @@ No guesses about phase assignment, no generation, approval or remote-backup clai
 Input folders and original bytes are read-only; the entire output is staged.
 """
 import argparse
+import json
 from pathlib import Path
 import re
 import zipfile
@@ -15,6 +16,7 @@ from tools.living_worlds_batch import build, selection, DEFAULT_LOT_BYTES
 from tools.living_worlds_batch_verify import verify
 
 BACKUP = "selected-originals.zip"
+RECEIPT_LIMIT = 128 * 1024
 
 
 def intake(source, destination, *, provenance, lot_bytes=DEFAULT_LOT_BYTES):
@@ -76,6 +78,14 @@ def intake(source, destination, *, provenance, lot_bytes=DEFAULT_LOT_BYTES):
                 rows.append({"world": name, "phases": phases, "missing": missing})
         if backup.stat().st_size > MAX_TOTAL:
             raise ValueError("Backup exceeds supported archive capacity")
+        backup_sha = art.sha_file(backup)
+        backup_name = "selected-originals-" + backup_sha + ".zip"
+        backup.rename(stage / backup_name)
+        backup = stage / backup_name
+        for row in rows:
+            for item in row["phases"].values():
+                if item["status"] == "visual_candidate":
+                    item["zip"] = backup_name
         missing = sum(len(row["missing"]) for row in rows)
         counts = {"world_count": len(rows), "target": len(rows)*len(PHASES),
                   "candidate_count": len(rows)*len(PHASES)-missing,
@@ -86,7 +96,6 @@ def intake(source, destination, *, provenance, lot_bytes=DEFAULT_LOT_BYTES):
         _, verified_counts, audit_sha = selection(audit, stage)
         if verified_counts != counts:
             raise ValueError("Captured audit readback mismatch")
-        backup_sha = art.sha_file(backup)
         delivery = build(audit, stage, stage / "delivery", lot_bytes=lot_bytes)
         delivery_sha = art.sha_file(delivery / "manifest.json")
         readback = verify(delivery, expected_manifest_sha=delivery_sha)
@@ -95,11 +104,68 @@ def intake(source, destination, *, provenance, lot_bytes=DEFAULT_LOT_BYTES):
                 or art.sha_file(backup) != backup_sha or art.sha_file(audit) != audit_sha):
             raise ValueError("Intake delivery readback mismatch")
         receipt = {"schema": 1, "status": "preview_only_not_official",
-                   "provenance": provenance, "backup_sha256": backup_sha,
+                   "provenance": provenance, "backup_file": backup_name, "backup_sha256": backup_sha,
                    "audit_sha256": audit_sha, "delivery_manifest_sha256": delivery_sha,
                    "remote_backup_verified": False, **counts}
-        (stage / "receipt.json").write_bytes(art.json_bytes(receipt))
+        raw = art.json_bytes(receipt)
+        (stage / "receipt.json").write_bytes(raw)
+        verify_intake(stage, expected_receipt_sha=art.sha(raw))
     return destination
+
+
+
+def verify_intake(root, *, expected_receipt_sha=None):
+    """Check the original ZIP (including incomplete worlds), audit and delivery."""
+    root = art.checked_path(root)
+    raw = art.bounded(root / "receipt.json", RECEIPT_LIMIT)
+    digest = art.sha(raw)
+    if expected_receipt_sha is not None and digest != expected_receipt_sha:
+        raise ValueError("Intake receipt digest mismatch")
+    receipt = json.loads(raw, object_pairs_hook=art.unique_object)
+    if (type(receipt.get("schema")) is not int or receipt["schema"] != 1
+            or receipt.get("status") != "preview_only_not_official"
+            or receipt.get("remote_backup_verified") is not False):
+        raise ValueError("Invalid intake receipt")
+    art.text_field(receipt["provenance"], 2000)
+    backup_sha = receipt["backup_sha256"]
+    if not isinstance(backup_sha, str) or not art.SHA.fullmatch(backup_sha):
+        raise ValueError("Invalid original backup digest")
+    filename = "selected-originals-" + backup_sha + ".zip"
+    if receipt["backup_file"] != filename:
+        raise ValueError("Invalid original backup name")
+    if {p.name for p in root.iterdir()} != {filename, "audit.json", "receipt.json", "delivery"}:
+        raise ValueError("Unexpected intake inventory")
+    backup = art.checked_path(root / filename)
+    if not backup.is_file() or backup.stat().st_size > MAX_TOTAL or art.sha_file(backup) != backup_sha:
+        raise ValueError("Original backup digest mismatch")
+    rows, counts, audit_sha = selection(root / "audit.json", root)
+    if audit_sha != receipt["audit_sha256"] or any(
+            type(receipt.get(k)) is not int or receipt[k] != v for k,v in counts.items()):
+        raise ValueError("Intake audit receipt mismatch")
+    # Enforce exact backup inventory, including selected partial worlds.
+    expected = {entry["source_name"]: entry["sha256"]
+                for _,_,entries,_,_ in rows for entry in entries.values()}
+    with zipfile.ZipFile(backup) as archive:
+        members = archive.infolist()
+        if len(members) != len(expected) or {m.filename for m in members} != set(expected):
+            raise ValueError("Original backup inventory mismatch")
+        for member in members:
+            if art.sha(archive.read(member)) != expected[member.filename]:
+                raise ValueError("Original backup member mismatch")
+    delivery = root / "delivery"
+    result = verify(delivery, expected_manifest_sha=receipt["delivery_manifest_sha256"])
+    from tools.living_worlds_batch_verify import MANIFEST_LIMIT
+    manifest = json.loads(art.bounded(delivery / "manifest.json", MANIFEST_LIMIT),
+                          object_pairs_hook=art.unique_object)
+    if (manifest["audit_sha256"] != audit_sha
+            or any(manifest[k] != v for k,v in counts.items())
+            or len(manifest["worlds"]) != len(rows)):
+        raise ValueError("Delivery is not bound to this audit")
+    for actual, (ident,name,entries,_,missing) in zip(manifest["worlds"],rows):
+        if (actual["id"],actual["name"],actual["images"],actual["missing"]) != (ident,name,entries,missing):
+            raise ValueError("Delivery world selection mismatch")
+    return {"receipt_sha256": digest, "receipt_pinned": expected_receipt_sha is not None,
+            "backup_sha256": backup_sha, **counts, "lots": result["lots"]}
 
 
 def main(argv=None):
