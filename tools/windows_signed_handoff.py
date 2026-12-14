@@ -84,12 +84,34 @@ def main():
                 # Test-only arguments: execute the protected real installer
                 # against isolated paths without a human in the hosted runner.
                 return subprocess.Popen(argv+["/VERYSILENT","/SUPPRESSMSGBOXES","/NORESTART","/SP-","/TASKS=",f"/DIR={install}",f"/LOG={out/'signed-install.log'}"],env=env,**kwargs)
-            process=handoff(root,prepared,signer_pin=a.pin,current="0.1.0",launch=launch_setup)
-            try:
-                if process.wait(timeout=180)!=0 or len(launches)!=1:
-                    raise RuntimeError("Actual protected signed Setup failed")
-            finally:
-                if process.poll() is None: process.kill(); process.wait(timeout=10)
+            # The production handoff owns the app lock through process exit.
+            # A test-only wait wrapper bounds the silent fixture execution.
+            from shiftme.locking import exclusive,BusyError
+            from tools.windows_packaged_startup import mutex_present
+            class HostedProcess:
+                def __init__(self,process):
+                    self.process=process
+                def wait(self):
+                    try:
+                        try:
+                            with exclusive(root/"app.lock"):
+                                raise RuntimeError("Competing app acquired the update-owned lock")
+                        except BusyError:
+                            proof["checks"].append("UPDATE_LIFETIME_APP_LOCK_HELD")
+                        if mutex_present():
+                            raise RuntimeError("Updater incorrectly advertised app presence")
+                        return self.process.wait(timeout=180)
+                    finally:
+                        if self.process.poll() is None:
+                            self.process.kill()
+                            self.process.wait(timeout=10)
+            def guarded_launch(argv,**kwargs):
+                return HostedProcess(launch_setup(argv,**kwargs))
+            code=handoff(root,prepared,signer_pin=a.pin,current="0.1.0",launch=guarded_launch)
+            if code!=0 or len(launches)!=1:
+                raise RuntimeError("Actual protected signed Setup failed")
+            with exclusive(root/"app.lock"):
+                proof["checks"].append("UPDATE_LIFETIME_APP_LOCK_RELEASED")
             proof["exact_installed_tree"]=installed_files(install,build["bundle"],build["installed_static"])
             print("SIGNED_EXACT_INSTALLED_TREE_PASS",proof["exact_installed_tree"],flush=True)
             exe=install/"ShiftMe.exe"

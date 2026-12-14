@@ -127,8 +127,11 @@ def protect_executable(path):
         close(handle)
 
 def handoff(root,prepared,*,signer_pin=SIGNER_SHA256,signature=authenticode,identity=installer_identity,protect=protect_executable,launch=subprocess.Popen,current=__version__):
-    """Called only after the app has closed normally and released installer mutex.
-    A successful return means installer process launched, NOT update installed.
+    """Wait for interactive Setup under exclusive app ownership.
+
+    A returned exit code describes the installer process only; it does not
+    prove that the new executable or its profile has been accepted. The
+    independent backup is retained. No production pin is supplied here.
     """
     eligible(prepared.release,signer_pin,current)
     root=Path(root).resolve(strict=True)
@@ -137,14 +140,17 @@ def handoff(root,prepared,*,signer_pin=SIGNER_SHA256,signature=authenticode,iden
     folder=safe_dir(path.parent)
     if folder.parent!=cache or not folder.name.startswith("candidate-") or path.name!=prepared.release.asset_name or path.is_symlink():
         raise ValueError("Unexpected staged installer path")
-    with exclusive(root/"app.lock"), exclusive(root/"settings.lock"):
-        current=load_settings(root)
-        if verified_source_identity(root,current)!=prepared.profile_identity:
-            raise ValueError("Profile changed since backup; prepare again")
-        archived,_,digest,archived_identity=inspect_library(prepared.backup,with_receipt=True,with_identity=True)
-        if digest!=prepared.backup_sha256 or archived!=current or archived_identity!=prepared.profile_identity:
-            raise ValueError("Backup changed; prepare again")
-        with protect(path):
-            verify_installer(path,prepared.release,signer_pin=signer_pin,signature=signature,identity=identity)
-            # Interactive Windows Setup owns the final confirmation and install.
-            return launch([str(path)],cwd=str(folder),shell=False)
+    with exclusive(root/"app.lock"):
+        with exclusive(root/"settings.lock"):
+            profile=load_settings(root)
+            if verified_source_identity(root,profile)!=prepared.profile_identity:
+                raise ValueError("Profile changed since backup; prepare again")
+            archived,_,digest,archived_identity=inspect_library(prepared.backup,with_receipt=True,with_identity=True)
+            if digest!=prepared.backup_sha256 or archived!=profile or archived_identity!=prepared.profile_identity:
+                raise ValueError("Backup changed; prepare again")
+            with protect(path):
+                verify_installer(path,prepared.release,signer_pin=signer_pin,signature=signature,identity=identity)
+                # Setup owns the final confirmation. The app lock remains held
+                # until its process exits, without advertising app presence.
+                process=launch([str(path)],cwd=str(folder),shell=False)
+        return process.wait()

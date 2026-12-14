@@ -7,6 +7,7 @@ from shiftme.art import scene
 from shiftme.core import PHASES, Settings, save_settings
 from shiftme.library import create_theme
 from shiftme.update_install import prepare, handoff, discard, eligible
+from shiftme.locking import exclusive, BusyError
 from shiftme.updates import Release, RELEASES
 
 PIN="a"*64
@@ -41,11 +42,43 @@ class UpdateInstallTests(unittest.TestCase):
         self.assertTrue(self.backup.is_file())
         self.source.write_bytes(b"changed external file")
         launches=[]
-        self.assertEqual(self.launch(p,lambda *a,**k:launches.append((a,k)) or "process"),"process")
+        root=self.root
+        class Process:
+            def wait(self):
+                with self_test.assertRaises(BusyError):
+                    with exclusive(root/"app.lock"):
+                        pass
+                return 0
+        self_test=self
+        self.assertEqual(self.launch(p,lambda *a,**k:launches.append((a,k)) or Process()),0)
+        with exclusive(root/"app.lock"):
+            pass
         self.assertEqual(launches,[(([str(p.installer)],),{"cwd":str(p.installer.parent),"shell":False})])
         discard(self.root,p)
         self.assertFalse(p.installer.exists())
         self.assertTrue(self.backup.exists())
+    def test_nonzero_setup_result_is_not_success_and_lock_released(self):
+        p=self.prepare()
+        class Process:
+            def wait(self):
+                return 2
+        self.assertEqual(self.launch(p,lambda *a,**k:Process()),2)
+        with exclusive(self.root/"app.lock"):
+            pass
+        self.assertTrue(self.backup.is_file())
+        self.assertTrue(p.installer.is_file())
+
+    def test_launch_failure_preserves_backup_and_releases_lock(self):
+        p=self.prepare()
+        def fail(*a,**k):
+            raise OSError("fixture launch failure")
+        with self.assertRaises(OSError):
+            self.launch(p,fail)
+        with exclusive(self.root/"app.lock"):
+            pass
+        self.assertTrue(self.backup.is_file())
+        self.assertTrue(p.installer.is_file())
+
     def test_refuse_changed_profile_or_backup_or_staged_file(self):
         p=self.prepare()
         def forbidden(*a,**k): self.fail("Unsafe candidate launched")
