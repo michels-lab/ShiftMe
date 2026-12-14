@@ -1,5 +1,7 @@
 """A pack is not a settings restore: byte preservation and explicit preview."""
 import gc
+from io import BytesIO
+from PIL import Image
 import os
 from pathlib import Path
 import tempfile
@@ -10,7 +12,7 @@ from unittest.mock import patch
 
 from shiftme.art import scene
 from shiftme.collection_import import inspect_collection, add_collection, inspect_collections, add_collections
-from shiftme.collection_transport import inspect_selection, add_selection
+from shiftme.collection_transport import inspect_selection, add_selection, selected_indices
 from shiftme.core import PHASES, LEGACY_PHASES, Schedule, Settings, save_settings, load_settings
 from shiftme.library import create_theme, originals, theme_dir
 from shiftme.recovery import export_selected, export_collection, verify_bundle
@@ -199,6 +201,61 @@ class CollectionImportTests(unittest.TestCase):
         self.assertEqual(lot.read_bytes(),original_lot)
         self.assertEqual(self.preferences(),before)
 
+    def test_selective_zip_import_only_publishes_included_positions(self):
+        second=self.second_pack()
+        lot=self.zip_lot([("world.shiftme",self.path.read_bytes()),
+                          ("another.shiftme",second.read_bytes())])
+        before=self.preferences()
+        ids=set((self.root/"themes").iterdir())
+        selection=inspect_selection((lot,self.path))
+        results=add_selection(self.root,selection,self.current,indices=(1,))
+        self.assertEqual([r.name for r in results],["Another World"])
+        self.assertEqual(len(set((self.root/"themes").iterdir())-ids),1)
+        self.assertEqual(originals(self.root,results[0].ident),("Another World",self.images))
+        self.assertEqual(self.preferences(),before)
+        self.assertFalse(add_selection(self.root,selection,self.current,indices=(1,))[0].added)
+
+    def test_invalid_selection_positions_fail_before_any_write(self):
+        selection=inspect_selection((self.path,))
+        before=self.preferences()
+        ids=set((self.root/"themes").iterdir())
+        for invalid in ((),(-1,),(1,),(True,),(0,0),("0",)):
+            with self.subTest(indices=invalid), self.assertRaises(ValueError):
+                add_selection(self.root,selection,self.current,indices=invalid)
+        self.assertEqual(self.preferences(),before)
+        self.assertEqual(set((self.root/"themes").iterdir()),ids)
+        self.assertEqual(selected_indices((2,0),3),(0,2))
+
+    def test_selective_import_rechecks_whole_zip(self):
+        second=self.second_pack()
+        lot=self.zip_lot([("world.shiftme",self.path.read_bytes()),
+                          ("another.shiftme",second.read_bytes())])
+        selection=inspect_selection((lot,))
+        ids=set((self.root/"themes").iterdir())
+        self.zip_lot([("world.shiftme",self.path.read_bytes()),
+                      ("another.shiftme",self.path.read_bytes())])
+        with self.assertRaisesRegex(ValueError,"ZIP cambió"):
+            add_selection(self.root,selection,self.current,indices=(0,))
+        self.assertEqual(set((self.root/"themes").iterdir()),ids)
+
+    def test_preview_reports_encoded_and_render_sizes_separately(self):
+        from shiftme.collection_review import dimension_text
+        out=BytesIO()
+        Image.new("RGB",(120,60),(15,40,90)).save(out,"PNG")
+        frames={**self.images,"day":out.getvalue()}
+        ident=create_theme(self.source,"Large original",frames)
+        state=Settings(theme=ident)
+        save_settings(self.source,state)
+        path=self.base/"large.shiftme"
+        export_selected(self.source,state,path)
+        with patch("shiftme.library.MAX_BMP_SIDE",64):
+            preview=inspect_collection(path)
+        frame=next(f for f in preview.phases if f.phase=="day")
+        self.assertEqual(frame.dimensions,(120,60))
+        self.assertEqual(frame.render_dimensions,(64,32))
+        self.assertIn("Original: 120 × 60",dimension_text(frame))
+        self.assertIn("Fondo: 64 × 32",dimension_text(frame))
+
     def test_changed_zip_after_review_blocks_entire_mixed_selection(self):
         second=self.second_pack()
         lot=self.zip_lot([("another.shiftme",second.read_bytes())])
@@ -334,20 +391,29 @@ class CollectionImportUI(unittest.TestCase):
                 review.confirm()
                 self.assertTrue(review.result)
                 preview=inspect_collection(archive)
-                review=CollectionReview(window,preview,additional=(preview,))
+                review=CollectionReview(window,preview,additional=(preview,),sources=("a.zip / first.shiftme","b.zip / second.shiftme"))
                 review.selector.current(1)
                 review.show_preview(1)
                 window.update()
                 self.assertEqual(len(review.photos),6)
                 self.assertTrue(review.confirm_button.winfo_ismapped())
-                review.close()
+                self.assertEqual(review.source_label.cget("text"),"b.zip / second.shiftme")
+                review.include_all(False)
+                self.assertEqual(str(review.confirm_button.cget("state")),"disabled")
+                review.confirm()
                 self.assertFalse(review.result)
+                review.include_var.set(True)
+                review.toggle_current()
+                self.assertEqual(str(review.confirm_button.cget("state")),"normal")
+                review.confirm()
+                self.assertTrue(review.result)
+                self.assertEqual(review.selected_indices,(1,))
                 with patch("shiftme.__main__.filedialog.askopenfilenames",return_value=(str(lot),)), \
-                     patch("shiftme.__main__.ask_collections",return_value=False):
+                     patch("shiftme.__main__.ask_collections",return_value=()):
                     app.add_portable_collection()
                 self.assertEqual(len(list((root/"themes").iterdir())),1)
                 with patch("shiftme.__main__.filedialog.askopenfilenames",return_value=(str(lot),)), \
-                     patch("shiftme.__main__.ask_collections",return_value=True):
+                     patch("shiftme.__main__.ask_collections",return_value=(0,)):
                     app.add_portable_collection()
                 self.assertEqual(len(list((root/"themes").iterdir())),2)
                 self.assertEqual(app.settings,settings)
