@@ -5,6 +5,8 @@ The original recovery format/parser remains the single source of truth.
 """
 from dataclasses import dataclass
 from pathlib import Path
+from io import BytesIO
+from PIL import Image
 import re
 import tempfile
 
@@ -12,7 +14,7 @@ from .art import preview_ppm
 from .archive_publish import notify
 from .core import PHASES, Settings, bmp_info, load_settings
 from .library import (ID, create_theme, digest, manifest_metadata, normalize,
-                      originals, theme_dir, MAX_THEMES, MAX_TOTAL, MAX_MANIFEST)
+                      originals, theme_dir, MAX_THEMES, MAX_TOTAL, MAX_MANIFEST, FORMATS)
 from .full_backup import promote_library
 from .locking import exclusive
 from .recovery import _read_exact
@@ -24,6 +26,7 @@ class CollectionPhase:
     dimensions: tuple
     thumbnail: bytes
     sha256: str
+    render_dimensions: tuple = ()
 
 
 @dataclass(frozen=True)
@@ -57,7 +60,11 @@ def inspect_collection(path, *, progress=None):
         data = images[phase]
         bmp = normalize(data)
         w, h, *_ = bmp_info(bmp)
-        phases.append(CollectionPhase(phase, (w, h), preview_ppm(bmp, 196, 110), digest(data)))
+        # Normalization already validated format, decode bounds and all bytes.
+        # Report the encoded original, not the possibly downscaled render bitmap.
+        with Image.open(BytesIO(data), formats=sorted(FORMATS)) as original:
+            native = original.size
+        phases.append(CollectionPhase(phase, native, preview_ppm(bmp, 196, 110), digest(data), (w, h)))
     notify(progress, "Seis fases verificadas", 7, 7)
     return CollectionPreview(name, archive_sha, tuple(phases), sum(map(len, images.values())))
 
