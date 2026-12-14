@@ -23,8 +23,8 @@
     "POTENTIAL_UNLOGGED_CHANGES": 2
   },
   "finding_total": 2,
-  "inventory_fingerprint": "5b4bcea3d2ace9b3b7361b7b4c17f3d66c364c46170f69125f09d23ce82e9172",
-  "evidence_fingerprint": "ed3818257fb10f1e93aa30051372c05222c5cb1c1ba9f84ca58997670a39d4ab",
+  "inventory_fingerprint": "becda27d01564c0a41b249969e639f8fcb47e2fe22b7aa0c33b28d6c8e9eab5d",
+  "evidence_fingerprint": "ea010fb8713e9902d1e77713d2cdab7c60f227f92cedbb4e546fe844fc49948b",
   "files": [
     {
       "path": ".gitattributes",
@@ -227,7 +227,7 @@
       "role": "index",
       "purpose": "navigation/onboarding",
       "certainty": "rule",
-      "blob": "e7723d93c3590409db67e9a4726cc5d1edc0e199"
+      "blob": "8603ee0899487a5072fa232068013e7274b40ba2"
     },
     {
       "path": "branding/README.md",
@@ -388,7 +388,7 @@
       "role": "source",
       "purpose": "code/test implementation",
       "certainty": "rule",
-      "blob": "d7359488fcf5091f41ec3106d3fb57e1155494ae"
+      "blob": "41e9f3e604c8a6a945bcfbea7c8408ae697418cc"
     },
     {
       "path": "shiftme/about.py",
@@ -444,21 +444,21 @@
       "role": "source",
       "purpose": "code/test implementation",
       "certainty": "rule",
-      "blob": "0af19032696b60744c7839b50a13a65e3ea2983b"
+      "blob": "96480e7983f2647b0818559325ddd3cba788fb64"
     },
     {
       "path": "shiftme/collection_review.py",
       "role": "source",
       "purpose": "code/test implementation",
       "certainty": "rule",
-      "blob": "e207ca676f25904cb1e24c56394e261900eacdd9"
+      "blob": "e27c434a8600633cc9968295f7ccf0427dfe62e0"
     },
     {
       "path": "shiftme/collection_transport.py",
       "role": "source",
       "purpose": "code/test implementation",
       "certainty": "rule",
-      "blob": "4943aa168d1df0d9bcd8cc49ca8ffbf722550cdf"
+      "blob": "9370fe3f6aa832e2161b8173e0912eed0f03dc9d"
     },
     {
       "path": "shiftme/core.py",
@@ -675,7 +675,7 @@
       "role": "test",
       "purpose": "code/test implementation",
       "certainty": "rule",
-      "blob": "31e3dbf00560e3c5e5ea94f44db9ba7cb5f52a6e"
+      "blob": "86b7df4eb2ae533ef2759f8c668a6df091cf3599"
     },
     {
       "path": "tests/test_core.py",
@@ -1205,11 +1205,11 @@
   ],
   "findings": [
     {
-      "id": "3b36eee27ccff84b",
+      "id": "7fca1f2be86fa7f0",
       "code": "POTENTIAL_UNLOGGED_CHANGES",
       "severity": "review",
       "path": "PROJECT_LOG.md",
-      "observation": "5 implementation/config paths changed since this log's last commit; examples: .github/workflows/living-worlds-intake-readback.yml, tests/test_living_worlds_intake.py, tests/test_living_worlds_source_intake.py, tools/living_worlds_intake.py, tools/living_worlds_source_intake.py",
+      "observation": "10 implementation/config paths changed since this log's last commit; examples: .github/workflows/living-worlds-intake-readback.yml, shiftme/__main__.py, shiftme/collection_import.py, shiftme/collection_review.py, shiftme/collection_transport.py, tests/test_collection_import.py",
       "recommendation": "Inspect diffs and reconcile only meaningful decisions/results in the canonical log",
       "state": "REVIEW_REQUIRED"
     },
