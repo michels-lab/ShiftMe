@@ -127,3 +127,7 @@ The same **Agregar colección** picker accepts individual .shiftme files and fla
 ### Selective collection review
 
 The native Add collection review shows the exact package source (including ZIP member), six original dimensions and derived Windows bitmap dimensions when different. In a batch, browse each pack and choose which ones to include; select all or none, with confirmation disabled for an empty selection. Only the explicitly confirmed positions are imported, with the entire ZIP envelope and chosen original archives revalidated. Existing collections and active wallpaper, preferences and automation remain unchanged. This is independent of the held official artwork catalog.
+
+### Share several collections in one ZIP
+
+Use **Compartir lote ZIP**, select complete custom collections, and choose a new ZIP destination outside the profile. The archive contains individual native .shiftme packs with the exact six original images and neutral settings, not your personal schedule, automation or display preferences. The receiver can use **Agregar colección** and choose which packs to import. An invalid collection or failed readback publishes no partial ZIP; existing destinations are never replaced. This is a collection exchange, not a full profile backup.
