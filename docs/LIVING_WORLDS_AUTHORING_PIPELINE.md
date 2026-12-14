@@ -95,12 +95,12 @@ The command validates each audit against the original ZIPs, fills explicitly mis
 
 Organize a staging folder with one directory per named world and only explicitly selected phase originals inside. Use the six canonical stems midnight, dawn, day, noon, dusk, night with PNG/JPG/JPEG extensions. A missing original remains a missing phase; never assign unnamed artwork by guessing. Duplicate names/decoded pixels, extra files and invalid images block the complete transaction.
 
-    python -m tools.living_worlds_intake C:/art/selected C:/art/intake-01 --provenance "Generator, date, selected revision and rights context"
+    python -m tools.living_worlds_source_intake C:/art/selected C:/art/intake-01 --provenance "Generator, date, selected revision and rights context"
 
 This single command preserves every selected original including incomplete worlds in a SHA-named ZIP, creates the existing six-slot audit, builds the offline gallery and native preview packs/lots for complete worlds, and verifies the entire new intake before publication. Inputs remain unchanged. Different intake ZIPs can coexist in a common backup directory for the existing audit-merge command; retain their original filenames. Add the native ZIP lots directly through Windows Add collection. This is a local backup, not GitHub binary verification, official art approval, or production native-resolution certification.
 
 Retain RECEIPT_SHA256 separately. After copying the entire intake, run:
 
-    python -m tools.living_worlds_intake C:/art/intake-01 --verify --receipt-sha256 EXPECTED_DIGEST
+    python -m tools.living_worlds_source_intake C:/art/intake-01 --verify --receipt-sha256 EXPECTED_DIGEST
 
 The verifier checks the selected original ZIP including partial-world bytes, audit, complete native packages, viewers, lot coverage and exact inventory. Without the independent receipt pin it verifies consistency, not authenticity. A failed capture or verification never promotes a partial output.
