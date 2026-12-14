@@ -108,3 +108,12 @@ class DownloadTests(unittest.TestCase):
         with self.assertRaises(ValueError):
             download_candidate(self.dest,RELEASE,open_url=lambda req,timeout:Response())
         self.assertFalse(self.dest.exists())
+
+
+    def test_transport_read_error_does_not_disclose_cdn_credentials(self):
+        from http.client import IncompleteRead
+        class Broken(Response):
+            def read1(self,n):
+                raise IncompleteRead(b"fixture",10)
+        with self.assertRaisesRegex(ValueError,"interrumpió"):
+            download_candidate(self.dest,RELEASE,open_url=lambda req,timeout:Broken(url=req.full_url))

@@ -4,6 +4,7 @@ Only called by explicit update preparation after production pin eligibility.
 Never launches an executable; the common installer verifier is mandatory next.
 """
 import hashlib
+from http.client import HTTPException
 import os
 from time import monotonic
 from urllib.error import HTTPError, URLError
@@ -82,7 +83,7 @@ def download_candidate(dest,release,progress=None,*,open_url=None,clock=monotoni
                         raise ValueError("Se agotó el tiempo de descarga.")
                     try:
                         block=read(min(CHUNK,release.asset_size-count+1))
-                    except OSError:
+                    except (OSError,HTTPException):
                         raise ValueError("La descarga se interrumpió.") from None
                     if not block:
                         break
