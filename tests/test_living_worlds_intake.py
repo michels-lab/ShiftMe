@@ -12,7 +12,7 @@ from shiftme.core import PHASES, Settings, load_settings
 from shiftme.collection_import import inspect_collection, add_collection
 from shiftme.library import originals
 from tools import living_worlds as art
-from tools.living_worlds_intake import intake, BACKUP
+from tools.living_worlds_intake import intake, verify_intake
 from tools.living_worlds_batch import selection
 from tools.living_worlds_batch_verify import verify
 
@@ -46,7 +46,8 @@ class IntakeTests(unittest.TestCase):
         self.assertEqual(receipt["candidate_count"],11)
         self.assertEqual(receipt["missing_count"],1)
         self.assertFalse(receipt["remote_backup_verified"])
-        self.assertEqual(art.sha_file(self.output/BACKUP),receipt["backup_sha256"])
+        self.assertTrue(verify_intake(self.output,expected_receipt_sha=art.sha_file(self.output/"receipt.json"))["receipt_pinned"])
+        self.assertEqual(art.sha_file(self.output/receipt["backup_file"]),receipt["backup_sha256"])
         rows,counts,digest = selection(self.output/"audit.json", self.output)
         self.assertEqual(digest,receipt["audit_sha256"])
         self.assertEqual(counts["complete_visual_candidates"],1)
@@ -68,6 +69,22 @@ class IntakeTests(unittest.TestCase):
         self.assertEqual(load_settings(profile),Settings())
         with self.assertRaises(FileExistsError):
             self.run_intake()
+
+    def test_independent_verification_detects_changed_partial_backup(self):
+        self.run_intake()
+        receipt=json.loads((self.output/"receipt.json").read_bytes())
+        path=self.output/receipt["backup_file"]
+        path.write_bytes(path.read_bytes()+b"changed")
+        with self.assertRaisesRegex(ValueError,"Original backup digest"):
+            verify_intake(self.output)
+
+    def test_receipt_pin_and_extra_files(self):
+        self.run_intake()
+        with self.assertRaisesRegex(ValueError,"receipt digest"):
+            verify_intake(self.output,expected_receipt_sha="0"*64)
+        (self.output/"unexpected.txt").write_text("extra",encoding="utf-8")
+        with self.assertRaisesRegex(ValueError,"Unexpected intake inventory"):
+            verify_intake(self.output)
 
     def test_duplicate_phase_is_never_chosen_automatically(self):
         (self.source/"Eden X"/"dawn.jpg").write_bytes(self.data["Eden X","dawn"])
