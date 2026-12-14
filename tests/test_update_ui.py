@@ -71,3 +71,75 @@ class UpdateUIRuntime(unittest.TestCase):
                 else: window.destroy()
                 del app,window
                 gc.collect()
+
+
+    def test_update_consent_is_revoked_by_pause_and_discarded_once(self):
+        import tkinter as tk
+        from unittest.mock import patch
+        from shiftme.__main__ import App
+        from shiftme.core import Settings,save_settings,load_settings
+        from shiftme.updates import Release
+        with tempfile.TemporaryDirectory() as tmp:
+            root=Path(tmp)
+            save_settings(root,Settings(automatic=True))
+            window=tk.Tk()
+            app=None
+            try:
+                app=App(window,root,adapter=lambda _:None,start_timer=False)
+                prepared=object()
+                def confirmation(title,*args,**kwargs):
+                    self.assertTrue(app._archive_active)
+                    if title=="Instalador verificado":
+                        app.pause()
+                    return True
+                with patch("shiftme.__main__.filedialog.askopenfilename",return_value="fixture.exe"), \
+                     patch("shiftme.__main__.filedialog.asksaveasfilename",return_value="fixture.shiftmelibrary"), \
+                     patch("shiftme.__main__.messagebox.askyesno",side_effect=confirmation), \
+                     patch("shiftme.__main__.prepare_update",return_value=prepared), \
+                     patch("shiftme.__main__.discard_update") as discard, \
+                     patch.object(app,"run_archive_job",side_effect=lambda operation,**kw:operation(None)):
+                    app.install_update(Release("available"))
+                    discard.assert_called_once_with(root,prepared)
+                self.assertFalse(app._archive_active)
+                self.assertFalse(load_settings(root).automatic)
+                self.assertIsNone(app.prepared_update)
+                self.assertFalse(app.closing)
+            finally:
+                if app is not None: close_app(app)
+                else: window.destroy()
+                del app,window
+                gc.collect()
+
+    def test_update_final_refusal_and_acceptance_have_distinct_ownership(self):
+        import tkinter as tk
+        from unittest.mock import patch
+        from shiftme.__main__ import App
+        from shiftme.updates import Release
+        with tempfile.TemporaryDirectory() as tmp:
+            root=Path(tmp)
+            window=tk.Tk()
+            app=None
+            try:
+                app=App(window,root,adapter=lambda _:None,start_timer=False)
+                prepared=object()
+                with patch("shiftme.__main__.filedialog.askopenfilename",return_value="fixture.exe"), \
+                     patch("shiftme.__main__.filedialog.asksaveasfilename",return_value="fixture.shiftmelibrary"), \
+                     patch("shiftme.__main__.messagebox.askyesno",side_effect=[True,False,True,True]), \
+                     patch("shiftme.__main__.prepare_update",return_value=prepared), \
+                     patch("shiftme.__main__.discard_update") as discard, \
+                     patch.object(app,"run_archive_job",side_effect=lambda operation,**kw:operation(None)), \
+                     patch.object(app,"quit") as quit_app:
+                    app.install_update(Release("available"))
+                    discard.assert_called_once_with(root,prepared)
+                    quit_app.assert_not_called()
+                    self.assertIsNone(app.prepared_update)
+                    app.install_update(Release("available"))
+                    discard.assert_called_once_with(root,prepared)
+                    quit_app.assert_called_once_with()
+                    self.assertIs(app.prepared_update,prepared)
+                    self.assertFalse(app._archive_active)
+            finally:
+                if app is not None: close_app(app)
+                else: window.destroy()
+                del app,window
+                gc.collect()

@@ -7,6 +7,7 @@ import json
 import os
 from pathlib import Path
 import subprocess
+import sys
 import tempfile
 import time
 from shiftme.art import scene
@@ -100,6 +101,10 @@ def main():
                             proof["checks"].append("UPDATE_LIFETIME_APP_LOCK_HELD")
                         if mutex_present():
                             raise RuntimeError("Updater incorrectly advertised app presence")
+                        rival=subprocess.run([sys.executable,"-m","shiftme","--background"],env=env,timeout=15)
+                        if rival.returncode!=1 or mutex_present():
+                            raise RuntimeError("Competing background launch entered updater-owned profile")
+                        proof["checks"].append("COMPETING_BACKGROUND_STARTUP_REFUSED")
                         return self.process.wait(timeout=180)
                     finally:
                         if self.process.poll() is None:

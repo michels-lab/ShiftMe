@@ -877,35 +877,49 @@ class App:
         if self.closing or self._archive_active or self._exit_pending or self.theme_editor is not None:
             return
         self.updates.close_dialog()
-        source=filedialog.askopenfilename(parent=self.window,title="Selecciona el instalador oficial descargado",filetypes=[("Instalador Windows","*.exe")])
-        if not source: return
-        backup=filedialog.asksaveasfilename(parent=self.window,title="Respaldo previo a la actualización",defaultextension=".shiftmelibrary",filetypes=[("Biblioteca ShiftMe","*.shiftmelibrary")],initialfile="ShiftMe-previo-actualizacion.shiftmelibrary")
-        if not backup: return
-        if not messagebox.askyesno("Preparar actualización","Se verificará la firma y se creará un respaldo completo. No se instalará nada todavía. ¿Continuar?",parent=self.window): return
-        prepared=None
         completed=[]
-        def prepare_worker(progress):
-            result=prepare_update(self.root,release,source,backup,progress=progress)
-            completed.append(result)
-            return result
+        accepted=False
         try:
+            # Keep profile ownership through both file dialogs, preparation
+            # and final consent. A tray pause/quit can still revoke consent.
             with self.archive_scope() as entered:
-                if not entered: return
+                if not entered:
+                    return
+                source=filedialog.askopenfilename(parent=self.window,title="Selecciona el instalador oficial descargado",filetypes=[("Instalador Windows","*.exe")])
+                if not source or self._archive_quit or self._archive_pause:
+                    return
+                backup=filedialog.asksaveasfilename(parent=self.window,title="Respaldo previo a la actualización",defaultextension=".shiftmelibrary",filetypes=[("Biblioteca ShiftMe","*.shiftmelibrary")],initialfile="ShiftMe-previo-actualizacion.shiftmelibrary")
+                if not backup or self._archive_quit or self._archive_pause:
+                    return
+                confirmed=messagebox.askyesno("Preparar actualización","Se verificará la firma y se creará un respaldo completo. No se instalará nada todavía. ¿Continuar?",parent=self.window)
+                if not confirmed or self._archive_quit or self._archive_pause:
+                    return
+                def prepare_worker(progress):
+                    result=prepare_update(self.root,release,source,backup,progress=progress)
+                    completed.append(result)
+                    return result
                 prepared=self.run_archive_job(prepare_worker,heading="Verificando actualización y respaldo",cancellable=True)
-            if self._exit_pending or self.closing:
-                discard_update(self.root,prepared)
-                return
-            if not messagebox.askyesno("Instalador verificado","El respaldo está guardado. ¿Cerrar ShiftMe y abrir el instalador interactivo?",parent=self.window):
-                discard_update(self.root,prepared)
-                return
+                if self._archive_quit or self._archive_pause or self._exit_pending:
+                    return
+                confirmed=messagebox.askyesno("Instalador verificado","El respaldo está guardado. ¿Cerrar ShiftMe y abrir el instalador interactivo?",parent=self.window)
+                if not confirmed or self._archive_quit or self._archive_pause or self._exit_pending:
+                    return
+                accepted=True
             self.prepared_update=prepared
             self.quit()
         except PreviewCancelled:
-            if completed:
-                discard_update(self.root,completed[-1])
-            self.status.set("Preparación cancelada; no se ejecutó ningún instalador.")
+            if not self.closing and not self._exit_pending:
+                self.status.set("Preparación cancelada; no se ejecutó ningún instalador.")
         except Exception as exc:
-            messagebox.showerror("Actualización no preparada",str(exc),parent=self.window)
+            if not self.closing and not self._exit_pending:
+                messagebox.showerror("Actualización no preparada",str(exc),parent=self.window)
+        finally:
+            if completed and not accepted:
+                try:
+                    discard_update(self.root,completed[-1])
+                except (OSError,ValueError) as exc:
+                    if not self.closing and not self._exit_pending:
+                        self.status.set("No se ejecutó Setup; respaldo conservado. No se limpió el candidato: "+str(exc))
 
     def quit(self):
         if self.closing:
