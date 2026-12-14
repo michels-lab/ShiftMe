@@ -64,9 +64,12 @@ def exercise_resume(exe,stage,out,digest):
                 if not equivalent(marker):
                     raise RuntimeError("Paused startup changed wallpaper")
                 checks.append("INSTALLED_PAUSED_STARTUP_UNCHANGED")
-            for msg,wp,lp,label in ((0x0218,18,0,"RESUME"),(0x007E,32,0,"DISPLAY")):
+            for messages,label in (
+                    (((0x0218,18,0),(0x0218,7,0),(0x007E,32,0)),"RESUME"),
+                    (((0x02B1,8,0),),"SESSION_UNLOCK"),
+                    (((0x007E,32,0),),"DISPLAY")):
                 set_wallpaper(str(marker))
-                if not equivalent(marker) or not user.PostMessageW(tray,msg,wp,lp):
+                if not equivalent(marker) or not all(user.PostMessageW(tray,msg,wp,lp) for msg,wp,lp in messages):
                     raise RuntimeError("Could not establish native-message fixture")
                 if automatic:
                     until(expected_now,15)
@@ -88,4 +91,4 @@ def exercise_resume(exe,stage,out,digest):
         set_wallpaper(original)
         if os.path.normcase(get_wallpaper())!=os.path.normcase(original):
             raise RuntimeError("Original desktop not restored")
-    return {"setup_sha256":digest,"checks":checks+["DESKTOP_RESTORED"],"boundary":"injected native messages; no physical power or monitor acceptance"}
+    return {"setup_sha256":digest,"checks":checks+["DESKTOP_RESTORED"],"boundary":"injected native resume/display/unlock messages; no physical power, unlock or monitor acceptance"}

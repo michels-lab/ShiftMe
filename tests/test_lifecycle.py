@@ -73,6 +73,8 @@ class NativeLifecycle(unittest.TestCase):
             wait_event("system-resume")
             self.assertTrue(post(tray._hwnd,0x007E,32,0))
             wait_event("display-change")
+            self.assertTrue(post(tray._hwnd,0x02B1,8,0))
+            wait_event("session-unlock")
         finally:
             tray.stop()
 
@@ -140,6 +142,48 @@ class UILifecycle(unittest.TestCase):
             finally:
                 if not app.closing: close_app(app)
                 del app,window
+                gc.collect()
+
+    def test_native_burst_fences_once_and_paused_batch_never_applies(self):
+        import tkinter as tk
+        from unittest.mock import patch
+        from shiftme.__main__ import App
+        from shiftme.core import Settings,save_settings,load_settings
+        with tempfile.TemporaryDirectory() as tmp:
+            root=Path(tmp)
+            save_settings(root,Settings(automatic=True))
+            win=tk.Tk()
+            app=None
+            try:
+                app=App(win,root,adapter=lambda _:self.fail("Unexpected wallpaper mutation"),start_timer=False)
+                epoch=app._wallpaper_epoch
+                with patch.object(app.updates,"maybe_auto") as update, patch.object(app,"show_preview") as preview:
+                    for event in ("system-resume","system-resume","display-change","session-unlock","display-change"):
+                        app.queue_native_reconcile(event)
+                    self.assertEqual(app._wallpaper_epoch,epoch+1)
+                    self.assertIsNotNone(app._native_after)
+                    # No new automatic transaction may start while a batch is pending.
+                    with patch.object(app,"_plan_timer") as plan:
+                        app.tick()
+                        plan.assert_not_called()
+                    app.pause()
+                    app.flush_native_reconcile()
+                    self.assertIsNone(app._native_after)
+                    self.assertFalse(app._native_batch.pending)
+                    update.assert_called_once_with()
+                    preview.assert_called_once_with()
+                    records=[row["event"] for row in app.journal.events if row["event"].startswith("native-")]
+                    self.assertEqual(records,["native-resume","native-session-unlock","native-display-change"])
+                    self.assertFalse(load_settings(root).automatic)
+                    epoch=app._wallpaper_epoch
+                    app.queue_native_reconcile("session-unlock")
+                    self.assertEqual(app._wallpaper_epoch,epoch)
+                    app.flush_native_reconcile()
+                    self.assertFalse(app.settings.automatic)
+            finally:
+                if app is not None: close_app(app)
+                else: win.destroy()
+                del app,win
                 gc.collect()
 
     def test_failed_pause_is_safe_and_can_be_saved_later(self):
