@@ -123,3 +123,7 @@ The gallery's Add collection action accepts multiple .shiftme files in one file 
 ### Direct Living Worlds ZIP import
 
 The same **Agregar colección** picker accepts individual .shiftme files and flat ZIP lots containing only .shiftme packages, including mixed selections. Each member is reviewed as a genuine six-image collection before one confirmation. The ZIP itself is SHA-256 bound to the reviewed selection; after confirmation, the complete lot and individual package digests are checked again. No files are extracted into the user's library or arbitrary paths: temporary numbered transport snapshots are discarded and the existing staged library-only import owns promotion. Unsafe paths, links, duplicate names, unrelated entries, encrypted packages and excessive sizes/counts are rejected. Existing collections, personal scheduling and active wallpaper are preserved. This is not a general ZIP extractor or a full-library restore.
+
+### Selective collection review
+
+The native Add collection review shows the exact package source (including ZIP member), six original dimensions and derived Windows bitmap dimensions when different. In a batch, browse each pack and choose which ones to include; select all or none, with confirmation disabled for an empty selection. Only the explicitly confirmed positions are imported, with the entire ZIP envelope and chosen original archives revalidated. Existing collections and active wallpaper, preferences and automation remain unchanged. This is independent of the held official artwork catalog.

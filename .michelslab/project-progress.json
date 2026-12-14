@@ -8,9 +8,9 @@
   "verified_milestones": 4,
   "total_milestones": 10,
   "previous_progress_percent": 40,
-  "current_phase": "M04 verified. #63 exact main 6/6 PASS; #64 deterministic local intake merged, candidate 5/5 PASS, exact main QA ongoing. #65 selective native pack review candidate pending. #52 remains held draft.",
-  "source_merge_sha": "438e036208dcd665660ab6070d0fe65df7bbbda2",
-  "candidate_source_sha": "394319aa4c477d50425daf94e0994fdf8f2296e0",
+  "current_phase": "M04 verified. #64 exact main 5/5 PASS. #65 selective Windows review merged, candidate 6/6 PASS, post-merge CI ongoing. #66 native multi-world ZIP sharing candidate pending. #52 artwork hold.",
+  "source_merge_sha": "bf4127c1afafdb2f4b64c22d074881d42c3d3207",
+  "candidate_source_sha": "d5b2792ecf62cd87f944af29ba0fbc7f8d5ee4a7",
   "owner_acceptance": false,
   "milestones": [
     {
@@ -105,8 +105,8 @@
     }
   ],
   "master_sync_status": "MASTER_SYNC_BLOCKED",
-  "master_sync_reason": "Existing central receipt #271 not merged on current master; reconcile canonical one-row receipt after child checkpoint.",
-  "next_action": "Complete #64 post-merge and #65 exact Windows CI, integrate if eligible; reconcile #52 after verified artwork and production trust/redistribution. Owner physical review post-release.",
+  "master_sync_reason": "#271 prior exact receipt validated but master advanced; current row reconciliation pending.",
+  "next_action": "Finish exact #65 main and #66 candidate QA; integrate eligible work, production signing/redistribution and coherent native-resolution artwork. Owner review post-release.",
   "last_granada": {
     "date": "2026-12-12",
     "progress_before": 40,
@@ -348,6 +348,32 @@
           49297450524
         ],
         "status": "pending"
+      },
+      "release_published": false,
+      "owner_acceptance": false
+    },
+    "followup_20261214_exchange": {
+      "date": "2026-12-14",
+      "progress_before": 40,
+      "progress_after": 40,
+      "merged": {
+        "pr": 65,
+        "sha": "bf4127c1afafdb2f4b64c22d074881d42c3d3207",
+        "candidate": "394319aa4c477d50425daf94e0994fdf8f2296e0",
+        "candidate_status": "6/6 PASS",
+        "main_status": "5 PASS, source CI ongoing at observation"
+      },
+      "candidate": {
+        "pr": 66,
+        "sha": "d5b2792ecf62cd87f944af29ba0fbc7f8d5ee4a7",
+        "status": "pending",
+        "runs": [
+          49328447728,
+          49328448149,
+          49328447617,
+          49328447526,
+          49328447676
+        ]
       },
       "release_published": false,
       "owner_acceptance": false

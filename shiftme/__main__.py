@@ -1132,13 +1132,15 @@ class App:
             try:
                 selection=self.run_archive_job(lambda p:inspect_selection(paths,progress=p),
                     heading="Comprobando las colecciones",note="Solo lectura. No se cambiarán tus preferencias.",cancellable=True)
-                if self._archive_quit or not ask_collections(self.window,selection.previews,cancelled=lambda:self._archive_quit):
-                    return
                 if self._archive_quit:
+                    return
+                chosen=ask_collections(self.window,selection.previews,
+                    cancelled=lambda:self._archive_quit,sources=selection.labels)
+                if self._archive_quit or not chosen:
                     return
                 root,expected=self.root,self._saved_settings
                 results=self.run_archive_job(
-                    lambda p:add_selection(root,selection,expected,progress=p),
+                    lambda p:add_selection(root,selection,expected,indices=chosen,progress=p),
                     heading="Agregando colecciones",note="Se conservan el fondo activo y la programación.")
                 count=sum(r.added for r in results)
                 if count:
