@@ -171,11 +171,20 @@ def verify_intake(root, *, expected_receipt_sha=None):
 def main(argv=None):
     parser = argparse.ArgumentParser(description=__doc__)
     parser.add_argument("source", type=Path)
-    parser.add_argument("destination", type=Path)
-    parser.add_argument("--provenance", required=True)
+    parser.add_argument("destination", type=Path, nargs="?")
+    parser.add_argument("--provenance")
+    parser.add_argument("--verify", action="store_true", help="Read back an existing intake without writing")
+    parser.add_argument("--receipt-sha256", help="Independently retained receipt digest")
     parser.add_argument("--max-lot-mib", type=int, default=100)
     args = parser.parse_args(argv)
     try:
+        if args.verify:
+            if args.destination is not None or args.provenance is not None:
+                parser.error("Verification takes only the intake directory and optional receipt digest")
+            print("PREVIEW_INTAKE_VERIFIED", json.dumps(verify_intake(args.source, expected_receipt_sha=args.receipt_sha256)))
+            return 0
+        if args.destination is None or args.provenance is None or args.receipt_sha256 is not None:
+            parser.error("Capture requires source, destination and --provenance")
         output = intake(args.source, args.destination, provenance=args.provenance,
                         lot_bytes=args.max_lot_mib*1024*1024)
         print("PREVIEW_INTAKE_COMPLETE", output)
