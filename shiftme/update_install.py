@@ -14,6 +14,7 @@ from .archive_publish import new_destination, notify
 from .core import load_settings
 from .full_backup import export_library, inspect_library, verified_source_identity
 from .locking import exclusive
+from .update_download import download_candidate
 from .updates import HASH, MAX_INSTALLER, RELEASES, SIGNER_SHA256, verify_installer, version, authenticode, installer_identity
 
 @dataclass(frozen=True)
@@ -73,7 +74,10 @@ def prepare(root,release,source,backup,*,signer_pin=SIGNER_SHA256,signature=auth
     folder=Path(tempfile.mkdtemp(prefix="candidate-",dir=cache))
     candidate=folder/release.asset_name
     try:
-        copy_candidate(source,candidate,release,progress)
+        if source is None:
+            download_candidate(candidate,release,progress)
+        else:
+            copy_candidate(source,candidate,release,progress)
         notify(progress,"Verificando firma del instalador",0,1)
         verify_installer(candidate,release,signer_pin=signer_pin,signature=signature,identity=identity)
         expected=load_settings(root)

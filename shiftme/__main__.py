@@ -873,7 +873,7 @@ class App:
             if not self.closing:
                 self._activation_after=self.window.after(200,self.poll_activation)
 
-    def install_update(self,release):
+    def install_update(self,release,*,download=False):
         if self.closing or self._archive_active or self._exit_pending or self.theme_editor is not None:
             return
         self.updates.close_dialog()
@@ -885,13 +885,18 @@ class App:
             with self.archive_scope() as entered:
                 if not entered:
                     return
-                source=filedialog.askopenfilename(parent=self.window,title="Selecciona el instalador oficial descargado",filetypes=[("Instalador Windows","*.exe")])
-                if not source or self._archive_quit or self._archive_pause:
+                source=None
+                if not download:
+                    source=filedialog.askopenfilename(parent=self.window,title="Selecciona el instalador oficial descargado",filetypes=[("Instalador Windows","*.exe")])
+                    if not source:
+                        return
+                if self._archive_quit or self._archive_pause:
                     return
                 backup=filedialog.asksaveasfilename(parent=self.window,title="Respaldo previo a la actualización",defaultextension=".shiftmelibrary",filetypes=[("Biblioteca ShiftMe","*.shiftmelibrary")],initialfile="ShiftMe-previo-actualizacion.shiftmelibrary")
                 if not backup or self._archive_quit or self._archive_pause:
                     return
-                confirmed=messagebox.askyesno("Preparar actualización","Se verificará la firma y se creará un respaldo completo. No se instalará nada todavía. ¿Continuar?",parent=self.window)
+                action=("Se descargará el instalador oficial de GitHub ("+f"{release.asset_size/1048576:.1f} MiB). " if download else "")
+                confirmed=messagebox.askyesno("Preparar actualización",action+"Se verificará la firma y se creará un respaldo completo. No se instalará nada todavía. ¿Continuar?",parent=self.window)
                 if not confirmed or self._archive_quit or self._archive_pause:
                     return
                 def prepare_worker(progress):

@@ -77,6 +77,52 @@ def main():
                 raise RuntimeError("Verified independent backup or source continuity mismatch")
             proof["backup_sha256"]=prepared.backup_sha256
             proof["checks"].append("REAL_SIGNED_PREPARATION_BACKUP")
+            # Exercise the actual verified download pipeline against the real
+            # ephemeral signed Setup bytes. The transport is a local fixture:
+            # no public release, live CDN, or production signer is assumed.
+            from email.message import Message
+            from unittest.mock import patch
+            from urllib.error import HTTPError
+            from shiftme.update_download import download_candidate,release_url
+            import io
+            cdn="https://release-assets.githubusercontent.com/fixture/ShiftMe-Setup.exe"
+            calls=[]
+            class LocalAssetResponse:
+                status=200
+                def __init__(self):
+                    self.handle=a.setup.open("rb")
+                    self.headers=Message()
+                    self.headers["Content-Length"]=str(release.asset_size)
+                def geturl(self):
+                    return cdn
+                def read(self,n):
+                    return self.handle.read(n)
+                def __enter__(self):
+                    return self
+                def __exit__(self,*args):
+                    self.handle.close()
+            def fixture_open(request,timeout):
+                calls.append(request.full_url)
+                if request.get_header("Authorization") is not None:
+                    raise RuntimeError("Unexpected credential in public asset request")
+                if request.full_url==release_url(release):
+                    headers=Message()
+                    headers["Location"]=cdn
+                    raise HTTPError(request.full_url,302,"fixture redirect",headers,io.BytesIO())
+                if request.full_url==cdn:
+                    return LocalAssetResponse()
+                raise RuntimeError("Unexpected asset fixture origin")
+            downloaded_backup=stage/"download-independent.shiftmelibrary"
+            def retrieve(dest,release,progress):
+                return download_candidate(dest,release,progress,open_url=fixture_open)
+            with patch("shiftme.update_install.download_candidate",side_effect=retrieve):
+                downloaded=prepare(root,release,None,downloaded_backup,signer_pin=a.pin,current="0.1.0")
+            if calls!=[release_url(release),cdn] or sha(downloaded.installer)!=release.asset_sha256 or inspect_library(downloaded_backup,with_receipt=True)[2]!=downloaded.backup_sha256 or fingerprint(root)!=before:
+                raise RuntimeError("Verified signed download or backup continuity mismatch")
+            proof["download_fixture_backup_sha256"]=downloaded.backup_sha256
+            proof["checks"].append("REAL_SIGNED_DOWNLOAD_FIXTURE_PREPARED")
+            discard(root,prepared)
+            prepared=downloaded
             env={**os.environ,"LOCALAPPDATA":str(root.parent)}
             launches=[]
             def launch_setup(argv,**kwargs):
@@ -103,7 +149,7 @@ def main():
             if exe.exists() or fingerprint(root)!=before:
                 raise RuntimeError("Signed fixture uninstall/preservation failed")
             discard(root,prepared)
-            if not backup.is_file() or prepared.installer.exists():
+            if not backup.is_file() or not downloaded_backup.is_file() or prepared.installer.exists():
                 raise RuntimeError("Discard damaged independent backup")
             proof["checks"].extend(["INSTALLED_LAUNCH","UNINSTALL_PROFILE_PRESERVED","STAGING_DISCARDED_BACKUP_RETAINED"])
     finally:
