@@ -23,8 +23,8 @@
     "POTENTIAL_UNLOGGED_CHANGES": 2
   },
   "finding_total": 2,
-  "inventory_fingerprint": "1b34a14bdc9651580ca8f3e906925ee7e2d498f100cc15957fc390b4654dfd12",
-  "evidence_fingerprint": "0e478294decd0401250e7c32ae43f0cd1c7b548f1f36153e66a616ef28dd0c25",
+  "inventory_fingerprint": "87842fa009aef2f0a347812e559356dbb047996430512541508cd4a324bad156",
+  "evidence_fingerprint": "81d4731220f913c66a3b4f42ca2eba2698deb45567d8a4848a3289b9606c6baf",
   "files": [
     {
       "path": ".gitattributes",
@@ -171,7 +171,7 @@
       "role": "config",
       "purpose": "machine-readable configuration",
       "certainty": "rule",
-      "blob": "6aa67ee8e97b1b71950aed00a638beb66b8b7df7"
+      "blob": "34559aae7c82ef48279706a5b5dece2691dcdf3e"
     },
     {
       "path": ".michelslab/project.yml",
@@ -220,7 +220,7 @@
       "role": "bitacora",
       "purpose": "technical/audit change history",
       "certainty": "rule",
-      "blob": "8e58e5887ffd4ad7bcea5a9f992dbea025e484bd"
+      "blob": "fc5f1dedb4cdceac27ead35175d3fd7090cb89a6"
     },
     {
       "path": "README.md",
@@ -325,7 +325,7 @@
       "role": "document",
       "purpose": "manual/decision/report/historical note",
       "certainty": "inferred",
-      "blob": "fbc9d272800e3a3582f34c06e74ddcd91bdf18c4"
+      "blob": "4a776ec3baa2d4f5ed7951cbb2e6f7a7ef561361"
     },
     {
       "path": "docs/WINDOWS_PACKAGING.md",
@@ -1261,11 +1261,11 @@
   ],
   "findings": [
     {
-      "id": "0098cbdf1f638e78",
+      "id": "810bd115577563c3",
       "code": "POTENTIAL_UNLOGGED_CHANGES",
       "severity": "review",
       "path": "PROJECT_LOG.md",
-      "observation": "21 implementation/config paths changed since this log's last commit; examples: packaging/windows/ShiftMe.iss, shiftme/__main__.py, shiftme/collection_export.py, shiftme/collection_share.py, shiftme/install_lifecycle.py, shiftme/native_events.py",
+      "observation": "8 implementation/config paths changed since this log's last commit; examples: shiftme/__main__.py, shiftme/update_download.py, shiftme/update_install.py, shiftme/update_ui.py, tests/test_update_download.py, tests/test_update_install.py",
       "recommendation": "Inspect diffs and reconcile only meaningful decisions/results in the canonical log",
       "state": "REVIEW_REQUIRED"
     },

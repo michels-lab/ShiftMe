@@ -25,7 +25,7 @@ Tracked: 181; classified: 176; readable documents: 13; above read cap: 0; findin
 
 ## Findings (human review required)
 
-- **REVIEW / POTENTIAL_UNLOGGED_CHANGES** PROJECT_LOG.md: 21 implementation/config paths changed since this log's last commit; examples: packaging/windows/ShiftMe.iss, shiftme/__main__.py, shiftme/collection_export.py, shiftme/collection_share.py, shiftme/install_lifecycle.py, shiftme/native_events.py. Next: Inspect diffs and reconcile only meaningful decisions/results in the canonical log (ID 0098cbdf1f638e78)
+- **REVIEW / POTENTIAL_UNLOGGED_CHANGES** PROJECT_LOG.md: 8 implementation/config paths changed since this log's last commit; examples: shiftme/__main__.py, shiftme/update_download.py, shiftme/update_install.py, shiftme/update_ui.py, tests/test_update_download.py, tests/test_update_install.py. Next: Inspect diffs and reconcile only meaningful decisions/results in the canonical log (ID 810bd115577563c3)
 - **REVIEW / POTENTIAL_UNLOGGED_CHANGES** docs/INFRASTRUCTURE_AUDIT.md: 131 implementation/config paths changed since this log's last commit; examples: .gitattributes, .github/workflows/ci.yml, .github/workflows/living-worlds-intake-readback.yml, .github/workflows/windows-approved-setup.yml, .github/workflows/windows-cross-version-upgrade.yml, .github/workflows/windows-native-runtime.yml. Next: Inspect diffs and reconcile only meaningful decisions/results in the canonical log (ID 6993e2b38a4dbc6b)
 
 Complete path → purpose/role/certainty list lives in FILE_GOVERNANCE.json. SUMMARY.json has counts only for master polling.
