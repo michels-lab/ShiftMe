@@ -5,15 +5,15 @@ from pathlib import Path
 import tempfile
 import unittest
 from urllib.error import HTTPError
-from shiftme.updates import API,RELEASES,Release,parse_release,check_latest,auto_enabled,set_auto,verify_installer,MAX_JSON
+from shiftme.updates import API,RELEASES,Release,parse_release,check_latest,auto_enabled,set_auto,verify_installer,MAX_JSON,official_setup_name,release_asset_url
 
 def stable(tag="v0.3.0",**extra):
     return {"tag_name":tag,"html_url":RELEASES+"/tag/"+tag,"draft":False,"prerelease":False,"assets":[],**extra}
 
 def asset(raw=b"fixture"):
-    return {"name":"ShiftMe-Setup.exe","state":"uploaded","size":len(raw),
+    return {"name":"ShiftMe-Setup-v0.3.0.exe","state":"uploaded","size":len(raw),
             "digest":"sha256:"+hashlib.sha256(raw).hexdigest(),
-            "browser_download_url":RELEASES+"/download/v0.3.0/ShiftMe-Setup.exe"}
+            "browser_download_url":RELEASES+"/download/v0.3.0/ShiftMe-Setup-v0.3.0.exe"}
 
 class Updates(unittest.TestCase):
     def test_versions_numeric_and_stable_origin(self):
@@ -27,8 +27,38 @@ class Updates(unittest.TestCase):
         good=asset()
         r=parse_release(stable(assets=[good]),"0.2.0")
         self.assertEqual(r.asset_sha256,good["digest"][7:])
-        for bad in ([good,good],[{**good,"digest":None}],[{**good,"size":True}],[{**good,"browser_download_url":"https://example.com/ShiftMe-Setup.exe"}]):
+        for bad in ([good,good],[{**good,"digest":None}],[{**good,"size":True}],[{**good,"browser_download_url":"https://example.com/ShiftMe-Setup-v0.3.0.exe"}]):
             self.assertIsNone(parse_release(stable(assets=bad),"0.2.0").asset_sha256)
+
+
+    def test_versioned_official_name_is_single_contract(self):
+        self.assertEqual(official_setup_name("v0.3.0"),"ShiftMe-Setup-v0.3.0.exe")
+        self.assertEqual(official_setup_name("0.3.0"),"ShiftMe-Setup-v0.3.0.exe")
+        for name in ("ShiftMe-Setup.exe","ShiftMe-Setup-0.3.0.exe","ShiftMe-Setup-v0.4.0.exe","ShiftMe-Portable-v0.3.0.exe"):
+            with self.subTest(name=name):
+                row={**asset(),"name":name,"browser_download_url":RELEASES+"/download/v0.3.0/"+name}
+                self.assertIsNone(parse_release(stable(assets=[row]),"0.2.0").asset_name)
+        row=asset()
+        r=parse_release(stable(assets=[row]),"0.2.0")
+        self.assertEqual(release_asset_url(r),row["browser_download_url"])
+        for bad in ("0.03.0","0.3.0-beta","../0.3.0",None):
+            with self.assertRaises(ValueError): official_setup_name(bad)
+
+    def test_direct_verification_rejects_forged_metadata_before_signer(self):
+        from dataclasses import replace
+        r=parse_release(stable(assets=[asset()]),"0.2.0")
+        with tempfile.TemporaryDirectory() as tmp:
+            p=Path(tmp)/r.asset_name
+            p.write_bytes(b"fixture")
+            def forbidden(_):
+                self.fail("Invalid release contract reached signer")
+            for forged in (replace(r,page="https://example.com/tag/v0.3.0"),
+                           replace(r,page=RELEASES+"/tag/v0.4.0"),
+                           replace(r,asset_name="ShiftMe-Setup.exe"),
+                           replace(r,latest="v0.3.0"),
+                           replace(r,asset_size=True)):
+                with self.subTest(forged=forged),self.assertRaises(ValueError):
+                    verify_installer(p,forged,signer_pin="a"*64,signature=forbidden)
 
     def test_public_check_bounded_and_no_false_current(self):
         def opener(req,timeout):
@@ -58,7 +88,7 @@ class Updates(unittest.TestCase):
         r=parse_release(stable(assets=[asset(raw)]),"0.2.0")
         pin="a"*64
         with tempfile.TemporaryDirectory() as tmp:
-            p=Path(tmp)/"ShiftMe-Setup.exe"; p.write_bytes(raw)
+            p=Path(tmp)/"ShiftMe-Setup-v0.3.0.exe"; p.write_bytes(raw)
             with self.assertRaises(ValueError): verify_installer(p,r,signature=lambda p:pin,identity=lambda p:("ShiftMe","0.3.0.0"))
             with self.assertRaises(ValueError): verify_installer(p,r,signer_pin=pin,signature=lambda p:"b"*64,identity=lambda p:("ShiftMe","0.3.0.0"))
             self.assertEqual(verify_installer(p,r,signer_pin=pin,signature=lambda p:pin,identity=lambda p:("ShiftMe","0.3.0.0")),r.asset_sha256)
@@ -74,7 +104,7 @@ class Updates(unittest.TestCase):
         r=parse_release(stable(assets=[asset()]),"0.2.0")
         pin="a"*64
         with tempfile.TemporaryDirectory() as tmp:
-            p=Path(tmp)/"ShiftMe-Setup.exe"; p.write_bytes(b"fixture")
+            p=Path(tmp)/"ShiftMe-Setup-v0.3.0.exe"; p.write_bytes(b"fixture")
             for identity in (("Other","0.3.0.0"),("ShiftMe","0.2.0.0"),("ShiftMe","0.3.0.1")):
                 with self.assertRaisesRegex(ValueError,"product/version"):
                     verify_installer(p,r,signer_pin=pin,signature=lambda _:pin,identity=lambda _:identity)
@@ -82,7 +112,7 @@ class Updates(unittest.TestCase):
     def test_native_signature_failure_never_launches_or_uses_identity(self):
         r=parse_release(stable(assets=[asset()]),"0.2.0")
         with tempfile.TemporaryDirectory() as tmp:
-            p=Path(tmp)/"ShiftMe-Setup.exe"; p.write_bytes(b"fixture")
+            p=Path(tmp)/"ShiftMe-Setup-v0.3.0.exe"; p.write_bytes(b"fixture")
             def rejected(_):
                 raise ValueError("Windows Authenticode trust failed")
             def forbidden(_):

@@ -156,7 +156,7 @@ class UpdateUIRuntime(unittest.TestCase):
             app=None
             try:
                 app=App(window,root,adapter=lambda _:None,start_timer=False)
-                update=Release("available","0.3.0",RELEASES+"/tag/v0.3.0","ShiftMe-Setup.exe","a"*64,1048576)
+                update=Release("available","0.3.0",RELEASES+"/tag/v0.3.0","ShiftMe-Setup-v0.3.0.exe","a"*64,1048576)
                 app.updates.result=update
                 app.updates.open()
                 self.assertEqual(str(app.updates.download_button.cget("state")),"disabled")
@@ -168,6 +168,15 @@ class UpdateUIRuntime(unittest.TestCase):
                      patch("shiftme.__main__.prepare_update",return_value=prepared) as prepare, \
                      patch("shiftme.__main__.discard_update") as discard, \
                      patch.object(app,"run_archive_job",side_effect=lambda operation,**kw:operation(None)):
+                    from dataclasses import replace
+                    app.updates.result=replace(update,asset_name="ShiftMe-Setup.exe")
+                    app.updates.render()
+                    self.assertEqual(str(app.updates.download_button.cget("state")),"disabled")
+                    self.assertEqual(str(app.updates.install_button.cget("state")),"disabled")
+                    self.assertIn("instalador oficial",app.updates.status.get())
+                    app.updates.request_install(download=True)
+                    prepare.assert_not_called()
+                    app.updates.result=update
                     app.updates.render()
                     self.assertEqual(str(app.updates.download_button.cget("state")),"normal")
                     app.updates.download_button.invoke()

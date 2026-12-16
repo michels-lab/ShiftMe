@@ -11,7 +11,7 @@ from shiftme.updates import Release,RELEASES
 
 RAW=b"fixture installer"
 CDN="https://release-assets.githubusercontent.com/assets/fixture?signature=private"
-RELEASE=Release("available","0.3.0",RELEASES+"/tag/v0.3.0","ShiftMe-Setup.exe",hashlib.sha256(RAW).hexdigest(),len(RAW))
+RELEASE=Release("available","0.3.0",RELEASES+"/tag/v0.3.0","ShiftMe-Setup-v0.3.0.exe",hashlib.sha256(RAW).hexdigest(),len(RAW))
 
 
 def headers(**values):
@@ -36,6 +36,18 @@ class DownloadTests(unittest.TestCase):
         tmp=tempfile.TemporaryDirectory()
         self.addCleanup(tmp.cleanup)
         self.dest=Path(tmp.name)/RELEASE.asset_name
+
+    def test_invalid_official_metadata_never_opens_network_or_creates_file(self):
+        from dataclasses import replace
+        def forbidden(*args,**kwargs):
+            self.fail("Unverified release reached network")
+        for forged in (replace(RELEASE,page="https://evil.invalid/tag/v0.3.0"),
+                       replace(RELEASE,asset_name="ShiftMe-Setup.exe"),
+                       replace(RELEASE,asset_sha256="x"*64),
+                       replace(RELEASE,latest="0.4.0")):
+            with self.subTest(forged=forged),self.assertRaises(ValueError):
+                download_candidate(self.dest,forged,open_url=forbidden)
+            self.assertFalse(self.dest.exists())
 
     def test_exact_redirect_and_anonymous_stream(self):
         urls=[]; updates=[]
