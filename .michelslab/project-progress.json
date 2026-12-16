@@ -1,16 +1,16 @@
 {
   "schema": "michels-lab-project-progress-v1",
-  "as_of": "2026-12-14",
+  "as_of": "2026-12-16",
   "repository": "michels-lab/ShiftMe",
   "state": "measured",
   "scope": "Initial finite Windows-first ShiftMe Windows/Android synchronized stable product route",
   "progress_percent": 50,
   "verified_milestones": 5,
   "total_milestones": 10,
-  "previous_progress_percent": 40,
-  "current_phase": "M05 automated Windows installed startup, tray and resume acceptance verified; #69 installer lifecycle integrated; #70 verified official download candidate pending; physical owner review deferred to M10 post-release. #52 art hold.",
-  "source_merge_sha": "4f3bdf0107edc0270085c619a02971b255dd9463",
-  "candidate_source_sha": "dbca653d354d79d39627bd5a25ada1e61492e728",
+  "previous_progress_percent": 50,
+  "current_phase": "M05 automated Windows acceptance verified and integrated. #70 official verified download merged; #71 distribution integrity and exact portable capture candidate pending. #52 art hold; M10 physical review post-release.",
+  "source_merge_sha": "3053f9c9892b4bc99eca10815f6eb5cd358537ae",
+  "candidate_source_sha": "8dc6696cf775d3ce912ebb9bf576bdeec68e70e7",
   "owner_acceptance": false,
   "milestones": [
     {
@@ -114,8 +114,8 @@
     }
   ],
   "master_sync_status": "MASTER_SYNC_BLOCKED",
-  "master_sync_reason": "Central #271 earlier governance PASS but concurrent master advances; reconcile 50% receipt on current base.",
-  "next_action": "Complete exact #69 main and #70 candidate QA; production trust/feed, redistribution and coherent artwork. Physical owner review post-release (M10).",
+  "master_sync_reason": "Central #271 previous exact receipt governance passed but master advanced; current row receipt reconciliation pending.",
+  "next_action": "Complete #70 main and #71 candidate QA; resolve actual native/static redistribution and production trust/feed, coherent art hold. Owner review post-release.",
   "last_granada": {
     "date": "2026-12-12",
     "progress_before": 40,
@@ -476,6 +476,36 @@
           49353022099
         ]
       },
+      "release_published": false,
+      "owner_acceptance": false
+    },
+    "followup_20261216_distribution": {
+      "date": "2026-12-16",
+      "progress_before": 50,
+      "progress_after": 50,
+      "merged": {
+        "pr": 70,
+        "sha": "3053f9c9892b4bc99eca10815f6eb5cd358537ae",
+        "candidate": "dbca653d354d79d39627bd5a25ada1e61492e728",
+        "candidate_status": "6/6 workflows PASS; historical portable PR merge checkout",
+        "main_status": "5 PASS, two CI ongoing/queued at observation"
+      },
+      "candidate": {
+        "pr": 71,
+        "sha": "8dc6696cf775d3ce912ebb9bf576bdeec68e70e7",
+        "status": "pending exact QA",
+        "runs": [
+          49859774165,
+          49859774078,
+          49859774083,
+          49859765892
+        ]
+      },
+      "checkpoint": {
+        "pr": 68,
+        "sha": "ef2749c0ac844e93e6f7b3217add43a055a4914a"
+      },
+      "physical_owner_review": "PENDING POST-RELEASE OWNER REVIEW",
       "release_published": false,
       "owner_acceptance": false
     }
