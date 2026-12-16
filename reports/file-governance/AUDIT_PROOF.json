@@ -1,11 +1,11 @@
 {
   "schema_version": 1,
   "repository": "michels-lab/ShiftMe",
-  "audited_head_sha": "fb22c50cc09081e37985dc7d4a1e2eeea5999f4f",
-  "inventory_fingerprint": "1fe4d0d8f5ae2214a55f9e0e0594f206a11f810a9d49445487345bbf0bd67c42",
+  "audited_head_sha": "3053f9c9892b4bc99eca10815f6eb5cd358537ae",
+  "inventory_fingerprint": "1b34a14bdc9651580ca8f3e906925ee7e2d498f100cc15957fc390b4654dfd12",
   "scan_stage": "FILE_STEWARD_SCAN_COMPLETED",
   "evidence_state": "ACTIONS_CLAIM_PENDING_EXTERNAL_VERIFICATION",
-  "recorded_at_utc": "2026-12-16T03:56:07.229358+00:00",
-  "workflow_run_id": 49714061140,
+  "recorded_at_utc": "2026-12-16T17:26:57.635890+00:00",
+  "workflow_run_id": 49859182355,
   "workflow_run_attempt": 1
 }

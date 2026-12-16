@@ -1,8 +1,8 @@
 {
   "schema_version": 1,
   "audit_kind": "deterministic_full_tracked_tree",
-  "tracked_files_total": 179,
-  "classified_files_total": 174,
+  "tracked_files_total": 181,
+  "classified_files_total": 176,
   "docs_content_inspected": 13,
   "large_docs_skipped": 0,
   "excluded_reports": 5,
@@ -14,8 +14,8 @@
     "config": 8,
     "document": 10,
     "index": 2,
-    "source": 71,
-    "test": 53,
+    "source": 72,
+    "test": 54,
     "text_metadata": 5,
     "workflow": 8
   },
@@ -23,8 +23,8 @@
     "POTENTIAL_UNLOGGED_CHANGES": 2
   },
   "finding_total": 2,
-  "inventory_fingerprint": "1fe4d0d8f5ae2214a55f9e0e0594f206a11f810a9d49445487345bbf0bd67c42",
-  "evidence_fingerprint": "3ac0829916d22a73ea521af19237a24e1ee46d15343afc04a411653b2fde0549",
+  "inventory_fingerprint": "1b34a14bdc9651580ca8f3e906925ee7e2d498f100cc15957fc390b4654dfd12",
+  "evidence_fingerprint": "0e478294decd0401250e7c32ae43f0cd1c7b548f1f36153e66a616ef28dd0c25",
   "files": [
     {
       "path": ".gitattributes",
@@ -227,7 +227,7 @@
       "role": "index",
       "purpose": "navigation/onboarding",
       "certainty": "rule",
-      "blob": "e3421c6469a8ee67188ad4186ac43272c43e24eb"
+      "blob": "24c2305bba5281d7b6989edd05600f276d18e672"
     },
     {
       "path": "branding/README.md",
@@ -395,7 +395,7 @@
       "role": "source",
       "purpose": "code/test implementation",
       "certainty": "rule",
-      "blob": "6330f2ff07ebce52c0fb983ea13eed8cee3ee75c"
+      "blob": "b56d0378c7dac5f8553938b760684654de9d848c"
     },
     {
       "path": "shiftme/about.py",
@@ -622,18 +622,25 @@
       "blob": "105a1b89290e8e8cee3fd970d71122e1c6979559"
     },
     {
+      "path": "shiftme/update_download.py",
+      "role": "source",
+      "purpose": "code/test implementation",
+      "certainty": "rule",
+      "blob": "eec690fd8093e35d8de4d51a0e2310c90dffb5e1"
+    },
+    {
       "path": "shiftme/update_install.py",
       "role": "source",
       "purpose": "code/test implementation",
       "certainty": "rule",
-      "blob": "97cb802ff437d0eeca642c19254e4ffe47dbc200"
+      "blob": "b8401501ca6deb14e4ff6b5236a5f9c7b04cd9ba"
     },
     {
       "path": "shiftme/update_ui.py",
       "role": "source",
       "purpose": "code/test implementation",
       "certainty": "rule",
-      "blob": "159cf3feb8a9529e87d043313ed59ecdc8bfaff3"
+      "blob": "580b793c997ef111f2bb8ed5458ed8a48ce32dc2"
     },
     {
       "path": "shiftme/updates.py",
@@ -951,18 +958,25 @@
       "blob": "8aad875da462bf94751ac12d0a6965d27f78c52a"
     },
     {
+      "path": "tests/test_update_download.py",
+      "role": "test",
+      "purpose": "code/test implementation",
+      "certainty": "rule",
+      "blob": "de4be5cc5492063a32330b07f00608ef9304fff9"
+    },
+    {
       "path": "tests/test_update_install.py",
       "role": "test",
       "purpose": "code/test implementation",
       "certainty": "rule",
-      "blob": "083e4daabce822e181db84e46dca55af351b0898"
+      "blob": "0aa0e15a1847ceb24d63b988410b6aa08e944cbe"
     },
     {
       "path": "tests/test_update_ui.py",
       "role": "test",
       "purpose": "code/test implementation",
       "certainty": "rule",
-      "blob": "0546ad4eb678103cf863d90a8020a6d762f3b928"
+      "blob": "904013bce05f1f4e02d061a150d4148575f6f3d1"
     },
     {
       "path": "tests/test_updates.py",
@@ -1228,7 +1242,7 @@
       "role": "source",
       "purpose": "code/test implementation",
       "certainty": "rule",
-      "blob": "58021c790d374e0fff9562dbadc1cde86b4fdde1"
+      "blob": "057d7a89e27963a8e639e1dcd7a45fa20deb581b"
     },
     {
       "path": "tools/windows_ui_suite.py",
@@ -1247,20 +1261,20 @@
   ],
   "findings": [
     {
-      "id": "6804f24ab208b38a",
+      "id": "0098cbdf1f638e78",
       "code": "POTENTIAL_UNLOGGED_CHANGES",
       "severity": "review",
       "path": "PROJECT_LOG.md",
-      "observation": "15 implementation/config paths changed since this log's last commit; examples: packaging/windows/ShiftMe.iss, shiftme/__main__.py, shiftme/collection_export.py, shiftme/collection_share.py, shiftme/install_lifecycle.py, shiftme/native_events.py",
+      "observation": "21 implementation/config paths changed since this log's last commit; examples: packaging/windows/ShiftMe.iss, shiftme/__main__.py, shiftme/collection_export.py, shiftme/collection_share.py, shiftme/install_lifecycle.py, shiftme/native_events.py",
       "recommendation": "Inspect diffs and reconcile only meaningful decisions/results in the canonical log",
       "state": "REVIEW_REQUIRED"
     },
     {
-      "id": "89a5699496b8df63",
+      "id": "6993e2b38a4dbc6b",
       "code": "POTENTIAL_UNLOGGED_CHANGES",
       "severity": "review",
       "path": "docs/INFRASTRUCTURE_AUDIT.md",
-      "observation": "129 implementation/config paths changed since this log's last commit; examples: .gitattributes, .github/workflows/ci.yml, .github/workflows/living-worlds-intake-readback.yml, .github/workflows/windows-approved-setup.yml, .github/workflows/windows-cross-version-upgrade.yml, .github/workflows/windows-native-runtime.yml",
+      "observation": "131 implementation/config paths changed since this log's last commit; examples: .gitattributes, .github/workflows/ci.yml, .github/workflows/living-worlds-intake-readback.yml, .github/workflows/windows-approved-setup.yml, .github/workflows/windows-cross-version-upgrade.yml, .github/workflows/windows-native-runtime.yml",
       "recommendation": "Inspect diffs and reconcile only meaningful decisions/results in the canonical log",
       "state": "REVIEW_REQUIRED"
     }
