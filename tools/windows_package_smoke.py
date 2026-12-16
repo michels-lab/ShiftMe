@@ -244,9 +244,12 @@ def main():
     args=cli.parse_args()
     if os.environ.get("GITHUB_ACTIONS")!="true" or os.environ.get("RUNNER_ENVIRONMENT")!="github-hosted":
         raise SystemExit("Only isolated GitHub-hosted QA is supported")
-    source=os.environ.get("GITHUB_SHA","")
+    source=os.environ.get("CANDIDATE_SHA",os.environ.get("GITHUB_SHA",""))
     if len(source)!=40 or any(x not in "0123456789abcdef" for x in source):
         raise ValueError("Missing source identity")
+    from tools.build_windows_setup import verify_source
+    from tools.distribution_integrity import verify as verify_distribution
+    verify_source(source)
     exe=args.exe.resolve(strict=True)
     out=args.out.resolve()
     out.mkdir(parents=True,exist_ok=False)
@@ -256,7 +259,8 @@ def main():
             bundle.append({"path":p.relative_to(exe.parent).as_posix(),"sha256":sha(p),"bytes":p.stat().st_size})
     if len(bundle)<2:
         raise RuntimeError("Missing packaged dependencies")
-    evidence={"schema":"shiftme-packaged-launch-v1","source_commit":source,"executable_sha256":sha(exe),"bundle":bundle,"screenshots":[],"acceptance":"internal packaged launch only; installer/identity/owner acceptance pending"}
+    distribution=verify_distribution(exe.parent,bundle)
+    evidence={"distribution_integrity":distribution,"schema":"shiftme-packaged-launch-v1","source_commit":source,"executable_sha256":sha(exe),"bundle":bundle,"screenshots":[],"acceptance":"internal packaged launch only; installer/identity/owner acceptance pending"}
     with tempfile.TemporaryDirectory(prefix="shiftme-packaged-profile-") as tmp:
         stage=Path(tmp)
         archive=Path(shutil.make_archive(str(stage/"ShiftMe-candidate"),"zip",root_dir=exe.parent))
@@ -268,6 +272,9 @@ def main():
                 for p in sorted(extracted.rglob("*")) if p.is_file()]
         if actual!=bundle:
             raise RuntimeError("Extracted package differs from built candidate")
+        if verify_distribution(extracted,actual)!=distribution:
+            raise RuntimeError("Extracted distribution evidence differs from build")
+        print("EXACT_PORTABLE_DISTRIBUTION_PASS",distribution["notice_count"],flush=True)
         packaged_exe=extracted/exe.name
         if sha(packaged_exe)!=evidence["executable_sha256"]:
             raise RuntimeError("Packaged executable hash mismatch")

@@ -138,6 +138,12 @@ def main():
                 if process.poll() is None: process.kill(); process.wait(timeout=10)
             proof["exact_installed_tree"]=installed_files(install,build["bundle"],build["installed_static"])
             print("SIGNED_EXACT_INSTALLED_TREE_PASS",proof["exact_installed_tree"],flush=True)
+            from tools.distribution_integrity import verify as verify_distribution
+            distribution=verify_distribution(install,build["bundle"])
+            if distribution!=build["distribution_integrity"]:
+                raise RuntimeError("Signed installation distribution differs from exact build")
+            proof["distribution_integrity"]=distribution
+            proof["checks"].append("SIGNED_INSTALLED_DISTRIBUTION_PASS")
             exe=install/"ShiftMe.exe"
             proof["checks"].append("PROTECTED_SIGNED_SETUP_INSTALLED")
             proof["screenshot"]=launch(exe,env,out,"signed-handoff",release.asset_sha256)

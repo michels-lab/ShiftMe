@@ -12,6 +12,7 @@ from shiftme.library import create_theme
 from shiftme.startup import Startup,command_for,registry_backend
 from tools.build_windows_setup import sha
 from tools.installed_inventory import verify_installed
+from tools.distribution_integrity import verify as verify_distribution
 from tools.windows_package_smoke import wait_window,capture,user,find_window
 from tools.windows_packaged_startup import exercise_startup
 from tools.windows_installed_resume import exercise_resume
@@ -79,6 +80,13 @@ def main():
             checked=installed_files(install,build["bundle"],build["installed_static"])
             evidence.setdefault("exact_installed_tree",{})[label]=checked
             print("EXACT_INSTALLED_TREE_PASS",label,checked,flush=True)
+            # Verify only the bundle portion of the installed tree; generated
+            # installer files and separately bound EULA files are not bundled.
+            distribution=verify_distribution(install,build["bundle"])
+            if distribution!=build["distribution_integrity"]:
+                raise RuntimeError("Installed distribution evidence differs from build")
+            evidence.setdefault("distribution_integrity",{})[label]=distribution
+            print("EXACT_INSTALLED_DISTRIBUTION_PASS",label,distribution["notice_count"],flush=True)
             for name,expected_hash in (("LICENSE.txt",build["license_sha256"]),("LICENSE.es.txt",build["localized_license_sha256"]["es"]),("LICENSE.en.txt",build["localized_license_sha256"]["en"])):
                 if sha(install/name)!=expected_hash:
                     raise RuntimeError("Installed license differs: "+name)
