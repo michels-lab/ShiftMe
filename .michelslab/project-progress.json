@@ -4,13 +4,13 @@
   "repository": "michels-lab/ShiftMe",
   "state": "measured",
   "scope": "Initial finite Windows-first ShiftMe Windows/Android synchronized stable product route",
-  "progress_percent": 40,
-  "verified_milestones": 4,
+  "progress_percent": 50,
+  "verified_milestones": 5,
   "total_milestones": 10,
   "previous_progress_percent": 40,
-  "current_phase": "M04 verified. #64 exact main 5/5 PASS. #65 selective Windows review merged, candidate 6/6 PASS, post-merge CI ongoing. #66 native multi-world ZIP sharing candidate pending. #52 artwork hold.",
-  "source_merge_sha": "bf4127c1afafdb2f4b64c22d074881d42c3d3207",
-  "candidate_source_sha": "d5b2792ecf62cd87f944af29ba0fbc7f8d5ee4a7",
+  "current_phase": "M05 automated Windows installed startup, tray and resume acceptance verified; #69 installer lifecycle integrated; #70 verified official download candidate pending; physical owner review deferred to M10 post-release. #52 art hold.",
+  "source_merge_sha": "4f3bdf0107edc0270085c619a02971b255dd9463",
+  "candidate_source_sha": "dbca653d354d79d39627bd5a25ada1e61492e728",
   "owner_acceptance": false,
   "milestones": [
     {
@@ -70,8 +70,17 @@
     {
       "id": "M05",
       "goal": "Windows installed startup, tray and power/resume",
-      "verified": false,
-      "evidence": []
+      "verified": true,
+      "evidence": [
+        "https://github.com/michels-lab/ShiftMe/pull/67",
+        "https://github.com/michels-lab/ShiftMe/commit/dc43aa27d656737757a76527a1fd85980af6b961",
+        "https://github.com/michels-lab/ShiftMe/actions/runs/49349787606/job/151867548281",
+        "https://github.com/michels-lab/ShiftMe/actions/runs/49349788044/job/151867553938",
+        "https://github.com/michels-lab/ShiftMe/actions/runs/49349788388",
+        "https://github.com/michels-lab/ShiftMe/actions/runs/49349789023",
+        "https://github.com/michels-lab/ShiftMe/pull/69",
+        "https://github.com/michels-lab/ShiftMe/actions/runs/49350913194/job/151871632699"
+      ]
     },
     {
       "id": "M06",
@@ -105,8 +114,8 @@
     }
   ],
   "master_sync_status": "MASTER_SYNC_BLOCKED",
-  "master_sync_reason": "#271 prior exact receipt validated but master advanced; current row reconciliation pending.",
-  "next_action": "Finish exact #65 main and #66 candidate QA; integrate eligible work, production signing/redistribution and coherent native-resolution artwork. Owner review post-release.",
+  "master_sync_reason": "Central #271 earlier governance PASS but concurrent master advances; reconcile 50% receipt on current base.",
+  "next_action": "Complete exact #69 main and #70 candidate QA; production trust/feed, redistribution and coherent artwork. Physical owner review post-release (M10).",
   "last_granada": {
     "date": "2026-12-12",
     "progress_before": 40,
@@ -373,6 +382,98 @@
           49328447617,
           49328447526,
           49328447676
+        ]
+      },
+      "release_published": false,
+      "owner_acceptance": false
+    },
+    "followup_20261214_session": {
+      "date": "2026-12-14",
+      "progress_before": 40,
+      "progress_after": 40,
+      "merged": {
+        "pr": 66,
+        "sha": "b14ad0c5af759e5d24bb9fc30b070d4314392ef9",
+        "candidate": "d5b2792ecf62cd87f944af29ba0fbc7f8d5ee4a7",
+        "candidate_status": "6/6 PASS",
+        "main_status": "5 PASS, two source CI ongoing at observation"
+      },
+      "candidate": {
+        "pr": 67,
+        "sha": "ce07120ab5de606fd5a07c49a79d5b3da9ccf1c2",
+        "status": "two PASS, four ongoing at observation",
+        "runs": [
+          49336840229,
+          49336840272,
+          49336840267,
+          49336840215,
+          49336840352,
+          49336825918
+        ]
+      },
+      "release_published": false,
+      "owner_acceptance": false
+    },
+    "followup_20261214_setup_guard": {
+      "date": "2026-12-14",
+      "progress_before": 40,
+      "progress_after": 40,
+      "merged": {
+        "pr": 67,
+        "sha": "dc43aa27d656737757a76527a1fd85980af6b961",
+        "candidate": "ce07120ab5de606fd5a07c49a79d5b3da9ccf1c2",
+        "candidate_status": "6/6 PASS",
+        "main_status": "7/7 PASS"
+      },
+      "candidate": {
+        "pr": 69,
+        "sha": "d2796e2317af0b2af8675460a5d6bb4ffa2ccfd6",
+        "status": "pending exact QA",
+        "runs": [
+          49350913036,
+          49350913074,
+          49350912760,
+          49350913337,
+          49350913194
+        ]
+      },
+      "release_published": false,
+      "owner_acceptance": false
+    },
+    "followup_20261214_verified_download": {
+      "date": "2026-12-14",
+      "progress_before": 40,
+      "progress_after": 50,
+      "milestone": "M05",
+      "automated_evidence": [
+        "https://github.com/michels-lab/ShiftMe/pull/67",
+        "https://github.com/michels-lab/ShiftMe/commit/dc43aa27d656737757a76527a1fd85980af6b961",
+        "https://github.com/michels-lab/ShiftMe/actions/runs/49349787606/job/151867548281",
+        "https://github.com/michels-lab/ShiftMe/actions/runs/49349788044/job/151867553938",
+        "https://github.com/michels-lab/ShiftMe/actions/runs/49349788388",
+        "https://github.com/michels-lab/ShiftMe/actions/runs/49349789023",
+        "https://github.com/michels-lab/ShiftMe/pull/69",
+        "https://github.com/michels-lab/ShiftMe/actions/runs/49350913194/job/151871632699"
+      ],
+      "physical_owner_review": "PENDING POST-RELEASE OWNER REVIEW",
+      "merged": {
+        "pr": 69,
+        "sha": "4f3bdf0107edc0270085c619a02971b255dd9463",
+        "candidate": "d2796e2317af0b2af8675460a5d6bb4ffa2ccfd6",
+        "candidate_status": "6/6 PASS",
+        "main_status": "six PASS, redundant CI ongoing at observation"
+      },
+      "candidate": {
+        "pr": 70,
+        "sha": "dbca653d354d79d39627bd5a25ada1e61492e728",
+        "status": "pending exact QA",
+        "runs": [
+          49353032477,
+          49353032436,
+          49353032341,
+          49353032384,
+          49353032321,
+          49353022099
         ]
       },
       "release_published": false,
