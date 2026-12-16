@@ -140,6 +140,8 @@ def main():
         from tools.living_worlds_catalog_gate import verify_packaged_catalog
         verify_packaged_catalog(ROOT,bundle)
         manifest=bundle_manifest(bundle)
+        from tools.distribution_integrity import verify as verify_distribution
+        distribution=verify_distribution(bundle,manifest)
         static=static_manifest(ROOT)
         compiler=compiler_identity(args.iscc)
         output=ROOT/"dist/setup/ShiftMe-Setup.exe"
@@ -151,10 +153,10 @@ def main():
         print(result.stdout,flush=True)
         result.check_returncode()
         engine=engine_version(result.stdout)
-        if not output.is_file() or bundle_manifest(bundle)!=manifest or static_manifest(ROOT)!=static or compiler_identity(args.iscc)!=compiler or approved_licenses(ROOT)!=approval:
+        if not output.is_file() or bundle_manifest(bundle)!=manifest or static_manifest(ROOT)!=static or compiler_identity(args.iscc)!=compiler or approved_licenses(ROOT)!=approval or verify_distribution(bundle,manifest)!=distribution:
             raise ValueError("Setup or source inputs changed during build")
         evidence={"schema":"shiftme-setup-build-v1","source_commit":args.source,
-                  "version":__version__,"setup_sha256":sha(output),"license_sha256":digest,"localized_license_sha256":approval["localized_sha256"],"license_version":approval["version"],"bundle":manifest,"installed_static":static,"compiler":{**compiler,"engine_version":engine}}
+                  "version":__version__,"setup_sha256":sha(output),"license_sha256":digest,"localized_license_sha256":approval["localized_sha256"],"license_version":approval["version"],"bundle":manifest,"installed_static":static,"distribution_integrity":distribution,"compiler":{**compiler,"engine_version":engine}}
         (output.parent/"setup-build.json").write_text(json.dumps(evidence,indent=2)+"\n",encoding="utf-8")
         print("EXACT_BUILD_INPUTS",len(manifest),len(static),engine,len(compiler["components"]),flush=True)
         print("SETUP_BUILD_PASS",evidence["setup_sha256"])
