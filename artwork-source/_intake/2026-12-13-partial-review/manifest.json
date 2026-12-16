@@ -1,0 +1,113 @@
+{
+  "schema": "shiftme-artwork-intake-receipt-v1",
+  "date": "2026-12-13",
+  "provenance": "Recovered exact original PNGs from verified partial visual candidate backup; no owner approval or geometrical continuity inferred.",
+  "source_backup_zip": "ShiftMe_Living_Worlds_revision_parcial_2026-12-13.zip",
+  "source_backup_zip_sha256": "f72ffb8231ba784cc2bfcea6cadb0141aaf3e0702baa8675cf7e7336de003e91",
+  "source_zip_uploaded": false,
+  "production_ready": false,
+  "reference_geometry_verified": false,
+  "owner_approval": false,
+  "missing_by_world": {
+    "Eden X": [
+      "day",
+      "noon",
+      "dusk",
+      "night"
+    ],
+    "The Silent Cosmos": [
+      "midnight",
+      "dawn",
+      "noon",
+      "dusk",
+      "night"
+    ],
+    "The Eternal Garden": [
+      "dawn",
+      "noon",
+      "dusk",
+      "night"
+    ]
+  },
+  "files": [
+    {
+      "path": "eden-x/candidates/midnight.png",
+      "bytes": 2403046,
+      "sha256": "e9c96d0b1149269166791876063cf1a98e778405a213693041ddfa765c135572",
+      "git_blob_sha": "9c6c4ee138166336a0f4104bd90f5ebdd33cff25",
+      "dimensions": [
+        1672,
+        941
+      ],
+      "status": "candidate_unreviewed",
+      "storage": {
+        "kind": "standalone_png",
+        "path": "eden-x/candidates/midnight.png"
+      }
+    },
+    {
+      "path": "eden-x/candidates/dawn.png",
+      "bytes": 2707464,
+      "sha256": "67f49df55eab40cc04c66055bc493ec40e3db6273f0aac25b4fd0d7bef9ad6fe",
+      "git_blob_sha": "5745bdad9f169a9ee99b77293c7223743dd7b562",
+      "dimensions": [
+        1672,
+        941
+      ],
+      "status": "candidate_unreviewed",
+      "storage": {
+        "kind": "standalone_png",
+        "path": "eden-x/candidates/dawn.png"
+      }
+    },
+    {
+      "path": "the-silent-cosmos/candidates/day.png",
+      "bytes": 2574292,
+      "sha256": "710e64ef27a6269888c861335141f3e0ae96dd538bdf57f230275d00968c58a0",
+      "git_blob_sha": "f552bb225df4275135ebc4ecaa4316f3c4bec4c4",
+      "dimensions": [
+        1672,
+        941
+      ],
+      "status": "candidate_unreviewed",
+      "storage": {
+        "kind": "standalone_png",
+        "path": "the-silent-cosmos/candidates/day.png"
+      }
+    },
+    {
+      "path": "the-eternal-garden/candidates/midnight.png",
+      "bytes": 2918369,
+      "sha256": "ada1cce7a919adfe3fbd7627edefc977b4a39b46e8195c533c191f0b21ba01cd",
+      "git_blob_sha": "38564b9475916a44256983228f1cfdb3219adb0d",
+      "dimensions": [
+        1672,
+        941
+      ],
+      "status": "candidate_unreviewed",
+      "storage": {
+        "kind": "standalone_png",
+        "path": "the-eternal-garden/candidates/midnight.png"
+      }
+    },
+    {
+      "path": "the-eternal-garden/candidates/day.png",
+      "bytes": 3691233,
+      "sha256": "205e3e5aa77e2f395a2b740aec6772f0fbe1c057a8a7bffc44d033657460ab46",
+      "git_blob_sha": "bcacf556464764b6e659b5b7d5c7dd7a833b5618",
+      "dimensions": [
+        1672,
+        941
+      ],
+      "status": "candidate_unreviewed",
+      "storage": {
+        "kind": "standalone_png",
+        "path": "the-eternal-garden/candidates/day.png"
+      }
+    }
+  ],
+  "original_byte_commit": "f174f91d4475f1db7bf606e3e0124e6454d50a5a",
+  "remote_originals_verified": 5,
+  "readback": "Every full original was fetched from the exact original byte commit and compared chunk-for-chunk with the local preserved PNG bytes; five Git blob hashes, SHA-256 and native dimensions matched.",
+  "transport_method": "Authorized GitHub connector, complete standalone PNG storage, append-only branch, no Git LFS pointer or resampling."
+}
