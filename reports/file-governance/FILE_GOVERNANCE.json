@@ -1,8 +1,8 @@
 {
   "schema_version": 1,
   "audit_kind": "deterministic_full_tracked_tree",
-  "tracked_files_total": 183,
-  "classified_files_total": 178,
+  "tracked_files_total": 187,
+  "classified_files_total": 182,
   "docs_content_inspected": 13,
   "large_docs_skipped": 0,
   "excluded_reports": 5,
@@ -14,17 +14,17 @@
     "config": 8,
     "document": 10,
     "index": 2,
-    "source": 73,
-    "test": 55,
+    "source": 75,
+    "test": 57,
     "text_metadata": 5,
     "workflow": 8
   },
   "finding_counts": {
-    "POTENTIAL_UNLOGGED_CHANGES": 2
+    "POTENTIAL_UNLOGGED_CHANGES": 1
   },
-  "finding_total": 2,
-  "inventory_fingerprint": "e11b2af7ae163f49deda033ec9829b139e0be36eaab8a9dd545c850b961b287f",
-  "evidence_fingerprint": "1256e5a189aa05194a9b52e9fcc1903438216c502ec30e6586b81950fe77c92e",
+  "finding_total": 1,
+  "inventory_fingerprint": "76b98f834713c1e73a3c98ea572ce55cc18115e77490d47b31670c33e359bfe5",
+  "evidence_fingerprint": "11582bee389deac3f5bdf83e3a98364649f5d34d5f7666dcd31215c42b98f41c",
   "files": [
     {
       "path": ".gitattributes",
@@ -220,14 +220,14 @@
       "role": "bitacora",
       "purpose": "technical/audit change history",
       "certainty": "rule",
-      "blob": "7ed98627528361131a59527a21c5e94d72054f53"
+      "blob": "f9bf971617036e281a6e77c025f118f22b5ef3f6"
     },
     {
       "path": "README.md",
       "role": "index",
       "purpose": "navigation/onboarding",
       "certainty": "rule",
-      "blob": "9e94bddbbe02c0e8db06662197bfe7b16aa7bb47"
+      "blob": "3c43e2bd1bf1751f335d212351f203b76aa88655"
     },
     {
       "path": "branding/README.md",
@@ -395,7 +395,7 @@
       "role": "source",
       "purpose": "code/test implementation",
       "certainty": "rule",
-      "blob": "b56d0378c7dac5f8553938b760684654de9d848c"
+      "blob": "9a4386a83935c137ff1bc9d0afc8e558c77e8a7b"
     },
     {
       "path": "shiftme/about.py",
@@ -496,11 +496,18 @@
       "blob": "a7dc63c218ca51b4a08637addb0e019b825e8709"
     },
     {
+      "path": "shiftme/desktop_guard.py",
+      "role": "source",
+      "purpose": "code/test implementation",
+      "certainty": "rule",
+      "blob": "ca56baa655dc9f801ac8d0e4e78d44124d052ac2"
+    },
+    {
       "path": "shiftme/display.py",
       "role": "source",
       "purpose": "code/test implementation",
       "certainty": "rule",
-      "blob": "014e0f1150a04ed3c476a7467c4154f894bc3351"
+      "blob": "6673dc575715a12773cf0bea2c5cd49e8b329692"
     },
     {
       "path": "shiftme/full_backup.py",
@@ -538,11 +545,18 @@
       "blob": "2db16f4dd2609595dabe160b15baa25edc22aed8"
     },
     {
+      "path": "shiftme/monitor_preview.py",
+      "role": "source",
+      "purpose": "code/test implementation",
+      "certainty": "rule",
+      "blob": "435cceb4353ec645d0e6929cfb89c78fb28f6653"
+    },
+    {
       "path": "shiftme/monitor_wallpaper.py",
       "role": "source",
       "purpose": "code/test implementation",
       "certainty": "rule",
-      "blob": "2c2a57e11ec192cea93cb484150338f9078e1683"
+      "blob": "590f4af7f058e614fe87986478ab4604c4534562"
     },
     {
       "path": "shiftme/native_events.py",
@@ -577,14 +591,14 @@
       "role": "source",
       "purpose": "code/test implementation",
       "certainty": "rule",
-      "blob": "909307e5da69069a2a9a6ab8a1d3d2774f76e2dd"
+      "blob": "8f02dbf4f8de196a17a6304aabb740e0244623d8"
     },
     {
       "path": "shiftme/runtime_diagnostics.py",
       "role": "source",
       "purpose": "code/test implementation",
       "certainty": "rule",
-      "blob": "37c1eca2904a19cdaffb4f121bb0ee63c798bd55"
+      "blob": "85907d8a8cfc9d843e7717043ac6717f180f3c5f"
     },
     {
       "path": "shiftme/snapshots.py",
@@ -654,14 +668,14 @@
       "role": "source",
       "purpose": "code/test implementation",
       "certainty": "rule",
-      "blob": "4f8cdb1b0af72dc73a3b8aa2d4738d9253a0e313"
+      "blob": "de8181dfad08f407c16b2c5cbaf6fc3e0d55a148"
     },
     {
       "path": "shiftme/windows.py",
       "role": "source",
       "purpose": "code/test implementation",
       "certainty": "rule",
-      "blob": "c191644c0885d6220d6b55346b4f45692a239950"
+      "blob": "ab315879a2363cf913f06775884900643170e409"
     },
     {
       "path": "shiftme/windows_signature.py",
@@ -732,6 +746,13 @@
       "purpose": "code/test implementation",
       "certainty": "rule",
       "blob": "93cf044cbbf0c2dd8a83df5835db46309bf81e45"
+    },
+    {
+      "path": "tests/test_desktop_conflict.py",
+      "role": "test",
+      "purpose": "code/test implementation",
+      "certainty": "rule",
+      "blob": "95de7e4e239ea4966cf38a6af78aa9b6f972bdcd"
     },
     {
       "path": "tests/test_display.py",
@@ -839,11 +860,18 @@
       "blob": "701b0635af22de0ada2f0ca79a452a3c8b1fca8b"
     },
     {
+      "path": "tests/test_monitor_preview.py",
+      "role": "test",
+      "purpose": "code/test implementation",
+      "certainty": "rule",
+      "blob": "894eb89ca24577bcad90c1abd6446bcc5a53ba67"
+    },
+    {
       "path": "tests/test_monitor_wallpaper.py",
       "role": "test",
       "purpose": "code/test implementation",
       "certainty": "rule",
-      "blob": "c87d6cedfa3f12f6c91081555df76debd7135cd8"
+      "blob": "c72023d3078c05e1b3c8d491b39ea51eb96258e1"
     },
     {
       "path": "tests/test_native_dependency_inventory.py",
@@ -1011,14 +1039,14 @@
       "role": "test",
       "purpose": "code/test implementation",
       "certainty": "rule",
-      "blob": "7b4f9818a5a893d308c7f83ae92a467a36fec268"
+      "blob": "8df6d7915646cb27998a86af336eed6b3cf0df64"
     },
     {
       "path": "tests/test_windows_native.py",
       "role": "test",
       "purpose": "code/test implementation",
       "certainty": "rule",
-      "blob": "12a0a607b32eb5dcd6b95d617683616b8a6e1e39"
+      "blob": "0d561bbf494499c8e324dae551b7f95196af93ef"
     },
     {
       "path": "tests/test_windows_verified_apply.py",
@@ -1200,7 +1228,7 @@
       "role": "source",
       "purpose": "code/test implementation",
       "certainty": "rule",
-      "blob": "f95c8e99b307bde5afb2c178d92ce207329a87e8"
+      "blob": "37d064b677450ee086b83b1f1f0d392b3ac559ae"
     },
     {
       "path": "tools/windows_installed_smoke.ps1",
@@ -1275,20 +1303,11 @@
   ],
   "findings": [
     {
-      "id": "42f567a1b443fb7f",
-      "code": "POTENTIAL_UNLOGGED_CHANGES",
-      "severity": "review",
-      "path": "PROJECT_LOG.md",
-      "observation": "19 implementation/config paths changed since this log's last commit; examples: .github/workflows/windows-approved-setup.yml, .github/workflows/windows-package-smoke.yml, shiftme/monitor_wallpaper.py, shiftme/update_download.py, shiftme/update_install.py, shiftme/update_ui.py",
-      "recommendation": "Inspect diffs and reconcile only meaningful decisions/results in the canonical log",
-      "state": "REVIEW_REQUIRED"
-    },
-    {
-      "id": "7d36607078024e1e",
+      "id": "39c9be5a9b95aa1b",
       "code": "POTENTIAL_UNLOGGED_CHANGES",
       "severity": "review",
       "path": "docs/INFRASTRUCTURE_AUDIT.md",
-      "observation": "133 implementation/config paths changed since this log's last commit; examples: .gitattributes, .github/workflows/ci.yml, .github/workflows/living-worlds-intake-readback.yml, .github/workflows/windows-approved-setup.yml, .github/workflows/windows-cross-version-upgrade.yml, .github/workflows/windows-native-runtime.yml",
+      "observation": "137 implementation/config paths changed since this log's last commit; examples: .gitattributes, .github/workflows/ci.yml, .github/workflows/living-worlds-intake-readback.yml, .github/workflows/windows-approved-setup.yml, .github/workflows/windows-cross-version-upgrade.yml, .github/workflows/windows-native-runtime.yml",
       "recommendation": "Inspect diffs and reconcile only meaningful decisions/results in the canonical log",
       "state": "REVIEW_REQUIRED"
     }
