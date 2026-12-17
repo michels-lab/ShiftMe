@@ -255,3 +255,8 @@ Master [#217](https://github.com/michels-lab/Michel-Software-Standards/pull/217)
 ## 2026-12-17 — Windows update connection and installer transaction candidate
 
 Converged existing #75 only after its exact candidate bc608a2b826b7289400cad48443468ad3608e250 returned five workflows / seven jobs successful (50091604837, 50091604770, 50091604884, 50091604887, 50091604868); merged 841bc2b52ea49b5793d616ae120c21335479293a. Independent updater scope: common bounded HTTP response contract, timeout/stale-result isolation in native Updates panel, transactional download cleanup and exact PE numeric product/file version agreement. Local source tests on retrieved repository files; hosted candidate gate remains required. Production signer/feed, redistribution review and art hold remain unchanged. Windows first; no release or Android expansion.
+
+
+## 2026-12-17 — Living Worlds ZIP read-only verification candidate
+
+The independent verification action now accepts native collection lots, validates every six-phase package and exact envelope, and reports matched durable originals without importing or pausing automation. Tests cover all/partial/no matches, damaged derived/original files, busy and missing profiles, cancellation, invalid embedded packages, and coherent prefixed ZIPs. Combined local source test suite including #75/#76 and this candidate: 374 cases, 48 platform skips, 326 executed successfully. Exact hosted gate remains required. No artwork catalog change, no release claim.

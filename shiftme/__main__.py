@@ -1212,21 +1212,21 @@ class App:
         with self.archive_scope() as entered:
             if not entered:
                 return
-            path=filedialog.askopenfilename(parent=self.window,title="Verificar respaldo sin importar",
-                filetypes=[("Respaldos ShiftMe","*.shiftme *.shiftmelibrary")])
+            path=filedialog.askopenfilename(parent=self.window,title="Verificar respaldo o lote sin importar",
+                filetypes=[("Respaldos y lotes ShiftMe","*.shiftme *.shiftmelibrary *.zip"),("Lotes ZIP","*.zip")])
             if not path or self._archive_quit:
                 return
             try:
                 result=self.run_archive_job(lambda progress:verify_backup(self.root,path,progress=progress),
-                    heading="Verificando respaldo independiente",note="Solo lectura. No se importarán datos.",cancellable=True)
+                    heading="Verificando archivo independiente",note="Solo lectura. No se importarán datos.",cancellable=True)
                 if self._archive_quit:
                     return
-                messagebox.showinfo("Respaldo verificado",backup_verification_summary(result),parent=self.window)
+                messagebox.showinfo("Archivo verificado",backup_verification_summary(result),parent=self.window)
             except PreviewCancelled:
                 self.status.set("Verificación cancelada; no se importaron datos.")
             except ERRORS as exc:
                 if not self._archive_quit:
-                    messagebox.showerror("No se pudo verificar el respaldo",str(exc),parent=self.window)
+                    messagebox.showerror("No se pudo verificar el archivo",str(exc),parent=self.window)
 
     def add_portable_collection(self):
         """One preview and one confirmed batch; keep active settings untouched."""

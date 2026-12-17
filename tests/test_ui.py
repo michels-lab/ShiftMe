@@ -486,6 +486,14 @@ class UISmoke(unittest.TestCase):
                 with patch("shiftme.__main__.filedialog.askopenfilename",return_value=str(archive)), patch("shiftme.__main__.messagebox.showinfo") as info:
                     app.verify_portable_backup()
                     self.assertIn("Coincide con el perfil",info.call_args.args[1])
+                from shiftme.collection_export import export_collection_lot
+                lot=Path(tmp)/"exchange.zip"
+                export_collection_lot(root,(ident,),state,lot)
+                with patch("shiftme.__main__.filedialog.askopenfilename",return_value=str(lot)) as choose, patch("shiftme.__main__.messagebox.showinfo") as info:
+                    app.verify_portable_backup()
+                    self.assertIn("*.zip",choose.call_args.kwargs["filetypes"][0][1])
+                    self.assertIn("1 de 1",info.call_args.args[1])
+                    self.assertIn("Lote ZIP",info.call_args.args[1])
                 self.assertEqual(load_settings(root),state)
                 self.assertTrue(app.settings.automatic)
             finally:

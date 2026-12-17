@@ -84,12 +84,17 @@ def _preflight(handle, remaining):
             or pos+22+comment != len(tail)):
         raise ValueError("ZIP dividido, excesivo o con directorio no admitido.")
     handle.seek(0)
+    if handle.read(4)!=b"PK\x03\x04":
+        raise ValueError("El ZIP contiene un prefijo no admitido.")
+    handle.seek(0)
 
 
 def _members(archive, remaining):
     infos = archive.infolist()
     if not 1 <= len(infos) <= remaining:
         raise ValueError("El lote debe contener de 1 a 64 paquetes en total.")
+    if min(info.header_offset for info in infos)!=0:
+        raise ValueError("El ZIP contiene datos anteriores al primer paquete.")
     seen = set()
     for info in infos:
         name = info.filename
