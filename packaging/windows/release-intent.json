@@ -1,0 +1,12 @@
+{
+  "schema": "shiftme-personal-release-v1",
+  "repository": "michels-lab/ShiftMe",
+  "version": "0.2.0",
+  "platform": "windows",
+  "channel": "github-stable",
+  "unsigned_personal_use": true,
+  "independent_redistribution_review_gate": false,
+  "retain_third_party_notices": true,
+  "automatic_unsigned_install": false,
+  "owner_authorization": "2026-12-17: \"dale release\"; \"Quita los bloqueos de la firma y revisión de redistribución, es para uso personal\""
+}

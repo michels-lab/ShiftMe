@@ -1,0 +1,62 @@
+"""Release negatives use synthetic receipts and never publish or access GitHub."""
+import copy
+import json
+from pathlib import Path
+import tempfile
+import unittest
+from unittest.mock import patch
+from tools.personal_release import (validate_receipts,intent,publish,sha,
+    REQUIRED_LIFECYCLE,REQUIRED_UPGRADE)
+from shiftme import __version__
+from shiftme.updates import official_setup_name
+
+class PersonalReleaseTests(unittest.TestCase):
+    def setUp(self):
+        tmp=tempfile.TemporaryDirectory();self.addCleanup(tmp.cleanup)
+        self.root=Path(tmp.name);self.setup=self.root/"ShiftMe-Setup.exe";self.setup.write_bytes(b"synthetic")
+        self.source="a"*40;digest=sha(self.setup)
+        dist={"status":"VERIFIED_EVIDENCE_ONLY_NOT_REDISTRIBUTION_CLEARANCE","notice_count":5,
+              "native_summary":{"unresolved_imports":0,"ambiguous_imports":0}}
+        self.build={"schema":"shiftme-setup-build-v1","source_commit":self.source,"version":__version__,
+                    "official_asset_name":official_setup_name(__version__),"setup_sha256":digest,"distribution_integrity":dist}
+        self.installed={"source_commit":self.source,"setup_sha256":digest,"checks":list(REQUIRED_LIFECYCLE),
+                        "distribution_integrity":{"INSTALL":dist,"REINSTALL":dist}}
+        self.wizard={"setup_sha256":digest,"results":[]}
+        for language in ("english","spanish"):
+            self.wizard["results"].extend([{"language":language,**dict.fromkeys(("full_text_match","decline_blocked","accept_enables_next","cancel_no_copy"),True)},
+                                          {"language":language,**dict.fromkeys(("interactive_install","installed_launch","desktop_shortcut_verified","start_menu_shortcut_verified","taskbar_help_default_did_not_open","uninstall"),True)}])
+        self.upgrade={"candidate":self.source,"new_setup_sha256":digest,"new_version":__version__,"checks":list(REQUIRED_UPGRADE)}
+        self.visual={"source_commit":self.source,"artifact_sha256":{"desktop":digest},
+                     "screenshots":[{"surface":s,"viewport":v,"candidate_artifact_sha256":digest} for s in ("home","about") for v in ("compact","wide")]}
+    def verify(self):
+        return validate_receipts(self.source,self.setup,self.build,self.installed,self.wizard,self.upgrade,self.visual)
+    def test_unsigned_personal_channel_preserves_all_runtime_and_notice_gates(self):
+        self.assertEqual(self.verify(),sha(self.setup))
+        self.assertFalse(intent()["automatic_unsigned_install"])
+        self.assertTrue(intent()["retain_third_party_notices"])
+    def test_tampered_artifact_or_other_artifact_receipts_cannot_publish(self):
+        for record,key in ((self.build,"setup_sha256"),(self.installed,"setup_sha256"),(self.wizard,"setup_sha256"),(self.upgrade,"new_setup_sha256")):
+            old=record[key];record[key]="0"*64
+            with self.subTest(record=key),self.assertRaises(ValueError):self.verify()
+            record[key]=old
+        self.setup.write_bytes(b"changed")
+        with self.assertRaises(ValueError):self.verify()
+    def test_missing_notice_or_runtime_gate_blocked(self):
+        for record,key,value in ((self.build["distribution_integrity"],"notice_count",0),
+                                  (self.installed,"checks",[]),(self.upgrade,"checks",[]),
+                                  (self.visual,"screenshots",self.visual["screenshots"][:-1])):
+            old=record[key];record[key]=value
+            with self.subTest(key=key),self.assertRaises(ValueError):self.verify()
+            record[key]=old
+    def test_pr_or_local_invocation_cannot_publish(self):
+        with patch.dict("os.environ",{"GITHUB_ACTIONS":"true","GITHUB_EVENT_NAME":"pull_request","GITHUB_REF":"refs/pull/1/merge",
+                                    "GITHUB_REPOSITORY":"michels-lab/ShiftMe","GITHUB_SHA":self.source},clear=True), \
+             patch("tools.personal_release.api",side_effect=AssertionError("network")):
+            with self.assertRaisesRegex(ValueError,"Main push only"):
+                publish(self.source,"b"*40,self.root)
+    def test_intent_must_preserve_notice_and_unsigned_automation_safety(self):
+        original=intent();path=self.root/"intent.json"
+        for key,value in (("retain_third_party_notices",False),("automatic_unsigned_install",True),
+                          ("version","0.2.1"),("unsigned_personal_use",1)):
+            path.write_text(json.dumps({**original,key:value}),encoding="utf-8")
+            with self.subTest(key=key),self.assertRaises(ValueError):intent(path)

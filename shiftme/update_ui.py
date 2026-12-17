@@ -131,7 +131,7 @@ class UpdateUI:
             msg="No se pudo comprobar la actualización. Intenta nuevamente."
         msg+="\nVersión actual: "+__version__+"\nÚltima versión: "+(latest or "No disponible")
         if SIGNER_SHA256 is None:
-            msg+="\nInstalación deshabilitada: falta un firmante aprobado."
+            msg+="\nInstalación automática deshabilitada: falta un firmante aprobado. Las releases sin firma se descargan manualmente desde Notas oficiales; Windows puede mostrar un editor desconocido."
         elif self.result and self.result.state=="available" and not self.running and not self.can_install():
             msg+="\nInstalación deshabilitada: faltan datos válidos del instalador oficial."
         self.status.set(msg)

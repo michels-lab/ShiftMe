@@ -13,7 +13,7 @@ from shiftme.startup import Startup,command_for,registry_backend
 from tools.build_windows_setup import sha
 from tools.installed_inventory import verify_installed
 from tools.distribution_integrity import verify as verify_distribution
-from tools.windows_package_smoke import wait_window,capture,user,find_window
+from tools.windows_package_smoke import wait_window,capture,user,find_window,open_about
 from tools.windows_packaged_startup import exercise_startup
 from tools.windows_installed_resume import exercise_resume
 from tools.windows_profile_continuity import fingerprint
@@ -44,6 +44,40 @@ def launch(exe,env,out,stage,digest):
         if p.poll() is None:
             p.kill()
             p.wait(timeout=10)
+
+def capture_installed_views(exe,env,out,digest,source):
+    """Capture Home/About from the SAME installed Setup at two viewports."""
+    process=subprocess.Popen([str(exe)],cwd=exe.parent,env=env)
+    images=[]
+    try:
+        home=wait_window(process,"ShiftMe",45)
+        for viewport,w,h in (("compact",680,720),("wide",840,740)):
+            if w+20>user.GetSystemMetrics(0) or h+20>user.GetSystemMetrics(1):
+                raise RuntimeError("Hosted desktop too small for installed viewport")
+            if not user.SetWindowPos(home,None,10,10,w,h,0x0040):
+                raise RuntimeError("Cannot resize installed application")
+            time.sleep(1)
+            images.append(capture(home,out,"home",viewport,digest))
+            about=open_about(process,home)
+            images.append(capture(about,out,"about",viewport,digest))
+            if not user.PostMessageW(about,0x0010,0,0):
+                raise RuntimeError("Cannot close installed About")
+            until=time.monotonic()+5
+            while find_window(process.pid,"Acerca de ShiftMe") and time.monotonic()<until:
+                time.sleep(.1)
+            if find_window(process.pid,"Acerca de ShiftMe"):
+                raise RuntimeError("Installed About did not close")
+        if not user.PostMessageW(home,0x0010,0,0) or process.wait(timeout=30)!=0:
+            raise RuntimeError("Installed visual-validation process did not exit")
+    finally:
+        if process.poll() is None:
+            process.kill(); process.wait(timeout=10)
+    for shot in images:
+        shot["capture_method"]="installed-windows-desktop"
+    manifest={"schema":"michelslab-rendered-ui-v1","source_commit":source,
+              "artifact_sha256":{"desktop":digest},"screenshots":images}
+    (out/"visual-evidence.json").write_text(json.dumps(manifest,indent=2)+"\n",encoding="utf-8")
+    return images
 
 def main():
     cli=argparse.ArgumentParser()
@@ -98,6 +132,8 @@ def main():
             setup_run("INSTALL")
             evidence["screenshots"].append(launch(exe,env,out,"installed",digest))
             evidence["checks"].append("LAUNCH_PASS")
+            evidence["screenshots"].extend(capture_installed_views(exe,env,out,digest,build["source_commit"]))
+            evidence["checks"].append("INSTALLED_HOME_ABOUT_TWO_VIEWPORTS_PASS")
             evidence["startup_lifecycle"]=exercise_startup(exe,profile,wait_window,find_window,
                 lambda pid:find_window(pid,"ShiftMe tray",visible=False),user.PostMessageW)
             evidence["native_message_lifecycle"]=exercise_resume(exe,stage,out,digest)

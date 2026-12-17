@@ -24,4 +24,9 @@ The actual merged embedded inventory contains 260 PYZ modules and 155 base-libra
 
 ## Remaining release gates
 
-Approved production signer and feed, production signed updater acceptance, complete third-party redistribution review, physical Windows login/power/mixed-monitor/removable-media acceptance and applicable master release gates. Android remains deferred. No stable release has been published.
+Historical hold superseded by the explicit owner decision below for the first personal Windows stable version. Production signing and independent redistribution review remain future obligations, not release blockers for this version. Physical owner review follows publication. Android remains deferred.
+
+
+## Windows personal stable publication — owner decision, 2026-12-17
+
+Michel directly requested publication and removed the commercial signature and independent redistribution-review **publication blockers** for personal-use Windows v0.2.0. This supersedes earlier hold statements for that release only. It is not legal clearance or a commercial distribution authorization. Retain the approved bilingual EULA, upstream third-party notices, exact native evidence, SHA-256, source-bound real Setup install/reinstall/upgrade/uninstall checks and actual installed Home/About captures. Publish the exact tested unsigned Setup only from main, with a stable tag, versioned executable and checksum. Windows may warn about an unknown publisher; automatic or in-app installer execution remains disabled without an approved trusted signer. Independent review, production trust, physical owner review and Android remain separate outstanding work, not pre-publication blockers for this specific personal Windows release. No release is claimed until public assets and tag are read back.
