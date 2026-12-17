@@ -146,3 +146,8 @@ Official stable update assets use `ShiftMe-Setup-vX.Y.Z.exe`, derived from the s
 ### Windows update connection and installer transaction
 
 The Updates panel distinguishes a newer stable tag without a verifiable Setup, a local version ahead of the published stable release, rate limiting and a timed-out check. A check expires in the UI without enabling stale results; a late network worker is drained before another anonymous request may begin. Metadata and explicit installer download share an origin/status, HTTP framing, bounded chunk and monotonic-deadline contract. Failed or cancelled downloads remove only the new partial installer, never an existing destination or a verified library backup. The native signed installer additionally requires matching numeric PE file and product versions. Production signer remains unapproved and automatic checks remain opt-in.
+
+
+### Verify a collection ZIP without importing
+
+Verificar respaldo also accepts flat ShiftMe ZIP lots. It validates each native package and all original images through the same bounded transport/decoder as collection import, computes the envelope SHA-256 and compares the six original-byte digests and collection name against the local library independently of active theme or preferences. The result reports complete, partial or unavailable comparison. No imports, activation, or setting writes; damaged derived bitmaps do not invalidate surviving original bytes. Prefixed ZIPs with adjusted central-directory offsets are explicitly rejected.

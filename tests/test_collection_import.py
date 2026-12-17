@@ -307,6 +307,27 @@ class CollectionImportTests(unittest.TestCase):
         with self.assertRaisesRegex(ValueError,"directorio"):
             inspect_selection((lot,))
 
+    def test_prefixed_zip_with_adjusted_offsets_is_rejected(self):
+        import struct
+        lot=self.base/"prefixed.zip"
+        with zipfile.ZipFile(lot,"w") as z:
+            z.write(self.path,"world.shiftme")
+        raw=bytearray(lot.read_bytes())
+        eocd=raw.rfind(b"PK\x05\x06")
+        central=struct.unpack_from("<L",raw,eocd+16)[0]
+        prefix=b"MZ executable-style prefix"
+        # Construct a coherent ZIP with all offsets adjusted, not merely a
+        # dangling prefix that the previous end-directory check would reject.
+        struct.pack_into("<L",raw,central+42,len(prefix))
+        struct.pack_into("<L",raw,eocd+16,central+len(prefix))
+        lot.write_bytes(prefix+raw)
+        with zipfile.ZipFile(lot) as z:
+            self.assertEqual(z.read("world.shiftme"),self.path.read_bytes())
+        before=self.preferences()
+        with self.assertRaisesRegex(ValueError,"prefijo"):
+            inspect_selection((lot,))
+        self.assertEqual(self.preferences(),before)
+
     def test_zip_rejects_bad_inner_pack_before_any_consent(self):
         lot=self.zip_lot([("world.shiftme",self.path.read_bytes()),
                           ("invalid.shiftme",b"not a portable archive")])
