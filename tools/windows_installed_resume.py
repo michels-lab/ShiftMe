@@ -9,7 +9,7 @@ from shiftme.art import scene
 from shiftme.core import PHASES, Settings, save_settings, theme_path
 from shiftme.library import create_theme
 from shiftme.windows import get_wallpaper, set_wallpaper
-from tools.windows_package_smoke import wait_window, find_window, user
+from tools.windows_package_smoke import wait_window, find_window, user, title
 from tools.windows_profile_continuity import fingerprint
 
 def equivalent(expected):
@@ -47,7 +47,11 @@ def exercise_resume(exe,stage,out,digest):
     process=None
     def expected_now():
         settings=Settings(theme=ident)
-        return equivalent(theme_path(root,ident,settings.schedule.phase(datetime.now())))
+        # SPI can expose the new path before the worker confirms it. Do
+        # not inject an external wallpaper during that live transaction.
+        if not equivalent(theme_path(root,ident,settings.schedule.phase(datetime.now()))):
+            return False
+        return title(hwnd)=="ShiftMe"
     try:
         for automatic in (True,False):
             save_settings(root,Settings(theme=ident,automatic=automatic))
@@ -72,7 +76,12 @@ def exercise_resume(exe,stage,out,digest):
                 if not equivalent(marker) or not all(user.PostMessageW(tray,msg,wp,lp) for msg,wp,lp in messages):
                     raise RuntimeError("Could not establish native-message fixture")
                 if automatic:
-                    until(expected_now,15)
+                    try:
+                        until(expected_now,15)
+                    except RuntimeError as exc:
+                        from shiftme.core import load_settings
+                        raise RuntimeError(f"{label} failed: automatic={load_settings(root).automatic}, "
+                                           f"busy={title(hwnd)!='ShiftMe'}, marker={equivalent(marker)}") from exc
                 else:
                     deadline=time.monotonic()+12
                     while time.monotonic()<deadline:

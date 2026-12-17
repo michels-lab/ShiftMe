@@ -103,7 +103,7 @@ class NativeWallpaper(unittest.TestCase):
             def native(path):
                 apply_wallpaper(path)
                 applied.append(path)
-            display=DisplayAdapter(root,native,lambda:(144,256))
+            display=DisplayAdapter(root,native,lambda:(144,256),readback=get_wallpaper)
             slot=JobSlot()
             try:
                 slot.submit(lambda gate:apply_request(root,display,None,

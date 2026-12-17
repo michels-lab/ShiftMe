@@ -9,7 +9,8 @@ from tkinter import ttk, filedialog, messagebox
 from . import __version__
 from .core import (PHASES, PHASE_LABELS, Schedule, Settings, data_root,
                    load_settings, save_settings, minutes)
-from .windows import apply_wallpaper,primary_display_size
+from .windows import apply_wallpaper,primary_display_size,get_wallpaper
+from .desktop_guard import CONFLICTS
 import os
 import json
 from .runtime import RuntimeScheduler,TickPlan,TICK_SECONDS
@@ -68,7 +69,8 @@ class App:
         # Production geometry providers are detached from Tk. Capture the
         # non-Windows fixture fallback once on the GUI thread.
         fallback=(window.winfo_screenwidth(),window.winfo_screenheight())
-        self.display=DisplayAdapter(self.root,adapter,primary_display_size if os.name=="nt" else lambda:fallback)
+        self.display=DisplayAdapter(self.root,adapter,primary_display_size if os.name=="nt" else lambda:fallback,
+            readback=get_wallpaper if os.name=="nt" and adapter is apply_wallpaper else None)
         backend=monitor_backend or (native_desktop if os.name=="nt" and adapter is apply_wallpaper else None)
         self.monitor_display=MonitorAdapter(self.root,backend) if backend is not None else None
         self._display_size=None
@@ -240,7 +242,7 @@ class App:
             self.updates.maybe_auto()
 
     @contextmanager
-    def archive_scope(self):
+    def archive_scope(self,*,safety_pause=False):
         """Single owner of profile-changing UI journeys, including deferred pause.
 
         Keep the scope owned through the final safety-pause write. Automatic
@@ -248,7 +250,7 @@ class App:
         Nested Tk event loops may process pause/quit, but cannot start another
         writer or resume the automation before the scope has settled.
         """
-        if self._archive_active or self._exit_pending:
+        if self._archive_active or (self._exit_pending and not safety_pause):
             yield False
             return
         self._archive_active=True
@@ -479,7 +481,15 @@ class App:
         root,display,monitor=self.root,self.display,self.monitor_display
         self._geometry_job.cancel()
         self._apply_context=(self._wallpaper_epoch,request,kind,plan)
-        self._apply_job.submit(lambda gate:apply_request(root,display,monitor,request,gate))
+        # Announce work before the worker can write. Keep the busy title
+        # through Windows confirmation and the final UI settlement.
+        self.window.title("ShiftMe — Aplicando fondo…")
+        try:
+            self._apply_job.submit(lambda gate:apply_request(root,display,monitor,request,gate))
+        except Exception:
+            self._apply_context=None
+            self.window.title("ShiftMe")
+            raise
         self.status.set("Preparando fondo: "+LABELS[phase]+"…")
         self._ensure_worker_poll()
         return True
@@ -493,6 +503,19 @@ class App:
             if current and kind=="timer":
                 self.scheduler.reset()
                 self.status.set("La fase cambió durante la preparación; se comprobará la actual.")
+            return
+        if isinstance(outcome.error,CONFLICTS):
+            # A display-change notification may already have invalidated the
+            # epoch. A new timer must still not undo an external selection.
+            self.journal.record("desktop-conflict",state,phase_override=phase)
+            if self.settings.automatic or self._saved_settings.automatic:
+                self.pause(safety=True)
+            warning="El escritorio cambió o Windows no confirmó el fondo. Revisa las pantallas antes de reactivar."
+            if self._saved_settings.automatic:
+                warning+=" La pausa solo está activa en esta sesión."
+            else:
+                warning+=" Automatización pausada."
+            self.status.set(warning)
             return
         if kind=="timer":
             result=self.scheduler.settle(plan,outcome.error) if current else None
@@ -532,7 +555,11 @@ class App:
             return
         result=self._apply_job.poll()
         if result is not None:
-            self._finish_wallpaper(result)
+            try:
+                self._finish_wallpaper(result)
+            finally:
+                if not self.closing and not self._apply_job.busy:
+                    self.window.title("ShiftMe")
         result=self._preview_job.poll()
         if result is not None and self._preview_active_generation==self._preview_generation and not self._exit_pending:
             if result.error is not None:
@@ -644,8 +671,10 @@ class App:
             phase=next(k for k,v in LABELS.items() if v==self.preview_phase.get())
             # System mode does not need monitor geometry; on non-Windows
             # capture the detached fallback. Windows resolves it in the worker.
-            size=None if os.name=="nt" else tuple(self.display.size())
-            request=PreviewRequest(self.selected_theme(),phase,self.selected_display(),size,self._preview_height)
+            mode=self.selected_display()
+            size=None if os.name=="nt" or mode in ALL_MODES else tuple(self.display.size())
+            probe=self.monitor_display.monitors if mode in ALL_MODES and self.monitor_display else None
+            request=PreviewRequest(self.selected_theme(),phase,mode,size,self._preview_height,probe)
             self._preview_pending=(self._preview_generation,request)
             self._start_preview()
         except ERRORS as exc:
@@ -722,7 +751,7 @@ class App:
         self._invalidate_wallpaper()
         self.update_live()
 
-    def pause(self):
+    def pause(self,*,safety=False):
         if self.closing:
             return
         # Pause the session immediately, even with invalid unsaved edits or a
@@ -734,10 +763,10 @@ class App:
             self._archive_pause=True
             self.status.set("Pausado ahora; se guardará al terminar la operación.")
             return
-        if self._exit_pending:
+        if self._exit_pending and not safety:
             self.status.set("Pausado en esta sesión; cierre en curso.")
             return
-        with self.archive_scope() as entered:
+        with self.archive_scope(safety_pause=safety) as entered:
             if entered:
                 self._persist_pause_in_scope()
 

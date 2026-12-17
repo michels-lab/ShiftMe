@@ -76,7 +76,9 @@ The update panel can prepare a locally downloaded official Setup only when a tru
 
 ## Per-monitor Windows modes
 
-Ajustar todas / Rellenar todas adapt one phase image independently for each detected monitor, with bounded rendering, readback and rollback. The existing Windows/primary fit/fill modes remain unchanged. Per-monitor mode requires enabled static wallpaper, a restorable previous image on every monitor and compatible Windows global placement (Stretch, Fit or Fill); it never changes global placement or registry policy. The Pantallas action lists real monitor dimensions and positions. The primary preview remains a reference. Mixed physical monitors, sleep and topology changes on owner hardware remain separate acceptance gates.
+Ajustar todas / Rellenar todas adapt one phase image independently for each detected monitor, with bounded rendering, readback and rollback. The existing Windows/primary fit/fill modes remain unchanged. Per-monitor mode requires enabled static wallpaper, a restorable previous image on every monitor and compatible Windows global placement (Stretch, Fit or Fill); it never changes global placement or registry policy. The Pantallas action lists real monitor dimensions and positions. In Ajustar todas and Rellenar todas the six phase buttons preview a numbered panel for each detected display. Match the numbers and resolutions to Pantallas. The panels show individual framing at reduced resolution, not relative monitor positions. Previewing does not set the desktop.
+
+If the desktop changes during preparation, a rollback cannot be confirmed, or Windows cannot confirm a write, ShiftMe stops automatic retries. Check your displays and use Reactivar in the tray menu when ready. A warning identifies a session-only pause if the profile could not be saved. Fully restored, transient setter failures still use normal backoff. Mixed physical monitors, sleep and topology changes on owner hardware remain separate acceptance gates.
 
 ## Full bilingual interactive Setup validation
 

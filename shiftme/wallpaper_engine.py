@@ -15,6 +15,8 @@ from .art import scene,preview_ppm
 from .library import preview_bitmap,activation_bitmap
 from .display import preview as display_preview
 from .monitor_wallpaper import ALL_MODES
+from .monitor_preview import monitor_sheet
+from typing import Callable
 from .windows import primary_display_size
 
 class OperationCancelled(Exception):
@@ -115,6 +117,7 @@ class PreviewRequest:
     mode: str
     size: tuple|None
     height: int
+    monitor_probe: Callable|None=None
 
 @dataclass(frozen=True)
 class ApplyRequest:
@@ -154,7 +157,9 @@ def render_preview(root,request,gate):
     else:
         data=preview_bitmap(root,request.theme,request.phase)
     gate.check()
-    mode=ALL_MODES.get(request.mode,request.mode)
+    if request.mode in ALL_MODES:
+        return monitor_sheet(data,request.mode,request.height,request.monitor_probe,gate)
+    mode=request.mode
     size=request.size
     if mode!="system" and size is None:
         size=primary_display_size()
@@ -165,6 +170,12 @@ def render_preview(root,request,gate):
 def apply_request(root,display,monitor,request,gate,*,wall=datetime.now):
     gate.check()
     settings=request.settings
+    # Sample before potentially long collection verification and decoding.
+    per_monitor=settings.display_mode in ALL_MODES
+    target=monitor if per_monitor else display
+    if target is None:
+        raise ValueError("La adaptación por monitor requiere Windows.")
+    baseline=target.snapshot()
     raw=verified_source(root,request,gate)
     def begin():
         # Bind to persisted preferences even for a paused one-off audition.
@@ -173,9 +184,6 @@ def apply_request(root,display,monitor,request,gate,*,wall=datetime.now):
         if request.automatic and settings.schedule.phase(wall())!=request.phase:
             raise OperationCancelled()
         gate.begin()
-    if settings.display_mode in ALL_MODES:
-        if monitor is None:
-            raise ValueError("La adaptación por monitor requiere Windows.")
-        return monitor.apply_bitmap(raw,settings.display_mode,before_apply=begin)
-    else:
-        return display.apply_bitmap(raw,settings.display_mode,size=request.size,before_apply=begin)
+    if per_monitor:
+        return monitor.apply_bitmap(raw,settings.display_mode,before_apply=begin,baseline=baseline)
+    return display.apply_bitmap(raw,settings.display_mode,size=request.size,before_apply=begin,baseline=baseline)
