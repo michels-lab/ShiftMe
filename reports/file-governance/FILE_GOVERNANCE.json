@@ -23,8 +23,8 @@
     "POTENTIAL_UNLOGGED_CHANGES": 2
   },
   "finding_total": 2,
-  "inventory_fingerprint": "17309c8f875d736461d18fdde5d04a712f0cd8bf5a449354b9748fea5772c41a",
-  "evidence_fingerprint": "24700faad50f9f8c249f3ac233f4dc60a806b09973cffb3a6fbeecd9eca784f6",
+  "inventory_fingerprint": "c73e59188efee6dd0ec19efc3abb349d2649efd909b0d9b75db6fc8b8d622ff7",
+  "evidence_fingerprint": "3861135995b20ee9207d840c5977eb98691ddb4243c022b3ff62f5b8fe30bdbf",
   "files": [
     {
       "path": ".gitattributes",
@@ -227,7 +227,7 @@
       "role": "index",
       "purpose": "navigation/onboarding",
       "certainty": "rule",
-      "blob": "d7ce3e4267d216a246d78d91feee754ad050ec9c"
+      "blob": "9e94bddbbe02c0e8db06662197bfe7b16aa7bb47"
     },
     {
       "path": "branding/README.md",
@@ -626,28 +626,28 @@
       "role": "source",
       "purpose": "code/test implementation",
       "certainty": "rule",
-      "blob": "eec690fd8093e35d8de4d51a0e2310c90dffb5e1"
+      "blob": "45d810d2b630f8ad449abc7e50f027b47e76c823"
     },
     {
       "path": "shiftme/update_install.py",
       "role": "source",
       "purpose": "code/test implementation",
       "certainty": "rule",
-      "blob": "b8401501ca6deb14e4ff6b5236a5f9c7b04cd9ba"
+      "blob": "4a97e0c5e57c27605c448c77bb5b89583758a7b0"
     },
     {
       "path": "shiftme/update_ui.py",
       "role": "source",
       "purpose": "code/test implementation",
       "certainty": "rule",
-      "blob": "580b793c997ef111f2bb8ed5458ed8a48ce32dc2"
+      "blob": "ce3d08421fc75810e53dbd8b0076b9064ea6e3a6"
     },
     {
       "path": "shiftme/updates.py",
       "role": "source",
       "purpose": "code/test implementation",
       "certainty": "rule",
-      "blob": "5485e7b61218ab93343190aa6e6bcb91655a4de4"
+      "blob": "310fa23ea3113b10bd35e7deb422c125433a234f"
     },
     {
       "path": "shiftme/wallpaper_engine.py",
@@ -969,28 +969,28 @@
       "role": "test",
       "purpose": "code/test implementation",
       "certainty": "rule",
-      "blob": "de4be5cc5492063a32330b07f00608ef9304fff9"
+      "blob": "f1f2e0796c7c5164689d2442fc30af694f3bae33"
     },
     {
       "path": "tests/test_update_install.py",
       "role": "test",
       "purpose": "code/test implementation",
       "certainty": "rule",
-      "blob": "0aa0e15a1847ceb24d63b988410b6aa08e944cbe"
+      "blob": "22a04d239ae038bff2f7dcb51687f99a635d8419"
     },
     {
       "path": "tests/test_update_ui.py",
       "role": "test",
       "purpose": "code/test implementation",
       "certainty": "rule",
-      "blob": "904013bce05f1f4e02d061a150d4148575f6f3d1"
+      "blob": "9899632c2dde729259e3c71cdf8751b2f9fa9f81"
     },
     {
       "path": "tests/test_updates.py",
       "role": "test",
       "purpose": "code/test implementation",
       "certainty": "rule",
-      "blob": "d375d5ece061411d2ae013d461e55b5415001668"
+      "blob": "3032560eee44f2bd547143f25d165bd481c403d9"
     },
     {
       "path": "tests/test_verified_bitmap_handoff.py",
@@ -1046,7 +1046,7 @@
       "role": "source",
       "purpose": "code/test implementation",
       "certainty": "rule",
-      "blob": "b9b028eab7572013e8bfecfc40b1889bee7d47c4"
+      "blob": "9a8b7a745995945f343da9d59dd132d841eee190"
     },
     {
       "path": "tools/collect_third_party.py",
@@ -1249,14 +1249,14 @@
       "role": "source",
       "purpose": "code/test implementation",
       "certainty": "rule",
-      "blob": "647777025c16b60a5d52606a119a01310e932bac"
+      "blob": "d2583155418ffa02b6faee2d87c22532ccbf9ac8"
     },
     {
       "path": "tools/windows_signed_handoff.py",
       "role": "source",
       "purpose": "code/test implementation",
       "certainty": "rule",
-      "blob": "5d46d8f68f4ebfd30114f22929379df307e728db"
+      "blob": "ad2175a8eef59743b323871d75d112af5b2cc6af"
     },
     {
       "path": "tools/windows_ui_suite.py",
@@ -1275,11 +1275,11 @@
   ],
   "findings": [
     {
-      "id": "a5bd4e3841ad5769",
+      "id": "d79c938a04551704",
       "code": "POTENTIAL_UNLOGGED_CHANGES",
       "severity": "review",
       "path": "PROJECT_LOG.md",
-      "observation": "15 implementation/config paths changed since this log's last commit; examples: .github/workflows/windows-approved-setup.yml, .github/workflows/windows-package-smoke.yml, shiftme/__main__.py, shiftme/update_download.py, shiftme/update_install.py, shiftme/update_ui.py",
+      "observation": "18 implementation/config paths changed since this log's last commit; examples: .github/workflows/windows-approved-setup.yml, .github/workflows/windows-package-smoke.yml, shiftme/__main__.py, shiftme/update_download.py, shiftme/update_install.py, shiftme/update_ui.py",
       "recommendation": "Inspect diffs and reconcile only meaningful decisions/results in the canonical log",
       "state": "REVIEW_REQUIRED"
     },
