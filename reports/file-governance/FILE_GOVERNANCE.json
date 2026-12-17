@@ -23,8 +23,8 @@
     "POTENTIAL_UNLOGGED_CHANGES": 2
   },
   "finding_total": 2,
-  "inventory_fingerprint": "c73e59188efee6dd0ec19efc3abb349d2649efd909b0d9b75db6fc8b8d622ff7",
-  "evidence_fingerprint": "3861135995b20ee9207d840c5977eb98691ddb4243c022b3ff62f5b8fe30bdbf",
+  "inventory_fingerprint": "198bc47b4a0bbbce9b752f600e23a99bd0095439afd4e468332ef87051dbfbe5",
+  "evidence_fingerprint": "18d172c466d5dcc0ea8aa6dd2972cfb81d973d9d9f162c777aeebe5f7927e88d",
   "files": [
     {
       "path": ".gitattributes",
@@ -542,7 +542,7 @@
       "role": "source",
       "purpose": "code/test implementation",
       "certainty": "rule",
-      "blob": "9eba316981d49300a7fbed0d93906980ee2f704b"
+      "blob": "2c2a57e11ec192cea93cb484150338f9078e1683"
     },
     {
       "path": "shiftme/native_events.py",
@@ -843,7 +843,7 @@
       "role": "test",
       "purpose": "code/test implementation",
       "certainty": "rule",
-      "blob": "53a4af4d503e86e79db4d20729f22430e33d34b2"
+      "blob": "c87d6cedfa3f12f6c91081555df76debd7135cd8"
     },
     {
       "path": "tests/test_native_dependency_inventory.py",
@@ -1275,11 +1275,11 @@
   ],
   "findings": [
     {
-      "id": "d79c938a04551704",
+      "id": "5af9f93942a462d0",
       "code": "POTENTIAL_UNLOGGED_CHANGES",
       "severity": "review",
       "path": "PROJECT_LOG.md",
-      "observation": "18 implementation/config paths changed since this log's last commit; examples: .github/workflows/windows-approved-setup.yml, .github/workflows/windows-package-smoke.yml, shiftme/__main__.py, shiftme/update_download.py, shiftme/update_install.py, shiftme/update_ui.py",
+      "observation": "20 implementation/config paths changed since this log's last commit; examples: .github/workflows/windows-approved-setup.yml, .github/workflows/windows-package-smoke.yml, shiftme/__main__.py, shiftme/monitor_wallpaper.py, shiftme/update_download.py, shiftme/update_install.py",
       "recommendation": "Inspect diffs and reconcile only meaningful decisions/results in the canonical log",
       "state": "REVIEW_REQUIRED"
     },
