@@ -481,7 +481,15 @@ class App:
         root,display,monitor=self.root,self.display,self.monitor_display
         self._geometry_job.cancel()
         self._apply_context=(self._wallpaper_epoch,request,kind,plan)
-        self._apply_job.submit(lambda gate:apply_request(root,display,monitor,request,gate))
+        # Announce work before the worker can write. Keep the busy title
+        # through Windows confirmation and the final UI settlement.
+        self.window.title("ShiftMe — Aplicando fondo…")
+        try:
+            self._apply_job.submit(lambda gate:apply_request(root,display,monitor,request,gate))
+        except Exception:
+            self._apply_context=None
+            self.window.title("ShiftMe")
+            raise
         self.status.set("Preparando fondo: "+LABELS[phase]+"…")
         self._ensure_worker_poll()
         return True
@@ -547,7 +555,11 @@ class App:
             return
         result=self._apply_job.poll()
         if result is not None:
-            self._finish_wallpaper(result)
+            try:
+                self._finish_wallpaper(result)
+            finally:
+                if not self.closing and not self._apply_job.busy:
+                    self.window.title("ShiftMe")
         result=self._preview_job.poll()
         if result is not None and self._preview_active_generation==self._preview_generation and not self._exit_pending:
             if result.error is not None:
@@ -659,8 +671,10 @@ class App:
             phase=next(k for k,v in LABELS.items() if v==self.preview_phase.get())
             # System mode does not need monitor geometry; on non-Windows
             # capture the detached fallback. Windows resolves it in the worker.
-            size=None if os.name=="nt" else tuple(self.display.size())
-            request=PreviewRequest(self.selected_theme(),phase,self.selected_display(),size,self._preview_height)
+            mode=self.selected_display()
+            size=None if os.name=="nt" or mode in ALL_MODES else tuple(self.display.size())
+            probe=self.monitor_display.monitors if mode in ALL_MODES and self.monitor_display else None
+            request=PreviewRequest(self.selected_theme(),phase,mode,size,self._preview_height,probe)
             self._preview_pending=(self._preview_generation,request)
             self._start_preview()
         except ERRORS as exc:

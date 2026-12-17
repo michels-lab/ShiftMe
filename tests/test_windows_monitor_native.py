@@ -34,6 +34,19 @@ class NativeMonitorWallpaper(unittest.TestCase):
             slot=JobSlot()
             try:
                 monitor=MonitorAdapter(root,native_desktop)
+                from shiftme.wallpaper_engine import PreviewRequest,render_preview
+                request=PreviewRequest(ident,"dawn","fit_all",None,220,monitor.monitors)
+                slot.submit(lambda gate:render_preview(root,request,gate))
+                slot.thread.join(timeout=25)
+                preview=slot.poll()
+                self.assertIsNotNone(preview)
+                self.assertIsNone(preview.error)
+                self.assertFalse(preview.mutated)
+                self.assertTrue(preview.value.startswith(b"P6\n560 220\n255\n"))
+                with native_desktop() as desktop:
+                    for device,path in prior.items():
+                        self.assertTrue(same_path(desktop.wallpaper(device),path))
+                print("NATIVE_MONITOR_PREVIEW_PASS",len(rows),flush=True)
                 slot.submit(lambda gate:apply_request(root,None,monitor,ApplyRequest(state,"dawn",state),gate))
                 deadline=monotonic()+30
                 result=None

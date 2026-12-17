@@ -15,6 +15,8 @@ from .art import scene,preview_ppm
 from .library import preview_bitmap,activation_bitmap
 from .display import preview as display_preview
 from .monitor_wallpaper import ALL_MODES
+from .monitor_preview import monitor_sheet
+from typing import Callable
 from .windows import primary_display_size
 
 class OperationCancelled(Exception):
@@ -115,6 +117,7 @@ class PreviewRequest:
     mode: str
     size: tuple|None
     height: int
+    monitor_probe: Callable|None=None
 
 @dataclass(frozen=True)
 class ApplyRequest:
@@ -154,7 +157,9 @@ def render_preview(root,request,gate):
     else:
         data=preview_bitmap(root,request.theme,request.phase)
     gate.check()
-    mode=ALL_MODES.get(request.mode,request.mode)
+    if request.mode in ALL_MODES:
+        return monitor_sheet(data,request.mode,request.height,request.monitor_probe,gate)
+    mode=request.mode
     size=request.size
     if mode!="system" and size is None:
         size=primary_display_size()

@@ -20,6 +20,14 @@ def bounded_size(size, limit=MAX_SIDE):
     scale=min(1,limit/max(w,h))
     return max(1,round(w*scale)),max(1,round(h*scale))
 
+def adapt_rgb(rgb,target,mode):
+    """One framing policy for the applied bitmap and all monitor previews."""
+    if mode=="fit":
+        return ImageOps.pad(rgb,target,method=Image.Resampling.LANCZOS,color=(0,0,0))
+    if mode=="fill":
+        return ImageOps.fit(rgb,target,method=Image.Resampling.LANCZOS)
+    raise ValueError("Expected fit or fill")
+
 def render(data, size, mode):
     if mode not in ("fit","fill"):
         raise ValueError("Expected fit or fill")
@@ -27,10 +35,7 @@ def render(data, size, mode):
     target=bounded_size(size)
     with Image.open(BytesIO(data),formats=["BMP"]) as source:
         rgb=source.convert("RGB")
-        if mode=="fit":
-            result=ImageOps.pad(rgb,target,method=Image.Resampling.LANCZOS,color=(0,0,0))
-        else:
-            result=ImageOps.fit(rgb,target,method=Image.Resampling.LANCZOS)
+        result=adapt_rgb(rgb,target,mode)
         out=BytesIO()
         result.save(out,format="BMP")
     value=out.getvalue()
