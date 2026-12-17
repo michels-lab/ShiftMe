@@ -67,6 +67,55 @@ def restorable(backend,rows):
         raise ValueError("Previous wallpaper is not restorable; no monitor was changed")
     return previous,position
 
+def file_stamp(path):
+    """Detect replacement even if Windows still reports the same filename."""
+    stat=Path(path).stat()
+    return stat.st_dev,stat.st_ino,stat.st_size,stat.st_mtime_ns
+
+
+def check_desktop(desktop,rows,position,expected,stamps):
+    if topology(desktop.monitors())!=rows or desktop.position()!=position or desktop.status()!=1:
+        raise OSError("Monitor topology or Windows wallpaper mode changed")
+    for device,path in expected.items():
+        if not same_path(desktop.wallpaper(device),path) or file_stamp(path)!=stamps[device]:
+            raise OSError("Windows wallpaper changed during application")
+
+
+def restore_attempted(desktop,rows,position,previous,originals,plan,targets,attempted):
+    """Only restore an unchanged monitor still showing our own attempted image.
+
+    A failed setter can have changed Windows before returning an error. An
+    observed previous path can also be a stale readback, so reassert it only
+    when its file identity is still the one captured before rendering.
+    """
+    failed=set()
+    geometry={row.device:row for row in rows}
+    def restorable_now(device):
+        connected=topology(desktop.monitors())
+        if (geometry[device] not in connected or desktop.status()!=1
+                or desktop.position()!=position or file_stamp(previous[device])!=originals[device]):
+            raise OSError("Restoration preconditions changed")
+    for device in reversed(attempted):
+        try:
+            restorable_now(device)
+            current=desktop.wallpaper(device)
+            if not same_path(current,previous[device]) and not (
+                    same_path(current,plan[device]) and file_stamp(plan[device])==targets[device]):
+                raise OSError("Preserve external wallpaper selection")
+            desktop.set_wallpaper(device,previous[device])
+        except Exception:
+            failed.add(device)
+    # A later restore can disturb an earlier one. Verify the final group.
+    for device in attempted:
+        try:
+            restorable_now(device)
+            if not same_path(desktop.wallpaper(device),previous[device]):
+                failed.add(device)
+        except Exception:
+            failed.add(device)
+    return len(failed)
+
+
 class MonitorAdapter:
     def __init__(self,root,backend):
         self.root=Path(root)
@@ -106,6 +155,7 @@ class MonitorAdapter:
         with CachePreparation() as preparation, self.backend() as desktop:
             rows=topology(desktop.monitors())
             previous,position=restorable(desktop,rows)
+            originals={d:file_stamp(p) for d,p in previous.items()}
             # Bound total output before creating any cache files or OS writes.
             sizes={bounded_size(m.size) for m in rows}
             if sum(((w*3+3)&~3)*h+54 for w,h in sizes)>MAX_BATCH_BYTES:
@@ -122,35 +172,32 @@ class MonitorAdapter:
                 raise ValueError("Monitor topology or Windows wallpaper mode changed during preparation")
             if any(not same_path(desktop.wallpaper(device),old) for device,old in previous.items()):
                 raise ValueError("Windows wallpaper changed during preparation")
+            target_stamps={d:file_stamp(p) for d,p in plan.items()}
             # The whole multi-monitor transaction is noncancellable after
             # this boundary; a partial failure still follows normal rollback.
             if before_apply is not None:
                 before_apply()
             preparation.retain()
             attempted=[]
+            expected=dict(previous)
+            stamps=dict(originals)
             try:
                 for device,path in plan.items():
+                    # Check both written and pending displays at each boundary.
+                    check_desktop(desktop,rows,position,expected,stamps)
+                    if file_stamp(path)!=target_stamps[device] or file_stamp(previous[device])!=originals[device]:
+                        raise OSError("Wallpaper file changed before application")
                     attempted.append(device)
                     desktop.set_wallpaper(device,str(path))
-                    if not same_path(desktop.wallpaper(device),str(path)):
-                        raise OSError("Monitor wallpaper readback mismatch")
-                if topology(desktop.monitors())!=rows or desktop.position()!=position or desktop.status()!=1:
-                    raise OSError("Monitor topology or Windows wallpaper mode changed during application")
-                if any(not same_path(desktop.wallpaper(device),str(path)) for device,path in plan.items()):
-                    raise OSError("Final per-monitor readback mismatch")
+                    expected[device]=path
+                    stamps[device]=target_stamps[device]
+                check_desktop(desktop,rows,position,expected,stamps)
             except Exception as error:
-                failures=[]
-                # Restore even the last attempted monitor: setters can mutate
-                # before reporting an error. Never touch an unattempted monitor.
-                for device in reversed(attempted):
-                    try:
-                        desktop.set_wallpaper(device,previous[device])
-                        if not same_path(desktop.wallpaper(device),previous[device]):
-                            raise OSError("Restore readback mismatch")
-                    except Exception:
-                        failures.append(device)
+                if not attempted:
+                    raise OSError("Desktop changed before application; no monitor was changed by ShiftMe.") from error
+                failures=restore_attempted(desktop,rows,position,previous,originals,plan,target_stamps,attempted)
                 if failures:
-                    raise OSError("Per-monitor application failed; rollback incomplete for "+str(len(failures))+" monitor(s). Previous cache retained.") from error
+                    raise OSError("Per-monitor application failed; rollback incomplete for "+str(failures)+" monitor(s). Previous cache retained.") from error
                 raise OSError("Per-monitor application failed; prior wallpapers restored.") from error
             # Only after complete success: keep current and previous images and
             # prune older verified generated cache, never unknown/user files.
@@ -162,9 +209,10 @@ class MonitorAdapter:
                         continue
                     try:
                         if sha256(read_bmp(old)).hexdigest()+".bmp"==old.name:
+                            check_desktop(desktop,rows,position,expected,stamps)
                             old.unlink()
                     except (OSError,ValueError):
-                        pass
+                        break
             except OSError:
                 pass
             return plan

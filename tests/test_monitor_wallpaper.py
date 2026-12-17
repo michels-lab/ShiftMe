@@ -184,3 +184,73 @@ class MonitorPathTests(unittest.TestCase):
                 if 0<n<len(buf):
                     self.assertTrue(same_path(path,buf.value))
                     self.assertEqual(canonical_path(path),canonical_path(buf.value))
+
+class MonitorInterference(unittest.TestCase):
+    def setUp(self):
+        temp=tempfile.TemporaryDirectory()
+        self.addCleanup(temp.cleanup)
+        self.root=Path(temp.name)
+        self.old=self.root/"old.bmp"
+        self.old.write_bytes(scene("night",32,18))
+        self.external=self.root/"external.bmp"
+        self.external.write_bytes(scene("day",32,18))
+        self.desktop=Desktop(self.old)
+        self.desktop.rows=[Monitor("left",(-64,0,0,36)),Monitor("right",(0,0,36,64))]
+        self.adapter=MonitorAdapter(self.root,lambda:nullcontext(self.desktop))
+        self.raw=scene("dawn",64,36)
+
+    def change_after_first(self,callback):
+        def on_write(device,path):
+            if len(self.desktop.calls)==1:
+                callback()
+            return False
+        self.desktop.fail=on_write
+
+    def test_changed_pending_display_never_written_and_retry_uses_new_snapshot(self):
+        self.change_after_first(lambda:self.desktop.paths.update(right=str(self.external)))
+        with self.assertRaisesRegex(OSError,"prior wallpapers restored"):
+            self.adapter.apply_bitmap(self.raw,"fit_all")
+        self.assertEqual([d for d,_ in self.desktop.calls],["left","left"])
+        self.assertEqual(self.desktop.paths,{"left":str(self.old),"right":str(self.external)})
+        plan=self.adapter.apply_bitmap(self.raw,"fit_all")
+        self.assertEqual(self.desktop.paths,{d:str(p) for d,p in plan.items()})
+
+    def test_external_change_on_first_screen_wins_over_rollback(self):
+        self.change_after_first(lambda:self.desktop.paths.update(left=str(self.external)))
+        with self.assertRaisesRegex(OSError,"rollback incomplete"):
+            self.adapter.apply_bitmap(self.raw,"fill_all")
+        self.assertEqual(len(self.desktop.calls),1)
+        self.assertEqual(self.desktop.paths["left"],str(self.external))
+
+    def test_disconnected_screen_is_never_targeted_again(self):
+        self.change_after_first(lambda:self.desktop.rows.pop(0))
+        with self.assertRaisesRegex(OSError,"rollback incomplete"):
+            self.adapter.apply_bitmap(self.raw,"fit_all")
+        self.assertEqual(len(self.desktop.calls),1)
+
+    def test_slideshow_transition_prevents_more_writes(self):
+        self.change_after_first(lambda:setattr(self.desktop,"flags",3))
+        with self.assertRaisesRegex(OSError,"rollback incomplete"):
+            self.adapter.apply_bitmap(self.raw,"fit_all")
+        self.assertEqual(len(self.desktop.calls),1)
+
+    def test_replaced_original_at_same_path_is_never_restored(self):
+        self.change_after_first(lambda:self.old.write_bytes(scene("noon",48,36)))
+        with self.assertRaisesRegex(OSError,"rollback incomplete"):
+            self.adapter.apply_bitmap(self.raw,"fit_all")
+        self.assertEqual(len(self.desktop.calls),1)
+
+    def test_mutation_gate_change_aborts_before_any_setter(self):
+        with self.assertRaisesRegex(OSError,"no monitor"):
+            self.adapter.apply_bitmap(self.raw,"fit_all",before_apply=lambda:self.desktop.paths.update(right=str(self.external)))
+        self.assertEqual(self.desktop.calls,[])
+
+    def test_final_group_verification_detects_cross_monitor_restore_side_effect(self):
+        def interfere(device,path):
+            if len(self.desktop.calls)==4:
+                self.desktop.paths["right"]=str(self.external)
+            return len(self.desktop.calls)==2
+        self.desktop.fail=interfere
+        with self.assertRaisesRegex(OSError,"rollback incomplete"):
+            self.adapter.apply_bitmap(self.raw,"fit_all")
+        self.assertEqual(self.desktop.paths["right"],str(self.external))
