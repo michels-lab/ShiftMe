@@ -12,7 +12,7 @@ from urllib.parse import urlsplit
 from urllib.request import Request, build_opener
 
 from .archive_publish import notify
-from .updates import NoRedirect, RELEASES
+from .updates import NoRedirect, release_asset_url
 
 CDN_HOSTS=frozenset(("release-assets.githubusercontent.com","objects.githubusercontent.com"))
 REDIRECT_CODES=frozenset((301,302,303,307,308))
@@ -22,7 +22,7 @@ CHUNK=64*1024
 
 
 def release_url(release):
-    return RELEASES+"/download/"+release.page.rsplit("/",1)[-1]+"/"+release.asset_name
+    return release_asset_url(release)
 
 
 def allowed_redirect(url):

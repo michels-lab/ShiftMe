@@ -12,7 +12,7 @@ from shiftme.updates import Release, RELEASES
 PIN="a"*64
 RAW=b"synthetic setup bytes"
 def candidate():
-    return Release("available","0.3.0",RELEASES+"/tag/v0.3.0","ShiftMe-Setup.exe",hashlib.sha256(RAW).hexdigest(),len(RAW))
+    return Release("available","0.3.0",RELEASES+"/tag/v0.3.0","ShiftMe-Setup-v0.3.0.exe",hashlib.sha256(RAW).hexdigest(),len(RAW))
 
 class UpdateInstallTests(unittest.TestCase):
     def setUp(self):
@@ -20,7 +20,7 @@ class UpdateInstallTests(unittest.TestCase):
         self.addCleanup(self.tmp.cleanup)
         self.folder=Path(self.tmp.name)
         self.root=self.folder/"profile"; self.root.mkdir()
-        self.source=self.folder/"ShiftMe-Setup.exe"; self.source.write_bytes(RAW)
+        self.source=self.folder/"ShiftMe-Setup-v0.3.0.exe"; self.source.write_bytes(RAW)
         self.backup=self.folder/"before.shiftmelibrary"
         self.ident=create_theme(self.root,"Fixture",{p:scene(p,32,18) for p in PHASES})
         self.settings=Settings(theme=self.ident,automatic=False)

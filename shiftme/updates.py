@@ -37,6 +37,30 @@ def version(value):
         raise ValueError("Unsupported release version")
     return tuple(map(int,m.groups()))
 
+def canonical_version(value):
+    """Normalize a stable version without permitting an ambiguous asset name."""
+    return ".".join(map(str,version(value)))
+
+def official_setup_name(value):
+    """Single naming contract shared by discovery and release build evidence."""
+    return "ShiftMe-Setup-v"+canonical_version(value)+".exe"
+
+def release_asset_url(release):
+    """Validate the full official metadata at every use, before I/O."""
+    if release is None or release.state!="available":
+        raise ValueError("No verified stable installer metadata")
+    latest=canonical_version(release.latest)
+    if release.latest!=latest or release.page not in (
+            RELEASES+"/tag/v"+latest, RELEASES+"/tag/"+latest):
+        raise ValueError("Unexpected release origin")
+    name=official_setup_name(latest)
+    if release.asset_name!=name:
+        raise ValueError("Unexpected official installer name")
+    if (not isinstance(release.asset_sha256,str) or not HASH.fullmatch(release.asset_sha256)
+            or type(release.asset_size) is not int or not 0<release.asset_size<=MAX_INSTALLER):
+        raise ValueError("Missing exact installer metadata")
+    return RELEASES+"/download/"+release.page.rsplit("/",1)[-1]+"/"+name
+
 def unique(pairs):
     result={}
     for key,value in pairs:
@@ -50,21 +74,20 @@ def parse_release(obj,current=__version__):
         raise ValueError("Not a stable public release")
     tag=obj.get("tag_name")
     latest=version(tag)
-    canonical=".".join(map(str,latest))
+    canonical=canonical_version(tag)
     page=RELEASES+"/tag/"+tag
     if obj.get("html_url")!=page:
         raise ValueError("Unexpected release origin")
     if latest<=version(current):
         return Release("current",canonical,page)
-    names={"ShiftMe-Setup.exe","ShiftMe-Setup-"+canonical+".exe"}
+    name=official_setup_name(canonical)
     assets=obj.get("assets")
     if not isinstance(assets,list):
         raise ValueError("Missing release asset list")
-    candidates=[a for a in assets if isinstance(a,dict) and a.get("name") in names]
+    candidates=[a for a in assets if isinstance(a,dict) and a.get("name")==name]
     if len(candidates)!=1:
         return Release("available",canonical,page)
     a=candidates[0]
-    name=a["name"]
     digest=a.get("digest")
     size=a.get("size")
     url=RELEASES+"/download/"+tag+"/"+name
@@ -73,7 +96,9 @@ def parse_release(obj,current=__version__):
             or not isinstance(digest,str) or not digest.startswith("sha256:")
             or not HASH.fullmatch(digest[7:])):
         return Release("available",canonical,page)
-    return Release("available",canonical,page,name,digest[7:],size)
+    result=Release("available",canonical,page,name,digest[7:],size)
+    release_asset_url(result)
+    return result
 
 class NoRedirect(HTTPRedirectHandler):
     def redirect_request(self,req,fp,code,msg,headers,newurl):
@@ -121,8 +146,7 @@ def verify_installer(path,release,*,signer_pin=SIGNER_SHA256,signature=authentic
     """
     if not isinstance(signer_pin,str) or not HASH.fullmatch(signer_pin):
         raise ValueError("No approved signing identity")
-    if release.state!="available" or not release.asset_sha256 or not HASH.fullmatch(release.asset_sha256) or type(release.asset_size) is not int or not 0<release.asset_size<=MAX_INSTALLER:
-        raise ValueError("No verified stable installer metadata")
+    release_asset_url(release)
     p=Path(path)
     if p.is_symlink() or not p.is_file() or p.name!=release.asset_name or p.stat().st_size!=release.asset_size:
         raise ValueError("Installer path/size mismatch")

@@ -8,6 +8,7 @@ import re
 import subprocess
 import sys
 from shiftme import __version__
+from shiftme.updates import official_setup_name
 from tools.installed_inventory import scan,row,safe_node,STATIC,INNO
 
 ROOT=Path(__file__).resolve().parents[1]
@@ -156,7 +157,7 @@ def main():
         if not output.is_file() or bundle_manifest(bundle)!=manifest or static_manifest(ROOT)!=static or compiler_identity(args.iscc)!=compiler or approved_licenses(ROOT)!=approval or verify_distribution(bundle,manifest)!=distribution:
             raise ValueError("Setup or source inputs changed during build")
         evidence={"schema":"shiftme-setup-build-v1","source_commit":args.source,
-                  "version":__version__,"setup_sha256":sha(output),"license_sha256":digest,"localized_license_sha256":approval["localized_sha256"],"license_version":approval["version"],"bundle":manifest,"installed_static":static,"distribution_integrity":distribution,"compiler":{**compiler,"engine_version":engine}}
+                  "version":__version__,"official_asset_name":official_setup_name(__version__),"setup_sha256":sha(output),"license_sha256":digest,"localized_license_sha256":approval["localized_sha256"],"license_version":approval["version"],"bundle":manifest,"installed_static":static,"distribution_integrity":distribution,"compiler":{**compiler,"engine_version":engine}}
         (output.parent/"setup-build.json").write_text(json.dumps(evidence,indent=2)+"\n",encoding="utf-8")
         print("EXACT_BUILD_INPUTS",len(manifest),len(static),engine,len(compiler["components"]),flush=True)
         print("SETUP_BUILD_PASS",evidence["setup_sha256"])

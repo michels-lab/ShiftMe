@@ -15,7 +15,7 @@ from .core import load_settings
 from .full_backup import export_library, inspect_library, verified_source_identity
 from .locking import exclusive
 from .update_download import download_candidate
-from .updates import HASH, MAX_INSTALLER, RELEASES, SIGNER_SHA256, verify_installer, version, authenticode, installer_identity
+from .updates import HASH, SIGNER_SHA256, verify_installer, version, authenticode, installer_identity, release_asset_url
 
 @dataclass(frozen=True)
 class PreparedUpdate:
@@ -28,14 +28,9 @@ class PreparedUpdate:
 def eligible(release,signer_pin=SIGNER_SHA256,current=__version__):
     if not isinstance(signer_pin,str) or not HASH.fullmatch(signer_pin):
         raise ValueError("No approved signing identity")
-    if release is None or release.state!="available" or version(release.latest)<=version(current):
+    release_asset_url(release)
+    if version(release.latest)<=version(current):
         raise ValueError("No newer stable release")
-    if release.page not in (RELEASES+"/tag/v"+release.latest,RELEASES+"/tag/"+release.latest):
-        raise ValueError("Unexpected release origin")
-    if release.asset_name not in ("ShiftMe-Setup.exe","ShiftMe-Setup-"+release.latest+".exe"):
-        raise ValueError("Unexpected installer name")
-    if not isinstance(release.asset_sha256,str) or not HASH.fullmatch(release.asset_sha256) or type(release.asset_size) is not int or not 0<release.asset_size<=MAX_INSTALLER:
-        raise ValueError("Missing exact installer metadata")
 
 def safe_dir(path):
     path=Path(path)

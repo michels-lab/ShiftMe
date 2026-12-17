@@ -7,13 +7,14 @@ import json
 import os
 from pathlib import Path
 import subprocess
+import shutil
 import tempfile
 import time
 from shiftme.art import scene
 from shiftme.core import PHASES,Settings,save_settings,load_settings
 from shiftme.library import create_theme,originals
 from shiftme.full_backup import inspect_library
-from shiftme.updates import Release,RELEASES,SIGNER_SHA256,authenticode,verify_installer,installer_identity
+from shiftme.updates import RELEASES,SIGNER_SHA256,authenticode,verify_installer,installer_identity,official_setup_name,parse_release,release_asset_url
 from shiftme.update_install import prepare,handoff,discard
 from tools.build_windows_setup import sha
 from tools.windows_installed_smoke import installed_files,launch,run
@@ -37,7 +38,17 @@ def main():
     build=json.loads(a.manifest.read_text(encoding="utf-8"))
     if build["source_commit"]!=os.environ["CANDIDATE_SHA"] or sha(a.unsigned)!=build["setup_sha256"]:
         raise RuntimeError("Source-bound unsigned artifact mismatch")
-    release=Release("available",build["version"],RELEASES+"/tag/v"+build["version"],a.setup.name,sha(a.setup),a.setup.stat().st_size)
+    name=official_setup_name(build["version"])
+    if name!=build["official_asset_name"] or name!=a.setup.name:
+        raise RuntimeError("Official signed Setup filename mismatch")
+    tag="v"+build["version"]
+    # Real signed bytes exercise the same public metadata parser as discovery,
+    # without creating a public release or claiming production signing.
+    release=parse_release({"tag_name":tag,"html_url":RELEASES+"/tag/"+tag,
+        "draft":False,"prerelease":False,"assets":[{"name":name,"state":"uploaded",
+        "size":a.setup.stat().st_size,"digest":"sha256:"+sha(a.setup),
+        "browser_download_url":RELEASES+"/download/"+tag+"/"+name}]},"0.1.0")
+    release_asset_url(release)
     out=a.out.resolve(); out.mkdir(parents=True,exist_ok=False)
     proof={"source":build["source_commit"],"unsigned_sha256":sha(a.unsigned),"signed_fixture_sha256":release.asset_sha256,"fixture_signer_sha256":a.pin,"production_signer":False,"checks":[]}
     def check(label,fn):
@@ -53,8 +64,15 @@ def main():
         check("REAL_AUTHENTICODE_PIN",lambda:verify_installer(a.setup,release,signer_pin=a.pin))
         check("PRODUCTION_DISABLED",lambda:refuses(lambda:verify_installer(a.setup,release)))
         check("WRONG_PIN_REFUSED",lambda:refuses(lambda:verify_installer(a.setup,release,signer_pin="0"*64)))
-        check("WRONG_RELEASE_VERSION_REFUSED",lambda:refuses(lambda:verify_installer(a.setup,replace(release,latest="9.9.9"),signer_pin=a.pin)))
-        check("UNSIGNED_REFUSED",lambda:refuses(lambda:verify_installer(a.unsigned,replace(release,asset_sha256=sha(a.unsigned),asset_size=a.unsigned.stat().st_size),signer_pin=a.pin)))
+        with tempfile.TemporaryDirectory(prefix="shiftme-release-contract-") as fixture:
+            unsigned=Path(fixture)/name
+            shutil.copyfile(a.unsigned,unsigned)
+            check("UNSIGNED_REFUSED",lambda:refuses(lambda:verify_installer(unsigned,replace(release,asset_sha256=sha(unsigned),asset_size=unsigned.stat().st_size),signer_pin=a.pin)))
+            wrong=Path(fixture)/official_setup_name("9.9.9")
+            shutil.copyfile(a.setup,wrong)
+            wrong_release=replace(release,latest="9.9.9",page=RELEASES+"/tag/v9.9.9",asset_name=wrong.name)
+            check("WRONG_RELEASE_VERSION_REFUSED",lambda:refuses(lambda:verify_installer(wrong,wrong_release,signer_pin=a.pin)))
+        proof["checks"].append("CANONICAL_PUBLIC_ASSET_CONTRACT_PASS")
         with tempfile.TemporaryDirectory(prefix="shiftme-tamper-") as damaged:
             target=Path(damaged)/a.setup.name
             raw=bytearray(a.setup.read_bytes())
@@ -85,7 +103,7 @@ def main():
             from urllib.error import HTTPError
             from shiftme.update_download import download_candidate,release_url
             import io
-            cdn="https://release-assets.githubusercontent.com/fixture/ShiftMe-Setup.exe"
+            cdn="https://release-assets.githubusercontent.com/fixture/"+name
             calls=[]
             class LocalAssetResponse:
                 status=200

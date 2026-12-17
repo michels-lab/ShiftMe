@@ -7,6 +7,7 @@ from tkinter import ttk
 import webbrowser
 from . import __version__
 from .updates import Release, RELEASES, SIGNER_SHA256, auto_enabled, set_auto, check_latest
+from .update_install import eligible as eligible_update
 
 AUTO_INTERVAL=6*60*60
 MANUAL_INTERVAL=10
@@ -67,6 +68,15 @@ class UpdateUI:
         self.running=False
         self.render()
 
+    def can_install(self):
+        if self.closed or self.running or self.install is None:
+            return False
+        try:
+            eligible_update(self.result,SIGNER_SHA256)
+            return True
+        except (ValueError,TypeError):
+            return False
+
     def render(self):
         if self.closed:
             return
@@ -89,10 +99,12 @@ class UpdateUI:
         msg+="\nVersión actual: "+__version__+"\nÚltima versión: "+(latest or "No disponible")
         if SIGNER_SHA256 is None:
             msg+="\nInstalación deshabilitada: falta un firmante aprobado."
+        elif self.result and self.result.state=="available" and not self.running and not self.can_install():
+            msg+="\nInstalación deshabilitada: faltan datos válidos del instalador oficial."
         self.status.set(msg)
         self.check_button.configure(state="disabled" if self.running else "normal")
         self.notes_button.configure(state="normal" if self.result and self.result.page else "disabled")
-        eligible=bool(self.install and SIGNER_SHA256 and self.result and self.result.state=="available" and self.result.asset_sha256 and not self.running)
+        eligible=self.can_install()
         self.install_button.configure(state="normal" if eligible else "disabled")
         self.download_button.configure(state="normal" if eligible else "disabled")
 
@@ -142,7 +154,7 @@ class UpdateUI:
         self.render()
 
     def request_install(self,*,download=False):
-        if self.install and self.result and SIGNER_SHA256 and self.result.state=="available" and self.result.asset_sha256 and not self.running:
+        if self.can_install():
             if download:
                 self.install(self.result,download=True)
             else:

@@ -3,11 +3,13 @@ $ErrorActionPreference='Stop'
 if ($env:GITHUB_ACTIONS -ne 'true' -or $env:RUNNER_ENVIRONMENT -ne 'github-hosted') { throw 'Disposable hosted runner only' }
 $original=(Resolve-Path -LiteralPath $Setup).Path
 $manifestPath=(Resolve-Path -LiteralPath $Manifest).Path
-$expected=(Get-Content -LiteralPath $manifestPath -Raw | ConvertFrom-Json).setup_sha256
+$build=Get-Content -LiteralPath $manifestPath -Raw | ConvertFrom-Json
+$expected=$build.setup_sha256
+if ($build.official_asset_name -cnotmatch '^ShiftMe-Setup-v(0|[1-9][0-9]{0,5})\.(0|[1-9][0-9]{0,5})\.(0|[1-9][0-9]{0,5})\.exe$') { throw 'Invalid official Setup filename' }
 if ((Get-FileHash -LiteralPath $original -Algorithm SHA256).Hash.ToLowerInvariant() -ne $expected) { throw 'Unsigned exact Setup hash mismatch' }
 $dir=Join-Path $env:RUNNER_TEMP ('shiftme-signing-'+[Guid]::NewGuid().ToString('N'))
 New-Item -ItemType Directory -Path $dir | Out-Null
-$copy=Join-Path $dir 'ShiftMe-Setup.exe'
+$copy=Join-Path $dir $build.official_asset_name
 $cert=$null; $trusted=$false
 $cer=Join-Path $dir 'fixture-public.cer'
 try {
