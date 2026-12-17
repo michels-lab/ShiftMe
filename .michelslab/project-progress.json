@@ -8,9 +8,9 @@
   "verified_milestones": 5,
   "total_milestones": 10,
   "previous_progress_percent": 50,
-  "current_phase": "M05 automated Windows acceptance verified and integrated. #70 official verified download merged; #71 distribution integrity and exact portable capture candidate pending. #52 art hold; M10 physical review post-release.",
-  "source_merge_sha": "3053f9c9892b4bc99eca10815f6eb5cd358537ae",
-  "candidate_source_sha": "8dc6696cf775d3ce912ebb9bf576bdeec68e70e7",
+  "current_phase": "M05 verified. Windows distribution integrity #71, versioned Setup discovery and signed verification #73, and multi-monitor interference recovery #74 integrated. Physical mixed-display and production update acceptance pending.",
+  "source_merge_sha": "4b28df1b704b32482bd5fc7cddff00db47a27cb6",
+  "candidate_source_sha": "e7f217ccd30c2938100dfbb690a8e6961de66cfc",
   "owner_acceptance": false,
   "milestones": [
     {
@@ -114,8 +114,8 @@
     }
   ],
   "master_sync_status": "MASTER_SYNC_BLOCKED",
-  "master_sync_reason": "Central #271 previous exact receipt governance passed but master advanced; current row receipt reconciliation pending.",
-  "next_action": "Complete #70 main and #71 candidate QA; resolve actual native/static redistribution and production trust/feed, coherent art hold. Owner review post-release.",
+  "master_sync_reason": "Reconcile the conflicting dashboard receipt #271 against the current master and verify main.",
+  "next_action": "Verify all #74 main checks. Resolve production signing, release feed, redistribution and artwork. Preserve #52 draft until art review.",
   "last_granada": {
     "date": "2026-12-12",
     "progress_before": 40,
@@ -508,6 +508,83 @@
       "physical_owner_review": "PENDING POST-RELEASE OWNER REVIEW",
       "release_published": false,
       "owner_acceptance": false
+    },
+    "followup_20261216_recovery": {
+      "date": "2026-12-16",
+      "progress_before": 50,
+      "progress_after": 50,
+      "merged": [
+        {
+          "pr": 71,
+          "sha": "3e55caf1fe87a044faf2970b869fc5d4e33d3ace",
+          "main_checks": "5/5 PASS"
+        },
+        {
+          "pr": 73,
+          "sha": "5a0224e8ca77c723b6d614c869a2ef3327a9c0de",
+          "main_checks": [
+            [
+              49980525328,
+              "success"
+            ],
+            [
+              49980525262,
+              "success"
+            ],
+            [
+              49980525375,
+              "success"
+            ],
+            [
+              49980525362,
+              "success"
+            ],
+            [
+              49980525311,
+              "success"
+            ],
+            [
+              49980525493,
+              "success"
+            ]
+          ]
+        },
+        {
+          "pr": 74,
+          "sha": "e7f217ccd30c2938100dfbb690a8e6961de66cfc",
+          "merged": "4b28df1b704b32482bd5fc7cddff00db47a27cb6",
+          "checks": [
+            [
+              49980722497,
+              "success"
+            ],
+            [
+              49980722447,
+              "success"
+            ],
+            [
+              49980722556,
+              "success"
+            ],
+            [
+              49980722443,
+              "success"
+            ],
+            [
+              49980722505,
+              "success"
+            ],
+            [
+              49980700086,
+              "success"
+            ]
+          ]
+        }
+      ],
+      "originals_verified": 5,
+      "receipt_commit": "be8b9d8122c9a091b310f51cd7beaea4098de5b8",
+      "release_published": false,
+      "owner_acceptance": false
     }
   },
   "prior_granada": {
@@ -677,12 +754,35 @@
   },
   "master_sync_commit": "ade3543be19c3161112671a38965da8b944c77a4",
   "current_granada_candidate": {
-    "branch": "feat/windows-visual-personalization",
-    "base_sha": "2db3d872b9aad7e264f11cdbe7162697d8876085",
-    "scope": "Combined visual personalization and native ZIP import",
-    "status": "Draft, exact combined QA 6/6 PASS; art remains unapproved",
-    "progress_before": 40,
-    "progress_after": 40
+    "pr": 74,
+    "sha": "e7f217ccd30c2938100dfbb690a8e6961de66cfc",
+    "merged": "4b28df1b704b32482bd5fc7cddff00db47a27cb6",
+    "checks": [
+      [
+        49980722497,
+        "success"
+      ],
+      [
+        49980722447,
+        "success"
+      ],
+      [
+        49980722556,
+        "success"
+      ],
+      [
+        49980722443,
+        "success"
+      ],
+      [
+        49980722505,
+        "success"
+      ],
+      [
+        49980700086,
+        "success"
+      ]
+    ]
   },
   "history_before_20261212": {
     "date": "2026-12-10",
