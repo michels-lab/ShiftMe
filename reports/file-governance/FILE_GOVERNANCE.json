@@ -23,8 +23,8 @@
     "POTENTIAL_UNLOGGED_CHANGES": 2
   },
   "finding_total": 2,
-  "inventory_fingerprint": "198bc47b4a0bbbce9b752f600e23a99bd0095439afd4e468332ef87051dbfbe5",
-  "evidence_fingerprint": "18d172c466d5dcc0ea8aa6dd2972cfb81d973d9d9f162c777aeebe5f7927e88d",
+  "inventory_fingerprint": "e11b2af7ae163f49deda033ec9829b139e0be36eaab8a9dd545c850b961b287f",
+  "evidence_fingerprint": "1256e5a189aa05194a9b52e9fcc1903438216c502ec30e6586b81950fe77c92e",
   "files": [
     {
       "path": ".gitattributes",
@@ -171,7 +171,7 @@
       "role": "config",
       "purpose": "machine-readable configuration",
       "certainty": "rule",
-      "blob": "34559aae7c82ef48279706a5b5dece2691dcdf3e"
+      "blob": "6b24f4ea82e0365b3db3d2dea0ec7cac84cbbdd9"
     },
     {
       "path": ".michelslab/project.yml",
@@ -220,7 +220,7 @@
       "role": "bitacora",
       "purpose": "technical/audit change history",
       "certainty": "rule",
-      "blob": "fc5f1dedb4cdceac27ead35175d3fd7090cb89a6"
+      "blob": "7ed98627528361131a59527a21c5e94d72054f53"
     },
     {
       "path": "README.md",
@@ -325,7 +325,7 @@
       "role": "document",
       "purpose": "manual/decision/report/historical note",
       "certainty": "inferred",
-      "blob": "4a776ec3baa2d4f5ed7951cbb2e6f7a7ef561361"
+      "blob": "7ca629d433076263c24e4f7d152fe6ee606428c7"
     },
     {
       "path": "docs/WINDOWS_PACKAGING.md",
@@ -1275,11 +1275,11 @@
   ],
   "findings": [
     {
-      "id": "5af9f93942a462d0",
+      "id": "42f567a1b443fb7f",
       "code": "POTENTIAL_UNLOGGED_CHANGES",
       "severity": "review",
       "path": "PROJECT_LOG.md",
-      "observation": "20 implementation/config paths changed since this log's last commit; examples: .github/workflows/windows-approved-setup.yml, .github/workflows/windows-package-smoke.yml, shiftme/__main__.py, shiftme/monitor_wallpaper.py, shiftme/update_download.py, shiftme/update_install.py",
+      "observation": "19 implementation/config paths changed since this log's last commit; examples: .github/workflows/windows-approved-setup.yml, .github/workflows/windows-package-smoke.yml, shiftme/monitor_wallpaper.py, shiftme/update_download.py, shiftme/update_install.py, shiftme/update_ui.py",
       "recommendation": "Inspect diffs and reconcile only meaningful decisions/results in the canonical log",
       "state": "REVIEW_REQUIRED"
     },
