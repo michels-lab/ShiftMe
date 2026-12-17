@@ -260,3 +260,13 @@ Converged existing #75 only after its exact candidate bc608a2b826b7289400cad4844
 ## 2026-12-17 — Living Worlds ZIP read-only verification candidate
 
 The independent verification action now accepts native collection lots, validates every six-phase package and exact envelope, and reports matched durable originals without importing or pausing automation. Tests cover all/partial/no matches, damaged derived/original files, busy and missing profiles, cancellation, invalid embedded packages, and coherent prefixed ZIPs. Combined local source test suite including #75/#76 and this candidate: 374 cases, 48 platform skips, 326 executed successfully. Exact hosted gate remains required. No artwork catalog change, no release claim.
+
+
+## 2026-12-17 — Granite: exact candidate release intent and owner decision
+
+50% (5/10), unchanged until verified milestone evidence. #76 merged `6d774ce4149c4d8703d881b282a1f6f3c1918fb5` after five exact candidate workflows passed, and all six post-merge workflows passed. #77 merged `53756928ad362f9b22427accd467ce8ed4ae8bab` after five exact candidate workflows passed: read-only six-original ZIP lot comparison against local durable gallery without changing preferences. Personal release policy, same-Setup QA and scoped publisher are candidate code; do not infer success or publication from this commit.
+
+
+## Windows personal stable publication — owner decision, 2026-12-17
+
+Michel directly requested publication and removed the commercial signature and independent redistribution-review **publication blockers** for personal-use Windows v0.2.0. This supersedes earlier hold statements for that release only. It is not legal clearance or a commercial distribution authorization. Retain the approved bilingual EULA, upstream third-party notices, exact native evidence, SHA-256, source-bound real Setup install/reinstall/upgrade/uninstall checks and actual installed Home/About captures. Publish the exact tested unsigned Setup only from main, with a stable tag, versioned executable and checksum. Windows may warn about an unknown publisher; automatic or in-app installer execution remains disabled without an approved trusted signer. Independent review, production trust, physical owner review and Android remain separate outstanding work, not pre-publication blockers for this specific personal Windows release. No release is claimed until public assets and tag are read back.

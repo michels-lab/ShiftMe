@@ -25,6 +25,7 @@ on:
       - 'tools/windows_packaged_startup.py'
       - 'tools/windows_setup_wizard.py'
       - 'tools/windows_signed_handoff.py'
+      - 'tools/personal_release.py'
       - 'tools/windows_signed_handoff.ps1'
       - '.github/workflows/windows-approved-setup.yml'
   push:
@@ -51,6 +52,7 @@ on:
       - 'tools/windows_packaged_startup.py'
       - 'tools/windows_setup_wizard.py'
       - 'tools/windows_signed_handoff.py'
+      - 'tools/personal_release.py'
       - 'tools/windows_signed_handoff.ps1'
       - '.github/workflows/windows-approved-setup.yml'
 permissions:
@@ -58,19 +60,41 @@ permissions:
 jobs:
   approved-setup:
     runs-on: windows-latest
-    timeout-minutes: 45
+    timeout-minutes: 60
+    outputs:
+      release_requested: ${{ steps.intent.outputs.active }}
     env:
       CANDIDATE_SHA: ${{ github.event.pull_request.head.sha || github.sha }}
     steps:
       - uses: actions/checkout@v4
         with:
           ref: ${{ github.event.pull_request.head.sha || github.sha }}
+          fetch-depth: 0
       - uses: actions/setup-python@v5
         with:
           python-version: '3.12'
       - name: Require real approved product license before building
         run: python -m tools.build_windows_setup --check-only
       - run: python -m pip install -r requirements.txt -r packaging/windows/requirements-build.txt
+      - name: Resolve explicit version-bound release intent
+        id: intent
+        shell: pwsh
+        env:
+          EVENT_NAME: ${{ github.event_name }}
+          BASE_SHA: ${{ github.event.pull_request.base.sha || github.event.before }}
+        run: |
+          $active = $false
+          if (($env:EVENT_NAME -eq 'push' -or $env:EVENT_NAME -eq 'pull_request') -and (Test-Path packaging/windows/release-intent.json)) {
+            if ($env:BASE_SHA -notmatch '^[0-9a-f]{40}$') { throw 'Missing exact base SHA' }
+            $changed = git diff --name-only $env:BASE_SHA $env:CANDIDATE_SHA
+            if ($LASTEXITCODE -ne 0) { throw 'Cannot verify intent diff' }
+            if ($changed -contains 'packaging/windows/release-intent.json') {
+              python -c "from tools.personal_release import intent; intent()"
+              if ($LASTEXITCODE -ne 0) { throw 'Invalid release authorization' }
+              $active = $true
+            }
+          }
+          "active=$($active.ToString().ToLowerInvariant())" >> $env:GITHUB_OUTPUT
       - name: Verify official artwork source and approval
         run: python -m tools.living_worlds_catalog_gate
       - name: Build normal executable
@@ -90,12 +114,51 @@ jobs:
       - name: Install launch reinstall launch uninstall and verify data
         shell: pwsh
         run: ./tools/windows_installed_smoke.ps1 -Setup dist/setup/ShiftMe-Setup.exe -Manifest dist/setup/setup-build.json -Evidence installed-evidence
+      - name: Verify actual installed Home and About at two viewport sizes
+        run: python tools/visual_release_gate.py --manifest installed-evidence/visual-evidence.json --source-sha $env:CANDIDATE_SHA --platforms desktop --surfaces home,about --capture-only
       - name: Check actual localized installer wizard
         run: python -m tools.windows_setup_wizard --setup dist/setup/ShiftMe-Setup.exe --out wizard-evidence
       - name: Real disposable Authenticode signed handoff
         timeout-minutes: 6
         shell: pwsh
         run: ./tools/windows_signed_handoff.ps1 -Setup dist/setup/ShiftMe-Setup.exe -Manifest dist/setup/setup-build.json -Evidence signed-handoff-evidence
+      - uses: actions/checkout@v4
+        if: steps.intent.outputs.active == 'true'
+        with:
+          ref: b739a7da360c7c2ccc86335c652600128d09f161
+          path: release-baseline
+      - name: Build exact historical baseline for this Setup upgrade
+        if: steps.intent.outputs.active == 'true'
+        working-directory: release-baseline
+        shell: pwsh
+        run: |
+          python -m pip install -r requirements.txt -r packaging/windows/requirements-build.txt
+          if ($LASTEXITCODE -ne 0) { exit $LASTEXITCODE }
+          python -m tools.build_product_icon
+          if ($LASTEXITCODE -ne 0) { exit $LASTEXITCODE }
+          python -m PyInstaller --noconfirm --clean --onedir --windowed --name ShiftMe --paths . --icon build/product-brand/ShiftMe.ico --add-data "branding;branding" packaging/windows/launch.py
+          if ($LASTEXITCODE -ne 0) { exit $LASTEXITCODE }
+          python -m tools.collect_third_party --bundle dist/ShiftMe
+          if ($LASTEXITCODE -ne 0) { exit $LASTEXITCODE }
+          $iscc = Join-Path ${env:ProgramFiles(x86)} 'Inno Setup 6\ISCC.exe'
+          python -m tools.build_windows_setup --iscc $iscc --source b739a7da360c7c2ccc86335c652600128d09f161
+          if ($LASTEXITCODE -ne 0) { exit $LASTEXITCODE }
+      - name: Upgrade using the exact already tested release Setup
+        if: steps.intent.outputs.active == 'true'
+        run: |
+          python -m pip install -r requirements.txt -r packaging/windows/requirements-build.txt
+          if ($LASTEXITCODE -ne 0) { exit $LASTEXITCODE }
+          python -m tools.windows_upgrade_smoke --baseline release-baseline --candidate dist/setup --out release-upgrade-evidence
+      - name: Stage exactly tested unsigned personal-use stable payload
+        if: steps.intent.outputs.active == 'true'
+        run: python -m tools.personal_release stage --source $env:CANDIDATE_SHA --directory personal-release
+      - uses: actions/upload-artifact@v4
+        if: steps.intent.outputs.active == 'true'
+        with:
+          name: shiftme-personal-release-payload
+          path: personal-release/
+          if-no-files-found: error
+          retention-days: 3
       - uses: actions/upload-artifact@v4
         if: always()
         with:
@@ -105,6 +168,37 @@ jobs:
             installed-evidence/
             wizard-evidence/
             signed-handoff-evidence/
+            release-upgrade-evidence/
             dist/ShiftMe/third-party-notices/
           if-no-files-found: warn
           retention-days: 14
+
+  publish-personal-stable:
+    if: github.event_name == 'push' && github.ref == 'refs/heads/main' && github.repository == 'michels-lab/ShiftMe' && needs.approved-setup.outputs.release_requested == 'true'
+    needs: [approved-setup]
+    runs-on: ubuntu-latest
+    timeout-minutes: 45
+    permissions:
+      contents: write
+      actions: read
+    concurrency:
+      group: shiftme-official-personal-release
+      cancel-in-progress: false
+    steps:
+      - uses: actions/checkout@v4
+        with:
+          ref: ${{ github.sha }}
+          fetch-depth: 0
+      - uses: actions/setup-python@v5
+        with:
+          python-version: '3.12'
+      - run: python -m pip install -r requirements.txt
+      - uses: actions/download-artifact@v4
+        with:
+          name: shiftme-personal-release-payload
+          path: personal-release
+      - name: Publish verified official stable and check public download
+        env:
+          GH_TOKEN: ${{ github.token }}
+          BEFORE_SHA: ${{ github.event.before }}
+        run: python -m tools.personal_release publish --source "$GITHUB_SHA" --before "$BEFORE_SHA" --directory personal-release
