@@ -1,8 +1,8 @@
 {
   "schema_version": 1,
   "audit_kind": "deterministic_full_tracked_tree",
-  "tracked_files_total": 187,
-  "classified_files_total": 182,
+  "tracked_files_total": 188,
+  "classified_files_total": 183,
   "docs_content_inspected": 13,
   "large_docs_skipped": 0,
   "excluded_reports": 5,
@@ -14,7 +14,7 @@
     "config": 8,
     "document": 10,
     "index": 2,
-    "source": 75,
+    "source": 76,
     "test": 57,
     "text_metadata": 5,
     "workflow": 8
@@ -23,8 +23,8 @@
     "POTENTIAL_UNLOGGED_CHANGES": 1
   },
   "finding_total": 1,
-  "inventory_fingerprint": "76b98f834713c1e73a3c98ea572ce55cc18115e77490d47b31670c33e359bfe5",
-  "evidence_fingerprint": "11582bee389deac3f5bdf83e3a98364649f5d34d5f7666dcd31215c42b98f41c",
+  "inventory_fingerprint": "601479dd3df4223dc90460d679958e86c4946eb001e7906702cda21eb28ebaf3",
+  "evidence_fingerprint": "d17e310d0444196b200065669aa8756e360bea1418eeb130842d68b00be11702",
   "files": [
     {
       "path": ".gitattributes",
@@ -220,14 +220,14 @@
       "role": "bitacora",
       "purpose": "technical/audit change history",
       "certainty": "rule",
-      "blob": "f9bf971617036e281a6e77c025f118f22b5ef3f6"
+      "blob": "50323eee4f2fa4a91f3455117b5770e708231c22"
     },
     {
       "path": "README.md",
       "role": "index",
       "purpose": "navigation/onboarding",
       "certainty": "rule",
-      "blob": "3c43e2bd1bf1751f335d212351f203b76aa88655"
+      "blob": "41e92f8e464b9e90479d6d69e29731840a1468d8"
     },
     {
       "path": "branding/README.md",
@@ -640,7 +640,7 @@
       "role": "source",
       "purpose": "code/test implementation",
       "certainty": "rule",
-      "blob": "45d810d2b630f8ad449abc7e50f027b47e76c823"
+      "blob": "56e2727076326e2f1234aa7ce6d7a55e4bb973dc"
     },
     {
       "path": "shiftme/update_install.py",
@@ -650,18 +650,25 @@
       "blob": "4a97e0c5e57c27605c448c77bb5b89583758a7b0"
     },
     {
+      "path": "shiftme/update_transport.py",
+      "role": "source",
+      "purpose": "code/test implementation",
+      "certainty": "rule",
+      "blob": "92ff552b0b0c0c018ab281663906513aea9efaa7"
+    },
+    {
       "path": "shiftme/update_ui.py",
       "role": "source",
       "purpose": "code/test implementation",
       "certainty": "rule",
-      "blob": "ce3d08421fc75810e53dbd8b0076b9064ea6e3a6"
+      "blob": "35e78c0ad6a0974ad51f8520162800c767ab5649"
     },
     {
       "path": "shiftme/updates.py",
       "role": "source",
       "purpose": "code/test implementation",
       "certainty": "rule",
-      "blob": "310fa23ea3113b10bd35e7deb422c125433a234f"
+      "blob": "b588d522bfe51b0ec980e61a989c1c9a91ffc80f"
     },
     {
       "path": "shiftme/wallpaper_engine.py",
@@ -682,7 +689,7 @@
       "role": "source",
       "purpose": "code/test implementation",
       "certainty": "rule",
-      "blob": "d6f8e261baf95e4dd017c0cc13b81fc86a6647a0"
+      "blob": "d0243a443991810bdafb2f200d5cce1d6c1b9804"
     },
     {
       "path": "tests/test_about.py",
@@ -997,7 +1004,7 @@
       "role": "test",
       "purpose": "code/test implementation",
       "certainty": "rule",
-      "blob": "f1f2e0796c7c5164689d2442fc30af694f3bae33"
+      "blob": "071331982c076e23dab93bb659d4f236e69a90b3"
     },
     {
       "path": "tests/test_update_install.py",
@@ -1011,14 +1018,14 @@
       "role": "test",
       "purpose": "code/test implementation",
       "certainty": "rule",
-      "blob": "9899632c2dde729259e3c71cdf8751b2f9fa9f81"
+      "blob": "aa60d52e9867f44975ec4232a4fb07ffdd8facee"
     },
     {
       "path": "tests/test_updates.py",
       "role": "test",
       "purpose": "code/test implementation",
       "certainty": "rule",
-      "blob": "3032560eee44f2bd547143f25d165bd481c403d9"
+      "blob": "6b9f75796c65b0b6de421bf6c6936af6164551c5"
     },
     {
       "path": "tests/test_verified_bitmap_handoff.py",
@@ -1303,11 +1310,11 @@
   ],
   "findings": [
     {
-      "id": "39c9be5a9b95aa1b",
+      "id": "93a2569f3a9ae503",
       "code": "POTENTIAL_UNLOGGED_CHANGES",
       "severity": "review",
       "path": "docs/INFRASTRUCTURE_AUDIT.md",
-      "observation": "137 implementation/config paths changed since this log's last commit; examples: .gitattributes, .github/workflows/ci.yml, .github/workflows/living-worlds-intake-readback.yml, .github/workflows/windows-approved-setup.yml, .github/workflows/windows-cross-version-upgrade.yml, .github/workflows/windows-native-runtime.yml",
+      "observation": "138 implementation/config paths changed since this log's last commit; examples: .gitattributes, .github/workflows/ci.yml, .github/workflows/living-worlds-intake-readback.yml, .github/workflows/windows-approved-setup.yml, .github/workflows/windows-cross-version-upgrade.yml, .github/workflows/windows-native-runtime.yml",
       "recommendation": "Inspect diffs and reconcile only meaningful decisions/results in the canonical log",
       "state": "REVIEW_REQUIRED"
     }
