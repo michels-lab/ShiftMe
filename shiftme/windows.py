@@ -5,6 +5,7 @@ import time
 from pathlib import Path
 from PIL import Image,ImageChops
 from .core import MAX_IMAGE
+from .desktop_guard import DesktopConflict
 
 READBACK_SECONDS=5
 READBACK_INTERVAL=.1
@@ -68,7 +69,7 @@ def confirm_wallpaper(path,*,readback=None,clock=None,sleep=None):
             pass
         remaining=deadline-clock()
         if remaining<=0:
-            raise OSError("Windows did not confirm the requested wallpaper; the desktop may have changed.")
+            raise DesktopConflict("Windows did not confirm the requested wallpaper; the desktop may have changed.")
         sleep(min(READBACK_INTERVAL,remaining))
 
 def apply_wallpaper(path):

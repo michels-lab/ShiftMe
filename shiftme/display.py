@@ -4,6 +4,7 @@ from io import BytesIO
 from pathlib import Path
 import re
 from PIL import Image, ImageOps
+from .desktop_guard import DesktopConflict, primary_snapshot, file_stamp
 from .core import MAX_IMAGE, bmp_info, read_bmp
 from .render_cache import (CachePreparation,safe_generated_cache,
     verified_target,prune_after_success,managed_files)
@@ -46,10 +47,14 @@ def preview(data, size, mode):
     return render(data,(w,h),mode)
 
 class DisplayAdapter:
-    def __init__(self, root, adapter, size):
+    def __init__(self, root, adapter, size, *, readback=None):
+        self.readback=readback
         self.root=Path(root)
         self.adapter=adapter
         self.size=size
+    def snapshot(self):
+        return primary_snapshot(self.readback) if self.readback is not None else None
+
     def apply(self,path,mode,*,size=None,before_apply=None):
         # Legacy/headless path adapter; production uses apply_bitmap below.
         if mode=="system":
@@ -59,7 +64,9 @@ class DisplayAdapter:
             return
         return self.apply_bitmap(read_bmp(path),mode,size=size,before_apply=before_apply)
 
-    def apply_bitmap(self,raw,mode,*,size=None,before_apply=None):
+    def apply_bitmap(self,raw,mode,*,size=None,before_apply=None,baseline=None):
+        if baseline is None:
+            baseline=self.snapshot()
         bmp_info(raw)
         if mode=="system":
             data=raw
@@ -69,8 +76,18 @@ class DisplayAdapter:
             cache=safe_generated_cache(self.root,"display")
         with CachePreparation() as preparation:
             dest=verified_target(cache,data,preparation,limit=2*CACHE_KEEP)
+            identity=file_stamp(dest)
             if before_apply is not None:
                 before_apply()
+            if self.readback is not None:
+                try:
+                    observed=self.snapshot()
+                except OSError as exc:
+                    raise DesktopConflict("Windows wallpaper cannot be rechecked") from exc
+                if observed!=baseline:
+                    raise DesktopConflict("Windows wallpaper changed during preparation")
+            if dest.is_symlink() or file_stamp(dest)!=identity:
+                raise DesktopConflict("Prepared image changed before application")
             preparation.retain()
             self.adapter(dest)
         prune_after_success(cache,dest,CACHE_KEEP)

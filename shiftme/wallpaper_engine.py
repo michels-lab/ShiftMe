@@ -165,6 +165,12 @@ def render_preview(root,request,gate):
 def apply_request(root,display,monitor,request,gate,*,wall=datetime.now):
     gate.check()
     settings=request.settings
+    # Sample before potentially long collection verification and decoding.
+    per_monitor=settings.display_mode in ALL_MODES
+    target=monitor if per_monitor else display
+    if target is None:
+        raise ValueError("La adaptación por monitor requiere Windows.")
+    baseline=target.snapshot()
     raw=verified_source(root,request,gate)
     def begin():
         # Bind to persisted preferences even for a paused one-off audition.
@@ -173,9 +179,6 @@ def apply_request(root,display,monitor,request,gate,*,wall=datetime.now):
         if request.automatic and settings.schedule.phase(wall())!=request.phase:
             raise OperationCancelled()
         gate.begin()
-    if settings.display_mode in ALL_MODES:
-        if monitor is None:
-            raise ValueError("La adaptación por monitor requiere Windows.")
-        return monitor.apply_bitmap(raw,settings.display_mode,before_apply=begin)
-    else:
-        return display.apply_bitmap(raw,settings.display_mode,size=request.size,before_apply=begin)
+    if per_monitor:
+        return monitor.apply_bitmap(raw,settings.display_mode,before_apply=begin,baseline=baseline)
+    return display.apply_bitmap(raw,settings.display_mode,size=request.size,before_apply=begin,baseline=baseline)

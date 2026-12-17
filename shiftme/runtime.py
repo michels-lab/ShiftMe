@@ -8,6 +8,7 @@ from dataclasses import dataclass
 from datetime import datetime
 from time import monotonic
 from .core import Settings
+from .desktop_guard import CONFLICTS
 import math
 
 TICK_SECONDS=10
@@ -30,6 +31,7 @@ class TickPlan:
 class RuntimeScheduler:
     def __init__(self,controller=None,*,wall=datetime.now,steady=monotonic):
         self.controller,self.wall,self.steady=controller,wall,steady
+        self.blocked=False
         self.sample=None
         self.target=None
         self._last=None
@@ -52,6 +54,7 @@ class RuntimeScheduler:
         self.error=""
 
     def reset(self):
+        self.blocked=False
         self.last=None
         self.target=None
         self._clear_retry()
@@ -70,6 +73,8 @@ class RuntimeScheduler:
         if not settings.automatic:
             self.reset()
             return TickResult("paused")
+        if self.blocked:
+            return TickResult("conflict")
         phase=settings.schedule.phase(now)
         key=(settings.theme,phase,settings.display_mode)
         gap=False
@@ -96,6 +101,10 @@ class RuntimeScheduler:
         key=(plan.settings.theme,plan.phase,plan.settings.display_mode)
         if self.target!=key:
             return TickResult("stale")
+        if isinstance(error,CONFLICTS):
+            self.reset()
+            self.blocked=True
+            return TickResult("conflict")
         if error is not None:
             self.failures=min(self.failures+1,5)
             delay=min(MAX_RETRY_SECONDS,TICK_SECONDS*(2**self.failures))

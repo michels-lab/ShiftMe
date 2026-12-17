@@ -5,6 +5,7 @@ from hashlib import sha256
 from pathlib import Path
 import os
 import re
+from .desktop_guard import DesktopConflict, PreparationConflict, file_stamp
 from .core import read_bmp
 from .display import render, bounded_size
 from .render_cache import CachePreparation,verified_target
@@ -67,18 +68,23 @@ def restorable(backend,rows):
         raise ValueError("Previous wallpaper is not restorable; no monitor was changed")
     return previous,position
 
-def file_stamp(path):
-    """Detect replacement even if Windows still reports the same filename."""
-    stat=Path(path).stat()
-    return stat.st_dev,stat.st_ino,stat.st_size,stat.st_mtime_ns
+def snapshot_desktop(desktop):
+    rows=topology(desktop.monitors())
+    previous,position=restorable(desktop,rows)
+    return rows,position,previous,{d:file_stamp(p) for d,p in previous.items()}
 
 
 def check_desktop(desktop,rows,position,expected,stamps):
-    if topology(desktop.monitors())!=rows or desktop.position()!=position or desktop.status()!=1:
-        raise OSError("Monitor topology or Windows wallpaper mode changed")
-    for device,path in expected.items():
-        if not same_path(desktop.wallpaper(device),path) or file_stamp(path)!=stamps[device]:
-            raise OSError("Windows wallpaper changed during application")
+    try:
+        if topology(desktop.monitors())!=rows or desktop.position()!=position or desktop.status()!=1:
+            raise DesktopConflict("Monitor topology or Windows wallpaper mode changed")
+        for device,path in expected.items():
+            if not same_path(desktop.wallpaper(device),path) or file_stamp(path)!=stamps[device]:
+                raise DesktopConflict("Windows wallpaper changed during application")
+    except DesktopConflict:
+        raise
+    except (ValueError,OSError) as exc:
+        raise DesktopConflict("Could not reconfirm desktop state") from exc
 
 
 def restore_attempted(desktop,rows,position,previous,originals,plan,targets,attempted):
@@ -125,6 +131,10 @@ class MonitorAdapter:
         with self.backend() as desktop:
             return topology(desktop.monitors())
 
+    def snapshot(self):
+        with self.backend() as desktop:
+            return snapshot_desktop(desktop)
+
     def diagnostics(self):
         """Read geometry, policy and restorable state without changing wallpaper."""
         with self.backend() as desktop:
@@ -149,13 +159,13 @@ class MonitorAdapter:
     def apply(self,source,mode,*,before_apply=None):
         return self.apply_bitmap(read_bmp(source),mode,before_apply=before_apply)
 
-    def apply_bitmap(self,raw,mode,*,before_apply=None):
+    def apply_bitmap(self,raw,mode,*,before_apply=None,baseline=None):
         if mode not in ALL_MODES:
             raise ValueError("Invalid per-monitor mode")
         with CachePreparation() as preparation, self.backend() as desktop:
-            rows=topology(desktop.monitors())
-            previous,position=restorable(desktop,rows)
-            originals={d:file_stamp(p) for d,p in previous.items()}
+            rows,position,previous,originals=baseline if baseline is not None else snapshot_desktop(desktop)
+            if baseline is not None:
+                check_desktop(desktop,rows,position,previous,originals)
             # Bound total output before creating any cache files or OS writes.
             sizes={bounded_size(m.size) for m in rows}
             if sum(((w*3+3)&~3)*h+54 for w,h in sizes)>MAX_BATCH_BYTES:
@@ -163,16 +173,18 @@ class MonitorAdapter:
             cache=safe_folder(safe_folder(self.root/"generated")/"per-monitor")
             cache.mkdir(parents=True,exist_ok=True)
             targets={}
+            rendered_stamps={}
             for size in sizes:
                 data=render(raw,size,ALL_MODES[mode])
                 dest=verified_target(cache,data,preparation,limit=MAX_CACHE_FILES)
                 targets[size]=dest.resolve(strict=True)
+                rendered_stamps[size]=file_stamp(dest)
             plan={m.device:targets[bounded_size(m.size)] for m in rows}
-            if topology(desktop.monitors())!=rows or desktop.position()!=position or desktop.status()!=1:
-                raise ValueError("Monitor topology or Windows wallpaper mode changed during preparation")
-            if any(not same_path(desktop.wallpaper(device),old) for device,old in previous.items()):
-                raise ValueError("Windows wallpaper changed during preparation")
-            target_stamps={d:file_stamp(p) for d,p in plan.items()}
+            try:
+                check_desktop(desktop,rows,position,previous,originals)
+            except DesktopConflict as exc:
+                raise PreparationConflict(str(exc)) from exc
+            target_stamps={m.device:rendered_stamps[bounded_size(m.size)] for m in rows}
             # The whole multi-monitor transaction is noncancellable after
             # this boundary; a partial failure still follows normal rollback.
             if before_apply is not None:
@@ -186,7 +198,7 @@ class MonitorAdapter:
                     # Check both written and pending displays at each boundary.
                     check_desktop(desktop,rows,position,expected,stamps)
                     if file_stamp(path)!=target_stamps[device] or file_stamp(previous[device])!=originals[device]:
-                        raise OSError("Wallpaper file changed before application")
+                        raise DesktopConflict("Wallpaper file changed before application")
                     attempted.append(device)
                     desktop.set_wallpaper(device,str(path))
                     expected[device]=path
@@ -194,11 +206,16 @@ class MonitorAdapter:
                 check_desktop(desktop,rows,position,expected,stamps)
             except Exception as error:
                 if not attempted:
-                    raise OSError("Desktop changed before application; no monitor was changed by ShiftMe.") from error
+                    raise DesktopConflict("Desktop changed before application; no monitor was changed by ShiftMe.") from error
                 failures=restore_attempted(desktop,rows,position,previous,originals,plan,target_stamps,attempted)
                 if failures:
-                    raise OSError("Per-monitor application failed; rollback incomplete for "+str(failures)+" monitor(s). Previous cache retained.") from error
-                raise OSError("Per-monitor application failed; prior wallpapers restored.") from error
+                    raise DesktopConflict("Per-monitor application failed; rollback incomplete for "+str(failures)+" monitor(s). Previous cache retained.") from error
+                # Even a complete rollback of attempted displays says nothing
+                # about untouched screens when a native setter failed.
+                if not isinstance(error,DesktopConflict):
+                    check_desktop(desktop,rows,position,previous,originals)
+                failure=DesktopConflict if isinstance(error,DesktopConflict) else OSError
+                raise failure("Per-monitor application failed; prior wallpapers restored.") from error
             # Only after complete success: keep current and previous images and
             # prune older verified generated cache, never unknown/user files.
             try:

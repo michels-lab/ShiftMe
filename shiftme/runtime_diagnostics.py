@@ -13,7 +13,7 @@ from .core import PHASES
 
 EVENTS=frozenset(("session-start","tray-ready","tray-unavailable","native-resume",
     "native-display-change","native-session-unlock","geometry-change","manual-applied","manual-failed",
-    "pause","resume","timer-applied","timer-reconciled","timer-retry","timer-error",
+    "pause","resume","desktop-conflict","timer-applied","timer-reconciled","timer-retry","timer-error",
     "preview-applied","preview-failed"))
 MAX_EVENTS=128
 MODES={"system","fit","fill","fit_all","fill_all"}
@@ -34,7 +34,7 @@ class Journal:
         if now.tzinfo is None:
             raise ValueError("Diagnostic clock must be timezone-aware")
         if phase_override is not None and event not in ("preview-applied","preview-failed",
-                "manual-applied","manual-failed","timer-applied","timer-reconciled","timer-retry","timer-error"):
+                "desktop-conflict","manual-applied","manual-failed","timer-applied","timer-reconciled","timer-retry","timer-error"):
             raise ValueError("Phase override is reserved for actual wallpaper attempts")
         phase=settings.schedule.phase(now.astimezone()) if phase_override is None else phase_override
         mode=settings.display_mode
