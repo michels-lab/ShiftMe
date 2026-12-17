@@ -250,3 +250,8 @@ Master [#217](https://github.com/michels-lab/Michel-Software-Standards/pull/217)
 ## 2026-12-17 · Windows desktop conflicts and multi-display previews · #75
 
 50% → 50% (5/10). Central #271 merged at 1e212819f2d50bcd38cf2e1af6adb0f821bf3e9b. The initial #75 candidate passed native readback but installed resume run 50090850264 timed out after the fixture changed the desktop. Synchronize injected changes with completed worker settlement and OS readback. Preserve conflict pauses, including across profile reload. Multi-monitor previews use the same fit/fill policy as application. Local 362 tests, 47 platform skips. Hosted results tracked on #75. Physical mixed monitors and production update acceptance remain pending.
+
+
+## 2026-12-17 — Windows update connection and installer transaction candidate
+
+Converged existing #75 only after its exact candidate bc608a2b826b7289400cad48443468ad3608e250 returned five workflows / seven jobs successful (50091604837, 50091604770, 50091604884, 50091604887, 50091604868); merged 841bc2b52ea49b5793d616ae120c21335479293a. Independent updater scope: common bounded HTTP response contract, timeout/stale-result isolation in native Updates panel, transactional download cleanup and exact PE numeric product/file version agreement. Local source tests on retrieved repository files; hosted candidate gate remains required. Production signer/feed, redistribution review and art hold remain unchanged. Windows first; no release or Android expansion.

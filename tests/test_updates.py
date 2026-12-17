@@ -5,6 +5,8 @@ from pathlib import Path
 import tempfile
 import unittest
 from urllib.error import HTTPError
+from email.message import Message
+from http.client import IncompleteRead
 from shiftme.updates import API,RELEASES,Release,parse_release,check_latest,auto_enabled,set_auto,verify_installer,MAX_JSON,official_setup_name,release_asset_url
 
 def stable(tag="v0.3.0",**extra):
@@ -15,11 +17,20 @@ def asset(raw=b"fixture"):
             "digest":"sha256:"+hashlib.sha256(raw).hexdigest(),
             "browser_download_url":RELEASES+"/download/v0.3.0/ShiftMe-Setup-v0.3.0.exe"}
 
+class Response(io.BytesIO):
+    status=200
+    def __init__(self,raw,url=API,headers=None):
+        super().__init__(raw)
+        self.url=url
+        self.headers=headers if headers is not None else Message()
+    def geturl(self):
+        return self.url
+
 class Updates(unittest.TestCase):
     def test_versions_numeric_and_stable_origin(self):
         self.assertEqual(parse_release(stable("v0.10.0"),"0.9.0").state,"available")
         self.assertEqual(parse_release(stable("v0.2.0"),"0.2.0").state,"current")
-        self.assertEqual(parse_release(stable("v0.1.0"),"0.2.0").state,"current")
+        self.assertEqual(parse_release(stable("v0.1.0"),"0.2.0").state,"ahead")
         for x in (stable("v0.3.0-beta"),stable(draft=True),stable(prerelease=True),stable(html_url="https://example.com")):
             with self.assertRaises(ValueError): parse_release(x,"0.2.0")
 
@@ -65,13 +76,13 @@ class Updates(unittest.TestCase):
             self.assertEqual(req.full_url,API)
             self.assertIsNone(req.get_header("Authorization"))
             self.assertLessEqual(timeout,10)
-            return io.BytesIO(json.dumps(stable()).encode())
+            return Response(json.dumps(stable()).encode())
         self.assertEqual(check_latest("0.2.0",open_url=opener).latest,"0.3.0")
         def absent(req,timeout):
             raise HTTPError(req.full_url,404,"missing",{},None)
         self.assertEqual(check_latest(open_url=absent).state,"unavailable")
-        self.assertEqual(check_latest(open_url=lambda *a,**k:io.BytesIO(b"x"*(MAX_JSON+1))).state,"error")
-        self.assertEqual(check_latest(open_url=lambda *a,**k:io.BytesIO(b'{"draft":false,"draft":true}')).state,"error")
+        self.assertEqual(check_latest(open_url=lambda *a,**k:Response(b"x"*(MAX_JSON+1))).state,"error")
+        self.assertEqual(check_latest(open_url=lambda *a,**k:Response(b'{"draft":false,"draft":true}')).state,"error")
 
     def test_consent_opt_in_and_bad_data_fail_closed(self):
         with tempfile.TemporaryDirectory() as tmp:
@@ -126,3 +137,45 @@ class Updates(unittest.TestCase):
         for value in (" ShiftMe","ShiftMe\t","ShiftMeX ","shiftme ","ShiftMe\u00a0"):
             self.assertNotEqual(product_name(value),"ShiftMe")
         with self.assertRaises(ValueError): product_name("ShiftMe\x00Other")
+
+    def test_discovery_rejects_redirect_framing_and_truncation(self):
+        raw=json.dumps(stable()).encode()
+        for fields in ({"Content-Length":["2"]}, {"Content-Length":[str(len(raw)+1)]},
+                       {"Content-Length":[str(len(raw)),str(len(raw))]},
+                       {"Content-Encoding":["gzip"]}, {"Content-Length":[str(len(raw))],"Transfer-Encoding":["chunked"]}):
+            h=Message()
+            for key,values in fields.items():
+                for value in values: h[key]=value
+            with self.subTest(fields=fields):
+                self.assertEqual(check_latest(open_url=lambda *a,**k:Response(raw,headers=h)).state,"error")
+        self.assertEqual(check_latest(open_url=lambda *a,**k:Response(raw,url="https://example.com")).state,"error")
+        broken=Response(raw); broken.status=206
+        self.assertEqual(check_latest(open_url=lambda *a,**k:broken).state,"error")
+        class Truncated(Response):
+            def read1(self,n):
+                raise IncompleteRead(b"abc",10)
+        self.assertEqual(check_latest(open_url=lambda *a,**k:Truncated(raw)).state,"error")
+
+    def test_discovery_absolute_deadline_and_rate_limit(self):
+        from shiftme.updates import CHECK_SECONDS
+        clock=[0.]
+        class Slow(Response):
+            def read1(self,n):
+                clock[0]=CHECK_SECONDS+1
+                return super().read1(n)
+        self.assertEqual(check_latest(open_url=lambda *a,**k:Slow(json.dumps(stable()).encode()),clock=lambda:clock[0]).state,"timeout")
+        def limited(req,timeout):
+            raise HTTPError(req.full_url,429,"limited",{},None)
+        self.assertEqual(check_latest(open_url=limited).state,"rate_limited")
+
+    def test_numeric_pe_product_and_file_versions_must_match(self):
+        from shiftme.windows_signature import FixedInfo,fixed_version_identity
+        info=FixedInfo(); info.signature=0xfeef04bd
+        info.fileMS=info.productMS=3; info.fileLS=info.productLS=0
+        self.assertEqual(fixed_version_identity(info),"0.3.0.0")
+        info.productLS=1
+        with self.assertRaisesRegex(ValueError,"Conflicting"):
+            fixed_version_identity(info)
+        info.productLS=0; info.signature=0
+        with self.assertRaisesRegex(ValueError,"Invalid"):
+            fixed_version_identity(info)

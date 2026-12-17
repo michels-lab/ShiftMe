@@ -73,6 +73,64 @@ class UpdateUIRuntime(unittest.TestCase):
                 gc.collect()
 
 
+    def test_real_panel_recovers_from_late_check_without_old_installer(self):
+        import tkinter as tk
+        from shiftme.update_ui import UI_CHECK_SECONDS
+        from shiftme.__main__ import App
+        from shiftme.updates import Release,RELEASES
+        with tempfile.TemporaryDirectory() as tmp:
+            window=tk.Tk()
+            app=None
+            blocked=Event()
+            started=Event()
+            now=[0.]
+            try:
+                app=App(window,Path(tmp),adapter=lambda _:None,start_timer=False)
+                ui=app.updates
+                def check():
+                    started.set()
+                    blocked.wait(5)
+                    return Release("available","0.3.0",RELEASES+"/tag/v0.3.0")
+                ui.clock=lambda:now[0]
+                ui.check=check
+                ui.open()
+                self.assertTrue(ui.start())
+                self.assertTrue(started.wait(2))
+                now[0]=UI_CHECK_SECONDS+1
+                end=time.monotonic()+2
+                while ui.running and time.monotonic()<end:
+                    window.update()
+                    time.sleep(.02)
+                self.assertFalse(ui.running)
+                self.assertIn("tiempo permitido",ui.status.get())
+                self.assertTrue(ui.pending)
+                self.assertEqual(str(ui.check_button.cget("state")),"disabled")
+                ui.close_dialog()
+                ui.open()
+                self.assertIn("conexión anterior",ui.status.get())
+                blocked.set()
+                end=time.monotonic()+3
+                while ui.pending and time.monotonic()<end:
+                    window.update()
+                    time.sleep(.02)
+                self.assertFalse(ui.pending)
+                self.assertEqual(ui.result.state,"timeout")
+                self.assertEqual(str(ui.check_button.cget("state")),"normal")
+                self.assertEqual(str(ui.download_button.cget("state")),"disabled")
+                ui.check=lambda:Release("rate_limited")
+                self.assertTrue(ui.start())
+                end=time.monotonic()+3
+                while ui.pending and time.monotonic()<end:
+                    window.update()
+                    time.sleep(.02)
+                self.assertIn("limitó las consultas",ui.status.get())
+            finally:
+                blocked.set()
+                if app is not None: close_app(app)
+                else: window.destroy()
+                del app,window
+                gc.collect()
+
     def test_update_consent_is_revoked_by_pause_and_discarded_once(self):
         import tkinter as tk
         from unittest.mock import patch
@@ -193,3 +251,40 @@ class UpdateUIRuntime(unittest.TestCase):
                 else: window.destroy()
                 del app,window
                 gc.collect()
+
+
+class UpdateDeadlineState(unittest.TestCase):
+    """State-machine regression independent of a GUI or network."""
+    def test_elapsed_check_cannot_enable_stale_result_or_start_second_worker(self):
+        from queue import Queue
+        from types import SimpleNamespace
+        from shiftme.update_ui import UpdateUI,UI_CHECK_SECONDS
+        from shiftme.updates import Release,RELEASES
+        ui=UpdateUI.__new__(UpdateUI)
+        clock=[0.]
+        renders=[]
+        ui.closed=False
+        ui.running=ui.pending=True
+        ui.deadline=UI_CHECK_SECONDS
+        ui.clock=lambda:clock[0]
+        ui.queue=Queue()
+        ui.window=SimpleNamespace(after=lambda *args:"poll-receipt")
+        ui.after=None
+        ui.render=lambda:renders.append((ui.result.state,ui.running,ui.pending))
+        ui.result=None
+        ui.install=lambda *args: self.fail("Late update reached install")
+        clock[0]=UI_CHECK_SECONDS+1
+        ui.poll()
+        self.assertFalse(ui.running)
+        self.assertTrue(ui.pending)
+        self.assertEqual(ui.result.state,"timeout")
+        self.assertFalse(ui.start())
+        self.assertFalse(ui.can_install())
+        ui.queue.put(Release("available","0.3.0",RELEASES+"/tag/v0.3.0",
+                      "ShiftMe-Setup-v0.3.0.exe","a"*64,100))
+        ui.poll()
+        self.assertEqual(ui.result.state,"timeout")
+        self.assertFalse(ui.pending)
+        self.assertFalse(ui.can_install())
+        self.assertIsNone(ui.after)
+        self.assertEqual(renders,[("timeout",False,True),("timeout",False,False)])

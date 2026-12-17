@@ -111,8 +111,8 @@ class DownloadTests(unittest.TestCase):
                 raise RuntimeError("cancel")
         with self.assertRaisesRegex(RuntimeError,"cancel"):
             download_candidate(self.dest,RELEASE,cancel,open_url=lambda req,timeout:Response(url=req.full_url))
-        self.dest.unlink(missing_ok=True)
-        times=iter((0,0,301))
+        self.assertFalse(self.dest.exists())
+        times=iter((0,0,0,301))
         with self.assertRaisesRegex(ValueError,"tiempo"):
             download_candidate(self.dest,RELEASE,open_url=lambda req,timeout:Response(url=req.full_url),clock=lambda:next(times))
 
@@ -129,3 +129,31 @@ class DownloadTests(unittest.TestCase):
                 raise IncompleteRead(b"fixture",10)
         with self.assertRaisesRegex(ValueError,"interrumpió"):
             download_candidate(self.dest,RELEASE,open_url=lambda req,timeout:Broken(url=req.full_url))
+
+    def test_download_failure_removes_owned_partial_but_preserves_collision(self):
+        for raw in (RAW[:-1],b"x"*len(RAW),RAW+b"x"):
+            with self.subTest(raw=raw),self.assertRaises(ValueError):
+                download_candidate(self.dest,RELEASE,open_url=lambda req,timeout:Response(raw,req.full_url,headers()))
+            self.assertFalse(self.dest.exists())
+        self.dest.write_bytes(b"existing")
+        with self.assertRaises(FileExistsError):
+            download_candidate(self.dest,RELEASE,open_url=lambda req,timeout:Response(url=req.full_url))
+        self.assertEqual(self.dest.read_bytes(),b"existing")
+
+    def test_download_rejects_ambiguous_http_framing(self):
+        h=headers(Content_Length=str(len(RAW)),Transfer_Encoding="chunked")
+        with self.assertRaises(ValueError):
+            download_candidate(self.dest,RELEASE,open_url=lambda req,timeout:Response(url=req.full_url,meta=h))
+        self.assertFalse(self.dest.exists())
+
+    def test_late_eof_does_not_publish_candidate(self):
+        from shiftme.update_download import MAX_SECONDS
+        now=[0.]
+        class SlowEOF(Response):
+            def read1(self,n):
+                data=super().read1(n)
+                if not data: now[0]=MAX_SECONDS+1
+                return data
+        with self.assertRaisesRegex(ValueError,"tiempo"):
+            download_candidate(self.dest,RELEASE,open_url=lambda req,timeout:SlowEOF(url=req.full_url),clock=lambda:now[0])
+        self.assertFalse(self.dest.exists())
