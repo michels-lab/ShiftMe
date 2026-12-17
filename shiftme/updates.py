@@ -5,17 +5,20 @@ import json
 import os
 from pathlib import Path
 import re
-import subprocess
 from urllib.error import HTTPError, URLError
+from http.client import HTTPException
+from time import monotonic
 from urllib.request import Request, HTTPRedirectHandler, build_opener
 from . import __version__
 from .core import atomic_bytes
 from .windows_signature import authenticode,installer_identity
+from .update_transport import Deadline, UpdateTimeout, read_metadata
 
 REPO="michels-lab/ShiftMe"
 API="https://api.github.com/repos/"+REPO+"/releases/latest"
 RELEASES="https://github.com/"+REPO+"/releases"
 MAX_JSON=2*1024*1024
+CHECK_SECONDS=18
 MAX_INSTALLER=250*1024*1024
 # No production signing identity has been approved. An empty pin disables
 # installer verification and handoff, never becomes an accept-any-signer mode.
@@ -78,7 +81,10 @@ def parse_release(obj,current=__version__):
     page=RELEASES+"/tag/"+tag
     if obj.get("html_url")!=page:
         raise ValueError("Unexpected release origin")
-    if latest<=version(current):
+    local=version(current)
+    if latest<local:
+        return Release("ahead",canonical,page)
+    if latest==local:
         return Release("current",canonical,page)
     name=official_setup_name(canonical)
     assets=obj.get("assets")
@@ -104,18 +110,22 @@ class NoRedirect(HTTPRedirectHandler):
     def redirect_request(self,req,fp,code,msg,headers,newurl):
         return None
 
-def check_latest(current=__version__,*,open_url=None):
+def check_latest(current=__version__,*,open_url=None,clock=monotonic):
     opener=open_url or build_opener(NoRedirect()).open
-    request=Request(API,headers={"Accept":"application/vnd.github+json","User-Agent":"ShiftMe-update-check","X-GitHub-Api-Version":"2022-11-28"})
+    request=Request(API,headers={"Accept":"application/vnd.github+json","User-Agent":"ShiftMe-update-check","X-GitHub-Api-Version":"2022-11-28","Accept-Encoding":"identity"})
+    deadline=Deadline.start(CHECK_SECONDS,clock)
     try:
-        with opener(request,timeout=8) as response:
-            raw=response.read(MAX_JSON+1)
-        if len(raw)>MAX_JSON:
-            raise ValueError("Release response too large")
+        with opener(request,timeout=deadline.timeout()) as response:
+            raw=read_metadata(response,API,MAX_JSON,deadline)
         return parse_release(json.loads(raw.decode("utf-8"),object_pairs_hook=unique),current)
     except HTTPError as exc:
-        return Release("unavailable" if exc.code in (404,403,429,503) else "error")
-    except (OSError,URLError,ValueError,TypeError,UnicodeError):
+        with exc:
+            if exc.code in (403,429):
+                return Release("rate_limited")
+            return Release("unavailable" if exc.code in (404,503) else "error")
+    except UpdateTimeout:
+        return Release("timeout")
+    except (OSError,URLError,HTTPException,ValueError,TypeError,UnicodeError,AttributeError,RecursionError):
         return Release("error")
 
 def consent_path(root):

@@ -105,6 +105,14 @@ def product_name(chars):
         raise ValueError("Invalid trailing product-name data")
     return name.rstrip(" ")
 
+def fixed_version_identity(info):
+    """Require both numeric PE versions to describe exactly the same image."""
+    if info.signature!=0xfeef04bd:
+        raise ValueError("Invalid fixed file version")
+    if (info.fileMS,info.fileLS)!=(info.productMS,info.productLS):
+        raise ValueError("Conflicting installer file and product versions")
+    return ".".join(str(v) for v in (info.fileMS>>16,info.fileMS&0xffff,info.fileLS>>16,info.fileLS&0xffff))
+
 def installer_identity(path):
     """Read the fixed numeric file version and all declared product strings."""
     require_windows()
@@ -133,9 +141,7 @@ def installer_identity(path):
     if count<c.sizeof(FixedInfo):
         raise ValueError("Incomplete fixed file version")
     info=FixedInfo.from_address(p)
-    if info.signature!=0xfeef04bd:
-        raise ValueError("Invalid fixed file version")
-    version=".".join(str(v) for v in (info.fileMS>>16,info.fileMS&0xffff,info.fileLS>>16,info.fileLS&0xffff))
+    version=fixed_version_identity(info)
     p,count=lookup("\\VarFileInfo\\Translation")
     if count%4 or count>256:
         raise ValueError("Invalid version translation table")

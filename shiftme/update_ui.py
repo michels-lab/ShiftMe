@@ -6,11 +6,12 @@ import tkinter as tk
 from tkinter import ttk
 import webbrowser
 from . import __version__
-from .updates import Release, RELEASES, SIGNER_SHA256, auto_enabled, set_auto, check_latest
+from .updates import Release, SIGNER_SHA256, CHECK_SECONDS, auto_enabled, set_auto, check_latest, release_asset_url
 from .update_install import eligible as eligible_update
 
 AUTO_INTERVAL=6*60*60
 MANUAL_INTERVAL=10
+UI_CHECK_SECONDS=CHECK_SECONDS+4
 
 def worker(check,queue):
     try:
@@ -26,6 +27,8 @@ class UpdateUI:
         self.download_button=None
         self.queue=Queue()
         self.running=False
+        self.pending=False
+        self.deadline=None
         self.closed=False
         self.last=None
         self.result=None
@@ -43,16 +46,25 @@ class UpdateUI:
             self.start(automatic=True)
 
     def start(self,automatic=False):
-        if self.closed or self.running:
+        if self.closed or self.pending:
             return False
         interval=AUTO_INTERVAL if automatic else MANUAL_INTERVAL
         now=self.clock()
         if self.last is not None and now-self.last<interval:
             return False
         self.last=now
-        self.running=True
+        self.result=None
+        self.deadline=now+UI_CHECK_SECONDS
+        self.running=self.pending=True
+        self.queue=Queue()
         self.render()
-        Thread(target=worker,args=(self.check,self.queue),name="ShiftMeUpdateCheck",daemon=True).start()
+        try:
+            Thread(target=worker,args=(self.check,self.queue),name="ShiftMeUpdateCheck",daemon=True).start()
+        except RuntimeError:
+            self.running=self.pending=False
+            self.result=Release("error")
+            self.render()
+            return False
         self.after=self.window.after(150,self.poll)
         return True
 
@@ -60,16 +72,25 @@ class UpdateUI:
         self.after=None
         if self.closed:
             return
+        if self.running and self.clock()>=self.deadline:
+            # Do not let a slow DNS/header read or a late successful response
+            # keep the panel spinning or enable an old installer. Keep only
+            # one worker in flight until it actually returns.
+            self.running=False
+            self.result=Release("timeout")
+            self.render()
         try:
-            self.result=self.queue.get_nowait()
+            result=self.queue.get_nowait()
         except Empty:
             self.after=self.window.after(150,self.poll)
             return
-        self.running=False
+        if self.running:
+            self.result=result if isinstance(result,Release) else Release("error")
+        self.running=self.pending=False
         self.render()
 
     def can_install(self):
-        if self.closed or self.running or self.install is None:
+        if self.closed or self.pending or self.install is None:
             return False
         try:
             eligible_update(self.result,SIGNER_SHA256)
@@ -90,8 +111,20 @@ class UpdateUI:
             msg="Todavía no se ha consultado el canal estable."
         elif self.result.state=="current":
             msg="Tu versión está al día."
+        elif self.result.state=="ahead":
+            msg="Tu versión es posterior a la última estable publicada."
         elif self.result.state=="available":
-            msg="Nueva versión disponible. Consulta las notas oficiales."
+            try:
+                release_asset_url(self.result)
+                msg="Nueva versión disponible. Consulta las notas oficiales."
+            except ValueError:
+                msg="Nueva versión anunciada; todavía no hay un instalador oficial verificable."
+        elif self.result.state=="timeout":
+            msg="La consulta superó el tiempo permitido."
+            if self.pending:
+                msg+=" Esperando que termine la conexión anterior; puedes cerrar este panel."
+        elif self.result.state=="rate_limited":
+            msg="El canal oficial limitó las consultas. Intenta más tarde."
         elif self.result.state=="unavailable":
             msg="Canal estable no disponible o sin release publicada."
         else:
@@ -102,8 +135,8 @@ class UpdateUI:
         elif self.result and self.result.state=="available" and not self.running and not self.can_install():
             msg+="\nInstalación deshabilitada: faltan datos válidos del instalador oficial."
         self.status.set(msg)
-        self.check_button.configure(state="disabled" if self.running else "normal")
-        self.notes_button.configure(state="normal" if self.result and self.result.page else "disabled")
+        self.check_button.configure(state="disabled" if self.pending else "normal")
+        self.notes_button.configure(state="normal" if not self.pending and self.result and self.result.page else "disabled")
         eligible=self.can_install()
         self.install_button.configure(state="normal" if eligible else "disabled")
         self.download_button.configure(state="normal" if eligible else "disabled")
@@ -118,7 +151,7 @@ class UpdateUI:
             self.status.set("No se pudo guardar el permiso de consulta automática.")
 
     def open_notes(self):
-        if self.result and self.result.page:
+        if not self.pending and self.result and self.result.page:
             webbrowser.open(self.result.page)
 
     def open(self):
