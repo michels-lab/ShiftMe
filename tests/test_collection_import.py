@@ -2,6 +2,8 @@
 import gc
 from io import BytesIO
 from PIL import Image
+import hashlib
+import json
 import os
 from pathlib import Path
 import tempfile
@@ -180,6 +182,76 @@ class CollectionImportTests(unittest.TestCase):
             for name,data in entries:
                 archive.writestr(name,data)
         return path
+
+    def preview_pack(self, world):
+        ident=create_theme(self.source,world+" — vista previa",self.images)
+        settings=Settings(theme=ident)
+        save_settings(self.source,settings)
+        path=self.base/(world.replace(" ","-")+".shiftme")
+        export_selected(self.source,settings,path)
+        return path
+
+    def preview_lot(self, packs, *, extra=()):
+        rows, entries = [], []
+        for world, filename, path in packs:
+            data = path.read_bytes()
+            rows.append({"world":world,"file":filename,"bytes":len(data),
+                         "sha256":hashlib.sha256(data).hexdigest()})
+            entries.append((filename,data))
+        manifest={"status":"preview_only_not_official","revision":12,"packs":rows}
+        return self.zip_lot([("manifest.json",json.dumps(manifest).encode()),
+                             ("LEEME.txt",b"Vista previa local no oficial."),
+                             *entries,*extra])
+
+    def test_v12_preview_lot_is_verified_labeled_and_imported_without_settings_changes(self):
+        first=self.preview_pack("Living World")
+        second=self.preview_pack("Another World")
+        lot=self.preview_lot((("Living World","world.shiftme",first),
+                              ("Another World","another.shiftme",second)))
+        before=self.preferences()
+        ids=set((self.root/"themes").iterdir())
+        original_lot=lot.read_bytes()
+        selection=inspect_selection((lot,))
+        self.assertEqual([preview.name for preview in selection.previews],
+                         ["Living World — vista previa","Another World — vista previa"])
+        self.assertEqual(selection.expected_names,
+                         ("Living World — vista previa","Another World — vista previa"))
+        self.assertTrue(all(label.startswith("Vista previa no oficial · ")
+                            for label in selection.labels))
+        self.assertEqual(set((self.root/"themes").iterdir()),ids)
+        results=add_selection(self.root,selection,self.current,indices=(1,))
+        self.assertEqual([result.name for result in results],["Another World — vista previa"])
+        self.assertEqual(originals(self.root,results[0].ident),
+                         ("Another World — vista previa",self.images))
+        self.assertEqual(self.preferences(),before)
+        self.assertEqual(set((self.root/"themes").iterdir()),ids|{theme_dir(self.root,results[0].ident)})
+        self.assertEqual(lot.read_bytes(),original_lot)
+
+    def test_v12_preview_rejects_bad_hash_undeclared_files_and_name_mismatch(self):
+        first=self.preview_pack("Living World")
+        second=self.preview_pack("Another World")
+        packs=(("Living World","world.shiftme",first),
+               ("Another World","another.shiftme",second))
+        before=self.preferences()
+        ids=set((self.root/"themes").iterdir())
+        invalid_lot=self.preview_lot(packs,extra=(("unlisted.txt",b"not a package"),))
+        with self.assertRaisesRegex(ValueError,"no declarados"):
+            inspect_selection((invalid_lot,))
+        invalid_lot=self.preview_lot((("Living World","world.shiftme",first),))
+        with zipfile.ZipFile(invalid_lot) as archive:
+            manifest=json.loads(archive.read("manifest.json"))
+            manifest["packs"][0]["sha256"]="0"*64
+            entries=[("manifest.json",json.dumps(manifest).encode()),
+                     ("LEEME.txt",archive.read("LEEME.txt")),
+                     ("world.shiftme",archive.read("world.shiftme"))]
+        invalid_lot=self.zip_lot(entries)
+        with self.assertRaisesRegex(ValueError,"SHA-256"):
+            inspect_selection((invalid_lot,))
+        invalid_lot=self.preview_lot((("Misleading name","world.shiftme",first),))
+        with self.assertRaisesRegex(ValueError,"nombre del paquete"):
+            inspect_selection((invalid_lot,))
+        self.assertEqual(self.preferences(),before)
+        self.assertEqual(set((self.root/"themes").iterdir()),ids)
 
     def test_zip_and_individual_pack_mixed_import_preserves_preferences(self):
         second=self.second_pack()
@@ -392,9 +464,24 @@ class CollectionImportUI(unittest.TestCase):
             src=Settings(theme=ident)
             save_settings(source,src)
             archive=base/"world.shiftme"; export_selected(source,src,archive)
+            preview_ident=create_theme(source,"Living World — vista previa",images)
+            preview_settings=Settings(theme=preview_ident)
+            save_settings(source,preview_settings)
+            preview_pack=base/"preview.shiftme"
+            export_selected(source,preview_settings,preview_pack)
             lot=base/"worlds.zip"
             with zipfile.ZipFile(lot,"w") as archive_zip:
                 archive_zip.write(archive,"world.shiftme")
+            package_data=preview_pack.read_bytes()
+            preview_manifest={"status":"preview_only_not_official","revision":12,
+                "packs":[{"world":"Living World","file":"world.shiftme",
+                          "bytes":len(package_data),
+                          "sha256":hashlib.sha256(package_data).hexdigest()}]}
+            preview_lot=base/"previews.zip"
+            with zipfile.ZipFile(preview_lot,"w") as archive_zip:
+                archive_zip.writestr("manifest.json",json.dumps(preview_manifest).encode())
+                archive_zip.writestr("LEEME.txt",b"Vista previa local no oficial.")
+                archive_zip.writestr("world.shiftme",package_data)
             active=create_theme(root,"Current",images)
             settings=Settings(theme=active,automatic=True)
             save_settings(root,settings)
@@ -437,12 +524,24 @@ class CollectionImportUI(unittest.TestCase):
                      patch("shiftme.__main__.ask_collections",return_value=(0,)):
                     app.add_portable_collection()
                 self.assertEqual(len(list((root/"themes").iterdir())),2)
+                self.assertNotIn("horizon",app.choices.values())
+                def choose_preview(parent,previews,**kwargs):
+                    self.assertEqual([item.name for item in previews],
+                                     ["Living World — vista previa"])
+                    self.assertIn("Vista previa no oficial",kwargs["sources"][0])
+                    return (0,)
+                with patch("shiftme.__main__.filedialog.askopenfilenames",
+                           return_value=(str(preview_lot),)), \
+                     patch("shiftme.__main__.ask_collections",side_effect=choose_preview):
+                    app.add_portable_collection(preview_gallery=True)
+                self.assertEqual(len(list((root/"themes").iterdir())),3)
                 self.assertEqual(app.settings,settings)
                 self.assertEqual(app.selected_theme(),active)
                 self.assertEqual((root/"settings.json").read_bytes(),before)
                 self.assertEqual(calls,[])
                 shared=base/"shared.shiftme"
-                app.theme_var.set(next(k for k,v in app.choices.items() if v!=active and v!="horizon"))
+                app.theme_var.set(next(k for k,v in app.choices.items()
+                                       if k.startswith("Living World [") and v!=active))
                 with patch("shiftme.__main__.filedialog.asksaveasfilename",return_value=str(shared)):
                     app.share_collection()
                 packed,name,data=verify_bundle(shared)

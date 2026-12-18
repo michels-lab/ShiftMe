@@ -51,6 +51,7 @@ import zipfile
 LABELS=PHASE_LABELS
 DISPLAY_LABELS={"system":"Windows","fit":"Ajustar","fill":"Rellenar","fit_all":"Ajustar todas","fill_all":"Rellenar todas"}
 ERRORS=(OSError,ValueError,RuntimeError,KeyError,TypeError,tk.TclError,zipfile.BadZipFile)
+FALLBACK_THEME_LABEL="Tema de reserva (no seleccionable)"
 
 class App:
     def __init__(self,window,root,adapter=apply_wallpaper,start_timer=True,*,tray=None,startup=None,background=False,activation=None,initial_backup=None,verified_settings=None,monitor_backend=None,initial_gallery=None):
@@ -147,7 +148,11 @@ class App:
         self.gallery.pack(side="left",fill="x",expand=True)
         self.gallery.bind("<<ComboboxSelected>>",lambda _:self.show_preview())
         ttk.Button(gallery,text="Nueva",command=self.import_custom).pack(side="left",padx=4)
-        ttk.Button(gallery,text="Duplicar",command=self.duplicate_theme).pack(side="left")
+        self.preview_button=ttk.Button(gallery,text="Vistas previas",
+            command=lambda:self.add_portable_collection(preview_gallery=True))
+        self.preview_button.pack(side="left",padx=(0,4))
+        self.duplicate_button=ttk.Button(gallery,text="Duplicar",command=self.duplicate_theme)
+        self.duplicate_button.pack(side="left")
         self.health=tk.StringVar(master=window)
         healthrow=ttk.Frame(panel)
         healthrow.pack(fill="x")
@@ -195,7 +200,7 @@ class App:
         self.refresh_startup()
         buttons=ttk.Frame(panel)
         buttons.pack(fill="x",pady=7)
-        for title,cmd in (("Guardar",self.save),("Aplicar fase actual",self.apply),("Pausar",self.pause),("Tema original",self.reset_theme)):
+        for title,cmd in (("Guardar",self.save),("Aplicar fase actual",self.apply),("Pausar",self.pause)):
             ttk.Button(buttons,text=title,command=cmd).pack(side="left",padx=(0,5))
         self.apply_preview_button=ttk.Button(buttons,text="Aplicar vista",command=self.apply_preview_phase)
         self.apply_preview_button.pack(side="left")
@@ -367,15 +372,27 @@ class App:
             usage=f"{count}/{MAX_THEMES} colecciones · {total/1048576:.1f} MiB"
         self.health.set(usage+(f" · {len(damaged)} dañadas" if damaged else ""))
         self.recover_button.configure(state="normal" if damaged else "disabled")
-        self.choices={f"{t.name} [{t.id[:8]}]"+(" · 4/6: completar" if t.phase_count<len(PHASES) else ""):t.id for t in themes}
+        self.choices={f"{t.name} [{t.id[:8]}]"+(" · 4/6: completar" if t.phase_count<len(PHASES) else ""):t.id
+                      for t in themes if t.id!="horizon"}
         target=selected or self.settings.theme
-        if target not in self.choices.values():
+        if target=="horizon":
+            self.theme_var.set(FALLBACK_THEME_LABEL)
+        elif target not in self.choices.values():
             self.choices["Tema no disponible ["+target[:8]+"]"]=target
+            self.theme_var.set(next(k for k,v in self.choices.items() if v==target))
+        else:
+            self.theme_var.set(next(k for k,v in self.choices.items() if v==target))
         self.gallery.configure(values=list(self.choices))
-        self.theme_var.set(next(k for k,v in self.choices.items() if v==target))
+        self.duplicate_button.configure(state="disabled" if target=="horizon" else "normal")
 
     def selected_theme(self):
-        return self.choices[self.theme_var.get()]
+        selected=self.theme_var.get()
+        if selected==FALLBACK_THEME_LABEL:
+            return "horizon"
+        try:
+            return self.choices[selected]
+        except KeyError as exc:
+            raise ValueError("Selecciona una colección disponible.") from exc
 
     def display_size(self):
         return self.display.size()
@@ -1060,6 +1077,9 @@ class App:
 
     def duplicate_theme(self):
         root,ident=self.root,self.selected_theme()
+        if ident=="horizon":
+            self.status.set("Agrega una colección antes de duplicarla.")
+            return
         self._open_editor(lambda p:ThemeDraft.duplicate(root,ident,p),worker=True)
 
     def recover_theme(self):
@@ -1121,12 +1141,6 @@ class App:
                             messagebox.showerror("ShiftMe",str(exc),parent=self.window)
         if copy is not None and not self._exit_pending:
             self._open_editor(lambda p:ThemeDraft.recover(self.root,copy,p),worker=True)
-
-    def reset_theme(self):
-        if getattr(self,"_archive_active",False):
-            return
-        self.theme_var.set(next(k for k,v in self.choices.items() if v=="horizon"))
-        self.show_preview()
 
     def export(self):
         self._export_archive(False)
@@ -1228,19 +1242,28 @@ class App:
                 if not self._archive_quit:
                     messagebox.showerror("No se pudo verificar el archivo",str(exc),parent=self.window)
 
-    def add_portable_collection(self):
+    def add_portable_collection(self, preview_gallery=False):
         """One preview and one confirmed batch; keep active settings untouched."""
         with self.archive_scope() as entered:
             if not entered:
                 return
-            paths=filedialog.askopenfilenames(parent=self.window,title="Agregar colecciones sin activar",
-                                             filetypes=[("Colecciones y lotes ShiftMe","*.shiftme *.zip"),("Colecciones ShiftMe","*.shiftme"),("Lotes ZIP","*.zip")])
+            if preview_gallery:
+                paths=filedialog.askopenfilenames(parent=self.window,
+                    title="Elegir lotes de vista previa sin activar",
+                    filetypes=[("Lotes de vista previa ShiftMe","*.zip")])
+            else:
+                paths=filedialog.askopenfilenames(parent=self.window,title="Agregar colecciones sin activar",
+                    filetypes=[("Colecciones y lotes ShiftMe","*.shiftme *.zip"),
+                               ("Colecciones ShiftMe","*.shiftme"),("Lotes ZIP","*.zip")])
             if not paths or self._archive_quit:
                 return
             selected=self.selected_theme()
             try:
                 selection=self.run_archive_job(lambda p:inspect_selection(paths,progress=p),
-                    heading="Comprobando las colecciones",note="Solo lectura. No se cambiarán tus preferencias.",cancellable=True)
+                    heading="Comprobando las colecciones",
+                    note=("Vista previa no oficial. Solo lectura; no se cambiarán tus preferencias."
+                          if preview_gallery else "Solo lectura. No se cambiarán tus preferencias."),
+                    cancellable=True)
                 if self._archive_quit:
                     return
                 chosen=ask_collections(self.window,selection.previews,

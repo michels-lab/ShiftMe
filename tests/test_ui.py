@@ -17,6 +17,10 @@ class UISmoke(unittest.TestCase):
             calls=[]
             try:
                 app=App(win,Path(tmp),adapter=calls.append,start_timer=False)
+                self.assertNotIn("horizon",app.choices.values())
+                self.assertEqual(app.selected_theme(),"horizon")
+                self.assertEqual(str(app.duplicate_button["state"]),"disabled")
+                self.assertEqual(app.theme_var.get(),"Tema de reserva (no seleccionable)")
                 wait_preview(app); win.update()
                 self.assertGreater(app.preview.winfo_width(),100)
                 self.assertTrue(app.preview.cget("image"))
@@ -179,11 +183,13 @@ class UISmoke(unittest.TestCase):
                     win.geometry(geometry)
                     win.update()
                     wait_preview(app)
-                    for widget in (app.gallery,app.preview,app.recover_button,app.backup_label,app.status_label):
+                    for widget in (app.gallery,app.preview_button,app.preview,
+                                   app.recover_button,app.backup_label,app.status_label):
                         self.assertTrue(widget.winfo_ismapped(),str(widget))
                         self.assertGreater(widget.winfo_height(),1)
                         self.assertLessEqual(widget.winfo_rooty()+widget.winfo_height(),win.winfo_rooty()+win.winfo_height())
                         self.assertLessEqual(widget.winfo_rootx()+widget.winfo_width(),win.winfo_rootx()+win.winfo_width())
+                    self.assertGreaterEqual(app.preview_button.winfo_width(),60)
             finally:
                 if app is not None: close_app(app)
                 else: win.destroy()
