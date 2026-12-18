@@ -7,7 +7,8 @@ import re
 MAX_FILES=20000
 HASH=re.compile(r"[0-9a-f]{64}\Z")
 DEVICES={"CON","PRN","AUX","NUL",*(f"COM{i}" for i in range(1,10)),*(f"LPT{i}" for i in range(1,10))}
-STATIC={"LICENSE.txt","LICENSE.es.txt","LICENSE.en.txt","TaskbarPinning.txt"}
+STATIC={"LICENSE.txt","LICENSE.es.txt","LICENSE.en.txt"}
+LEGACY_GUIDE="TaskbarPinning.txt"
 # Inno owns these generated lifecycle files, which cannot be byte-bound
 # to the payload before the installation. No wildcard executable allowance.
 INNO={"unins000.exe","unins000.dat","unins000.msg"}
@@ -75,20 +76,30 @@ def manifest_map(rows):
         result[name.casefold()]=item
     return result
 
-def verify_installed(root,bundle,static=None):
+def verify_installed(root,bundle,static=None,*,historical=False,legacy_guide=None):
     expected=manifest_map(bundle)
-    if set(expected)&{x.casefold() for x in STATIC|INNO}:
+    if set(expected)&{x.casefold() for x in STATIC|INNO|{LEGACY_GUIDE}}:
         raise ValueError("Bundle collides with installer-owned file")
     if static is not None:
         extra=manifest_map(static)
-        if set(extra)!={x.casefold() for x in STATIC}:
+        if set(extra)!={x.casefold() for x in (STATIC|({LEGACY_GUIDE} if historical else set()))}:
             raise ValueError("Incomplete source-bound installer static files")
         expected.update(extra)
+    if legacy_guide is not None:
+        # On in-place upgrades only: retain the preverified obsolete app-owned
+        # guide if Inno leaves it behind; never delete or bless unrelated files.
+        legacy=manifest_map([legacy_guide])
+        if historical or set(legacy)!={LEGACY_GUIDE.casefold()}:
+            raise ValueError("Invalid historical guide receipt")
+    else:
+        legacy={}
     actual=manifest_map(scan(root))
+    if legacy and LEGACY_GUIDE.casefold() in actual:
+        expected.update(legacy)
     for key,item in expected.items():
         if actual.get(key)!=item:
             raise RuntimeError("Installed content mismatch: "+item["path"])
-    allowed={x.casefold() for x in INNO}|({x.casefold() for x in STATIC} if static is None else set())
+    allowed={x.casefold() for x in INNO}|({x.casefold() for x in STATIC|({LEGACY_GUIDE} if historical else set())} if static is None else set())
     unexpected=set(actual)-set(expected)-allowed
     if unexpected:
         raise RuntimeError("Unexpected installed files: "+", ".join(sorted(actual[key]["path"] for key in unexpected)[:10]))

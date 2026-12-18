@@ -78,14 +78,13 @@ def bundle_manifest(bundle):
     if not bundle.is_dir() or not (bundle/"ShiftMe.exe").is_file() or not (bundle/"_internal").is_dir():
         raise ValueError("Expected normal PyInstaller onedir bundle")
     result=scan(bundle)
-    if len(result)<2 or any(x["path"].casefold() in {n.casefold() for n in STATIC|INNO} for x in result):
+    if len(result)<2 or any(x["path"].casefold() in {n.casefold() for n in STATIC|INNO|{"TaskbarPinning.txt"}} for x in result):
         raise ValueError("Incomplete bundle or collision with installer-owned files")
     return result
 
 def static_manifest(root):
     root=Path(root)
     sources={name:root/name for name in ("LICENSE.txt","LICENSE.es.txt","LICENSE.en.txt")}
-    sources["TaskbarPinning.txt"]=root/"packaging/windows/TaskbarPinning.txt"
     return [row(sources[name],name) for name in sorted(sources)]
 
 def compiler_identity(iscc):
