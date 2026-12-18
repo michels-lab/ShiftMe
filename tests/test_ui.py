@@ -190,6 +190,39 @@ class UISmoke(unittest.TestCase):
                 del app,win
                 gc.collect()
 
+    def test_shared_visual_tokens_and_responsive_home(self):
+        import tkinter as tk
+        from tkinter import ttk
+        from shiftme.__main__ import App
+        from shiftme.visual_theme import ACCENT, HOVER, SURFACE
+        with tempfile.TemporaryDirectory() as tmp:
+            win=tk.Tk(); app=None
+            try:
+                app=App(win,Path(tmp),adapter=lambda _:None,start_timer=False)
+                style=ttk.Style(win)
+                self.assertEqual(style.lookup("TButton","background"),SURFACE)
+                self.assertEqual(style.lookup("TButton","background",("active",)),HOVER)
+                self.assertEqual(style.lookup("TButton","foreground",("active",)),ACCENT)
+                for geometry,wide in (("840x740",True),("680x720",False)):
+                    win.geometry(geometry); win.update(); wait_preview(app); win.update()
+                    self.assertEqual(app._wide,wide)
+                    # The user's status, About and phase controls are always
+                    # visible, and the decoded preview fits its allocated well.
+                    for widget in (app.preview,app.status_label,app.backup_label,app.about_button,*app.phase_buttons.values(),app.recover_button,app.gallery):
+                        self.assertTrue(widget.winfo_ismapped(),str(widget))
+                        self.assertLessEqual(widget.winfo_rootx()+widget.winfo_width(),win.winfo_rootx()+win.winfo_width(),str(widget))
+                        self.assertLessEqual(widget.winfo_rooty()+widget.winfo_height(),win.winfo_rooty()+win.winfo_height(),str(widget))
+                    self.assertLessEqual(app.photo.width(),app.preview_host.winfo_width())
+                    self.assertLessEqual(app.photo.height(),app.preview_host.winfo_height())
+                app.select_phase("dawn")
+                self.assertTrue(app.phase_buttons["dawn"].instate(["selected"]))
+                self.assertFalse(app.follow_button.instate(["selected"]))
+            finally:
+                if app is not None: close_app(app)
+                else: win.destroy()
+                del app,win
+                gc.collect()
+
     def test_read_only_preview_modal_repaints_and_cancel_is_responsive(self):
         import tkinter as tk
         from threading import Event

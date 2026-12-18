@@ -10,3 +10,8 @@ branding/horizon.png -text
 /LICENSE.es.txt text eol=lf
 /LICENSE.en.txt text eol=lf
 /packaging/windows/license-approval.json text eol=lf
+
+# Every receipt is hashed byte-for-byte, including on Windows with autocrlf.
+/artwork-source/**/manifest.json text eol=lf
+/artwork-source/personal-preview-selection.json text eol=lf
+/artwork-source/**/*.png -text

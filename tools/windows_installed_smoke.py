@@ -13,7 +13,7 @@ from shiftme.startup import Startup,command_for,registry_backend
 from tools.build_windows_setup import sha
 from tools.installed_inventory import verify_installed
 from tools.distribution_integrity import verify as verify_distribution
-from tools.windows_package_smoke import wait_window,capture,user,find_window,open_about
+from tools.windows_package_smoke import wait_window,capture,user,find_window,open_about,exercise_included_world
 from tools.windows_packaged_startup import exercise_startup
 from tools.windows_installed_resume import exercise_resume
 from tools.windows_profile_continuity import fingerprint
@@ -121,6 +121,10 @@ def main():
                 raise RuntimeError("Installed distribution evidence differs from build")
             evidence.setdefault("distribution_integrity",{})[label]=distribution
             print("EXACT_INSTALLED_DISTRIBUTION_PASS",label,distribution["notice_count"],flush=True)
+            from tools.personal_worlds_bundle import verify_packaged, ROOT
+            included_count=verify_packaged(ROOT/"build"/"personal-worlds",install)
+            evidence.setdefault("included_worlds",{})[label]=included_count
+            print("INSTALLED_LIVING_WORLDS_PASS",label,included_count,flush=True)
             for name,expected_hash in (("LICENSE.txt",build["license_sha256"]),("LICENSE.es.txt",build["localized_license_sha256"]["es"]),("LICENSE.en.txt",build["localized_license_sha256"]["en"])):
                 if sha(install/name)!=expected_hash:
                     raise RuntimeError("Installed license differs: "+name)
@@ -130,6 +134,8 @@ def main():
         startup=None
         try:
             setup_run("INSTALL")
+            included_profile=stage/"included-profile"; included_profile.mkdir()
+            evidence["included_world_selection"]=exercise_included_world(exe,included_profile,out,digest)
             evidence["screenshots"].append(launch(exe,env,out,"installed",digest))
             evidence["checks"].append("LAUNCH_PASS")
             evidence["screenshots"].extend(capture_installed_views(exe,env,out,digest,build["source_commit"]))

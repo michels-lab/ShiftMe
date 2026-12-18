@@ -1,0 +1,74 @@
+{
+  "images": {
+    "dawn": {
+      "bytes": 2915033,
+      "dimensions": [
+        1672,
+        941
+      ],
+      "file": "dawn.png",
+      "pixel_sha256": "f1431513395667aa79eb2a3b610605504349eb4490c361d086f01d02e9c44a12",
+      "sha256": "625e6c2655a76fa6cfd57e529fda497a49bc7d7fe42a9a87a58d015f4e088dac",
+      "source_name": "dawn.png"
+    },
+    "day": {
+      "bytes": 3028643,
+      "dimensions": [
+        1672,
+        941
+      ],
+      "file": "day.png",
+      "pixel_sha256": "a17358f4c5626232506815aeec7bacf9b65f739c6ac3c4b326e7fee33bca61ff",
+      "sha256": "2c0e9fced02ca47c1a5d0a97580b3bffbbe1e24dab151fd2fe5c60c749e3e29a",
+      "source_name": "day.png"
+    },
+    "dusk": {
+      "bytes": 2868122,
+      "dimensions": [
+        1672,
+        941
+      ],
+      "file": "dusk.png",
+      "pixel_sha256": "81ffb449dcee9f8a365ed19d6df309ec40dc4895bb46b717815eef1f77fba0da",
+      "sha256": "a3b43cf5c722223d45a13a91d15f6c6a88331a4bd920e0e09c2cd1ce3c8dcd69",
+      "source_name": "dusk.png"
+    },
+    "midnight": {
+      "bytes": 2229585,
+      "dimensions": [
+        1672,
+        941
+      ],
+      "file": "midnight.png",
+      "pixel_sha256": "053d12c25d51086ea056f8aec0231aa21ed480298e2d974640c82fb5a4eb236f",
+      "sha256": "2dea9dd7342d187af382454230d87eacf7774228bcd5f682db745e96923767b5",
+      "source_name": "midnight.png"
+    },
+    "night": {
+      "bytes": 2624103,
+      "dimensions": [
+        1672,
+        941
+      ],
+      "file": "night.png",
+      "pixel_sha256": "edbc0b647ea1be8dc6f9492ad8db6386fac3106f500493bba655758bfc5ba0b3",
+      "sha256": "bf40a5a3678a12ff3963ccc250c63c1552a733b3dc8c0cdbbb791319bbd5b431",
+      "source_name": "night.png"
+    },
+    "noon": {
+      "bytes": 3064210,
+      "dimensions": [
+        1672,
+        941
+      ],
+      "file": "noon.png",
+      "pixel_sha256": "f3554574ae99749f0468e65398bced5ba4e2b6a0a85edc7bb3ec153045238df7",
+      "sha256": "0c002df3e451c002bf99996f4c9dfec5f6cdfa756f3d22ba8a04009227eff143",
+      "source_name": "noon.png"
+    }
+  },
+  "provenance": "ChatGPT Living Worlds selected art, combined Dec 12 v15 and Dec 13 audited intake; original sources: midnight: ShiftMe_Living_Worlds_v12_preview_lote_02.zip!the-infinite-library-preview.shiftme!midnight.image; dawn: ShiftMe_Living_Worlds_v12_preview_lote_02.zip!the-infinite-library-preview.shiftme!dawn.image; day: ShiftMe_Living_Worlds_v12_preview_lote_02.zip!the-infinite-library-preview.shiftme!day.image; noon: ShiftMe_Living_Worlds_v12_preview_lote_02.zip!the-infinite-library-preview.shiftme!noon.image; dusk: ShiftMe_Living_Worlds_v12_preview_lote_02.zip!the-infinite-library-preview.shiftme!dusk.image; night: ShiftMe_Living_Worlds_v12_preview_lote_02.zip!the-infinite-library-preview.shiftme!night.image",
+  "revision": "personal-preview-2026-12-18",
+  "schema": 1,
+  "world": "the-infinite-library"
+}

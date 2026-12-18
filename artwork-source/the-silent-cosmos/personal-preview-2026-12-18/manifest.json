@@ -1,0 +1,74 @@
+{
+  "images": {
+    "dawn": {
+      "bytes": 2782171,
+      "dimensions": [
+        1672,
+        941
+      ],
+      "file": "dawn.png",
+      "pixel_sha256": "6cf6e8aea0c4d5d95b7e0ab74f9901a1a96c2b561ba84ea254f1bdb82bab0138",
+      "sha256": "b7fbf0a563cd987eb0b097749dc79a5f21d8e5911f8992e196dfbd0d16d2f8b1",
+      "source_name": "dawn.png"
+    },
+    "day": {
+      "bytes": 2574292,
+      "dimensions": [
+        1672,
+        941
+      ],
+      "file": "day.png",
+      "pixel_sha256": "fa66535e5fa2500d64e905ef3576a46cb669ad53766bec431f1072bd3cb3e202",
+      "sha256": "710e64ef27a6269888c861335141f3e0ae96dd538bdf57f230275d00968c58a0",
+      "source_name": "day.png"
+    },
+    "dusk": {
+      "bytes": 2830602,
+      "dimensions": [
+        1672,
+        941
+      ],
+      "file": "dusk.png",
+      "pixel_sha256": "d3321858058dd76f6038aebc6f0037d3f447a190b91ca134c49296a2ddefe075",
+      "sha256": "2cd531f92669287dc7eed262e42649cdae9eec8d41667455be0f88bd47158c5f",
+      "source_name": "dusk.png"
+    },
+    "midnight": {
+      "bytes": 2653532,
+      "dimensions": [
+        1671,
+        941
+      ],
+      "file": "midnight.png",
+      "pixel_sha256": "464b6621420d9ec8d496c909b22b35faec87cb12a8c4ce2089860b66300216a1",
+      "sha256": "62ce9561ecc7a4b6cf50701d7a46e03c44e4df326f1a53ef1c81d05d3f548e76",
+      "source_name": "midnight.png"
+    },
+    "night": {
+      "bytes": 2999365,
+      "dimensions": [
+        1672,
+        941
+      ],
+      "file": "night.png",
+      "pixel_sha256": "9ef05079f4fb29def1971f9674621329d9e27212ef1f50a450ef05b91206d74c",
+      "sha256": "be45dd02a9f3c4b6966d7acf559178771be5a5676a573233554ac2d2df7c20a5",
+      "source_name": "night.png"
+    },
+    "noon": {
+      "bytes": 2935810,
+      "dimensions": [
+        1672,
+        941
+      ],
+      "file": "noon.png",
+      "pixel_sha256": "202107aae6a36b79edaac1efe230425e73505050f94c6be535662a5c589cab1c",
+      "sha256": "b8601c546420fcbbb90adde3006eefd2367db4144a1a1d636c7980cbdc5b2ed0",
+      "source_name": "noon.png"
+    }
+  },
+  "provenance": "ChatGPT Living Worlds selected art, combined Dec 12 v15 and Dec 13 audited intake; original sources: day: ShiftMe_Living_Worlds_revision_parcial_2026-12-13.zip!originals/the-silent-cosmos/day.png; noon: ShiftMe_The_Silent_Cosmos_concept-02_RAW.zip!02_starlight_day.png; night: ShiftMe_The_Silent_Cosmos_concept-02_RAW.zip!04_deep_night.png; midnight: ShiftMe_The_Silent_Cosmos_concept-02_RAW.zip!05_nebula_night.png; dawn: ShiftMe_The_Silent_Cosmos_concept-02_RAW.zip!06_cosmic_sunrise.png; dusk: ShiftMe_The_Silent_Cosmos_concept-02_RAW.zip!07_orange_sunset.png",
+  "revision": "personal-preview-2026-12-18",
+  "schema": 1,
+  "world": "the-silent-cosmos"
+}

@@ -1,0 +1,74 @@
+{
+  "images": {
+    "dawn": {
+      "bytes": 2707464,
+      "dimensions": [
+        1672,
+        941
+      ],
+      "file": "dawn.png",
+      "pixel_sha256": "69ddd1fd085317ed417403404d7887bd0838c3763a3343d98d521f0ec296790b",
+      "sha256": "67f49df55eab40cc04c66055bc493ec40e3db6273f0aac25b4fd0d7bef9ad6fe",
+      "source_name": "dawn.png"
+    },
+    "day": {
+      "bytes": 3232452,
+      "dimensions": [
+        1672,
+        941
+      ],
+      "file": "day.png",
+      "pixel_sha256": "c0f35f4f1c4a24006cdab2f6aec1c5392a2ad02da9f6387663ab7693864c3e3f",
+      "sha256": "06b74c3ca1892cbebb5a824ea0e7b1b485611ad6b0bea9007c35bb765ed58f73",
+      "source_name": "day.png"
+    },
+    "dusk": {
+      "bytes": 3184607,
+      "dimensions": [
+        1672,
+        941
+      ],
+      "file": "dusk.png",
+      "pixel_sha256": "2319c8326787b7cdb3183825849a1458d9e5ca93da0144b185842d8cf70992a9",
+      "sha256": "7a7afba80b1477e20acf378a2dce1e4cc7a07c19d8f3091ab17f2ad5174aefcb",
+      "source_name": "dusk.png"
+    },
+    "midnight": {
+      "bytes": 2403046,
+      "dimensions": [
+        1672,
+        941
+      ],
+      "file": "midnight.png",
+      "pixel_sha256": "42a11acfd54aaaba69155e3ec94a15f7d09d777f7e3b2362a16e53e878fabb49",
+      "sha256": "e9c96d0b1149269166791876063cf1a98e778405a213693041ddfa765c135572",
+      "source_name": "midnight.png"
+    },
+    "night": {
+      "bytes": 2866370,
+      "dimensions": [
+        1672,
+        941
+      ],
+      "file": "night.png",
+      "pixel_sha256": "3f55a08d21fb129b6873f7c4476ba22de175a1dc16c5a482164ca0a92f1e50c0",
+      "sha256": "02cfe47b8d375686510813d121749839ee902aab2adbd3aab8daa9c641aeb2c6",
+      "source_name": "night.png"
+    },
+    "noon": {
+      "bytes": 3282978,
+      "dimensions": [
+        1672,
+        941
+      ],
+      "file": "noon.png",
+      "pixel_sha256": "34ca2665c55603f7b403ffbc14964da224155ba733f11588dd5c3c3fa0da529c",
+      "sha256": "95c472aedb7df17586a6104d23a170a2eb3bd171066049cc190b54b316619235",
+      "source_name": "noon.png"
+    }
+  },
+  "provenance": "ChatGPT Living Worlds selected art, combined Dec 12 v15 and Dec 13 audited intake; original sources: dusk: ShiftMe_Eden_X_concept-02_RAW.zip!originales/01_valle_atardecer.png; day: ShiftMe_Eden_X_concept-02_RAW.zip!originales/02_lago_luz_dorada.png; noon: ShiftMe_Eden_X_concept-02_RAW.zip!originales/03_laguna_diurna.png; night: ShiftMe_Eden_X_concept-02_RAW.zip!originales/07_noche_santuario_botanico.png; midnight: ShiftMe_Living_Worlds_revision_parcial_2026-12-13.zip!originals/eden-x/midnight.png; dawn: ShiftMe_Living_Worlds_revision_parcial_2026-12-13.zip!originals/eden-x/dawn.png",
+  "revision": "personal-preview-2026-12-18",
+  "schema": 1,
+  "world": "eden-x"
+}
