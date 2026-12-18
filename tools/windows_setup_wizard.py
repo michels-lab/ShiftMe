@@ -267,9 +267,11 @@ def exercise(setup,lang,out,digest,folder,*,install=False,desktop_shortcut=False
             else:
                 raise RuntimeError("Interactive Install action not reached")
             finish=wait(lambda:button(hwnd,finish_labels),120)
-            offer=checklist(hwnd,("taskbar","barra de tareas"),fallback_counts=(1,))
-            if offer is None:
-                raise RuntimeError("Actual optional taskbar help offer not found")
+            # Setup has no final-page Run options. Only visible checklist items
+            # count: Inno may retain the hidden Desktop tasks checklist.
+            if any("checklistbox" in cls(h).casefold() and user.IsWindowVisible(h)
+                   and user.SendMessageW(h,0x018B,0,0)>0 for h in children(hwnd)):
+                raise RuntimeError("Unexpected final-page checklist action")
             shot3=capture(hwnd,out,"install-"+lang,"finished",digest)
             click(finish)
             if p.wait(timeout=30)!=0 or not (target/"ShiftMe.exe").is_file():
@@ -284,10 +286,10 @@ def exercise(setup,lang,out,digest,folder,*,install=False,desktop_shortcut=False
                 elif desktop.exists():
                     raise RuntimeError("Unchecked desktop task created a shortcut")
                 checked_link(programs,exe)
-                if sha(target/"TaskbarPinning.txt")!=sha(Path("packaging/windows/TaskbarPinning.txt")):
-                    raise RuntimeError("Installed taskbar help guide differs")
+                if (target/"TaskbarPinning.txt").exists():
+                    raise RuntimeError("Fresh setup installed obsolete taskbar guide")
                 if notepad_pids()-before_notepad:
-                    raise RuntimeError("Unchecked taskbar instructions unexpectedly opened")
+                    raise RuntimeError("Taskbar instructions unexpectedly opened")
                 # Launch the actual accepted interactive installation, not a bundle.
                 installed_shot=launch(exe,env,out,"wizard-"+lang,digest)
                 guard_verified=verify_installed_setup_exclusion(setup,exe,target,env) if lang=="english" else False
@@ -298,8 +300,7 @@ def exercise(setup,lang,out,digest,folder,*,install=False,desktop_shortcut=False
                 wait(lambda:not exe.exists() and not desktop.exists() and not programs.exists(),30)
             return {"language":lang,"interactive_install":True,"installed_launch":True,
                     "desktop_shortcut_selected":desktop_shortcut,"desktop_shortcut_verified":True,
-                    "start_menu_shortcut_verified":True,"taskbar_help_offer":offer[2],
-                    "taskbar_help_evidence":offer[3],"taskbar_help_default_did_not_open":True,
+                    "start_menu_shortcut_verified":True,"taskbar_help_absent":True,"taskbar_guide_absent":True,"taskbar_instructions_did_not_open":True,
                     "uninstall":True,"installed_setup_exclusion_verified":guard_verified,"screenshots":[shot1,shot2,*task_shots,shot3,installed_shot]}
         # Cancel before copying, verify absence of target program.
         cancel_wizard(hwnd,p)

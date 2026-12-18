@@ -75,7 +75,7 @@ def validate_receipts(source,setup,build,installed,wizard,upgrade,visual):
     for language in ("english","spanish"):
         rows=[x for x in wizard["results"] if x["language"]==language]
         require(len(rows)==2 and all(rows[0].get(k) is True for k in ("full_text_match","decline_blocked","accept_enables_next","cancel_no_copy"))
-                and all(rows[1].get(k) is True for k in ("interactive_install","installed_launch","desktop_shortcut_verified","start_menu_shortcut_verified","taskbar_help_default_did_not_open","uninstall")),"Localized wizard gate missing")
+                and all(rows[1].get(k) is True for k in ("interactive_install","installed_launch","desktop_shortcut_verified","start_menu_shortcut_verified","taskbar_help_absent","taskbar_guide_absent","taskbar_instructions_did_not_open","uninstall")),"Localized wizard gate missing")
     require(upgrade["candidate"]==source and upgrade["new_setup_sha256"]==digest
             and upgrade["new_version"]==__version__ and REQUIRED_UPGRADE<=set(upgrade["checks"]),"Exact Setup upgrade evidence missing")
     require(visual["source_commit"]==source and visual["artifact_sha256"]=={"desktop":digest},"Installed visual evidence from wrong artifact")

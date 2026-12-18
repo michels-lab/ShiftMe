@@ -23,8 +23,8 @@ def run(cmd,env,timeout=180):
     if p.returncode!=0:
         raise RuntimeError(f"Process exited {p.returncode}: {Path(cmd[0]).name}")
 
-def installed_files(install,manifest,static=None):
-    return verify_installed(install,manifest,static)
+def installed_files(install,manifest,static=None,**options):
+    return verify_installed(install,manifest,static,**options)
 
 def launch(exe,env,out,stage,digest):
     p=subprocess.Popen([str(exe)],cwd=exe.parent,env=env)

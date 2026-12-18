@@ -24,7 +24,7 @@ class PersonalReleaseTests(unittest.TestCase):
         self.wizard={"setup_sha256":digest,"results":[]}
         for language in ("english","spanish"):
             self.wizard["results"].extend([{"language":language,**dict.fromkeys(("full_text_match","decline_blocked","accept_enables_next","cancel_no_copy"),True)},
-                                          {"language":language,**dict.fromkeys(("interactive_install","installed_launch","desktop_shortcut_verified","start_menu_shortcut_verified","taskbar_help_default_did_not_open","uninstall"),True)}])
+                                          {"language":language,**dict.fromkeys(("interactive_install","installed_launch","desktop_shortcut_verified","start_menu_shortcut_verified","taskbar_help_absent","taskbar_guide_absent","taskbar_instructions_did_not_open","uninstall"),True)}])
         self.upgrade={"candidate":self.source,"new_setup_sha256":digest,"new_version":__version__,"checks":list(REQUIRED_UPGRADE)}
         self.visual={"source_commit":self.source,"artifact_sha256":{"desktop":digest},
                      "screenshots":[{"surface":s,"viewport":v,"candidate_artifact_sha256":digest} for s in ("home","about") for v in ("compact","wide")]}

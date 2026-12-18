@@ -48,15 +48,9 @@ Source: "..\..\LICENSE.txt"; DestDir: "{app}"; Flags: ignoreversion
 Source: "..\..\LICENSE.es.txt"; DestDir: "{app}"; Flags: ignoreversion
 Source: "..\..\LICENSE.en.txt"; DestDir: "{app}"; Flags: ignoreversion
 Source: "{#BundleDir}\*"; DestDir: "{app}"; Flags: ignoreversion recursesubdirs createallsubdirs
-Source: "TaskbarPinning.txt"; DestDir: "{app}"; Flags: ignoreversion
 [Icons]
 Name: "{autoprograms}\ShiftMe"; Filename: "{app}\ShiftMe.exe"
 Name: "{autodesktop}\ShiftMe"; Filename: "{app}\ShiftMe.exe"; Tasks: desktopicon
-[Run]
-Filename: "{sys}\notepad.exe"; Parameters: """{app}\TaskbarPinning.txt"""; Description: "{cm:TaskbarHelp}"; Flags: nowait postinstall skipifsilent unchecked
-[CustomMessages]
-english.TaskbarHelp=Show how to pin ShiftMe to taskbar
-spanish.TaskbarHelp=Ver cómo anclar ShiftMe a la barra de tareas
 [Code]
 function Overlaps(A, B: String): Boolean;
 begin

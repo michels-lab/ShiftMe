@@ -61,16 +61,15 @@ class SetupSourceTests(unittest.TestCase):
         script=(root/"packaging/windows/ShiftMe.iss").read_text()
         for token in ("DisableWelcomePage=no",r"LicenseFile=..\..\LICENSE.txt","PrivilegesRequired=lowest",
                       "AppMutex="+APP_MUTEX,"SetupMutex="+SETUP_MUTEX,"CheckForMutexes('"+APP_MUTEX+"')","Flags: unchecked","Tasks: desktopicon",
-                      "postinstall skipifsilent unchecked","--remove-owned-startup","Overlaps("):
+                      "--remove-owned-startup","Overlaps("):
             self.assertIn(token,script)
         self.assertIn(r'Name: "english"; MessagesFile: "compiler:Default.isl"; LicenseFile: "..\..\LICENSE.en.txt"',script)
         self.assertIn(r'Name: "spanish"; MessagesFile: "compiler:Languages\Spanish.isl"; LicenseFile: "..\..\LICENSE.es.txt"',script)
         self.assertNotIn("[UninstallDelete]",script)
         self.assertNotIn("[Registry]",script)
         self.assertNotIn("[InstallDelete]",script)
-        guide=(root/"packaging/windows/TaskbarPinning.txt").read_text()
-        for token in ("Pin to taskbar","Anclar a la barra de tareas","Right-click","clic derecho"):
-            self.assertIn(token,guide)
+        self.assertNotRegex(script,r"(?i)TaskbarPinning[.]txt|(?:Pin)?TaskbarHelp|notepad[.]exe|Show how to pin|Ver cómo anclar|RequestPinCurrentAppAsync|taskbarpin|User Pinned")
+        self.assertFalse((root/"packaging/windows/TaskbarPinning.txt").exists())
 
     def test_uninstall_only_own_startup_and_busy_fails(self):
         with tempfile.TemporaryDirectory() as tmp:
@@ -96,7 +95,9 @@ class SetupSourceTests(unittest.TestCase):
         self.assertIn("Unchecked desktop task created a shortcut",source)
         self.assertIn("checked_link(programs,exe)",source)
         self.assertIn("installed_shot=launch(exe,env,out",source)
-        self.assertIn("Unchecked taskbar instructions unexpectedly opened",source)
+        self.assertIn("Taskbar instructions unexpectedly opened",source)
+        self.assertIn("Unexpected final-page checklist action",source)
+        self.assertIn("Fresh setup installed obsolete taskbar guide",source)
         self.assertIn("not exe.exists() and not desktop.exists() and not programs.exists()",source)
 
 
