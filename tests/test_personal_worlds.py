@@ -1,16 +1,17 @@
-"""Included personal art uses the native consent/import path, not official art."""
+"""Installed personal art appears directly in the gallery; profile writes are lazy."""
 import hashlib
 import json
 from pathlib import Path
 import shutil
 import tempfile
 import unittest
+import os
 
 from shiftme.art import scene
 from shiftme.collection_transport import add_selection
 from shiftme.core import PHASES, Schedule, Settings, load_settings, save_settings
-from shiftme.library import create_theme, originals
-from shiftme.personal_worlds import STATUS, inspect_included
+from shiftme.library import create_theme, originals, library_health
+from shiftme.personal_worlds import STATUS, inspect_included, inspect_included_one, receipt, gallery_choices
 from tools import living_worlds as art
 from tools.personal_worlds_bundle import build, verify_packaged
 
@@ -57,6 +58,56 @@ class PersonalWorldsTests(unittest.TestCase):
         self.assertFalse(add_selection(root, selection, current)[0].added)
         self.assertEqual(load_settings(root), current)
         self.assertEqual({p.name: p.read_bytes() for p in root.glob("settings*.json")}, before)
+
+    def test_installed_catalog_visible_before_profile_write_and_deduplicates(self):
+        build(self.repo, self.output)
+        root = Path(self.tmp.name) / "fresh-profile"
+        rows = receipt(self.output)
+        themes, _ = library_health(root)
+        label = "Test World · Incluida"
+        self.assertEqual(gallery_choices(root, themes, rows)[label], "included:test-world.shiftme")
+        self.assertFalse(root.exists())
+        selected = inspect_included_one("test-world.shiftme", self.output)
+        with self.assertRaises(ValueError):
+            inspect_included_one("../unknown.shiftme", self.output)
+        wrong = dict(self.images)
+        wrong["dawn"], wrong["noon"] = wrong["noon"], wrong["dawn"]
+        custom = create_theme(root, "Test World", wrong)
+        choices = gallery_choices(root, library_health(root)[0], rows)
+        self.assertEqual(choices[label], "included:test-world.shiftme")
+        self.assertIn(custom, choices.values())
+        first = add_selection(root, selected, load_settings(root))[0]
+        choices = gallery_choices(root, library_health(root)[0], rows)
+        self.assertEqual(choices[label], first.ident)
+        self.assertEqual(list(choices.values()).count(first.ident), 1)
+        self.assertFalse(add_selection(root, selected, load_settings(root))[0].added)
+
+    @unittest.skipUnless(os.environ.get("SHIFTME_UI_SMOKE") == "1", "Requires real Tk display")
+    def test_installed_world_is_selectable_without_file_picker(self):
+        import tkinter as tk
+        from unittest.mock import patch
+        from shiftme.__main__ import App
+        from ui_wait import preview as wait_preview, close as close_app
+        build(self.repo, self.output)
+        root = Path(self.tmp.name) / "ui-profile"
+        root.mkdir()
+        win = tk.Tk()
+        app = None
+        try:
+            with patch("shiftme.__main__.included_root", return_value=self.output),                  patch("shiftme.personal_worlds.included_root", return_value=self.output),                  patch("shiftme.__main__.filedialog.askopenfilenames", side_effect=AssertionError("No manual import")):
+                app = App(win, root, adapter=lambda _:None, start_timer=False)
+                self.assertIn("Test World · Incluida", app.gallery.cget("values"))
+                self.assertFalse((root / "themes").exists())
+                before = load_settings(root)
+                app.theme_var.set("Test World · Incluida")
+                app.choose_gallery_theme()
+                wait_preview(app)
+                self.assertEqual(originals(root, app.selected_theme()), ("Test World", self.images))
+                self.assertEqual(load_settings(root), before)
+                self.assertEqual(app.theme_var.get(), "Test World · Incluida")
+        finally:
+            if app is not None: close_app(app)
+            else: win.destroy()
 
     def test_package_tampering_extra_file_and_wrong_receipt_fail_closed(self):
         build(self.repo, self.output)

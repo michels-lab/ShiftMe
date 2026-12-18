@@ -190,6 +190,33 @@ class UISmoke(unittest.TestCase):
                 del app,win
                 gc.collect()
 
+    def test_shared_visual_tokens_and_responsive_home(self):
+        import tkinter as tk
+        from tkinter import ttk
+        from shiftme.__main__ import App
+        from shiftme.visual_theme import ACCENT, HOVER, SURFACE
+        with tempfile.TemporaryDirectory() as tmp:
+            win=tk.Tk(); app=None
+            try:
+                app=App(win,Path(tmp),adapter=lambda _:None,start_timer=False)
+                style=ttk.Style(win)
+                self.assertEqual(style.lookup("TButton","background"),SURFACE)
+                self.assertEqual(style.lookup("TButton","background",("active",)),HOVER)
+                self.assertEqual(style.lookup("TButton","foreground",("active",)),ACCENT)
+                for geometry,wide in (("1280x900",True),("680x720",False)):
+                    win.geometry(geometry); win.update(); wait_preview(app); win.update()
+                    self.assertEqual(app._wide,wide)
+                    self.assertTrue(app.preview.winfo_ismapped())
+                    self.assertTrue(app.status_label.winfo_ismapped())
+                app.select_phase("dawn")
+                self.assertTrue(app.phase_buttons["dawn"].instate(["selected"]))
+                self.assertFalse(app.follow_button.instate(["selected"]))
+            finally:
+                if app is not None: close_app(app)
+                else: win.destroy()
+                del app,win
+                gc.collect()
+
     def test_read_only_preview_modal_repaints_and_cancel_is_responsive(self):
         import tkinter as tk
         from threading import Event

@@ -118,6 +118,7 @@ class PreviewRequest:
     size: tuple|None
     height: int
     monitor_probe: Callable|None=None
+    width: int=560
 
 @dataclass(frozen=True)
 class ApplyRequest:
@@ -158,14 +159,14 @@ def render_preview(root,request,gate):
         data=preview_bitmap(root,request.theme,request.phase)
     gate.check()
     if request.mode in ALL_MODES:
-        return monitor_sheet(data,request.mode,request.height,request.monitor_probe,gate)
+        return monitor_sheet(data,request.mode,max(130,min(285,request.height)),request.monitor_probe,gate)
     mode=request.mode
     size=request.size
     if mode!="system" and size is None:
         size=primary_display_size()
     data=display_preview(data,size,mode)
     gate.check()
-    return preview_ppm(data,560,request.height)
+    return preview_ppm(data,request.width,request.height)
 
 def apply_request(root,display,monitor,request,gate,*,wall=datetime.now):
     gate.check()

@@ -1,7 +1,7 @@
-"""Optional personal Living Worlds library, separate from official artwork.
+"""Installed personal Living Worlds catalog, distinct from official artwork.
 
-Read only until the existing explicit Add collection confirmation; no profile
-access here. Every included pack is bound to its original-image receipt.
+Every included pack is bound to its original-image receipt. Reading the
+catalog never changes user state; selection prepares only the chosen world.
 """
 import json
 from pathlib import Path
@@ -76,9 +76,7 @@ def receipt(root):
     return rows
 
 
-def inspect_included(root=None, *, progress=None):
-    root = included_root() if root is None else Path(root)
-    rows = receipt(root)
+def _inspect_rows(root, rows, progress):
     selection = inspect_selection(tuple(root / row["file"] for row in rows), progress=progress)
     if len(selection.previews) != len(rows):
         raise ValueError("El inventario de mundos incluidos cambió.")
@@ -87,3 +85,41 @@ def inspect_included(root=None, *, progress=None):
                 or {p.phase: p.sha256 for p in preview.phases} != row["phases"]):
             raise ValueError("Un mundo incluido no coincide con sus originales: " + row["name"])
     return selection
+
+def inspect_included(root=None, *, progress=None):
+    root = included_root() if root is None else Path(root)
+    return _inspect_rows(root, receipt(root), progress)
+
+
+def inspect_included_one(filename, root=None, *, progress=None):
+    root = included_root() if root is None else Path(root)
+    rows = [row for row in receipt(root) if row["file"] == filename]
+    if len(rows) != 1:
+        raise ValueError("La colección no pertenece al catálogo incluido.")
+    return _inspect_rows(root, rows, progress)
+
+
+def gallery_choices(root, themes, rows):
+    """Match already stored worlds by name and all six original digests."""
+    from .library import manifest_metadata, theme_dir
+    indexed = {}
+    for theme in themes:
+        if theme.id == "horizon" or theme.phase_count != len(PHASES):
+            continue
+        try:
+            meta = manifest_metadata(theme_dir(root, theme.id))
+            key = (meta["name"], tuple(meta["images"][p]["original_sha256"] for p in PHASES))
+            indexed.setdefault(key, theme.id)
+        except (OSError, ValueError, KeyError, TypeError):
+            continue
+    choices = {}
+    if any(t.id == "horizon" for t in themes):
+        choices["Horizon [horizon]"] = "horizon"
+    for row in rows:
+        key = (row["name"], tuple(row["phases"][p] for p in PHASES))
+        choices[row["name"] + " · Incluida"] = indexed.get(key, "included:" + row["file"])
+    known = set(choices.values())
+    for t in themes:
+        if t.id not in known:
+            choices[f"{t.name} [{t.id[:8]}]" + (" · 4/6: completar" if t.phase_count < len(PHASES) else "")] = t.id
+    return choices

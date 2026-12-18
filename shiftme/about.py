@@ -16,10 +16,7 @@ ASSET_HASHES={
     "michels-lab-lockup.png":"d03e8549af2cbcb04c2329029a02f0cd078972ce1b1ff948ef66c3aebe7d10f4",
 }
 NETWORKS=(("Instagram","instagram"),("Facebook","facebook"),("LinkedIn","linkedin"),("GitHub","github"),("Email","email"))
-BG="#151b2c"
-CARD="#222b40"
-TEXT="#eef0f7"
-MUTED="#c4cce0"
+from .visual_theme import BG, CARD, TEXT, MUTED, ACCENT, BORDER, SURFACE, HOVER, hover_button
 
 def asset_root():
     return Path(getattr(sys,"_MEIPASS",Path(__file__).resolve().parents[1]))/"branding"
@@ -57,7 +54,7 @@ def glyph(network):
     def ellipse(box,outline=None,fill=None,width=1):
         d.ellipse(xy(box),outline=outline,fill=fill,width=width*s)
     white=TEXT
-    rect((0,0,33,33),8,outline="#657392",fill=CARD)
+    rect((0,0,33,33),8,outline=BORDER,fill=CARD)
     if network=="Instagram":
         rect((8,8,26,26),5,outline=white,width=2)
         ellipse((12.5,12.5,21.5,21.5),outline=white,width=2)
@@ -111,11 +108,11 @@ class About:
         product.pack()
         self.product_logo=self.picture(product,product_image(44),bg=BG)
         self.product_logo.pack_configure(side="left",padx=(0,8))
-        self.label(product,"ShiftMe",font=("Segoe UI",24,"bold")).pack_configure(side="left")
+        self.label(product,"ShiftMe",font=("Segoe UI",24,"bold"),color=ACCENT).pack_configure(side="left")
         self.label(panel,"Versión "+__version__+" · Fondos que cambian con tu día",font=("Segoe UI",11))
         self.label(panel,"Your day. Your atmosphere.",color=MUTED,font=("Segoe UI",9))
         self.label(panel,"Acerca del autor y el estudio",font=("Segoe UI",12,"bold"),pady=(9,4))
-        paired=tk.Frame(panel,bg=CARD,padx=10,pady=10)
+        paired=tk.Frame(panel,bg=CARD,padx=10,pady=10,highlightthickness=1,highlightbackground=BORDER)
         paired.pack(fill="x")
         paired.columnconfigure(0,weight=1)
         paired.columnconfigure(1,weight=1)
@@ -138,13 +135,14 @@ class About:
             image=ImageTk.PhotoImage(glyph(label),master=self.window)
             self.photos.append(image)
             button=tk.Button(contacts,text=label,image=image,compound="left",anchor="w",
-                             padx=6,pady=2,fg=TEXT,bg=CARD,activebackground="#35415d",
-                             activeforeground=TEXT,relief="flat",font=("Segoe UI",10),
+                             padx=6,pady=2,fg=TEXT,bg=SURFACE,activebackground=HOVER,highlightthickness=1,highlightbackground=BORDER,highlightcolor=ACCENT,
+                             activeforeground=ACCENT,relief="flat",font=("Segoe UI",10),
                              command=lambda u=url:self.opener(u))
+            hover_button(button)
             button.grid(row=n//3,column=n%3,sticky="ew",padx=3,pady=2)
             self.required.append(button); self.links.append(button)
         self.label(panel,self.profile["copyright"],color=MUTED,font=("Segoe UI",9))
-        self.label(panel,"Licencia de uso personal v2.0 · Canal estable pendiente.",color=MUTED,font=("Segoe UI",9))
+        self.label(panel,"Licencia de uso personal v2.0",color=MUTED,font=("Segoe UI",9))
         footer=ttk.Frame(panel)
         footer.pack(fill="x",pady=(6,0))
         self.legal_button=ttk.Button(footer,text="Licencias y avisos",command=self.open_legal)
