@@ -1,0 +1,120 @@
+{
+  "schema": 1,
+  "status": "personal_preview_not_official",
+  "worlds": [
+    {
+      "id": "arctic-aurora",
+      "manifest_sha256": "c4828f54ac2f81a51a5875ad228dd80be19a712b3de0898626b35120ece05719",
+      "name": "Arctic Aurora",
+      "revision": "personal-preview-2026-12-18"
+    },
+    {
+      "id": "atlantis-reborn",
+      "manifest_sha256": "3410a5f9cec2c8368b9b9c2c3288ec87264f44259c2ba2ffac53f250830e2be0",
+      "name": "Atlantis Reborn",
+      "revision": "personal-preview-2026-12-18"
+    },
+    {
+      "id": "beyond-earth",
+      "manifest_sha256": "902e21b157e6ff6db1c4d969a72cd2410c135fe7f1a9fee6dec1189115876c65",
+      "name": "Beyond Earth",
+      "revision": "personal-preview-2026-12-18"
+    },
+    {
+      "id": "bioluminescent-cave",
+      "manifest_sha256": "3e84364aecf9ec037f298f97ef14591d84b4ab4b88402b1e96507f02c02f9c0a",
+      "name": "Bioluminescent Cave",
+      "revision": "personal-preview-2026-12-18"
+    },
+    {
+      "id": "chronopolis",
+      "manifest_sha256": "e0fd385a135c0f3c8c52beb2ce61ad6e0e73a94b4c53444a7b72bfd6936ea7e8",
+      "name": "Chronopolis",
+      "revision": "personal-preview-2026-12-18"
+    },
+    {
+      "id": "crystal-kingdom",
+      "manifest_sha256": "6b7cf0e5e14a14df22ababf947e43aea30d14791cbaab9fc981b25e1e81eb94d",
+      "name": "Crystal Kingdom",
+      "revision": "personal-preview-2026-12-18"
+    },
+    {
+      "id": "cyberpunk-neon-rain",
+      "manifest_sha256": "e06528c1715c1ca6ecc4b329d28952bbed4b5cf0a0c2d73cf3726b12a2b7ea10",
+      "name": "Cyberpunk Neon Rain",
+      "revision": "personal-preview-2026-12-18"
+    },
+    {
+      "id": "deep-forest-fantasy",
+      "manifest_sha256": "e222e160eb382c58d41c1567318bac9a884b6612d51dcc5101d8d7417edebf01",
+      "name": "Deep Forest Fantasy",
+      "revision": "personal-preview-2026-12-18"
+    },
+    {
+      "id": "eden-x",
+      "manifest_sha256": "db76f2121fe16c5eb0c3a4fb8abd26d9dbda3ac646feffaa10f85f2376a53f57",
+      "name": "Eden X",
+      "revision": "personal-preview-2026-12-18"
+    },
+    {
+      "id": "gravity-falls",
+      "manifest_sha256": "914ee3949f73aa6204e42972c577062423a36c433326d4136ade74bdc6d70904",
+      "name": "Gravity Falls",
+      "revision": "personal-preview-2026-12-18"
+    },
+    {
+      "id": "haunted-manor",
+      "manifest_sha256": "b3abeb33b5a682ac51dcdf3fc148a022df36056f9680300ff4ebb7fe58d270e4",
+      "name": "Haunted Manor",
+      "revision": "personal-preview-2026-12-18"
+    },
+    {
+      "id": "mayan-future",
+      "manifest_sha256": "30bed2a649450e3512ee22196d9b3a6dd9b954eb531bc1442dacd4cb3e67173d",
+      "name": "Mayan Future",
+      "revision": "personal-preview-2026-12-18"
+    },
+    {
+      "id": "mediterranean-dreams",
+      "manifest_sha256": "5dffa7f2df06309b419e8b53017e1103fa57c81438de9e946a6d05a5536aebde",
+      "name": "Mediterranean Dreams",
+      "revision": "personal-preview-2026-12-18"
+    },
+    {
+      "id": "obsidian-paradise",
+      "manifest_sha256": "b7b5cc9aca5bfbec4fa0becb8ec1f8f52465596e45e70bea205b7d4759530c6e",
+      "name": "Obsidian Paradise",
+      "revision": "personal-preview-2026-12-18"
+    },
+    {
+      "id": "skytemples",
+      "manifest_sha256": "d1eb89226569a7bcc768e26b4b53f95dbeda640a7b78bff818df849081c7a874",
+      "name": "Skytemples",
+      "revision": "personal-preview-2026-12-18"
+    },
+    {
+      "id": "the-eternal-garden",
+      "manifest_sha256": "d45dc4cfce01962e6f9f7f0c9607f6b6d1972d436f8bc19b15f1b8c1b174961e",
+      "name": "The Eternal Garden",
+      "revision": "personal-preview-2026-12-18"
+    },
+    {
+      "id": "the-infinite-library",
+      "manifest_sha256": "ee51140bb9c5e2261cc8a879eb771c5ddd9a2cc6544a07bd236d4ade676034ba",
+      "name": "The Infinite Library",
+      "revision": "personal-preview-2026-12-18"
+    },
+    {
+      "id": "the-last-colossus",
+      "manifest_sha256": "922ce2a23d3749fb133be1054e14a688a10ec1a60c5d97a528589ea46de10ab9",
+      "name": "The Last Colossus",
+      "revision": "personal-preview-2026-12-18"
+    },
+    {
+      "id": "the-silent-cosmos",
+      "manifest_sha256": "570ddf044f374f9d3caf90c74fd21eae1cfd7898f96039f50a67ba08252a4c2e",
+      "name": "The Silent Cosmos",
+      "revision": "personal-preview-2026-12-18"
+    }
+  ]
+}

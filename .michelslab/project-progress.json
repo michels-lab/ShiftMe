@@ -1,6 +1,6 @@
 {
   "schema": "michels-lab-project-progress-v1",
-  "as_of": "2026-12-16",
+  "as_of": "2026-12-18",
   "repository": "michels-lab/ShiftMe",
   "state": "measured",
   "scope": "Initial finite Windows-first ShiftMe Windows/Android synchronized stable product route",
@@ -8,7 +8,7 @@
   "verified_milestones": 5,
   "total_milestones": 10,
   "previous_progress_percent": 50,
-  "current_phase": "M05 verified. Windows distribution integrity #71, versioned Setup discovery and signed verification #73, and multi-monitor interference recovery #74 integrated. Physical mixed-display and production update acceptance pending.",
+  "current_phase": "Windows personal Living Worlds delivery: 19 complete preview collections / 114 exact selected originals, native ZIP delivery verified locally. Candidate integrated payload awaiting exact Windows CI; official artwork hold remains independent.",
   "source_merge_sha": "4b28df1b704b32482bd5fc7cddff00db47a27cb6",
   "candidate_source_sha": "e7f217ccd30c2938100dfbb690a8e6961de66cfc",
   "owner_acceptance": false,
@@ -115,7 +115,7 @@
   ],
   "master_sync_status": "MASTER_SYNC_BLOCKED",
   "master_sync_reason": "Reconcile the conflicting dashboard receipt #271 against the current master and verify main.",
-  "next_action": "Verify all #74 main checks. Resolve production signing, release feed, redistribution and artwork. Preserve #52 draft until art review.",
+  "next_action": "Verify personal Living Worlds exact candidate Windows CI and installed UI; merge when eligible. Review native Full HD and visual continuity independently.",
   "last_granada": {
     "date": "2026-12-12",
     "progress_before": 40,
@@ -585,6 +585,22 @@
       "receipt_commit": "be8b9d8122c9a091b310f51cd7beaea4098de5b8",
       "release_published": false,
       "owner_acceptance": false
+    },
+    "personal_worlds_20261218": {
+      "progress_before": 50,
+      "progress_after": 50,
+      "worlds": 19,
+      "phases": 114,
+      "native_delivery_lots": 4,
+      "local_tests": {
+        "total": 382,
+        "passed": 334,
+        "skipped": 48
+      },
+      "official_approved": 0,
+      "candidate_status": "local candidate tested; hosted exact-head CI pending",
+      "owner_physical_acceptance": false,
+      "new_release_published": false
     }
   },
   "prior_granada": {

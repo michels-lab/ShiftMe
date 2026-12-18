@@ -43,6 +43,7 @@ from .archive_publish import notify
 from .collection_import import PartialCollectionImport
 from .collection_transport import inspect_selection,add_selection
 from .collection_review import ask_collections
+from .personal_worlds import included_root, inspect_included
 from .recovery import export_collection
 from .collection_export import export_collection_lot
 from .collection_share import ask_share, shareable_themes
@@ -148,6 +149,8 @@ class App:
         self.gallery.bind("<<ComboboxSelected>>",lambda _:self.show_preview())
         ttk.Button(gallery,text="Nueva",command=self.import_custom).pack(side="left",padx=4)
         ttk.Button(gallery,text="Duplicar",command=self.duplicate_theme).pack(side="left")
+        if included_root().is_dir():
+            ttk.Button(gallery,text="Mundos incluidos",command=lambda:self.add_portable_collection(included=True)).pack(side="left",padx=(5,0))
         self.health=tk.StringVar(master=window)
         healthrow=ttk.Frame(panel)
         healthrow.pack(fill="x")
@@ -1228,19 +1231,25 @@ class App:
                 if not self._archive_quit:
                     messagebox.showerror("No se pudo verificar el archivo",str(exc),parent=self.window)
 
-    def add_portable_collection(self):
+    def add_portable_collection(self, *, included=False):
         """One preview and one confirmed batch; keep active settings untouched."""
         with self.archive_scope() as entered:
             if not entered:
                 return
-            paths=filedialog.askopenfilenames(parent=self.window,title="Agregar colecciones sin activar",
-                                             filetypes=[("Colecciones y lotes ShiftMe","*.shiftme *.zip"),("Colecciones ShiftMe","*.shiftme"),("Lotes ZIP","*.zip")])
-            if not paths or self._archive_quit:
-                return
+            if included:
+                inspector=lambda p:inspect_included(progress=p)
+                note="Colecciones personales incluidas; no son el catálogo oficial Full HD. Solo lectura."
+            else:
+                paths=filedialog.askopenfilenames(parent=self.window,title="Agregar colecciones sin activar",
+                                                 filetypes=[("Colecciones y lotes ShiftMe","*.shiftme *.zip"),("Colecciones ShiftMe","*.shiftme"),("Lotes ZIP","*.zip")])
+                if not paths or self._archive_quit:
+                    return
+                inspector=lambda p:inspect_selection(paths,progress=p)
+                note="Solo lectura. No se cambiarán tus preferencias."
             selected=self.selected_theme()
             try:
-                selection=self.run_archive_job(lambda p:inspect_selection(paths,progress=p),
-                    heading="Comprobando las colecciones",note="Solo lectura. No se cambiarán tus preferencias.",cancellable=True)
+                selection=self.run_archive_job(inspector,
+                    heading="Comprobando las colecciones",note=note,cancellable=True)
                 if self._archive_quit:
                     return
                 chosen=ask_collections(self.window,selection.previews,

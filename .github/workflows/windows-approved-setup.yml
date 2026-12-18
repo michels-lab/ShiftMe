@@ -11,6 +11,7 @@ on:
       - 'artwork-source/**'
       - 'artwork-approvals/**'
       - 'tools/living_worlds*.py'
+      - 'tools/personal_worlds_bundle.py'
       - 'tools/windows_package_smoke.py'
       - 'tools/windows_profile_continuity.py'
       - 'packaging/windows/**'
@@ -38,6 +39,7 @@ on:
       - 'artwork-source/**'
       - 'artwork-approvals/**'
       - 'tools/living_worlds*.py'
+      - 'tools/personal_worlds_bundle.py'
       - 'tools/windows_package_smoke.py'
       - 'tools/windows_profile_continuity.py'
       - 'packaging/windows/**'
@@ -136,7 +138,11 @@ jobs:
           if ($LASTEXITCODE -ne 0) { exit $LASTEXITCODE }
           python -m tools.build_product_icon
           if ($LASTEXITCODE -ne 0) { exit $LASTEXITCODE }
-          python -m PyInstaller --noconfirm --clean --onedir --windowed --name ShiftMe --paths . --icon build/product-brand/ShiftMe.ico --add-data "branding;branding" packaging/windows/launch.py
+          python -m tools.personal_worlds_bundle
+          if ($LASTEXITCODE -ne 0) { exit $LASTEXITCODE }
+          python -m PyInstaller --noconfirm --clean --onedir --windowed --name ShiftMe --paths . --icon build/product-brand/ShiftMe.ico --add-data "branding;branding" --add-data "build/personal-worlds;personal-worlds" packaging/windows/launch.py
+          if ($LASTEXITCODE -ne 0) { exit $LASTEXITCODE }
+          python -m tools.personal_worlds_bundle --verify-bundle dist/ShiftMe
           if ($LASTEXITCODE -ne 0) { exit $LASTEXITCODE }
           python -m tools.collect_third_party --bundle dist/ShiftMe
           if ($LASTEXITCODE -ne 0) { exit $LASTEXITCODE }
