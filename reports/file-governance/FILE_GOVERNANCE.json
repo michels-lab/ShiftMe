@@ -3,7 +3,7 @@
   "audit_kind": "deterministic_full_tracked_tree",
   "tracked_files_total": 191,
   "classified_files_total": 186,
-  "docs_content_inspected": 13,
+  "docs_content_inspected": 14,
   "large_docs_skipped": 0,
   "excluded_reports": 5,
   "roles": {
@@ -12,19 +12,19 @@
     "bitacora": 1,
     "build_script": 1,
     "config": 9,
-    "document": 10,
+    "document": 11,
     "index": 2,
     "source": 77,
     "test": 58,
-    "text_metadata": 5,
+    "text_metadata": 4,
     "workflow": 8
   },
   "finding_counts": {
-    "POTENTIAL_UNLOGGED_CHANGES": 1
+    "POTENTIAL_UNLOGGED_CHANGES": 2
   },
-  "finding_total": 1,
-  "inventory_fingerprint": "0e9588ccc4ecbb984beeddd1e0edf976e6e259369b01859a3c18e73b0c63749a",
-  "evidence_fingerprint": "cd2d5ff5c46c1aa6052c0eb24abbda76cfa5ae900829afb742b6fcff0e32d3f3",
+  "finding_total": 2,
+  "inventory_fingerprint": "3384f8ac920cb77f3a9475776d7a228eed6411603f5ada622dcae5b689e664de",
+  "evidence_fingerprint": "d0fb3f69d7088b8a669d626c949e217e98b96b91dadd182bd419c4b2a3d8e57b",
   "files": [
     {
       "path": ".gitattributes",
@@ -59,7 +59,7 @@
       "role": "agent",
       "purpose": "function declared by owner",
       "certainty": "owner",
-      "blob": "3004924617b6b014384e4da2d11816a128a685f3"
+      "blob": "cd91aeae6e41c6492641bb8c2a23dcece8f3de70"
     },
     {
       "path": ".github/workflows/ci.yml",
@@ -185,7 +185,7 @@
       "role": "agent",
       "purpose": "assistant role/instructions",
       "certainty": "rule",
-      "blob": "04cd3826b9813454662f3215fd6c398702e762f8"
+      "blob": "a883fc4c8bc51b646fecdd603c7547e230d22f12"
     },
     {
       "path": "LICENSE.en.txt",
@@ -342,18 +342,18 @@
       "blob": "b276274ddc75a61af46a962412d17d58247250f7"
     },
     {
+      "path": "docs/audits/2026-12-18-installer-taskbar-owner-decision.md",
+      "role": "document",
+      "purpose": "manual/decision/report/historical note",
+      "certainty": "inferred",
+      "blob": "6f20bba62a5b30306a1a02b6cc1ddfb3a09e468b"
+    },
+    {
       "path": "packaging/windows/ShiftMe.iss",
       "role": "build_script",
       "purpose": "platform build/project/installer script",
       "certainty": "inferred",
-      "blob": "dff8134e395c2121df68397e29761146834dcdd9"
-    },
-    {
-      "path": "packaging/windows/TaskbarPinning.txt",
-      "role": "text_metadata",
-      "purpose": "plain-text source/release/installer metadata; specific purpose inferred",
-      "certainty": "inferred",
-      "blob": "ceffd420d5192658c39dac7ab938f1ca64d13cf8"
+      "blob": "53a3cbd81f422ed117c893b08afd56e5ae996390"
     },
     {
       "path": "packaging/windows/launch.py",
@@ -801,7 +801,7 @@
       "role": "test",
       "purpose": "code/test implementation",
       "certainty": "rule",
-      "blob": "aef2b9d559665f0277fdc0b9303a26c38281cacb"
+      "blob": "fb938f1cb2eb7932f40fcc5445f37a648e3e7115"
     },
     {
       "path": "tests/test_legal_viewer.py",
@@ -920,7 +920,7 @@
       "role": "test",
       "purpose": "code/test implementation",
       "certainty": "rule",
-      "blob": "09710e8d585b5122d61a5723e193162d60710c0d"
+      "blob": "e4c549e413325cd0abd9e54ed93d7c57b8b6c2e4"
     },
     {
       "path": "tests/test_phase_preview.py",
@@ -976,7 +976,7 @@
       "role": "test",
       "purpose": "code/test implementation",
       "certainty": "rule",
-      "blob": "a9e282e0cae8f15b39acea01834817d8502882b0"
+      "blob": "d5f2aae35d92418b53977f3726d2bdd11ab98f29"
     },
     {
       "path": "tests/test_six_phases.py",
@@ -1095,7 +1095,7 @@
       "role": "source",
       "purpose": "code/test implementation",
       "certainty": "rule",
-      "blob": "9a8b7a745995945f343da9d59dd132d841eee190"
+      "blob": "f9f335ff5f9451f669241ac991c7496c4c61686b"
     },
     {
       "path": "tools/collect_third_party.py",
@@ -1130,7 +1130,7 @@
       "role": "source",
       "purpose": "code/test implementation",
       "certainty": "rule",
-      "blob": "a5c640c301f7895278b7558214bbc8b2ab2f2cac"
+      "blob": "ca293eb6e0d98b92e8863fb6b3ebaf76d8504d5d"
     },
     {
       "path": "tools/living_worlds.py",
@@ -1214,7 +1214,7 @@
       "role": "source",
       "purpose": "code/test implementation",
       "certainty": "rule",
-      "blob": "fea857d08f4c8532aa66cd66dca81f2007458eb4"
+      "blob": "5944e1209384479220f742f35887d200ef763bc9"
     },
     {
       "path": "tools/repository_file_auditor.py",
@@ -1270,7 +1270,7 @@
       "role": "source",
       "purpose": "code/test implementation",
       "certainty": "rule",
-      "blob": "f108baf52b835f916c9b0d1036238a276839d438"
+      "blob": "7b00fd0732335a095ffe7a44f3440e91cf1ae612"
     },
     {
       "path": "tools/windows_package_smoke.py",
@@ -1298,7 +1298,7 @@
       "role": "source",
       "purpose": "code/test implementation",
       "certainty": "rule",
-      "blob": "111c79a53f84ed84fb079088224d576cd21d0090"
+      "blob": "87bae888947bdb33c3a92f5285580bce6baac092"
     },
     {
       "path": "tools/windows_signed_handoff.ps1",
@@ -1326,10 +1326,19 @@
       "role": "source",
       "purpose": "code/test implementation",
       "certainty": "rule",
-      "blob": "4daf15275e329ef264d866ce711dcadc3a20568f"
+      "blob": "af8f7eb112b11aca0c868189d09db74bb845ae4c"
     }
   ],
   "findings": [
+    {
+      "id": "5f8ed5238a9a6712",
+      "code": "POTENTIAL_UNLOGGED_CHANGES",
+      "severity": "review",
+      "path": "PROJECT_LOG.md",
+      "observation": "10 implementation/config paths changed since this log's last commit; examples: packaging/windows/ShiftMe.iss, tests/test_installed_inventory.py, tests/test_personal_release.py, tests/test_setup_source.py, tools/build_windows_setup.py, tools/installed_inventory.py",
+      "recommendation": "Inspect diffs and reconcile only meaningful decisions/results in the canonical log",
+      "state": "REVIEW_REQUIRED"
+    },
     {
       "id": "ae473fbf2b66b967",
       "code": "POTENTIAL_UNLOGGED_CHANGES",
