@@ -121,6 +121,70 @@ def open_about(process,home):
     return wait_window(process,"Acerca de ShiftMe",10)
 
 
+def exercise_included_world(exe,profile,out,artifact_digest):
+    """Select an installed collection through the real normal desktop UI.
+
+    Use a separate disposable profile. Verify every original byte of the
+    selected world and assert that browsing did not save/activate a theme.
+    """
+    from shiftme.personal_worlds import receipt
+    from shiftme.core import load_settings
+    from shiftme.library import originals, library_health
+    root=profile/"ShiftMe"
+    before=load_settings(root)
+    rows=receipt(exe.parent/"_internal"/"personal-worlds")
+    row=rows[0]
+    process=subprocess.Popen([str(exe)],cwd=exe.parent,env={**os.environ,"LOCALAPPDATA":str(profile)})
+    keyboard=user.keybd_event
+    keyboard.argtypes=(wintypes.BYTE,wintypes.BYTE,wintypes.DWORD,ctypes.c_size_t)
+    keyboard.restype=None
+    def key(code,modifier=None):
+        if modifier: keyboard(modifier,0,0,0)
+        keyboard(code,0,0,0); keyboard(code,0,2,0)
+        if modifier: keyboard(modifier,0,2,0)
+        time.sleep(.3)
+    try:
+        home=wait_window(process,"ShiftMe",45)
+        if not user.SetWindowPos(home,None,10,10,840,740,0x0040):
+            raise RuntimeError("Cannot place included-world gallery")
+        activate(home)
+        time.sleep(.8)
+        key(0x47,0x11)  # Ctrl+G: focus the user-facing gallery selector
+        key(0x28)       # Down: open the native combination selector
+        key(0x24)       # Home: built-in Horizon
+        key(0x28)       # Down: first of the installed personal collections
+        key(0x0D)       # Enter: ordinary gallery selection
+        end=time.monotonic()+100
+        ident=None
+        while time.monotonic()<end:
+            if process.poll() is not None: raise RuntimeError("App exited during included world selection")
+            # Only a complete immutable publication has a readable manifest.
+            try:
+                matches=[t.id for t in library_health(root)[0] if t.name==row["name"]]
+                if len(matches)==1: ident=matches[0]; break
+            except (OSError,ValueError): pass
+            time.sleep(.4)
+        if ident is None: raise RuntimeError("Installed world was not selected through the gallery")
+        name,images=originals(root,ident)
+        if name!=row["name"] or {p:hashlib.sha256(data).hexdigest() for p,data in images.items()}!=row["phases"]:
+            raise RuntimeError("Selected installed world original bytes differ")
+        if load_settings(root)!=before:
+            raise RuntimeError("Browsing installed world changed saved settings")
+        # Let the UI finish the verified archive transaction and preview draw.
+        end=time.monotonic()+25
+        while time.monotonic()<end and find_window(process.pid,"Operación de respaldo ShiftMe"):
+            time.sleep(.2)
+        time.sleep(2)
+        shot=capture(home,out,"included-gallery","wide",artifact_digest)
+        if not user.PostMessageW(home,0x0010,0,0) or process.wait(timeout=90)!=0:
+            raise RuntimeError("Included-world gallery did not exit cleanly")
+        print("INCLUDED_WORLD_SELECTION_PASS",name,len(images),flush=True)
+        return {"included_collections":len(rows),"name":name,"originals_verified":len(images),"settings_preserved":True,"screenshot":shot}
+    finally:
+        if process.poll() is None:
+            process.kill(); process.wait(timeout=10)
+
+
 def exercise_gallery(exe,profile,out,artifact_digest):
     """Capture real editor windows opened via ordinary foreground accelerators."""
     before=fingerprint(profile/"ShiftMe")
@@ -279,6 +343,11 @@ def main():
         if sha(packaged_exe)!=evidence["executable_sha256"]:
             raise RuntimeError("Packaged executable hash mismatch")
         evidence["artifact_sha256"]={"desktop":artifact_digest}
+        from tools.personal_worlds_bundle import verify_packaged, ROOT
+        count=verify_packaged(ROOT/"build"/"personal-worlds",extracted)
+        print("PACKAGED_LIVING_WORLDS_PASS",count,flush=True)
+        included_profile=stage/"included-profile"; included_profile.mkdir()
+        evidence["included_world_selection"]=exercise_included_world(packaged_exe,included_profile,out,artifact_digest)
         profile=stage/"profile"
         profile.mkdir()
         env={**os.environ,"LOCALAPPDATA":str(profile)}

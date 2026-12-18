@@ -12,6 +12,8 @@ on:
       - 'artwork-approvals/**'
       - 'tools/living_worlds*.py'
       - 'tools/personal_worlds_bundle.py'
+      - 'tools/windows_candidate_bundle.py'
+      - '.gitattributes'
       - 'tools/windows_package_smoke.py'
       - 'tools/windows_profile_continuity.py'
       - 'packaging/windows/**'
@@ -40,6 +42,8 @@ on:
       - 'artwork-approvals/**'
       - 'tools/living_worlds*.py'
       - 'tools/personal_worlds_bundle.py'
+      - 'tools/windows_candidate_bundle.py'
+      - '.gitattributes'
       - 'tools/windows_package_smoke.py'
       - 'tools/windows_profile_continuity.py'
       - 'packaging/windows/**'
@@ -99,11 +103,8 @@ jobs:
           "active=$($active.ToString().ToLowerInvariant())" >> $env:GITHUB_OUTPUT
       - name: Verify official artwork source and approval
         run: python -m tools.living_worlds_catalog_gate
-      - name: Build normal executable
-        run: |
-          python -m tools.build_product_icon
-          if ($LASTEXITCODE -ne 0) { exit $LASTEXITCODE }
-          python -m PyInstaller --noconfirm --clean --onedir --windowed --name ShiftMe --paths . --icon build/product-brand/ShiftMe.ico --add-data "branding;branding" packaging/windows/launch.py
+      - name: Build normal executable with installed Living Worlds
+        run: python -m tools.windows_candidate_bundle
       - name: Gather actual third-party notices and bundled binary inventory
         run: python -m tools.collect_third_party --bundle dist/ShiftMe
       - name: Compile approved Setup and bind exact artifact
@@ -138,11 +139,7 @@ jobs:
           if ($LASTEXITCODE -ne 0) { exit $LASTEXITCODE }
           python -m tools.build_product_icon
           if ($LASTEXITCODE -ne 0) { exit $LASTEXITCODE }
-          python -m tools.personal_worlds_bundle
-          if ($LASTEXITCODE -ne 0) { exit $LASTEXITCODE }
-          python -m PyInstaller --noconfirm --clean --onedir --windowed --name ShiftMe --paths . --icon build/product-brand/ShiftMe.ico --add-data "branding;branding" --add-data "build/personal-worlds;personal-worlds" packaging/windows/launch.py
-          if ($LASTEXITCODE -ne 0) { exit $LASTEXITCODE }
-          python -m tools.personal_worlds_bundle --verify-bundle dist/ShiftMe
+          python -m PyInstaller --noconfirm --clean --onedir --windowed --name ShiftMe --paths . --icon build/product-brand/ShiftMe.ico --add-data "branding;branding" packaging/windows/launch.py
           if ($LASTEXITCODE -ne 0) { exit $LASTEXITCODE }
           python -m tools.collect_third_party --bundle dist/ShiftMe
           if ($LASTEXITCODE -ne 0) { exit $LASTEXITCODE }

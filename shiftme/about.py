@@ -97,7 +97,7 @@ class About:
         self.opener=opener
         parent.update_idletasks()
         width=max(600,min(820,parent.winfo_width()-32))
-        height=560
+        height=560  # Initial geometry; final height comes from measured content.
         screen_w,screen_h=parent.winfo_screenwidth(),parent.winfo_screenheight()
         x=max(0,min(parent.winfo_rootx()+12,screen_w-width-24))
         y=max(0,min(parent.winfo_rooty()+12,screen_h-height-56))
@@ -152,6 +152,31 @@ class About:
         self.required.extend((self.legal_button,close))
         self.window.bind("<Control-l>",lambda _:self.open_legal())
         self.window.protocol("WM_DELETE_WINDOW",self.close)
+        self.window.update_idletasks()
+        # Measure after all fonts, images, padding and theme metrics resolve.
+        # A fixed 560px height clipped the final controls on hosted Windows.
+        width=max(width,panel.winfo_reqwidth())
+        height=panel.winfo_reqheight()+4
+        if width>screen_w-24 or height>screen_h-64:
+            # Short screens use a tighter render-time layout; original photo
+            # files remain immutable. Keep all controls visible.
+            panel.configure(padx=10,pady=5)
+            paired.configure(padx=6,pady=5)
+            contacts.pack_configure(pady=(3,2))
+            for w in (self.portrait,self.studio_logo):
+                w.pack_configure(pady=0)
+            portrait.thumbnail((100,110),Image.Resampling.LANCZOS)
+            studio_source.thumbnail((200,65),Image.Resampling.LANCZOS)
+            for w,source in ((self.portrait,portrait),(self.studio_logo,studio_source)):
+                photo=ImageTk.PhotoImage(source,master=self.window)
+                self.photos.append(photo)
+                w.configure(image=photo)
+            self.window.update_idletasks()
+            width=max(min(width,screen_w-24),panel.winfo_reqwidth())
+            height=panel.winfo_reqheight()+4
+        x=max(0,min(parent.winfo_rootx()+12,screen_w-width-24))
+        y=max(0,min(parent.winfo_rooty()+12,screen_h-height-56))
+        self.window.geometry(f"{width}x{height}+{x}+{y}")
         self.window.deiconify()
         self.window.update_idletasks()
 
@@ -208,7 +233,7 @@ class About:
             x,y=w.winfo_rootx()-ox,w.winfo_rooty()-oy
             ww,hh=w.winfo_width(),w.winfo_height()
             if not w.winfo_ismapped() or min(ww,hh)<=1 or x<0 or y<0 or x+ww>width or y+hh>height:
-                raise ValueError("Acerca de: control no visible dentro de la ventana.")
+                raise ValueError(f"Acerca de: control no visible: {w!s}; límites {(x,y,ww,hh)} / {(width,height)}.")
             boxes.append((x,y,x+ww,y+hh))
         for i,a in enumerate(boxes):
             for b in boxes[i+1:]:

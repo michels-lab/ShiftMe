@@ -13,6 +13,8 @@ on:
       - 'artwork-approvals/**'
       - 'tools/living_worlds*.py'
       - 'tools/personal_worlds_bundle.py'
+      - 'tools/windows_candidate_bundle.py'
+      - '.gitattributes'
       - 'tools/**'
       - '.github/workflows/windows-cross-version-upgrade.yml'
   push:
@@ -27,6 +29,8 @@ on:
       - 'artwork-approvals/**'
       - 'tools/living_worlds*.py'
       - 'tools/personal_worlds_bundle.py'
+      - 'tools/windows_candidate_bundle.py'
+      - '.gitattributes'
       - 'tools/**'
       - '.github/workflows/windows-cross-version-upgrade.yml'
 permissions:
@@ -71,13 +75,7 @@ jobs:
         run: |
           python -m pip install -r requirements.txt -r packaging/windows/requirements-build.txt
           if ($LASTEXITCODE -ne 0) { exit $LASTEXITCODE }
-          python -m tools.build_product_icon
-          if ($LASTEXITCODE -ne 0) { exit $LASTEXITCODE }
-          python -m tools.personal_worlds_bundle
-          if ($LASTEXITCODE -ne 0) { exit $LASTEXITCODE }
-          python -m PyInstaller --noconfirm --clean --onedir --windowed --name ShiftMe --paths . --icon build/product-brand/ShiftMe.ico --add-data "branding;branding" --add-data "build/personal-worlds;personal-worlds" packaging/windows/launch.py
-          if ($LASTEXITCODE -ne 0) { exit $LASTEXITCODE }
-          python -m tools.personal_worlds_bundle --verify-bundle dist/ShiftMe
+          python -m tools.windows_candidate_bundle
           if ($LASTEXITCODE -ne 0) { exit $LASTEXITCODE }
           python -m tools.collect_third_party --bundle dist/ShiftMe
           if ($LASTEXITCODE -ne 0) { exit $LASTEXITCODE }

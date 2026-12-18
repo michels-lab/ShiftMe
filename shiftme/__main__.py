@@ -99,8 +99,8 @@ class App:
         self._timer_after=None
         self._activation_after=None
         self._preview_after=None
-        self._preview_height=178
-        self._preview_width=720
+        self._preview_height=120
+        self._preview_width=300
         self._wide=False
         self.activation=activation
         self.about_dialog=None
@@ -117,26 +117,29 @@ class App:
         self.window.protocol("WM_DELETE_WINDOW",self.quit)
         self.window.title("ShiftMe")
         self.window.geometry("1000x810")
-        self.window.minsize(650,690)
+        self.window.minsize(650,650)
         configure_theme(window)
         panel=ttk.Frame(window,padding=(14,10))
         panel.pack(fill="both",expand=True)
         header=ttk.Frame(panel)
-        header.pack(fill="x")
+        panel.columnconfigure(0,weight=1)
+        panel.rowconfigure(3,weight=1)
+        header.grid(row=0,column=0,sticky="ew")
         self._product_icon=tk_product_icon(window,44)
         self.window.iconphoto(True,self._product_icon)
         self.product_header=ttk.Label(header,text="ShiftMe",image=self._product_icon,compound="left",font=("Segoe UI",24,"bold"))
         self.product_header.pack(side="left")
-        ttk.Button(header,text="Acerca de",command=self.about).pack(side="right")
+        self.about_button=ttk.Button(header,text="Acerca de",command=self.about)
+        self.about_button.pack(side="right")
         self.hide_button=ttk.Button(header,text="Bandeja",command=self.hide,state="disabled")
         self.hide_button.pack(side="right",padx=(0,5))
         self.prepared_update=None
         self.updates=UpdateUI(window,header,self.root,install=self.install_update)
         self.status=tk.StringVar(value=("Horario anterior migrado a seis fases; automatización pausada. Revisa y guarda los horarios." if self._schedule_migration else "Seis imágenes por colección. Cambio automático opcional."))
         self.live=tk.StringVar()
-        ttk.Label(panel,textvariable=self.live,style="Muted.TLabel").pack(anchor="w",pady=(2,8))
+        ttk.Label(panel,textvariable=self.live,style="Muted.TLabel").grid(row=1,column=0,sticky="ew",pady=(2,8))
         gallery_card=ttk.Frame(panel,style="Card.TFrame",padding=(10,6))
-        gallery_card.pack(fill="x",pady=(0,8))
+        gallery_card.grid(row=2,column=0,sticky="ew",pady=(0,8))
         gallery=ttk.Frame(gallery_card,style="Surface.TFrame")
         gallery.pack(fill="x")
         ttk.Label(gallery,text="Colección",style="CardTitle.TLabel").pack(side="left",padx=(0,10))
@@ -158,8 +161,9 @@ class App:
         window.bind("<Control-n>",lambda _:self.import_custom())
         window.bind("<Control-d>",lambda _:self.duplicate_theme())
         window.bind("<Control-u>",lambda _:self.updates.open())
+        window.bind("<Control-g>",lambda _:self.gallery.focus_set())
         self.workspace=ttk.Frame(panel)
-        self.workspace.pack(fill="both",expand=True)
+        self.workspace.grid(row=3,column=0,sticky="nsew")
         self.workspace.columnconfigure(0,weight=1)
         self.workspace.rowconfigure(0,weight=1)
         self.hero=ttk.Frame(self.workspace,style="Card.TFrame",padding=(9,7))
@@ -172,9 +176,16 @@ class App:
         hero_heading.grid(row=0,column=0,sticky="ew",pady=(0,5))
         ttk.Label(hero_heading,text="Vista previa",style="CardTitle.TLabel").pack(side="left")
         ttk.Label(hero_heading,textvariable=self.preview_phase,style="CardMuted.TLabel").pack(side="right")
-        self.preview=ttk.Label(self.hero,style="Preview.TLabel",anchor="center")
-        self.preview.grid(row=1,column=0,sticky="nsew")
-        phases=ttk.Frame(self.hero,style="Surface.TFrame")
+        # The photo never participates in outer window geometry. The allocated
+        # well determines the photo size, not the other way around.
+        self.preview_host=ttk.Frame(self.hero,style="Surface.TFrame",width=300,height=105)
+        self.preview_host.grid(row=1,column=0,sticky="nsew")
+        self.preview_host.grid_propagate(False)
+        self.preview_host.columnconfigure(0,weight=1)
+        self.preview_host.rowconfigure(0,weight=1)
+        self.preview=ttk.Label(self.preview_host,style="Preview.TLabel",anchor="center")
+        self.preview.grid(row=0,column=0,sticky="nsew")
+        phases=self.phase_frame=ttk.Frame(self.hero,style="Surface.TFrame")
         phases.grid(row=2,column=0,sticky="ew",pady=(7,0))
         self.phase_buttons={}
         for i,(phase,label) in enumerate(LABELS.items()):
@@ -215,7 +226,7 @@ class App:
         self.apply_preview_button=ttk.Button(self.actions,text="Aplicar vista",command=self.apply_preview_phase,style="Compact.TButton")
         self.action_buttons.append(self.apply_preview_button)
         library=ttk.Frame(panel,style="Card.TFrame",padding=(9,6))
-        library.pack(fill="x")
+        library.grid(row=4,column=0,sticky="ew")
         ttk.Label(library,text="Biblioteca y respaldos",style="CardTitle.TLabel").grid(row=0,column=0,columnspan=4,sticky="w",pady=(0,3))
         for c in range(4): library.columnconfigure(c,weight=1)
         for i,(title,cmd) in enumerate((("Agregar colección",self.add_portable_collection),("Compartir colección",self.share_collection),("Exportar tema y ajustes",self.export),("Importar respaldo",self.import_backup),
@@ -226,10 +237,11 @@ class App:
         self.layout_workspace(False)
         self.backup_status=tk.StringVar(value="Respaldo automático: pendiente")
         self.backup_label=ttk.Label(panel,textvariable=self.backup_status,wraplength=590,style="Muted.TLabel",font=("Segoe UI",9))
-        self.backup_label.pack(anchor="w",pady=(5,0))
+        self.backup_label.grid(row=5,column=0,sticky="ew",pady=(5,0))
         self.status_label=ttk.Label(panel,textvariable=self.status,wraplength=590,font=("Segoe UI",9))
-        self.status_label.pack(anchor="w")
+        self.status_label.grid(row=6,column=0,sticky="ew")
         window.bind("<Configure>",self.resize_preview,add="+")
+        self.preview_host.bind("<Configure>",self.resize_preview,add="+")
         self.show_preview()
         self.update_live()
         if initial_backup is not None:
@@ -700,6 +712,11 @@ class App:
         self.workspace.columnconfigure(0,weight=3 if wide else 1)
         self.workspace.columnconfigure(1,weight=2 if wide else 0)
         self.controls.grid_configure(row=0 if wide else 1,column=1 if wide else 0,padx=(8,0) if wide else 0)
+        for col in range(7): self.phase_frame.columnconfigure(col,weight=0)
+        for i,button in enumerate((*self.phase_buttons.values(),self.follow_button)):
+            cols=4 if wide else 7
+            self.phase_frame.columnconfigure(i%cols,weight=1)
+            button.grid(row=i//cols,column=i%cols,sticky="ew",padx=1,pady=1)
         for col in range(6): self.times_frame.columnconfigure(col,weight=0)
         for i,(label,entry) in enumerate(self.time_widgets):
             cols=3 if wide else 6
@@ -726,15 +743,20 @@ class App:
             button.grid(row=i//cols,column=i%cols,sticky="ew",padx=2,pady=2)
 
     def resize_preview(self,event):
-        if self.closing or event.widget is not self.window:
+        if self.closing:
             return
-        wide=event.width>=1180
-        if wide!=self._wide: self.layout_workspace(wide)
-        # Fill the available hero, but reserve room for all commands at 650×690.
-        width=max(300,min(1350,int(event.width*(.57 if wide else 1))-65))
-        height=max(120,min(660,event.height-(310 if wide else 510),int(width*9/16)))
-        self.backup_label.configure(wraplength=max(360,event.width-45))
-        self.status_label.configure(wraplength=max(360,event.width-45))
+        if event.widget is self.window:
+            # Switch only at widths that can fit both cards. Two-row phase
+            # controls fit the split view, including the hosted 840px viewport.
+            wide=event.width>=820
+            if wide!=self._wide: self.layout_workspace(wide)
+            self.backup_label.configure(wraplength=max(360,event.width-45))
+            self.status_label.configure(wraplength=max(360,event.width-45))
+            return
+        if event.widget is not self.preview_host or min(event.width,event.height)<12:
+            return
+        width=max(1,min(1350,event.width-4))
+        height=max(1,min(660,event.height-4))
         if (height,width)==(self._preview_height,self._preview_width):
             return
         self._preview_height,self._preview_width=height,width

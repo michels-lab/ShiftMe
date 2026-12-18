@@ -8,6 +8,8 @@ from dataclasses import dataclass
 from datetime import datetime
 from functools import lru_cache
 from pathlib import Path
+from io import BytesIO
+from PIL import Image
 from queue import Queue,Empty
 from threading import Thread,Lock
 from .core import PHASES,Settings,load_settings
@@ -159,7 +161,14 @@ def render_preview(root,request,gate):
         data=preview_bitmap(root,request.theme,request.phase)
     gate.check()
     if request.mode in ALL_MODES:
-        return monitor_sheet(data,request.mode,max(130,min(285,request.height)),request.monitor_probe,gate)
+        sheet=monitor_sheet(data,request.mode,max(130,min(285,request.height)),request.monitor_probe,gate)
+        with Image.open(BytesIO(sheet)) as image:
+            # The multi-monitor panel's intrinsic geometry remains unchanged;
+            # fit its rendered pixels to the measured preview well.
+            image.thumbnail((request.width,request.height),Image.Resampling.LANCZOS)
+            output=BytesIO()
+            image.save(output,format="PPM")
+            return output.getvalue()
     mode=request.mode
     size=request.size
     if mode!="system" and size is None:

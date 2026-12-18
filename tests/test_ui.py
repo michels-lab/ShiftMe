@@ -203,11 +203,17 @@ class UISmoke(unittest.TestCase):
                 self.assertEqual(style.lookup("TButton","background"),SURFACE)
                 self.assertEqual(style.lookup("TButton","background",("active",)),HOVER)
                 self.assertEqual(style.lookup("TButton","foreground",("active",)),ACCENT)
-                for geometry,wide in (("1280x900",True),("680x720",False)):
+                for geometry,wide in (("840x740",True),("680x720",False)):
                     win.geometry(geometry); win.update(); wait_preview(app); win.update()
                     self.assertEqual(app._wide,wide)
-                    self.assertTrue(app.preview.winfo_ismapped())
-                    self.assertTrue(app.status_label.winfo_ismapped())
+                    # The user's status, About and phase controls are always
+                    # visible, and the decoded preview fits its allocated well.
+                    for widget in (app.preview,app.status_label,app.backup_label,app.about_button,*app.phase_buttons.values(),app.recover_button,app.gallery):
+                        self.assertTrue(widget.winfo_ismapped(),str(widget))
+                        self.assertLessEqual(widget.winfo_rootx()+widget.winfo_width(),win.winfo_rootx()+win.winfo_width(),str(widget))
+                        self.assertLessEqual(widget.winfo_rooty()+widget.winfo_height(),win.winfo_rooty()+win.winfo_height(),str(widget))
+                    self.assertLessEqual(app.photo.width(),app.preview_host.winfo_width())
+                    self.assertLessEqual(app.photo.height(),app.preview_host.winfo_height())
                 app.select_phase("dawn")
                 self.assertTrue(app.phase_buttons["dawn"].instate(["selected"]))
                 self.assertFalse(app.follow_button.instate(["selected"]))

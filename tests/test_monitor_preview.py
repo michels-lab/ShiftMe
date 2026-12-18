@@ -50,6 +50,15 @@ class MonitorPreviewTests(TestCase):
             self.assertEqual(len(images),6)
             self.assertFalse(root.exists())
 
+    def test_small_well_fits_multi_monitor_sheet_without_clipping(self):
+        with TemporaryDirectory() as tmp:
+            req=PreviewRequest("horizon","dawn","fit_all",None,92,lambda:self.rows,270)
+            result=render_preview(Path(tmp),req,MutationGate())
+            with Image.open(BytesIO(result)) as img:
+                self.assertLessEqual(img.width,270)
+                self.assertLessEqual(img.height,92)
+                self.assertGreater(img.width,80)
+
     def test_disconnected_output_never_publishes_stale_preview(self):
         states=iter([self.rows,self.rows[:1]])
         with self.assertRaisesRegex(ValueError,"cambiaron"):
