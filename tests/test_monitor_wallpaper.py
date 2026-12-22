@@ -145,8 +145,13 @@ class MonitorUI(unittest.TestCase):
                 app.show_preview()
                 wait_preview(app); window.update()
                 self.assertTrue(app.preview.cget("image"))
-                self.assertEqual(app.photo.width(),560)
-                self.assertEqual(app.photo.height(),app._preview_height)
+                from PIL import Image
+                from shiftme.monitor_preview import WIDTH
+                expected=Image.new("RGB",(WIDTH,max(130,min(285,app._preview_height))))
+                expected.thumbnail((app._preview_width,app._preview_height),Image.Resampling.LANCZOS)
+                self.assertEqual((app.photo.width(),app.photo.height()),expected.size)
+                self.assertLessEqual(app.photo.width(),app.preview_host.winfo_width())
+                self.assertLessEqual(app.photo.height(),app.preview_host.winfo_height())
                 self.assertEqual(tuple(app.photo.get(0,0)),(16,23,33))
                 self.assertEqual(desktop.calls,[])
                 self.assertTrue(app.save())

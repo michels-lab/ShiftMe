@@ -1,6 +1,6 @@
 {
   "schema": "michels-lab-project-progress-v1",
-  "as_of": "2026-12-16",
+  "as_of": "2026-12-22",
   "repository": "michels-lab/ShiftMe",
   "state": "measured",
   "scope": "Initial finite Windows-first ShiftMe Windows/Android synchronized stable product route",
@@ -8,9 +8,9 @@
   "verified_milestones": 5,
   "total_milestones": 10,
   "previous_progress_percent": 50,
-  "current_phase": "M05 verified. Windows distribution integrity #71, versioned Setup discovery and signed verification #73, and multi-monitor interference recovery #74 integrated. Physical mixed-display and production update acceptance pending.",
-  "source_merge_sha": "4b28df1b704b32482bd5fc7cddff00db47a27cb6",
-  "candidate_source_sha": "e7f217ccd30c2938100dfbb690a8e6961de66cfc",
+  "current_phase": "Windows v0.2.1: 4/5 exact workflows passed; actual 19-world Setup lifecycle and localized wizard passed, signed handoff blocked by obsolete 250 MiB metadata cap. Bounded 512 MiB shared build and update contract prepared; replacement hosted QA pending.",
+  "source_merge_sha": "b9371d79cbc5f80df00733afac40a0232a81f562",
+  "candidate_source_sha": "973cfbd7acd02e98bd2fce0d464c9882276f06e7",
   "owner_acceptance": false,
   "milestones": [
     {
@@ -114,8 +114,8 @@
     }
   ],
   "master_sync_status": "MASTER_SYNC_BLOCKED",
-  "master_sync_reason": "Reconcile the conflicting dashboard receipt #271 against the current master and verify main.",
-  "next_action": "Verify all #74 main checks. Resolve production signing, release feed, redistribution and artwork. Preserve #52 draft until art review.",
+  "master_sync_reason": "Current master progress receipt must be reconciled on exact main and validated, without overwriting concurrent rows.",
+  "next_action": "Verify exact replacement PR #79 build/install/launch/functional/render, merge only when green. Personal publication needs version-bound owner authorization; physical review post-release.",
   "last_granada": {
     "date": "2026-12-12",
     "progress_before": 40,
@@ -585,6 +585,22 @@
       "receipt_commit": "be8b9d8122c9a091b310f51cd7beaea4098de5b8",
       "release_published": false,
       "owner_acceptance": false
+    },
+    "personal_worlds_20261218": {
+      "progress_before": 50,
+      "progress_after": 50,
+      "worlds": 19,
+      "phases": 114,
+      "native_delivery_lots": 4,
+      "local_tests": {
+        "total": 382,
+        "passed": 334,
+        "skipped": 48
+      },
+      "official_approved": 0,
+      "candidate_status": "local candidate tested; hosted exact-head CI pending",
+      "owner_physical_acceptance": false,
+      "new_release_published": false
     }
   },
   "prior_granada": {
@@ -754,35 +770,37 @@
   },
   "master_sync_commit": "ade3543be19c3161112671a38965da8b944c77a4",
   "current_granada_candidate": {
-    "pr": 74,
-    "sha": "e7f217ccd30c2938100dfbb690a8e6961de66cfc",
-    "merged": "4b28df1b704b32482bd5fc7cddff00db47a27cb6",
-    "checks": [
+    "pr": 79,
+    "prior_sha": "9c4bc487e7a390009dd43fc30819edd42eddbbcb",
+    "replacement": "this commit (QA pending)",
+    "prior_workflows": [
       [
-        49980722497,
+        50343855626,
         "success"
       ],
       [
-        49980722447,
-        "success"
+        50343855665,
+        "failure"
       ],
       [
-        49980722556,
-        "success"
+        50343855712,
+        "failure"
       ],
       [
-        49980722443,
-        "success"
+        50343855637,
+        "failure"
       ],
       [
-        49980722505,
-        "success"
-      ],
-      [
-        49980700086,
-        "success"
+        50343855943,
+        "failure"
       ]
-    ]
+    ],
+    "local_source": {
+      "total": 389,
+      "passed": 339,
+      "platform_skips": 50
+    },
+    "windows_autocrlf_receipts_verified": 19
   },
   "history_before_20261212": {
     "date": "2026-12-10",

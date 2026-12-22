@@ -8,6 +8,8 @@ from dataclasses import dataclass
 from datetime import datetime
 from functools import lru_cache
 from pathlib import Path
+from io import BytesIO
+from PIL import Image
 from queue import Queue,Empty
 from threading import Thread,Lock
 from .core import PHASES,Settings,load_settings
@@ -118,6 +120,7 @@ class PreviewRequest:
     size: tuple|None
     height: int
     monitor_probe: Callable|None=None
+    width: int=560
 
 @dataclass(frozen=True)
 class ApplyRequest:
@@ -158,14 +161,21 @@ def render_preview(root,request,gate):
         data=preview_bitmap(root,request.theme,request.phase)
     gate.check()
     if request.mode in ALL_MODES:
-        return monitor_sheet(data,request.mode,request.height,request.monitor_probe,gate)
+        sheet=monitor_sheet(data,request.mode,max(130,min(285,request.height)),request.monitor_probe,gate)
+        with Image.open(BytesIO(sheet)) as image:
+            # The multi-monitor panel's intrinsic geometry remains unchanged;
+            # fit its rendered pixels to the measured preview well.
+            image.thumbnail((request.width,request.height),Image.Resampling.LANCZOS)
+            output=BytesIO()
+            image.save(output,format="PPM")
+            return output.getvalue()
     mode=request.mode
     size=request.size
     if mode!="system" and size is None:
         size=primary_display_size()
     data=display_preview(data,size,mode)
     gate.check()
-    return preview_ppm(data,560,request.height)
+    return preview_ppm(data,request.width,request.height)
 
 def apply_request(root,display,monitor,request,gate,*,wall=datetime.now):
     gate.check()

@@ -4,6 +4,7 @@ import hashlib
 import json
 import sys
 import tkinter as tk
+from time import monotonic, sleep
 from tkinter import ttk
 import webbrowser
 from PIL import Image,ImageDraw,ImageFont,ImageTk
@@ -16,10 +17,7 @@ ASSET_HASHES={
     "michels-lab-lockup.png":"d03e8549af2cbcb04c2329029a02f0cd078972ce1b1ff948ef66c3aebe7d10f4",
 }
 NETWORKS=(("Instagram","instagram"),("Facebook","facebook"),("LinkedIn","linkedin"),("GitHub","github"),("Email","email"))
-BG="#151b2c"
-CARD="#222b40"
-TEXT="#eef0f7"
-MUTED="#c4cce0"
+from .visual_theme import BG, CARD, TEXT, MUTED, ACCENT, BORDER, SURFACE, HOVER, hover_button
 
 def asset_root():
     return Path(getattr(sys,"_MEIPASS",Path(__file__).resolve().parents[1]))/"branding"
@@ -57,7 +55,7 @@ def glyph(network):
     def ellipse(box,outline=None,fill=None,width=1):
         d.ellipse(xy(box),outline=outline,fill=fill,width=width*s)
     white=TEXT
-    rect((0,0,33,33),8,outline="#657392",fill=CARD)
+    rect((0,0,33,33),8,outline=BORDER,fill=CARD)
     if network=="Instagram":
         rect((8,8,26,26),5,outline=white,width=2)
         ellipse((12.5,12.5,21.5,21.5),outline=white,width=2)
@@ -100,7 +98,7 @@ class About:
         self.opener=opener
         parent.update_idletasks()
         width=max(600,min(820,parent.winfo_width()-32))
-        height=560
+        height=560  # Initial geometry; final height comes from measured content.
         screen_w,screen_h=parent.winfo_screenwidth(),parent.winfo_screenheight()
         x=max(0,min(parent.winfo_rootx()+12,screen_w-width-24))
         y=max(0,min(parent.winfo_rooty()+12,screen_h-height-56))
@@ -111,11 +109,11 @@ class About:
         product.pack()
         self.product_logo=self.picture(product,product_image(44),bg=BG)
         self.product_logo.pack_configure(side="left",padx=(0,8))
-        self.label(product,"ShiftMe",font=("Segoe UI",24,"bold")).pack_configure(side="left")
+        self.label(product,"ShiftMe",font=("Segoe UI",24,"bold"),color=ACCENT).pack_configure(side="left")
         self.label(panel,"Versión "+__version__+" · Fondos que cambian con tu día",font=("Segoe UI",11))
         self.label(panel,"Your day. Your atmosphere.",color=MUTED,font=("Segoe UI",9))
         self.label(panel,"Acerca del autor y el estudio",font=("Segoe UI",12,"bold"),pady=(9,4))
-        paired=tk.Frame(panel,bg=CARD,padx=10,pady=10)
+        paired=tk.Frame(panel,bg=CARD,padx=10,pady=10,highlightthickness=1,highlightbackground=BORDER)
         paired.pack(fill="x")
         paired.columnconfigure(0,weight=1)
         paired.columnconfigure(1,weight=1)
@@ -138,13 +136,14 @@ class About:
             image=ImageTk.PhotoImage(glyph(label),master=self.window)
             self.photos.append(image)
             button=tk.Button(contacts,text=label,image=image,compound="left",anchor="w",
-                             padx=6,pady=2,fg=TEXT,bg=CARD,activebackground="#35415d",
-                             activeforeground=TEXT,relief="flat",font=("Segoe UI",10),
+                             padx=6,pady=2,fg=TEXT,bg=SURFACE,activebackground=HOVER,highlightthickness=1,highlightbackground=BORDER,highlightcolor=ACCENT,
+                             activeforeground=ACCENT,relief="flat",font=("Segoe UI",10),
                              command=lambda u=url:self.opener(u))
+            hover_button(button)
             button.grid(row=n//3,column=n%3,sticky="ew",padx=3,pady=2)
             self.required.append(button); self.links.append(button)
         self.label(panel,self.profile["copyright"],color=MUTED,font=("Segoe UI",9))
-        self.label(panel,"Licencia de uso personal v2.0 · Canal estable pendiente.",color=MUTED,font=("Segoe UI",9))
+        self.label(panel,"Licencia de uso personal v2.0",color=MUTED,font=("Segoe UI",9))
         footer=ttk.Frame(panel)
         footer.pack(fill="x",pady=(6,0))
         self.legal_button=ttk.Button(footer,text="Licencias y avisos",command=self.open_legal)
@@ -154,6 +153,31 @@ class About:
         self.required.extend((self.legal_button,close))
         self.window.bind("<Control-l>",lambda _:self.open_legal())
         self.window.protocol("WM_DELETE_WINDOW",self.close)
+        self.window.update_idletasks()
+        # Measure after all fonts, images, padding and theme metrics resolve.
+        # A fixed 560px height clipped the final controls on hosted Windows.
+        width=max(width,panel.winfo_reqwidth())
+        height=panel.winfo_reqheight()+4
+        if width>screen_w-24 or height>screen_h-64:
+            # Short screens use a tighter render-time layout; original photo
+            # files remain immutable. Keep all controls visible.
+            panel.configure(padx=10,pady=5)
+            paired.configure(padx=6,pady=5)
+            contacts.pack_configure(pady=(3,2))
+            for w in (self.portrait,self.studio_logo):
+                w.pack_configure(pady=0)
+            portrait.thumbnail((100,110),Image.Resampling.LANCZOS)
+            studio_source.thumbnail((200,65),Image.Resampling.LANCZOS)
+            for w,source in ((self.portrait,portrait),(self.studio_logo,studio_source)):
+                photo=ImageTk.PhotoImage(source,master=self.window)
+                self.photos.append(photo)
+                w.configure(image=photo)
+            self.window.update_idletasks()
+            width=max(min(width,screen_w-24),panel.winfo_reqwidth())
+            height=panel.winfo_reqheight()+4
+        x=max(0,min(parent.winfo_rootx()+12,screen_w-width-24))
+        y=max(0,min(parent.winfo_rooty()+12,screen_h-height-56))
+        self.window.geometry(f"{width}x{height}+{x}+{y}")
         self.window.deiconify()
         self.window.update_idletasks()
 
@@ -202,7 +226,26 @@ class About:
         return widget
 
     def validate_layout(self):
-        self.window.update_idletasks()
+        # A mapped Tk window is a window-manager event, not an idle task.
+        # Only explicit QA calls wait for native geometry; opening the dialog
+        # must never depend on synchronous assertions about its first frame.
+        deadline=monotonic()+2.0
+        previous=None
+        widgets=(self.window,*self.required)
+        while monotonic()<deadline:
+            if self.closed or not self.window.winfo_exists():
+                raise ValueError("Acerca de: ventana cerrada antes de comprobar el diseño.")
+            self.window.update()
+            self.window.update_idletasks()
+            sample=tuple((w.winfo_ismapped(),w.winfo_rootx(),w.winfo_rooty(),
+                          w.winfo_width(),w.winfo_height()) for w in widgets)
+            ready=all(mapped and min(width,height)>1 for mapped,_,_,width,height in sample)
+            if ready and sample==previous:
+                break
+            previous=sample if ready else None
+            sleep(.015)
+        else:
+            raise ValueError("Acerca de: no se estabilizó la geometría de la ventana.")
         ox,oy=self.window.winfo_rootx(),self.window.winfo_rooty()
         width,height=self.window.winfo_width(),self.window.winfo_height()
         boxes=[]
@@ -210,7 +253,7 @@ class About:
             x,y=w.winfo_rootx()-ox,w.winfo_rooty()-oy
             ww,hh=w.winfo_width(),w.winfo_height()
             if not w.winfo_ismapped() or min(ww,hh)<=1 or x<0 or y<0 or x+ww>width or y+hh>height:
-                raise ValueError("Acerca de: control no visible dentro de la ventana.")
+                raise ValueError(f"Acerca de: control no visible: {w!s}; límites {(x,y,ww,hh)} / {(width,height)}.")
             boxes.append((x,y,x+ww,y+hh))
         for i,a in enumerate(boxes):
             for b in boxes[i+1:]:

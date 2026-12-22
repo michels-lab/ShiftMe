@@ -216,3 +216,28 @@ Master [#217](https://github.com/michels-lab/Michel-Software-Standards/pull/217)
 ## 2026-12-16 — Windows multi-monitor recovery and official Setup naming
 
 50% → 50% (5/10). M05 verified. Windows distribution integrity #71, versioned Setup discovery and signed verification #73, and multi-monitor interference recovery #74 integrated. Physical mixed-display and production update acceptance pending. #71 main 3e55caf1 passed five workflows. #73 main 5a0224e8ca77c723b6d614c869a2ef3327a9c0de passed six, including [actual install and disposable signed handoff](https://github.com/michels-lab/ShiftMe/actions/runs/49980525311/job/154060250542) with 1021 expected files verified. #74 candidate e7f217ccd30c2938100dfbb690a8e6961de66cfc passed six runs (49980722497, 49980722447, 49980722556, 49980722443, 49980722505, 49980700086), merged 4b28df1b704b32482bd5fc7cddff00db47a27cb6. The [hosted desktop](https://github.com/michels-lab/ShiftMe/actions/runs/49980722497/job/154060895252) had one monitor. Seven new simulated cases cover external selections, disconnection, mode changes, file replacement, pre-write interference and verification of the restored group. Local suite 347, 46 skipped. A concurrent change between a Windows read and write remains possible. Five December 13 original PNGs recovered and read back exactly at f174f91d, receipt be8b9d81 on the art branch. Three incomplete worlds, 13 missing slots, no art approval. No publication or device acceptance. MASTER_SYNC_BLOCKED at observation due to conflicting central #271.
+
+## 2026-12-18 — Personal Living Worlds integration
+50% (5/10) unchanged, independent art quantity 19/19 collections and 114/114 distinct selected phases. Recovered original bytes plus source-bound manifests, native preview ZIP lot backup and installer-bundled catalog visible directly in the gallery (lazy verified preparation on selection, no manual import). Dark visual tokens adapted from Michel’s Life source eaaaa6307d334372debce73386ae53825be04283; responsive cards, hover and selected states, native About contacts. Product source suite 384 tests: 335 PASS, 49 environment skips prior to adding the installed-world UI test. Actual complete archive import into synthetic profile read and verified all 114 originals; hosted Windows and physical owner acceptance remain separate. Official catalog remains empty; no Full HD native or art approval inferred. No new release authorized. Candidate Windows QA pending.
+
+## 2026-12-18 — Granada: recover exact Windows candidate #79
+
+50% → 50% (5/10 accepted milestones). Prior PR head 9c4bc487e7a390009dd43fc30819edd42eddbbcb: native wallpaper readback 50343855626 PASS, Windows source UI 50343855665, packaged capture 50343855712, installed lifecycle 50343855637 and upgrade 50343855943 FAIL. Root fixes: byte-bound LF manifests under autocrlf (19 checked), one common candidate build route including actual Setup, restore historical baseline command, fixed header/footer and measured image well, measured About height without modifying canonical portraits, actual installed/portable gallery selection with six exact original hashes and unchanged saved settings. Local 389 tests, 339 PASS, 50 platform skips. Prior independent analyst material: no applicable fresh independent review located; first observed failure group has concrete root causes, no independent run claimed. Replacement exact-head Windows gate pending. Keep personal catalog distinct from official art approvals. No release authorized for new version; no physical acceptance claimed. Master receipt reconciliation pending.
+
+## 2026-12-22 — Windows v0.2.1 personal release candidate
+
+50% (5/10). Predecessor e1a2ccfcabb618d2f5e0d2a492139b34840bd835:
+upgrade 50347147687 and wallpaper 50347147504 passed; CI 50347147265,
+portable 50347147276 and Setup 50347147917 failed on initial About mapping
+and fixed monitor preview assertion. Actual package/installed 19-world
+inventory and six original hashes from real gallery selection already passed.
+Replacement root fix and explicit release intent v0.2.1 add native geometry
+settling in QA, separate the About open path, check measured preview fit and
+require installation/reinstallation plus selection evidence before publication.
+Exact hosted candidate receipt, release publication, and owner review pending.
+
+Exact 973cfbd7acd02e98bd2fce0d464c9882276f06e7: four workflows passed,
+Setup installation/reinstallation verified all 19 collections, actual launch
+and bilingual wizard passed; signed handoff failed obsolete 250 MiB metadata
+ceiling. Common 512 MiB bounded transport/build/stage limit, boundary tests;
+replacement CI pending. Progress remains 50% (5/10).

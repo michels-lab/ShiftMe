@@ -19,7 +19,9 @@ API="https://api.github.com/repos/"+REPO+"/releases/latest"
 RELEASES="https://github.com/"+REPO+"/releases"
 MAX_JSON=2*1024*1024
 CHECK_SECONDS=18
-MAX_INSTALLER=250*1024*1024
+# The 19 bundled worlds contain ~322 MiB of original compressed artwork.
+# Keep a finite transport/verification ceiling with room for the native bundle.
+MAX_INSTALLER=512*1024*1024
 # No production signing identity has been approved. An empty pin disables
 # installer verification and handoff, never becomes an accept-any-signer mode.
 SIGNER_SHA256=None

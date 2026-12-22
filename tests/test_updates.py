@@ -7,7 +7,7 @@ import unittest
 from urllib.error import HTTPError
 from email.message import Message
 from http.client import IncompleteRead
-from shiftme.updates import API,RELEASES,Release,parse_release,check_latest,auto_enabled,set_auto,verify_installer,MAX_JSON,official_setup_name,release_asset_url
+from shiftme.updates import API,RELEASES,Release,parse_release,check_latest,auto_enabled,set_auto,verify_installer,MAX_JSON,MAX_INSTALLER,official_setup_name,release_asset_url
 
 def stable(tag="v0.3.0",**extra):
     return {"tag_name":tag,"html_url":RELEASES+"/tag/"+tag,"draft":False,"prerelease":False,"assets":[],**extra}
@@ -41,6 +41,17 @@ class Updates(unittest.TestCase):
         for bad in ([good,good],[{**good,"digest":None}],[{**good,"size":True}],[{**good,"browser_download_url":"https://example.com/ShiftMe-Setup-v0.3.0.exe"}]):
             self.assertIsNone(parse_release(stable(assets=bad),"0.2.0").asset_sha256)
 
+
+    def test_full_bundled_installer_size_is_supported_but_bounded(self):
+        for size in (350*1024*1024,MAX_INSTALLER):
+            row={**asset(),"size":size}
+            release=parse_release(stable(assets=[row]),"0.2.0")
+            self.assertEqual(release.asset_size,size)
+            self.assertEqual(release_asset_url(release),row["browser_download_url"])
+        for size in (0,MAX_INSTALLER+1,True):
+            release=parse_release(stable(assets=[{**asset(),"size":size}]),"0.2.0")
+            self.assertIsNone(release.asset_name)
+            with self.assertRaises(ValueError): release_asset_url(release)
 
     def test_versioned_official_name_is_single_contract(self):
         self.assertEqual(official_setup_name("v0.3.0"),"ShiftMe-Setup-v0.3.0.exe")
