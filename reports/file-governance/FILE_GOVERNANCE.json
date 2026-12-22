@@ -1,21 +1,21 @@
 {
   "schema_version": 1,
   "audit_kind": "deterministic_full_tracked_tree",
-  "tracked_files_total": 191,
-  "classified_files_total": 186,
+  "tracked_files_total": 331,
+  "classified_files_total": 326,
   "docs_content_inspected": 14,
   "large_docs_skipped": 0,
   "excluded_reports": 5,
   "roles": {
     "agent": 10,
-    "asset": 5,
+    "asset": 119,
     "bitacora": 1,
     "build_script": 1,
-    "config": 9,
+    "config": 29,
     "document": 11,
     "index": 2,
-    "source": 77,
-    "test": 58,
+    "source": 81,
+    "test": 60,
     "text_metadata": 4,
     "workflow": 8
   },
@@ -23,15 +23,15 @@
     "POTENTIAL_UNLOGGED_CHANGES": 2
   },
   "finding_total": 2,
-  "inventory_fingerprint": "3384f8ac920cb77f3a9475776d7a228eed6411603f5ada622dcae5b689e664de",
-  "evidence_fingerprint": "d0fb3f69d7088b8a669d626c949e217e98b96b91dadd182bd419c4b2a3d8e57b",
+  "inventory_fingerprint": "a05b2288973ee31329cd4ad82587ee35bd5855cf13e71b62ac089a9200a25b67",
+  "evidence_fingerprint": "1441df9c882c6e26e296978fe6df1a4d25526ef42e1dd3b8f53141dc3fc1f660",
   "files": [
     {
       "path": ".gitattributes",
       "role": "config",
       "purpose": "machine-readable configuration",
       "certainty": "rule",
-      "blob": "cca902d1e97ae23227d6b2fab807895b00760f1d"
+      "blob": "bd6b1da3a648da685929e3b4fcf264228108ecec"
     },
     {
       "path": ".github/agents/app-maintainer.agent.md",
@@ -94,14 +94,14 @@
       "role": "workflow",
       "purpose": "GitHub Actions automation",
       "certainty": "rule",
-      "blob": "f1de9b5a01113b95964b84230089c30121285f16"
+      "blob": "ffac52ed2c1e09eee606757cc06b4c722784d3b4"
     },
     {
       "path": ".github/workflows/windows-cross-version-upgrade.yml",
       "role": "workflow",
       "purpose": "GitHub Actions automation",
       "certainty": "rule",
-      "blob": "078ab9e571ccf63e32a127b0b74838441e0815c2"
+      "blob": "10335671c14c8fcba4a49d0d016812ab3b915b49"
     },
     {
       "path": ".github/workflows/windows-native-runtime.yml",
@@ -115,7 +115,7 @@
       "role": "workflow",
       "purpose": "GitHub Actions automation",
       "certainty": "rule",
-      "blob": "bc28530218e9ccb37efa3bf388c41aa5132a8a44"
+      "blob": "29a91d63f2b3cb67578c7b353b6cf882d4ef6e39"
     },
     {
       "path": ".gitignore",
@@ -171,7 +171,7 @@
       "role": "config",
       "purpose": "machine-readable configuration",
       "certainty": "rule",
-      "blob": "6b24f4ea82e0365b3db3d2dea0ec7cac84cbbdd9"
+      "blob": "0fff566389b6183da1fe88ac2140a9f2f802411d"
     },
     {
       "path": ".michelslab/project.yml",
@@ -220,14 +220,952 @@
       "role": "bitacora",
       "purpose": "technical/audit change history",
       "certainty": "rule",
-      "blob": "a7a3ad5b21b6c3eb4c68e5c0e84d46d02f8957ef"
+      "blob": "657858f40a5aaaea84560b7fabc8565dd447d972"
     },
     {
       "path": "README.md",
       "role": "index",
       "purpose": "navigation/onboarding",
       "certainty": "rule",
-      "blob": "39a9ccfb355196f8058f8c08e7bf823986e78236"
+      "blob": "65fa5508f395e77d9caaa0014626ae60eb8c7d46"
+    },
+    {
+      "path": "artwork-source/arctic-aurora/personal-preview-2026-12-18/dawn.png",
+      "role": "asset",
+      "purpose": "visual/font asset",
+      "certainty": "rule",
+      "blob": "0bce901a3d29a0014aaf3b444c98278773579388"
+    },
+    {
+      "path": "artwork-source/arctic-aurora/personal-preview-2026-12-18/day.png",
+      "role": "asset",
+      "purpose": "visual/font asset",
+      "certainty": "rule",
+      "blob": "e1abf0a21b3e119b9408f53f9ff522a6fcb906d6"
+    },
+    {
+      "path": "artwork-source/arctic-aurora/personal-preview-2026-12-18/dusk.png",
+      "role": "asset",
+      "purpose": "visual/font asset",
+      "certainty": "rule",
+      "blob": "151954f90ac5c0a7153d11421a2731c77f6e1972"
+    },
+    {
+      "path": "artwork-source/arctic-aurora/personal-preview-2026-12-18/manifest.json",
+      "role": "config",
+      "purpose": "machine-readable configuration",
+      "certainty": "rule",
+      "blob": "95a2ef898451e5699273665ebf4711834b7956d5"
+    },
+    {
+      "path": "artwork-source/arctic-aurora/personal-preview-2026-12-18/midnight.png",
+      "role": "asset",
+      "purpose": "visual/font asset",
+      "certainty": "rule",
+      "blob": "2893b258a456779955ccf1c6e20dc10f24090796"
+    },
+    {
+      "path": "artwork-source/arctic-aurora/personal-preview-2026-12-18/night.png",
+      "role": "asset",
+      "purpose": "visual/font asset",
+      "certainty": "rule",
+      "blob": "7f0619afe10e2c7ac141a3efba7f766295060dba"
+    },
+    {
+      "path": "artwork-source/arctic-aurora/personal-preview-2026-12-18/noon.png",
+      "role": "asset",
+      "purpose": "visual/font asset",
+      "certainty": "rule",
+      "blob": "72cf6ad9bcabd2809b0b62738bcfa3153a7c7eac"
+    },
+    {
+      "path": "artwork-source/atlantis-reborn/personal-preview-2026-12-18/dawn.png",
+      "role": "asset",
+      "purpose": "visual/font asset",
+      "certainty": "rule",
+      "blob": "6383831be485e5d615b0aac909f1dca87843f5a0"
+    },
+    {
+      "path": "artwork-source/atlantis-reborn/personal-preview-2026-12-18/day.png",
+      "role": "asset",
+      "purpose": "visual/font asset",
+      "certainty": "rule",
+      "blob": "9bff4794d6c37c91f4a6a5eca04a82f7457a4208"
+    },
+    {
+      "path": "artwork-source/atlantis-reborn/personal-preview-2026-12-18/dusk.png",
+      "role": "asset",
+      "purpose": "visual/font asset",
+      "certainty": "rule",
+      "blob": "ccb4a2496968e75525b37c5314665c5b16bf0d44"
+    },
+    {
+      "path": "artwork-source/atlantis-reborn/personal-preview-2026-12-18/manifest.json",
+      "role": "config",
+      "purpose": "machine-readable configuration",
+      "certainty": "rule",
+      "blob": "21eee4366f3fffdc95b0ec8e694cd712e519913d"
+    },
+    {
+      "path": "artwork-source/atlantis-reborn/personal-preview-2026-12-18/midnight.png",
+      "role": "asset",
+      "purpose": "visual/font asset",
+      "certainty": "rule",
+      "blob": "eb00912a8b694d1aaf34aa0711f5f308d6552841"
+    },
+    {
+      "path": "artwork-source/atlantis-reborn/personal-preview-2026-12-18/night.png",
+      "role": "asset",
+      "purpose": "visual/font asset",
+      "certainty": "rule",
+      "blob": "0e505ea7904c3cfbcb8bacfe4dba565dad98febc"
+    },
+    {
+      "path": "artwork-source/atlantis-reborn/personal-preview-2026-12-18/noon.png",
+      "role": "asset",
+      "purpose": "visual/font asset",
+      "certainty": "rule",
+      "blob": "2e3b8ccbca1863b003b76d3b0d8fc1f1e403d8d8"
+    },
+    {
+      "path": "artwork-source/beyond-earth/personal-preview-2026-12-18/dawn.png",
+      "role": "asset",
+      "purpose": "visual/font asset",
+      "certainty": "rule",
+      "blob": "370d18b564fd86108fa144c6b02392f4ed16dff2"
+    },
+    {
+      "path": "artwork-source/beyond-earth/personal-preview-2026-12-18/day.png",
+      "role": "asset",
+      "purpose": "visual/font asset",
+      "certainty": "rule",
+      "blob": "3957572895271529b963970d1b60252f086a5ff6"
+    },
+    {
+      "path": "artwork-source/beyond-earth/personal-preview-2026-12-18/dusk.png",
+      "role": "asset",
+      "purpose": "visual/font asset",
+      "certainty": "rule",
+      "blob": "22c0bd978f240f2e09b11a076da962e3dee3d74c"
+    },
+    {
+      "path": "artwork-source/beyond-earth/personal-preview-2026-12-18/manifest.json",
+      "role": "config",
+      "purpose": "machine-readable configuration",
+      "certainty": "rule",
+      "blob": "766156fc8f59641968e435b0ba0d89fdfabcd615"
+    },
+    {
+      "path": "artwork-source/beyond-earth/personal-preview-2026-12-18/midnight.png",
+      "role": "asset",
+      "purpose": "visual/font asset",
+      "certainty": "rule",
+      "blob": "3bb4ead4a344a030425ef9279755942c0667e02b"
+    },
+    {
+      "path": "artwork-source/beyond-earth/personal-preview-2026-12-18/night.png",
+      "role": "asset",
+      "purpose": "visual/font asset",
+      "certainty": "rule",
+      "blob": "666118dfe7f50959e26501cd73dece3ac6c6f7c9"
+    },
+    {
+      "path": "artwork-source/beyond-earth/personal-preview-2026-12-18/noon.png",
+      "role": "asset",
+      "purpose": "visual/font asset",
+      "certainty": "rule",
+      "blob": "f96ef653f61a37f1832294c414de6bf7b2e68481"
+    },
+    {
+      "path": "artwork-source/bioluminescent-cave/personal-preview-2026-12-18/dawn.png",
+      "role": "asset",
+      "purpose": "visual/font asset",
+      "certainty": "rule",
+      "blob": "bb9475087bc28f2d405f3afc8e1c6c96157c9990"
+    },
+    {
+      "path": "artwork-source/bioluminescent-cave/personal-preview-2026-12-18/day.png",
+      "role": "asset",
+      "purpose": "visual/font asset",
+      "certainty": "rule",
+      "blob": "565274bbb91b230c72861e87c89d9c8def129e06"
+    },
+    {
+      "path": "artwork-source/bioluminescent-cave/personal-preview-2026-12-18/dusk.png",
+      "role": "asset",
+      "purpose": "visual/font asset",
+      "certainty": "rule",
+      "blob": "29fbb81581a0be9d86860762cf0308082aca7ee1"
+    },
+    {
+      "path": "artwork-source/bioluminescent-cave/personal-preview-2026-12-18/manifest.json",
+      "role": "config",
+      "purpose": "machine-readable configuration",
+      "certainty": "rule",
+      "blob": "a80b7ed019a1f0ba080fcdf8db9b9fd5d512a3cc"
+    },
+    {
+      "path": "artwork-source/bioluminescent-cave/personal-preview-2026-12-18/midnight.png",
+      "role": "asset",
+      "purpose": "visual/font asset",
+      "certainty": "rule",
+      "blob": "f3a378162037cf3f2cece26f6ae5bd4771c1cf92"
+    },
+    {
+      "path": "artwork-source/bioluminescent-cave/personal-preview-2026-12-18/night.png",
+      "role": "asset",
+      "purpose": "visual/font asset",
+      "certainty": "rule",
+      "blob": "ebb05cf9f285b50839459b18cd22bff6807d748f"
+    },
+    {
+      "path": "artwork-source/bioluminescent-cave/personal-preview-2026-12-18/noon.png",
+      "role": "asset",
+      "purpose": "visual/font asset",
+      "certainty": "rule",
+      "blob": "dae479e69ac9184203531b7ea1366b5cdc467a1a"
+    },
+    {
+      "path": "artwork-source/chronopolis/personal-preview-2026-12-18/dawn.png",
+      "role": "asset",
+      "purpose": "visual/font asset",
+      "certainty": "rule",
+      "blob": "ee243d45bdce810fc522df3bdff8de0e73654fa0"
+    },
+    {
+      "path": "artwork-source/chronopolis/personal-preview-2026-12-18/day.png",
+      "role": "asset",
+      "purpose": "visual/font asset",
+      "certainty": "rule",
+      "blob": "f7095d4bd249e2f17588c44b4b0ce34043859708"
+    },
+    {
+      "path": "artwork-source/chronopolis/personal-preview-2026-12-18/dusk.png",
+      "role": "asset",
+      "purpose": "visual/font asset",
+      "certainty": "rule",
+      "blob": "8bad2af0941c378ab7ef02a630d8132fdc6df375"
+    },
+    {
+      "path": "artwork-source/chronopolis/personal-preview-2026-12-18/manifest.json",
+      "role": "config",
+      "purpose": "machine-readable configuration",
+      "certainty": "rule",
+      "blob": "5422c7086ac85270bc5657fbe5a97690b635efdf"
+    },
+    {
+      "path": "artwork-source/chronopolis/personal-preview-2026-12-18/midnight.png",
+      "role": "asset",
+      "purpose": "visual/font asset",
+      "certainty": "rule",
+      "blob": "2208fc882b1d0ba3a111d1ab3691363abdf688d5"
+    },
+    {
+      "path": "artwork-source/chronopolis/personal-preview-2026-12-18/night.png",
+      "role": "asset",
+      "purpose": "visual/font asset",
+      "certainty": "rule",
+      "blob": "81e06adf84b5e37fa3fda81884d1cf95c69e9ab7"
+    },
+    {
+      "path": "artwork-source/chronopolis/personal-preview-2026-12-18/noon.png",
+      "role": "asset",
+      "purpose": "visual/font asset",
+      "certainty": "rule",
+      "blob": "e525f6d8937ebe90d8d86c9a88f030139aeabf1e"
+    },
+    {
+      "path": "artwork-source/crystal-kingdom/personal-preview-2026-12-18/dawn.png",
+      "role": "asset",
+      "purpose": "visual/font asset",
+      "certainty": "rule",
+      "blob": "63d3b88dfe152d8a878bc26d35d43927ca7cf81a"
+    },
+    {
+      "path": "artwork-source/crystal-kingdom/personal-preview-2026-12-18/day.png",
+      "role": "asset",
+      "purpose": "visual/font asset",
+      "certainty": "rule",
+      "blob": "af633056154cae5a37ed9fb3fac988b8414a9b85"
+    },
+    {
+      "path": "artwork-source/crystal-kingdom/personal-preview-2026-12-18/dusk.png",
+      "role": "asset",
+      "purpose": "visual/font asset",
+      "certainty": "rule",
+      "blob": "b091889854b78d1c931aab478e53baa6eea31736"
+    },
+    {
+      "path": "artwork-source/crystal-kingdom/personal-preview-2026-12-18/manifest.json",
+      "role": "config",
+      "purpose": "machine-readable configuration",
+      "certainty": "rule",
+      "blob": "329991ca060090bab2c1a032b1ccb6ed3efa0bc7"
+    },
+    {
+      "path": "artwork-source/crystal-kingdom/personal-preview-2026-12-18/midnight.png",
+      "role": "asset",
+      "purpose": "visual/font asset",
+      "certainty": "rule",
+      "blob": "8766a4aad204331dbb037db7dd085d37d2cd7c6a"
+    },
+    {
+      "path": "artwork-source/crystal-kingdom/personal-preview-2026-12-18/night.png",
+      "role": "asset",
+      "purpose": "visual/font asset",
+      "certainty": "rule",
+      "blob": "465c1f3e0edc3f8807bbf7fb50b1ef1ed3be2af7"
+    },
+    {
+      "path": "artwork-source/crystal-kingdom/personal-preview-2026-12-18/noon.png",
+      "role": "asset",
+      "purpose": "visual/font asset",
+      "certainty": "rule",
+      "blob": "44a435e022d44698c77b3c73dce07bf2fd526a16"
+    },
+    {
+      "path": "artwork-source/cyberpunk-neon-rain/personal-preview-2026-12-18/dawn.png",
+      "role": "asset",
+      "purpose": "visual/font asset",
+      "certainty": "rule",
+      "blob": "bbb084be83ffc63d36004c6c1a7755710f8535b5"
+    },
+    {
+      "path": "artwork-source/cyberpunk-neon-rain/personal-preview-2026-12-18/day.png",
+      "role": "asset",
+      "purpose": "visual/font asset",
+      "certainty": "rule",
+      "blob": "efd5166010f4d311b56aedc03803005a24ac5d9a"
+    },
+    {
+      "path": "artwork-source/cyberpunk-neon-rain/personal-preview-2026-12-18/dusk.png",
+      "role": "asset",
+      "purpose": "visual/font asset",
+      "certainty": "rule",
+      "blob": "98fab4e8ceed957b8a576850d274fea4401ef76f"
+    },
+    {
+      "path": "artwork-source/cyberpunk-neon-rain/personal-preview-2026-12-18/manifest.json",
+      "role": "config",
+      "purpose": "machine-readable configuration",
+      "certainty": "rule",
+      "blob": "c8c88ab19bc2665c1e40fcf17aa004d2eb5660cf"
+    },
+    {
+      "path": "artwork-source/cyberpunk-neon-rain/personal-preview-2026-12-18/midnight.png",
+      "role": "asset",
+      "purpose": "visual/font asset",
+      "certainty": "rule",
+      "blob": "34165ee26198bacc3f423f99b99856f627c59571"
+    },
+    {
+      "path": "artwork-source/cyberpunk-neon-rain/personal-preview-2026-12-18/night.png",
+      "role": "asset",
+      "purpose": "visual/font asset",
+      "certainty": "rule",
+      "blob": "34b9ded88e38115ee72e666f790bcc89479db7b1"
+    },
+    {
+      "path": "artwork-source/cyberpunk-neon-rain/personal-preview-2026-12-18/noon.png",
+      "role": "asset",
+      "purpose": "visual/font asset",
+      "certainty": "rule",
+      "blob": "22cc5a6d01bcb69612427a20f1827a00dbfe2756"
+    },
+    {
+      "path": "artwork-source/deep-forest-fantasy/personal-preview-2026-12-18/dawn.png",
+      "role": "asset",
+      "purpose": "visual/font asset",
+      "certainty": "rule",
+      "blob": "7e9cee5b8c9908e776074a3188c5889217f2d168"
+    },
+    {
+      "path": "artwork-source/deep-forest-fantasy/personal-preview-2026-12-18/day.png",
+      "role": "asset",
+      "purpose": "visual/font asset",
+      "certainty": "rule",
+      "blob": "f3916c3d387f450eb0e4cb4679aca72753736e5b"
+    },
+    {
+      "path": "artwork-source/deep-forest-fantasy/personal-preview-2026-12-18/dusk.png",
+      "role": "asset",
+      "purpose": "visual/font asset",
+      "certainty": "rule",
+      "blob": "e383c4e91feaa65a07cb688b681ade1089bb018f"
+    },
+    {
+      "path": "artwork-source/deep-forest-fantasy/personal-preview-2026-12-18/manifest.json",
+      "role": "config",
+      "purpose": "machine-readable configuration",
+      "certainty": "rule",
+      "blob": "716454491d159a715a47d8356ca4ab3aac630dff"
+    },
+    {
+      "path": "artwork-source/deep-forest-fantasy/personal-preview-2026-12-18/midnight.png",
+      "role": "asset",
+      "purpose": "visual/font asset",
+      "certainty": "rule",
+      "blob": "592831a533074b5117a426639c1bca71381f3faf"
+    },
+    {
+      "path": "artwork-source/deep-forest-fantasy/personal-preview-2026-12-18/night.png",
+      "role": "asset",
+      "purpose": "visual/font asset",
+      "certainty": "rule",
+      "blob": "8ccee649289540488d0844958136939ddaa9f391"
+    },
+    {
+      "path": "artwork-source/deep-forest-fantasy/personal-preview-2026-12-18/noon.png",
+      "role": "asset",
+      "purpose": "visual/font asset",
+      "certainty": "rule",
+      "blob": "b6ea311901454c51d0734e1cded1ac6f46068b36"
+    },
+    {
+      "path": "artwork-source/eden-x/personal-preview-2026-12-18/dawn.png",
+      "role": "asset",
+      "purpose": "visual/font asset",
+      "certainty": "rule",
+      "blob": "5745bdad9f169a9ee99b77293c7223743dd7b562"
+    },
+    {
+      "path": "artwork-source/eden-x/personal-preview-2026-12-18/day.png",
+      "role": "asset",
+      "purpose": "visual/font asset",
+      "certainty": "rule",
+      "blob": "6d779d01fac8e9e186862441972701a0f64bc46e"
+    },
+    {
+      "path": "artwork-source/eden-x/personal-preview-2026-12-18/dusk.png",
+      "role": "asset",
+      "purpose": "visual/font asset",
+      "certainty": "rule",
+      "blob": "1d1aa521bb424762b0eedfca3adc57025263c1ab"
+    },
+    {
+      "path": "artwork-source/eden-x/personal-preview-2026-12-18/manifest.json",
+      "role": "config",
+      "purpose": "machine-readable configuration",
+      "certainty": "rule",
+      "blob": "39836545c61af72fa9a5db52ffd55f4391e6533a"
+    },
+    {
+      "path": "artwork-source/eden-x/personal-preview-2026-12-18/midnight.png",
+      "role": "asset",
+      "purpose": "visual/font asset",
+      "certainty": "rule",
+      "blob": "9c6c4ee138166336a0f4104bd90f5ebdd33cff25"
+    },
+    {
+      "path": "artwork-source/eden-x/personal-preview-2026-12-18/night.png",
+      "role": "asset",
+      "purpose": "visual/font asset",
+      "certainty": "rule",
+      "blob": "86c472924b3699e12a01664b165fa1698104ac1a"
+    },
+    {
+      "path": "artwork-source/eden-x/personal-preview-2026-12-18/noon.png",
+      "role": "asset",
+      "purpose": "visual/font asset",
+      "certainty": "rule",
+      "blob": "cf7f445cec092042436e07e793fe412718fed997"
+    },
+    {
+      "path": "artwork-source/gravity-falls/personal-preview-2026-12-18/dawn.png",
+      "role": "asset",
+      "purpose": "visual/font asset",
+      "certainty": "rule",
+      "blob": "c01aba28ffe6be6a82bc8e013ae5d847ce1c4d2d"
+    },
+    {
+      "path": "artwork-source/gravity-falls/personal-preview-2026-12-18/day.png",
+      "role": "asset",
+      "purpose": "visual/font asset",
+      "certainty": "rule",
+      "blob": "d3f9521bc06fe1e0dff7ea58d52299ebe988d8ff"
+    },
+    {
+      "path": "artwork-source/gravity-falls/personal-preview-2026-12-18/dusk.png",
+      "role": "asset",
+      "purpose": "visual/font asset",
+      "certainty": "rule",
+      "blob": "ca7dcc2bbaa34db139afaeac9b3da4c69c6433c4"
+    },
+    {
+      "path": "artwork-source/gravity-falls/personal-preview-2026-12-18/manifest.json",
+      "role": "config",
+      "purpose": "machine-readable configuration",
+      "certainty": "rule",
+      "blob": "67eefc102ff7c144c02bff8b41de04d97781a83e"
+    },
+    {
+      "path": "artwork-source/gravity-falls/personal-preview-2026-12-18/midnight.png",
+      "role": "asset",
+      "purpose": "visual/font asset",
+      "certainty": "rule",
+      "blob": "8336bc808ce2439aa49036233a2ace1604c82f48"
+    },
+    {
+      "path": "artwork-source/gravity-falls/personal-preview-2026-12-18/night.png",
+      "role": "asset",
+      "purpose": "visual/font asset",
+      "certainty": "rule",
+      "blob": "9e3dce9372d953a9d74cf5f4428403b8dd51207d"
+    },
+    {
+      "path": "artwork-source/gravity-falls/personal-preview-2026-12-18/noon.png",
+      "role": "asset",
+      "purpose": "visual/font asset",
+      "certainty": "rule",
+      "blob": "4d1be5bc10c34b6fb29965cbef9c6109c306115e"
+    },
+    {
+      "path": "artwork-source/haunted-manor/personal-preview-2026-12-18/dawn.png",
+      "role": "asset",
+      "purpose": "visual/font asset",
+      "certainty": "rule",
+      "blob": "c274c4b7d3e27605bf5c40f37ef272b4fd370d7e"
+    },
+    {
+      "path": "artwork-source/haunted-manor/personal-preview-2026-12-18/day.png",
+      "role": "asset",
+      "purpose": "visual/font asset",
+      "certainty": "rule",
+      "blob": "4de0f96447cf0d896bc1d1abecf6126258e2ca90"
+    },
+    {
+      "path": "artwork-source/haunted-manor/personal-preview-2026-12-18/dusk.png",
+      "role": "asset",
+      "purpose": "visual/font asset",
+      "certainty": "rule",
+      "blob": "0eeacd6587d9328797eb092c539608a2437bd780"
+    },
+    {
+      "path": "artwork-source/haunted-manor/personal-preview-2026-12-18/manifest.json",
+      "role": "config",
+      "purpose": "machine-readable configuration",
+      "certainty": "rule",
+      "blob": "7042dc9153e4b584db4546e8e879a9905aeeb747"
+    },
+    {
+      "path": "artwork-source/haunted-manor/personal-preview-2026-12-18/midnight.png",
+      "role": "asset",
+      "purpose": "visual/font asset",
+      "certainty": "rule",
+      "blob": "f14defe5b1dbf31471c2ea171f7d88f6496cbd4a"
+    },
+    {
+      "path": "artwork-source/haunted-manor/personal-preview-2026-12-18/night.png",
+      "role": "asset",
+      "purpose": "visual/font asset",
+      "certainty": "rule",
+      "blob": "92613ecad714b8859577a3bb4d62e7e55a8f674e"
+    },
+    {
+      "path": "artwork-source/haunted-manor/personal-preview-2026-12-18/noon.png",
+      "role": "asset",
+      "purpose": "visual/font asset",
+      "certainty": "rule",
+      "blob": "a4a4ba7d77ec33dce775bf65219bcf54855b68e0"
+    },
+    {
+      "path": "artwork-source/mayan-future/personal-preview-2026-12-18/dawn.png",
+      "role": "asset",
+      "purpose": "visual/font asset",
+      "certainty": "rule",
+      "blob": "cc3720c8d41d23142a62d16ceefa0c5464778b1a"
+    },
+    {
+      "path": "artwork-source/mayan-future/personal-preview-2026-12-18/day.png",
+      "role": "asset",
+      "purpose": "visual/font asset",
+      "certainty": "rule",
+      "blob": "b99b1d27ed2e71bf3df0290294805505cddda56b"
+    },
+    {
+      "path": "artwork-source/mayan-future/personal-preview-2026-12-18/dusk.png",
+      "role": "asset",
+      "purpose": "visual/font asset",
+      "certainty": "rule",
+      "blob": "02f5ded03ee5d256a993f6501c3e9171e3b6431c"
+    },
+    {
+      "path": "artwork-source/mayan-future/personal-preview-2026-12-18/manifest.json",
+      "role": "config",
+      "purpose": "machine-readable configuration",
+      "certainty": "rule",
+      "blob": "530b008c85e8eb241fd42239d58989db832c3f84"
+    },
+    {
+      "path": "artwork-source/mayan-future/personal-preview-2026-12-18/midnight.png",
+      "role": "asset",
+      "purpose": "visual/font asset",
+      "certainty": "rule",
+      "blob": "d4357e6a5c4ad672be935b258915d930862246d1"
+    },
+    {
+      "path": "artwork-source/mayan-future/personal-preview-2026-12-18/night.png",
+      "role": "asset",
+      "purpose": "visual/font asset",
+      "certainty": "rule",
+      "blob": "8f625f4eb22ba10d10d3c6a092ab88e915734137"
+    },
+    {
+      "path": "artwork-source/mayan-future/personal-preview-2026-12-18/noon.png",
+      "role": "asset",
+      "purpose": "visual/font asset",
+      "certainty": "rule",
+      "blob": "bd6bb2ec404bdf4e85d3de12fe039395e691073c"
+    },
+    {
+      "path": "artwork-source/mediterranean-dreams/personal-preview-2026-12-18/dawn.png",
+      "role": "asset",
+      "purpose": "visual/font asset",
+      "certainty": "rule",
+      "blob": "f1d8f2cbda49354e49210f7fee5dbe2bc1a41802"
+    },
+    {
+      "path": "artwork-source/mediterranean-dreams/personal-preview-2026-12-18/day.png",
+      "role": "asset",
+      "purpose": "visual/font asset",
+      "certainty": "rule",
+      "blob": "d385c00301314228f880d3fcfd61c9245095b663"
+    },
+    {
+      "path": "artwork-source/mediterranean-dreams/personal-preview-2026-12-18/dusk.png",
+      "role": "asset",
+      "purpose": "visual/font asset",
+      "certainty": "rule",
+      "blob": "57e44da016f249b7b333dd24f0a3f527862d6931"
+    },
+    {
+      "path": "artwork-source/mediterranean-dreams/personal-preview-2026-12-18/manifest.json",
+      "role": "config",
+      "purpose": "machine-readable configuration",
+      "certainty": "rule",
+      "blob": "11f4c7cc51574f1210a45fb055b4f277a336dbd3"
+    },
+    {
+      "path": "artwork-source/mediterranean-dreams/personal-preview-2026-12-18/midnight.png",
+      "role": "asset",
+      "purpose": "visual/font asset",
+      "certainty": "rule",
+      "blob": "74f454803a620968191f4645d726ab6de82ed4fb"
+    },
+    {
+      "path": "artwork-source/mediterranean-dreams/personal-preview-2026-12-18/night.png",
+      "role": "asset",
+      "purpose": "visual/font asset",
+      "certainty": "rule",
+      "blob": "e54c96bdb6e31c91ebd0f58080da1b3842a246ee"
+    },
+    {
+      "path": "artwork-source/mediterranean-dreams/personal-preview-2026-12-18/noon.png",
+      "role": "asset",
+      "purpose": "visual/font asset",
+      "certainty": "rule",
+      "blob": "8a86ae0d82d2d21cc296b0eabce1224c361ba638"
+    },
+    {
+      "path": "artwork-source/obsidian-paradise/personal-preview-2026-12-18/dawn.png",
+      "role": "asset",
+      "purpose": "visual/font asset",
+      "certainty": "rule",
+      "blob": "f7593768c1b44e400a05ff7f49e524baa3263ae0"
+    },
+    {
+      "path": "artwork-source/obsidian-paradise/personal-preview-2026-12-18/day.png",
+      "role": "asset",
+      "purpose": "visual/font asset",
+      "certainty": "rule",
+      "blob": "e330550ebd9f6ae6192c9be4cedd1a0b86cbb27b"
+    },
+    {
+      "path": "artwork-source/obsidian-paradise/personal-preview-2026-12-18/dusk.png",
+      "role": "asset",
+      "purpose": "visual/font asset",
+      "certainty": "rule",
+      "blob": "eac1ea263ea54e5f493a9ae817331cb444260f86"
+    },
+    {
+      "path": "artwork-source/obsidian-paradise/personal-preview-2026-12-18/manifest.json",
+      "role": "config",
+      "purpose": "machine-readable configuration",
+      "certainty": "rule",
+      "blob": "5fa54cc41823b45ffe70c99e3a9323b90c167a4f"
+    },
+    {
+      "path": "artwork-source/obsidian-paradise/personal-preview-2026-12-18/midnight.png",
+      "role": "asset",
+      "purpose": "visual/font asset",
+      "certainty": "rule",
+      "blob": "20296680b41ad6fe23c78d6621ec5d4861cb58d3"
+    },
+    {
+      "path": "artwork-source/obsidian-paradise/personal-preview-2026-12-18/night.png",
+      "role": "asset",
+      "purpose": "visual/font asset",
+      "certainty": "rule",
+      "blob": "70d902471c8e0b03a90bc4bcd3b549d669a9bb63"
+    },
+    {
+      "path": "artwork-source/obsidian-paradise/personal-preview-2026-12-18/noon.png",
+      "role": "asset",
+      "purpose": "visual/font asset",
+      "certainty": "rule",
+      "blob": "bdaf45251a2e159d47bee696cd4e5ba2eecdf2c2"
+    },
+    {
+      "path": "artwork-source/personal-preview-selection.json",
+      "role": "config",
+      "purpose": "machine-readable configuration",
+      "certainty": "rule",
+      "blob": "10fe0a6e8fc0abdafd867006b4fac9909daf6d1c"
+    },
+    {
+      "path": "artwork-source/skytemples/personal-preview-2026-12-18/dawn.png",
+      "role": "asset",
+      "purpose": "visual/font asset",
+      "certainty": "rule",
+      "blob": "f6400a837ce23666a231b6ed99071042aa5730cd"
+    },
+    {
+      "path": "artwork-source/skytemples/personal-preview-2026-12-18/day.png",
+      "role": "asset",
+      "purpose": "visual/font asset",
+      "certainty": "rule",
+      "blob": "82584dd82aef1d94c8216b290b92ae73187688e1"
+    },
+    {
+      "path": "artwork-source/skytemples/personal-preview-2026-12-18/dusk.png",
+      "role": "asset",
+      "purpose": "visual/font asset",
+      "certainty": "rule",
+      "blob": "401fa082faecea583820be6094ecd04cdf661120"
+    },
+    {
+      "path": "artwork-source/skytemples/personal-preview-2026-12-18/manifest.json",
+      "role": "config",
+      "purpose": "machine-readable configuration",
+      "certainty": "rule",
+      "blob": "02b582a1055917844146cce1af86d15a559d706d"
+    },
+    {
+      "path": "artwork-source/skytemples/personal-preview-2026-12-18/midnight.png",
+      "role": "asset",
+      "purpose": "visual/font asset",
+      "certainty": "rule",
+      "blob": "1a7496797c6dc188eff7dedad968bee6f013c155"
+    },
+    {
+      "path": "artwork-source/skytemples/personal-preview-2026-12-18/night.png",
+      "role": "asset",
+      "purpose": "visual/font asset",
+      "certainty": "rule",
+      "blob": "53843ca3bfc74bdda7ae9a93508071af769ce05c"
+    },
+    {
+      "path": "artwork-source/skytemples/personal-preview-2026-12-18/noon.png",
+      "role": "asset",
+      "purpose": "visual/font asset",
+      "certainty": "rule",
+      "blob": "426db9994c2b71097ef16eea174570a6f21a3668"
+    },
+    {
+      "path": "artwork-source/the-eternal-garden/personal-preview-2026-12-18/dawn.png",
+      "role": "asset",
+      "purpose": "visual/font asset",
+      "certainty": "rule",
+      "blob": "3c6baf147acd46b4b1f2cd94b7d3e2f8ed33bef1"
+    },
+    {
+      "path": "artwork-source/the-eternal-garden/personal-preview-2026-12-18/day.png",
+      "role": "asset",
+      "purpose": "visual/font asset",
+      "certainty": "rule",
+      "blob": "bcacf556464764b6e659b5b7d5c7dd7a833b5618"
+    },
+    {
+      "path": "artwork-source/the-eternal-garden/personal-preview-2026-12-18/dusk.png",
+      "role": "asset",
+      "purpose": "visual/font asset",
+      "certainty": "rule",
+      "blob": "404d2208aaf4f6cf545de1eae9b3f32faa8e291e"
+    },
+    {
+      "path": "artwork-source/the-eternal-garden/personal-preview-2026-12-18/manifest.json",
+      "role": "config",
+      "purpose": "machine-readable configuration",
+      "certainty": "rule",
+      "blob": "1980d67c30163f5535e95c00d3ae3750c8a17e13"
+    },
+    {
+      "path": "artwork-source/the-eternal-garden/personal-preview-2026-12-18/midnight.png",
+      "role": "asset",
+      "purpose": "visual/font asset",
+      "certainty": "rule",
+      "blob": "38564b9475916a44256983228f1cfdb3219adb0d"
+    },
+    {
+      "path": "artwork-source/the-eternal-garden/personal-preview-2026-12-18/night.png",
+      "role": "asset",
+      "purpose": "visual/font asset",
+      "certainty": "rule",
+      "blob": "51eec7f819dde0ba6746834de755c0a110e17b37"
+    },
+    {
+      "path": "artwork-source/the-eternal-garden/personal-preview-2026-12-18/noon.png",
+      "role": "asset",
+      "purpose": "visual/font asset",
+      "certainty": "rule",
+      "blob": "e3cb904ba2c55dcd314da78c7a1b7a255ae07e2c"
+    },
+    {
+      "path": "artwork-source/the-infinite-library/personal-preview-2026-12-18/dawn.png",
+      "role": "asset",
+      "purpose": "visual/font asset",
+      "certainty": "rule",
+      "blob": "e166b89093887882e75d7fc3909a3a39827424db"
+    },
+    {
+      "path": "artwork-source/the-infinite-library/personal-preview-2026-12-18/day.png",
+      "role": "asset",
+      "purpose": "visual/font asset",
+      "certainty": "rule",
+      "blob": "d4baf6f6d468d1fef7800915270d20e2353a97a5"
+    },
+    {
+      "path": "artwork-source/the-infinite-library/personal-preview-2026-12-18/dusk.png",
+      "role": "asset",
+      "purpose": "visual/font asset",
+      "certainty": "rule",
+      "blob": "bce60ef7976d933693a073d39d24972d76264261"
+    },
+    {
+      "path": "artwork-source/the-infinite-library/personal-preview-2026-12-18/manifest.json",
+      "role": "config",
+      "purpose": "machine-readable configuration",
+      "certainty": "rule",
+      "blob": "13aebc74d2adbc85e1407ec1333efec37d045d21"
+    },
+    {
+      "path": "artwork-source/the-infinite-library/personal-preview-2026-12-18/midnight.png",
+      "role": "asset",
+      "purpose": "visual/font asset",
+      "certainty": "rule",
+      "blob": "ea9505a1b8cba28828febb8f2f3e43098254ff4c"
+    },
+    {
+      "path": "artwork-source/the-infinite-library/personal-preview-2026-12-18/night.png",
+      "role": "asset",
+      "purpose": "visual/font asset",
+      "certainty": "rule",
+      "blob": "e9c228334fbc282b15c5168c307968923e1a7c11"
+    },
+    {
+      "path": "artwork-source/the-infinite-library/personal-preview-2026-12-18/noon.png",
+      "role": "asset",
+      "purpose": "visual/font asset",
+      "certainty": "rule",
+      "blob": "f3da96c95ff0d092b6e407ae3ea73314255bc426"
+    },
+    {
+      "path": "artwork-source/the-last-colossus/personal-preview-2026-12-18/dawn.png",
+      "role": "asset",
+      "purpose": "visual/font asset",
+      "certainty": "rule",
+      "blob": "bf0a1c6b6f85ab8f307f1f9c49dd1e67626ef12b"
+    },
+    {
+      "path": "artwork-source/the-last-colossus/personal-preview-2026-12-18/day.png",
+      "role": "asset",
+      "purpose": "visual/font asset",
+      "certainty": "rule",
+      "blob": "d034fa83b7f0c113992180cb970387ded6565294"
+    },
+    {
+      "path": "artwork-source/the-last-colossus/personal-preview-2026-12-18/dusk.png",
+      "role": "asset",
+      "purpose": "visual/font asset",
+      "certainty": "rule",
+      "blob": "5f9bf2e94a1c7c808185314b1a7062c9fcf813e8"
+    },
+    {
+      "path": "artwork-source/the-last-colossus/personal-preview-2026-12-18/manifest.json",
+      "role": "config",
+      "purpose": "machine-readable configuration",
+      "certainty": "rule",
+      "blob": "2168c37ae6e06a4459b71175b778a73345cf03e5"
+    },
+    {
+      "path": "artwork-source/the-last-colossus/personal-preview-2026-12-18/midnight.png",
+      "role": "asset",
+      "purpose": "visual/font asset",
+      "certainty": "rule",
+      "blob": "7736fea41a2622064057ee43722c96ea8cf4658e"
+    },
+    {
+      "path": "artwork-source/the-last-colossus/personal-preview-2026-12-18/night.png",
+      "role": "asset",
+      "purpose": "visual/font asset",
+      "certainty": "rule",
+      "blob": "69c62d0a2e8d7d00b261a967d99a7b3e50dd5809"
+    },
+    {
+      "path": "artwork-source/the-last-colossus/personal-preview-2026-12-18/noon.png",
+      "role": "asset",
+      "purpose": "visual/font asset",
+      "certainty": "rule",
+      "blob": "8f7396301d647a16bc3f41e292aba303997c7258"
+    },
+    {
+      "path": "artwork-source/the-silent-cosmos/personal-preview-2026-12-18/dawn.png",
+      "role": "asset",
+      "purpose": "visual/font asset",
+      "certainty": "rule",
+      "blob": "f6c7d1c45824a383d05ff797c679511da0779cfa"
+    },
+    {
+      "path": "artwork-source/the-silent-cosmos/personal-preview-2026-12-18/day.png",
+      "role": "asset",
+      "purpose": "visual/font asset",
+      "certainty": "rule",
+      "blob": "f552bb225df4275135ebc4ecaa4316f3c4bec4c4"
+    },
+    {
+      "path": "artwork-source/the-silent-cosmos/personal-preview-2026-12-18/dusk.png",
+      "role": "asset",
+      "purpose": "visual/font asset",
+      "certainty": "rule",
+      "blob": "47894a1e41d23dbed80b4aa8457ed7735ed766d2"
+    },
+    {
+      "path": "artwork-source/the-silent-cosmos/personal-preview-2026-12-18/manifest.json",
+      "role": "config",
+      "purpose": "machine-readable configuration",
+      "certainty": "rule",
+      "blob": "1b998a443557bd3542e60b648c2e26dbfea38c75"
+    },
+    {
+      "path": "artwork-source/the-silent-cosmos/personal-preview-2026-12-18/midnight.png",
+      "role": "asset",
+      "purpose": "visual/font asset",
+      "certainty": "rule",
+      "blob": "7a78e67712eac8e03803feb8853887a16f918391"
+    },
+    {
+      "path": "artwork-source/the-silent-cosmos/personal-preview-2026-12-18/night.png",
+      "role": "asset",
+      "purpose": "visual/font asset",
+      "certainty": "rule",
+      "blob": "de603a19cd79af8b4faabf4af4d993160813f887"
+    },
+    {
+      "path": "artwork-source/the-silent-cosmos/personal-preview-2026-12-18/noon.png",
+      "role": "asset",
+      "purpose": "visual/font asset",
+      "certainty": "rule",
+      "blob": "b58fd3067d1d32648bff7c505a91da39dc7fec05"
     },
     {
       "path": "branding/README.md",
@@ -325,7 +1263,7 @@
       "role": "document",
       "purpose": "manual/decision/report/historical note",
       "certainty": "inferred",
-      "blob": "7ca629d433076263c24e4f7d152fe6ee606428c7"
+      "blob": "22ad52493b5e75ea21e5892f2a5386a5fd161694"
     },
     {
       "path": "docs/WINDOWS_PACKAGING.md",
@@ -374,7 +1312,7 @@
       "role": "config",
       "purpose": "machine-readable configuration",
       "certainty": "rule",
-      "blob": "7dc1a5304288b8b2a71c98702946748fed71d4c3"
+      "blob": "f08f8ae6d7e8a44b16077239c1e69a10ba51488c"
     },
     {
       "path": "packaging/windows/requirements-build.txt",
@@ -395,21 +1333,21 @@
       "role": "source",
       "purpose": "code/test implementation",
       "certainty": "rule",
-      "blob": "3829d31fe504a2da7c956055ddfe276dd2db1694"
+      "blob": "5b01988ed20c7bfa1aefc33d8cf4e537179d7d13"
     },
     {
       "path": "shiftme/__main__.py",
       "role": "source",
       "purpose": "code/test implementation",
       "certainty": "rule",
-      "blob": "a22c89e63904d0f44ffe1505d6aee8b5caafb6dd"
+      "blob": "5889f3d633478db399dadf2b82063e773877ef3a"
     },
     {
       "path": "shiftme/about.py",
       "role": "source",
       "purpose": "code/test implementation",
       "certainty": "rule",
-      "blob": "28d45b505f5651e9d0776dd96655d30358217afa"
+      "blob": "e14ae9c6fab96c6189a69e8bb59684d91577d8b9"
     },
     {
       "path": "shiftme/activation.py",
@@ -573,6 +1511,13 @@
       "blob": "fb918eb6deffe456769b32c22c998bb3518c5d7f"
     },
     {
+      "path": "shiftme/personal_worlds.py",
+      "role": "source",
+      "purpose": "code/test implementation",
+      "certainty": "rule",
+      "blob": "6879ddd3787c2adf023d8c3c4511c252ddcaffef"
+    },
+    {
       "path": "shiftme/product_brand.py",
       "role": "source",
       "purpose": "code/test implementation",
@@ -675,14 +1620,21 @@
       "role": "source",
       "purpose": "code/test implementation",
       "certainty": "rule",
-      "blob": "b588d522bfe51b0ec980e61a989c1c9a91ffc80f"
+      "blob": "e9a753fcc2e4acd77627feee5dedd8a36f858c37"
+    },
+    {
+      "path": "shiftme/visual_theme.py",
+      "role": "source",
+      "purpose": "code/test implementation",
+      "certainty": "rule",
+      "blob": "70c902b5a4151a8b9b76957b1d32de9ed2b0fff0"
     },
     {
       "path": "shiftme/wallpaper_engine.py",
       "role": "source",
       "purpose": "code/test implementation",
       "certainty": "rule",
-      "blob": "de8181dfad08f407c16b2c5cbaf6fc3e0d55a148"
+      "blob": "af67ba3b92ce73a28fe92cabf886e393d10ea338"
     },
     {
       "path": "shiftme/windows.py",
@@ -703,7 +1655,7 @@
       "role": "test",
       "purpose": "code/test implementation",
       "certainty": "rule",
-      "blob": "e491eace425d5a145a84ae48a868697f5737dcbc"
+      "blob": "f1e99121dd82be36c921a38e8855ad1c5365b632"
     },
     {
       "path": "tests/test_archive_preview.py",
@@ -878,14 +1830,14 @@
       "role": "test",
       "purpose": "code/test implementation",
       "certainty": "rule",
-      "blob": "894eb89ca24577bcad90c1abd6446bcc5a53ba67"
+      "blob": "4b70804c0c277ed5170cb08b6613253688bcad6a"
     },
     {
       "path": "tests/test_monitor_wallpaper.py",
       "role": "test",
       "purpose": "code/test implementation",
       "certainty": "rule",
-      "blob": "c72023d3078c05e1b3c8d491b39ea51eb96258e1"
+      "blob": "2a06a0cf54c18d097c76c68350c0d0a7d7f9c683"
     },
     {
       "path": "tests/test_native_dependency_inventory.py",
@@ -920,7 +1872,14 @@
       "role": "test",
       "purpose": "code/test implementation",
       "certainty": "rule",
-      "blob": "e4c549e413325cd0abd9e54ed93d7c57b8b6c2e4"
+      "blob": "d24cc2dd2ef302fd8c8019e3e2a42f8f074d1139"
+    },
+    {
+      "path": "tests/test_personal_worlds.py",
+      "role": "test",
+      "purpose": "code/test implementation",
+      "certainty": "rule",
+      "blob": "7f99ff30a2fb90054746cb71da05bd86a8fd65d8"
     },
     {
       "path": "tests/test_phase_preview.py",
@@ -1011,7 +1970,7 @@
       "role": "test",
       "purpose": "code/test implementation",
       "certainty": "rule",
-      "blob": "db1c378f4ebfd863205030ebab1f4d17675a786a"
+      "blob": "3ee75d37670d752f1b806b2f38d8b34c71188eae"
     },
     {
       "path": "tests/test_update_download.py",
@@ -1039,7 +1998,7 @@
       "role": "test",
       "purpose": "code/test implementation",
       "certainty": "rule",
-      "blob": "6b9f75796c65b0b6de421bf6c6936af6164551c5"
+      "blob": "c1584299498e153591f719fb4d9e1b270f1a126c"
     },
     {
       "path": "tests/test_verified_bitmap_handoff.py",
@@ -1054,6 +2013,13 @@
       "purpose": "code/test implementation",
       "certainty": "rule",
       "blob": "59732a68621b93d71d585f403cf828cd8e361949"
+    },
+    {
+      "path": "tests/test_windows_candidate_bundle.py",
+      "role": "test",
+      "purpose": "code/test implementation",
+      "certainty": "rule",
+      "blob": "0e49ba0a923e5fa54b8702f273055a388a6efff8"
     },
     {
       "path": "tests/test_windows_monitor_native.py",
@@ -1095,7 +2061,7 @@
       "role": "source",
       "purpose": "code/test implementation",
       "certainty": "rule",
-      "blob": "f9f335ff5f9451f669241ac991c7496c4c61686b"
+      "blob": "5e2f69027da5b201685bebff2774fd37f70a7ae6"
     },
     {
       "path": "tools/collect_third_party.py",
@@ -1214,7 +2180,14 @@
       "role": "source",
       "purpose": "code/test implementation",
       "certainty": "rule",
-      "blob": "5944e1209384479220f742f35887d200ef763bc9"
+      "blob": "2afaadfde175431dfd7b4927040154e69d27cea2"
+    },
+    {
+      "path": "tools/personal_worlds_bundle.py",
+      "role": "source",
+      "purpose": "code/test implementation",
+      "certainty": "rule",
+      "blob": "43821943bf98f4c2bef0b12a6544f1a748ef1a87"
     },
     {
       "path": "tools/repository_file_auditor.py",
@@ -1252,6 +2225,13 @@
       "blob": "724f2c9b5eb8b069e266eb1619375c97628d9202"
     },
     {
+      "path": "tools/windows_candidate_bundle.py",
+      "role": "source",
+      "purpose": "code/test implementation",
+      "certainty": "rule",
+      "blob": "4de47326a6ec56e6229d06f10d0906b5833703a0"
+    },
+    {
       "path": "tools/windows_installed_resume.py",
       "role": "source",
       "purpose": "code/test implementation",
@@ -1270,14 +2250,14 @@
       "role": "source",
       "purpose": "code/test implementation",
       "certainty": "rule",
-      "blob": "7b00fd0732335a095ffe7a44f3440e91cf1ae612"
+      "blob": "fde8f515996efb6709fdf0fc4d42f4f61e125ad9"
     },
     {
       "path": "tools/windows_package_smoke.py",
       "role": "source",
       "purpose": "code/test implementation",
       "certainty": "rule",
-      "blob": "d71bd9fff526888d554a0857507121d82cd55d05"
+      "blob": "e2069637b7f316482f7fec18ba553d49d10d0862"
     },
     {
       "path": "tools/windows_packaged_startup.py",
@@ -1340,11 +2320,11 @@
       "state": "REVIEW_REQUIRED"
     },
     {
-      "id": "ae473fbf2b66b967",
+      "id": "f23c5f2f7c5d4e52",
       "code": "POTENTIAL_UNLOGGED_CHANGES",
       "severity": "review",
       "path": "docs/INFRASTRUCTURE_AUDIT.md",
-      "observation": "141 implementation/config paths changed since this log's last commit; examples: .gitattributes, .github/workflows/ci.yml, .github/workflows/living-worlds-intake-readback.yml, .github/workflows/windows-approved-setup.yml, .github/workflows/windows-cross-version-upgrade.yml, .github/workflows/windows-native-runtime.yml",
+      "observation": "167 implementation/config paths changed since this log's last commit; examples: .gitattributes, .github/workflows/ci.yml, .github/workflows/living-worlds-intake-readback.yml, .github/workflows/windows-approved-setup.yml, .github/workflows/windows-cross-version-upgrade.yml, .github/workflows/windows-native-runtime.yml",
       "recommendation": "Inspect diffs and reconcile only meaningful decisions/results in the canonical log",
       "state": "REVIEW_REQUIRED"
     }
