@@ -17,7 +17,7 @@ import time
 from urllib.request import Request,urlopen
 
 from shiftme import __version__
-from shiftme.updates import SIGNER_SHA256,official_setup_name,REPO
+from shiftme.updates import SIGNER_SHA256,official_setup_name,REPO,MAX_INSTALLER
 from tools.distribution_integrity import unique
 
 INTENT=Path("packaging/windows/release-intent.json")
@@ -60,6 +60,7 @@ def intent(path=INTENT):
 
 def validate_receipts(source,setup,build,installed,wizard,upgrade,visual):
     require(SHA.fullmatch(source),"Exact source SHA required")
+    require(0<Path(setup).stat().st_size<=MAX_INSTALLER,"Setup exceeds bounded official updater contract")
     digest=sha(setup)
     require(build["schema"]=="shiftme-setup-build-v1" and build["source_commit"]==source
             and build["version"]==__version__ and build["official_asset_name"]==official_setup_name(__version__)

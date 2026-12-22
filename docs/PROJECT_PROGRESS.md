@@ -235,3 +235,9 @@ Replacement root fix and explicit release intent v0.2.1 add native geometry
 settling in QA, separate the About open path, check measured preview fit and
 require installation/reinstallation plus selection evidence before publication.
 Exact hosted candidate receipt, release publication, and owner review pending.
+
+Exact 973cfbd7acd02e98bd2fce0d464c9882276f06e7: four workflows passed,
+Setup installation/reinstallation verified all 19 collections, actual launch
+and bilingual wizard passed; signed handoff failed obsolete 250 MiB metadata
+ceiling. Common 512 MiB bounded transport/build/stage limit, boundary tests;
+replacement CI pending. Progress remains 50% (5/10).

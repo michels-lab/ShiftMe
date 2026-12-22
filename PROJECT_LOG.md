@@ -290,3 +290,14 @@ now requires 19 worlds after INSTALL and REINSTALL, six verified original bytes
 Owner requests Windows release v0.2.1 on 2026-12-22. Commercial signing and review
 are not prerequisites for this personal-use release; install proof remains required.
 Progress 50% (5/10) pending replacement exact-source hosted results; no release claim.
+
+### Exact 973cfbd follow-up: packaged size contract
+Four exact candidate workflows passed: 51179600923 (391 cases, 387 pass,
+4 skips), 51179600884, 51179600822, 51179600912. Setup 51179600818 verified
+19 collections after both INSTALL and REINSTALL, original hashes, actual
+Home/About, complete lifecycle, both localized wizard flows. It failed only at
+signed handoff metadata: the 250 MiB cap predated the included artwork
+(337765892 bytes of world payload; 382994888 bytes total bundle). Raise the
+bounded common ceiling to 512 MiB, fail early at build and release stage,
+verify >250 MiB and exact boundary metadata, preserve hashing, deadlines,
+origin checks and disabled unapproved signing. Exact replacement CI pending.

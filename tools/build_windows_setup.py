@@ -8,7 +8,7 @@ import re
 import subprocess
 import sys
 from shiftme import __version__
-from shiftme.updates import official_setup_name
+from shiftme.updates import official_setup_name, MAX_INSTALLER
 from tools.installed_inventory import scan,row,safe_node,STATIC,INNO
 
 ROOT=Path(__file__).resolve().parents[1]
@@ -156,6 +156,10 @@ def main():
         engine=engine_version(result.stdout)
         if not output.is_file() or bundle_manifest(bundle)!=manifest or static_manifest(ROOT)!=static or compiler_identity(args.iscc)!=compiler or approved_licenses(ROOT)!=approval or verify_distribution(bundle,manifest)!=distribution:
             raise ValueError("Setup or source inputs changed during build")
+        size=output.stat().st_size
+        if not 0<size<=MAX_INSTALLER:
+            raise ValueError(f"Setup size {size} exceeds the official bounded updater contract ({MAX_INSTALLER})")
+        print("SETUP_ASSET_SIZE_PASS",size,MAX_INSTALLER,flush=True)
         evidence={"schema":"shiftme-setup-build-v1","source_commit":args.source,
                   "version":__version__,"official_asset_name":official_setup_name(__version__),"setup_sha256":sha(output),"license_sha256":digest,"localized_license_sha256":approval["localized_sha256"],"license_version":approval["version"],"bundle":manifest,"installed_static":static,"distribution_integrity":distribution,"compiler":{**compiler,"engine_version":engine}}
         (output.parent/"setup-build.json").write_text(json.dumps(evidence,indent=2)+"\n",encoding="utf-8")
