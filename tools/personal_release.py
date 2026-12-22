@@ -71,6 +71,13 @@ def validate_receipts(source,setup,build,installed,wizard,upgrade,visual):
     require(installed["source_commit"]==source and installed["setup_sha256"]==digest
             and REQUIRED_LIFECYCLE<=set(installed["checks"]),"Exact installed lifecycle missing")
     require(all(installed["distribution_integrity"].get(x)==dist for x in ("INSTALL","REINSTALL")),"Installed notices differ")
+    require(installed.get("included_worlds")=={"INSTALL":19,"REINSTALL":19},
+            "All 19 original collections must survive installation and reinstallation")
+    selection=installed.get("included_world_selection",{})
+    require(selection.get("included_collections")==19 and selection.get("originals_verified")==6
+            and selection.get("settings_preserved") is True
+            and selection.get("screenshot",{}).get("candidate_artifact_sha256")==digest,
+            "Actual installed gallery selection and original-byte evidence missing")
     require(wizard["setup_sha256"]==digest,"Wizard evidence from wrong Setup")
     for language in ("english","spanish"):
         rows=[x for x in wizard["results"] if x["language"]==language]
@@ -93,7 +100,7 @@ def stage(source,out):
     upgrade=read_json("release-upgrade-evidence/upgrade-evidence.json")
     visual=read_json("installed-evidence/visual-evidence.json")
     digest=validate_receipts(source,setup,build,installed,wizard,upgrade,visual)
-    for shot in visual["screenshots"]:
+    for shot in [*visual["screenshots"],installed["included_world_selection"]["screenshot"]]:
         name=shot["path"]
         require(Path(name).name==name and sha(Path("installed-evidence")/name)==shot["sha256"],"Actual screenshot digest mismatch")
     out=Path(out); out.mkdir(exist_ok=False)
@@ -106,12 +113,15 @@ def stage(source,out):
               "license_sha256":build["license_sha256"],"third_party_notice_count":build["distribution_integrity"]["notice_count"],
               "distribution_evidence":"verified notices; no independent redistribution clearance asserted",
               "installed_checks":installed["checks"],"upgrade_checks":upgrade["checks"],
+              "included_worlds":installed["included_worlds"],"included_world_selection":installed["included_world_selection"],
               "visual_capture_count":len(visual["screenshots"]),"owner_review":"PENDING POST-RELEASE OWNER REVIEW"}
     (out/"release-evidence.json").write_text(json.dumps(evidence,indent=2)+"\n",encoding="utf-8")
     (out/"release-notes.md").write_text(f"""# ShiftMe Windows v{owner['version']}
 
-Primera versión estable de Windows para uso personal. Seis fases, colecciones,
-fondos por horario y pantalla, importación/exportación y respaldo verificado.
+Nueva versión estable de Windows para uso personal. Incluye 19 colecciones
+Living Worlds (114 imágenes originales) dentro del instalador, interfaz oscura
+renovada, estados hover, Acerca de, seis fases, fondos por horario y pantalla,
+importación/exportación de colecciones adicionales y respaldo verificado.
 
 **Instalador sin firma comercial.** Windows puede mostrar editor desconocido o
 una advertencia de SmartScreen. Descarga manual; el actualizador nunca ejecuta

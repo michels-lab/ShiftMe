@@ -162,3 +162,11 @@ Michel directly requested publication and removed the commercial signature and i
 The selected personal preview library contains 19 six-phase worlds (114 exact original images) under `artwork-source/<world>/personal-preview-2026-12-18`. A source-bound selection manifest binds each preserved revision. These are usable personal collections, not official Full HD artwork; camera continuity and native-resolution production criteria remain pending. The official artwork gate is unchanged.
 
 Windows candidate builds generate a separate native portable payload with `python -m tools.personal_worlds_bundle` and package only those selected archives. `Mundos incluidos` opens the same six-frame selective review and Add collection transaction used for external packages. No import, activation, automatic scheduling, or change to existing settings occurs without the user's explicit selection and confirmation. Exact existing imports are reused. To use a source checkout, build the optional payload first and reopen ShiftMe. The existing v0.2.0 can also import the independently generated flat ZIP lots through **Agregar colección**. Personal packs increase the installed payload and profile storage on import; they are not upscaled or declared official.
+
+### Windows v0.2.1 candidate
+All 19 personal collections are installed with ShiftMe, available in the native
+collection selector without downloading or manually importing any ZIP. Additional
+collections can still be imported separately. The refreshed dark design uses
+responsive previews, hover states and the studio's canonical About identity.
+Version 0.2.1 is a release candidate until the exact hosted installer and
+release checks pass. The earlier Windows v0.2.0 remains published.

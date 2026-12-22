@@ -55,7 +55,15 @@ class AboutRuntime(unittest.TestCase):
                     del dialog
                     gc.collect()
                     self.assertIsNone(ref())
-                app.about(); win.update()
+                from unittest.mock import patch
+                with patch.object(About,"validate_layout",side_effect=AssertionError("runtime QA must not gate opening")) as check:
+                    app.about()
+                    first=app.about_dialog
+                    app.about()
+                    self.assertIs(app.about_dialog,first)
+                    check.assert_not_called()
+                del first
+                win.update()
                 self.assertTrue(app.about_dialog.validate_layout())
                 app.about_dialog.close()
                 self.assertIsNone(app.about_dialog)

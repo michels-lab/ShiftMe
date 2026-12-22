@@ -277,3 +277,16 @@ Owner explicitly authorized integrating the recovered selection as usable person
 ## 2026-12-18 — Granada: recover exact Windows candidate #79
 
 50% → 50% (5/10 accepted milestones). Prior PR head 9c4bc487e7a390009dd43fc30819edd42eddbbcb: native wallpaper readback 50343855626 PASS, Windows source UI 50343855665, packaged capture 50343855712, installed lifecycle 50343855637 and upgrade 50343855943 FAIL. Root fixes: byte-bound LF manifests under autocrlf (19 checked), one common candidate build route including actual Setup, restore historical baseline command, fixed header/footer and measured image well, measured About height without modifying canonical portraits, actual installed/portable gallery selection with six exact original hashes and unchanged saved settings. Local 389 tests, 339 PASS, 50 platform skips. Prior independent analyst material: no applicable fresh independent review located; first observed failure group has concrete root causes, no independent run claimed. Replacement exact-head Windows gate pending. Keep personal catalog distinct from official art approvals. No release authorized for new version; no physical acceptance claimed. Master receipt reconciliation pending.
+
+## 2026-12-22 — Operación Granada: Windows v0.2.1 candidate recovery
+Exact PR #79 predecessor e1a2ccfcabb618d2f5e0d2a492139b34840bd835:
+actual wallpaper readback and cross-version upgrade passed; package and Setup
+verified 19 bundled personal worlds and six originals selected without changing
+settings, but About mapping and a fixed preview-size assertion prevented release.
+Separate user-facing dialog opening from native event-settled layout QA; preserve
+real geometry checks, responsive well fit and contact controls. Release staging
+now requires 19 worlds after INSTALL and REINSTALL, six verified original bytes
+(by hash), unchanged settings, and the installed gallery screenshot digest.
+Owner requests Windows release v0.2.1 on 2026-12-22. Commercial signing and review
+are not prerequisites for this personal-use release; install proof remains required.
+Progress 50% (5/10) pending replacement exact-source hosted results; no release claim.

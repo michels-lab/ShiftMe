@@ -4,6 +4,7 @@ import hashlib
 import json
 import sys
 import tkinter as tk
+from time import monotonic, sleep
 from tkinter import ttk
 import webbrowser
 from PIL import Image,ImageDraw,ImageFont,ImageTk
@@ -225,7 +226,26 @@ class About:
         return widget
 
     def validate_layout(self):
-        self.window.update_idletasks()
+        # A mapped Tk window is a window-manager event, not an idle task.
+        # Only explicit QA calls wait for native geometry; opening the dialog
+        # must never depend on synchronous assertions about its first frame.
+        deadline=monotonic()+2.0
+        previous=None
+        widgets=(self.window,*self.required)
+        while monotonic()<deadline:
+            if self.closed or not self.window.winfo_exists():
+                raise ValueError("Acerca de: ventana cerrada antes de comprobar el diseño.")
+            self.window.update()
+            self.window.update_idletasks()
+            sample=tuple((w.winfo_ismapped(),w.winfo_rootx(),w.winfo_rooty(),
+                          w.winfo_width(),w.winfo_height()) for w in widgets)
+            ready=all(mapped and min(width,height)>1 for mapped,_,_,width,height in sample)
+            if ready and sample==previous:
+                break
+            previous=sample if ready else None
+            sleep(.015)
+        else:
+            raise ValueError("Acerca de: no se estabilizó la geometría de la ventana.")
         ox,oy=self.window.winfo_rootx(),self.window.winfo_rooty()
         width,height=self.window.winfo_width(),self.window.winfo_height()
         boxes=[]

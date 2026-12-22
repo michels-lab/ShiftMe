@@ -1,6 +1,6 @@
 {
   "schema": "michels-lab-project-progress-v1",
-  "as_of": "2026-12-18",
+  "as_of": "2026-12-22",
   "repository": "michels-lab/ShiftMe",
   "state": "measured",
   "scope": "Initial finite Windows-first ShiftMe Windows/Android synchronized stable product route",
@@ -8,9 +8,9 @@
   "verified_milestones": 5,
   "total_milestones": 10,
   "previous_progress_percent": 50,
-  "current_phase": "Windows-first: PR #79 recovery. 19/19 bundled personal collections; source and native wallpaper readback passed on prior candidate, four hosted workflows failed (checkout byte conversion, separate installer build route, UI geometry). Root fixes and expanded actual installed gallery test prepared; exact replacement HEAD QA pending.",
+  "current_phase": "Windows v0.2.1 candidate: prior exact PR #79 verified 19 installed collections and real six-original gallery selection, wallpaper readback and upgrade; About native mapping blocked package/setup. Root mapping fix, responsive preview proof and release gate for bundled worlds prepared; replacement hosted QA pending.",
   "source_merge_sha": "b9371d79cbc5f80df00733afac40a0232a81f562",
-  "candidate_source_sha": "9c4bc487e7a390009dd43fc30819edd42eddbbcb",
+  "candidate_source_sha": "e1a2ccfcabb618d2f5e0d2a492139b34840bd835",
   "owner_acceptance": false,
   "milestones": [
     {

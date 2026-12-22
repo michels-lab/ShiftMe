@@ -1500,13 +1500,7 @@ class App:
             if existing is not None and not existing.closed and existing.window.winfo_exists():
                 existing.window.lift()
                 return
-            dialog=About(self.window,on_close=self._about_closed)
-            try:
-                dialog.validate_layout()
-            except ERRORS:
-                dialog.close()
-                raise
-            self.about_dialog=dialog
+            self.about_dialog=About(self.window,on_close=self._about_closed)
         except ERRORS as exc:
             messagebox.showerror("Acerca de — no disponible",str(exc))
 

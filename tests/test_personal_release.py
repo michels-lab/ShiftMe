@@ -20,7 +20,10 @@ class PersonalReleaseTests(unittest.TestCase):
         self.build={"schema":"shiftme-setup-build-v1","source_commit":self.source,"version":__version__,
                     "official_asset_name":official_setup_name(__version__),"setup_sha256":digest,"distribution_integrity":dist}
         self.installed={"source_commit":self.source,"setup_sha256":digest,"checks":list(REQUIRED_LIFECYCLE),
-                        "distribution_integrity":{"INSTALL":dist,"REINSTALL":dist}}
+                        "distribution_integrity":{"INSTALL":dist,"REINSTALL":dist},
+                        "included_worlds":{"INSTALL":19,"REINSTALL":19},
+                        "included_world_selection":{"included_collections":19,"originals_verified":6,
+                            "settings_preserved":True,"screenshot":{"candidate_artifact_sha256":digest}}}
         self.wizard={"setup_sha256":digest,"results":[]}
         for language in ("english","spanish"):
             self.wizard["results"].extend([{"language":language,**dict.fromkeys(("full_text_match","decline_blocked","accept_enables_next","cancel_no_copy"),True)},
@@ -48,6 +51,15 @@ class PersonalReleaseTests(unittest.TestCase):
             old=record[key];record[key]=value
             with self.subTest(key=key),self.assertRaises(ValueError):self.verify()
             record[key]=old
+    def test_missing_or_incomplete_bundled_worlds_block_publication(self):
+        for row,key,value in ((self.installed["included_worlds"],"INSTALL",0),
+                              (self.installed["included_worlds"],"REINSTALL",18),
+                              (self.installed["included_world_selection"],"originals_verified",5),
+                              (self.installed["included_world_selection"],"settings_preserved",False),
+                              (self.installed["included_world_selection"]["screenshot"],"candidate_artifact_sha256","x"*64)):
+            old=row[key]; row[key]=value
+            with self.subTest(key=key),self.assertRaises(ValueError): self.verify()
+            row[key]=old
     def test_pr_or_local_invocation_cannot_publish(self):
         with patch.dict("os.environ",{"GITHUB_ACTIONS":"true","GITHUB_EVENT_NAME":"pull_request","GITHUB_REF":"refs/pull/1/merge",
                                     "GITHUB_REPOSITORY":"michels-lab/ShiftMe","GITHUB_SHA":self.source},clear=True), \
@@ -57,6 +69,6 @@ class PersonalReleaseTests(unittest.TestCase):
     def test_intent_must_preserve_notice_and_unsigned_automation_safety(self):
         original=intent();path=self.root/"intent.json"
         for key,value in (("retain_third_party_notices",False),("automatic_unsigned_install",True),
-                          ("version","0.2.1"),("unsigned_personal_use",1)):
+                          ("version","0.0.0"),("unsigned_personal_use",1)):
             path.write_text(json.dumps({**original,key:value}),encoding="utf-8")
             with self.subTest(key=key),self.assertRaises(ValueError):intent(path)
