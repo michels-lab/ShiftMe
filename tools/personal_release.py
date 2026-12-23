@@ -77,6 +77,8 @@ def validate_receipts(source,setup,build,installed,wizard,upgrade,visual):
     selection=installed.get("included_world_selection",{})
     require(selection.get("included_collections")==19 and selection.get("originals_verified")==6
             and selection.get("settings_preserved") is True
+            and selection.get("browser_read_only") is True
+            and selection.get("browser_screenshot",{}).get("candidate_artifact_sha256")==digest
             and selection.get("screenshot",{}).get("candidate_artifact_sha256")==digest,
             "Actual installed gallery selection and original-byte evidence missing")
     require(wizard["setup_sha256"]==digest,"Wizard evidence from wrong Setup")
@@ -101,7 +103,7 @@ def stage(source,out):
     upgrade=read_json("release-upgrade-evidence/upgrade-evidence.json")
     visual=read_json("installed-evidence/visual-evidence.json")
     digest=validate_receipts(source,setup,build,installed,wizard,upgrade,visual)
-    for shot in [*visual["screenshots"],installed["included_world_selection"]["screenshot"]]:
+    for shot in [*visual["screenshots"],installed["included_world_selection"]["screenshot"],installed["included_world_selection"]["browser_screenshot"]]:
         name=shot["path"]
         require(Path(name).name==name and sha(Path("installed-evidence")/name)==shot["sha256"],"Actual screenshot digest mismatch")
     out=Path(out); out.mkdir(exist_ok=False)
@@ -119,7 +121,8 @@ def stage(source,out):
     (out/"release-evidence.json").write_text(json.dumps(evidence,indent=2)+"\n",encoding="utf-8")
     (out/"release-notes.md").write_text(f"""# ShiftMe Windows v{owner['version']}
 
-Nueva versión estable de Windows para uso personal. Incluye 19 colecciones
+Nueva versión estable de Windows para uso personal. Explorador visual filtrable
+con seis fases verificadas sin modificar el perfil durante la navegación. Incluye 19 colecciones
 Living Worlds (114 imágenes originales) dentro del instalador, interfaz oscura
 renovada, estados hover, Acerca de, seis fases, fondos por horario y pantalla,
 importación/exportación de colecciones adicionales y respaldo verificado.

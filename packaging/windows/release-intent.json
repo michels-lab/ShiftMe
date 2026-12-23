@@ -1,7 +1,7 @@
 {
   "schema": "shiftme-personal-release-v1",
   "repository": "michels-lab/ShiftMe",
-  "version": "0.2.1",
+  "version": "0.2.2",
   "platform": "windows",
   "channel": "github-stable",
   "unsigned_personal_use": true,

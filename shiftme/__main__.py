@@ -45,6 +45,8 @@ from .collection_transport import inspect_selection,add_selection
 from .collection_review import ask_collections
 from .personal_worlds import included_root, receipt as included_receipt, inspect_included_one, gallery_choices
 from .visual_theme import configure as configure_theme
+from .world_browser import WorldBrowser
+from .window_geometry import initial_geometry
 from .recovery import export_collection
 from .collection_export import export_collection_lot
 from .collection_share import ask_share, shareable_themes
@@ -104,6 +106,7 @@ class App:
         self._wide=False
         self.activation=activation
         self.about_dialog=None
+        self.world_browser=None
         self.theme_editor=None
         self._archive_active=False
         self._archive_job=None
@@ -116,8 +119,7 @@ class App:
         self._backup_lane=BackupCoordinator(lambda progress:create_generation(backup_root,progress=progress))
         self.window.protocol("WM_DELETE_WINDOW",self.quit)
         self.window.title("ShiftMe")
-        self.window.geometry("1000x810")
-        self.window.minsize(650,650)
+        initial_geometry(self.window,(1000,810),(650,650))
         configure_theme(window)
         panel=ttk.Frame(window,padding=(14,10))
         panel.pack(fill="both",expand=True)
@@ -147,6 +149,8 @@ class App:
         self.gallery=ttk.Combobox(gallery,textvariable=self.theme_var,state="readonly",width=25)
         self.gallery.pack(side="left",fill="x",expand=True)
         self.gallery.bind("<<ComboboxSelected>>",self.choose_gallery_theme)
+        self.worlds_button=ttk.Button(gallery,text="Explorar",command=self.open_worlds,style="Accent.TButton")
+        self.worlds_button.pack(side="left",padx=(4,0))
         ttk.Button(gallery,text="Nueva",command=self.import_custom).pack(side="left",padx=4)
         ttk.Button(gallery,text="Duplicar",command=self.duplicate_theme).pack(side="left")
         self.health=tk.StringVar(master=window)
@@ -162,6 +166,7 @@ class App:
         window.bind("<Control-d>",lambda _:self.duplicate_theme())
         window.bind("<Control-u>",lambda _:self.updates.open())
         window.bind("<Control-g>",lambda _:self.gallery.focus_set())
+        window.bind("<Control-b>",lambda _:self.open_worlds())
         self.workspace=ttk.Frame(panel)
         self.workspace.grid(row=3,column=0,sticky="nsew")
         self.workspace.columnconfigure(0,weight=1)
@@ -396,6 +401,7 @@ class App:
             except ERRORS:
                 usage="Catálogo incluido no disponible · "+usage
         count=len(rows)
+        self.worlds_button.configure(state="normal" if count else "disabled")
         self.health.set((f"{count} incluidas · " if count else "")+usage.replace("colecciones","guardadas")+(f" · {len(damaged)} dañadas" if damaged else ""))
         self.recover_button.configure(state="normal" if damaged else "disabled")
         self.choices=gallery_choices(self.root,themes,rows)
@@ -405,6 +411,30 @@ class App:
         self.gallery.configure(values=list(self.choices))
         self.theme_var.set(next(k for k,v in self.choices.items() if v==target))
         self._last_gallery_id=target
+
+    def _world_browser_closed(self,browser):
+        if self.world_browser is browser:self.world_browser=None
+
+    def _select_world(self,filename):
+        try:
+            row=next(r for r in included_receipt(included_root()) if r["file"]==filename)
+            label=row["name"]+" · Incluida"
+            if label not in self.choices:raise ValueError("La colección ya no está disponible.")
+            self.theme_var.set(label)
+            self.choose_gallery_theme()
+        except ERRORS as exc:
+            self.status.set("No se pudo elegir la colección: "+str(exc))
+
+    def open_worlds(self):
+        if self.closing or self._archive_active or self._exit_pending or self.theme_editor is not None:return
+        if self.world_browser is not None and not self.world_browser.closed:
+            self.world_browser.window.lift()
+            return
+        try:
+            root=included_root()
+            self.world_browser=WorldBrowser(self.window,root,included_receipt(root),self._select_world,self._world_browser_closed)
+        except ERRORS as exc:
+            self.status.set("No se pudo abrir los mundos incluidos: "+str(exc))
 
     def choose_gallery_theme(self,event=None):
         chosen=self.selected_theme()
@@ -1104,6 +1134,8 @@ class App:
         self.updates.close()
         if self.about_dialog is not None:
             self.about_dialog.close()
+        if self.world_browser is not None:
+            self.world_browser.close()
         if self.theme_editor is not None:
             self.theme_editor.close()
         # Release Tcl variables/images on the GUI thread, before destroying Tk.
