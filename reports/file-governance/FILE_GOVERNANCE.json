@@ -1,8 +1,8 @@
 {
   "schema_version": 1,
   "audit_kind": "deterministic_full_tracked_tree",
-  "tracked_files_total": 331,
-  "classified_files_total": 326,
+  "tracked_files_total": 334,
+  "classified_files_total": 329,
   "docs_content_inspected": 14,
   "large_docs_skipped": 0,
   "excluded_reports": 5,
@@ -14,17 +14,17 @@
     "config": 29,
     "document": 11,
     "index": 2,
-    "source": 81,
-    "test": 60,
+    "source": 83,
+    "test": 61,
     "text_metadata": 4,
     "workflow": 8
   },
   "finding_counts": {
-    "POTENTIAL_UNLOGGED_CHANGES": 2
+    "POTENTIAL_UNLOGGED_CHANGES": 1
   },
-  "finding_total": 2,
-  "inventory_fingerprint": "a05b2288973ee31329cd4ad82587ee35bd5855cf13e71b62ac089a9200a25b67",
-  "evidence_fingerprint": "1441df9c882c6e26e296978fe6df1a4d25526ef42e1dd3b8f53141dc3fc1f660",
+  "finding_total": 1,
+  "inventory_fingerprint": "887e6fc56e97f3711d7cffaa92c9a7ab4b5256782a6a65e556181bc6997524ec",
+  "evidence_fingerprint": "fcd5ce6dee92f3d73ea585f2eca612cafbf0e99f210ac3306e70880d94dc7d66",
   "files": [
     {
       "path": ".gitattributes",
@@ -171,7 +171,7 @@
       "role": "config",
       "purpose": "machine-readable configuration",
       "certainty": "rule",
-      "blob": "0fff566389b6183da1fe88ac2140a9f2f802411d"
+      "blob": "4103f0c40b035b432326caf39bc0de0aaae2b642"
     },
     {
       "path": ".michelslab/project.yml",
@@ -220,14 +220,14 @@
       "role": "bitacora",
       "purpose": "technical/audit change history",
       "certainty": "rule",
-      "blob": "657858f40a5aaaea84560b7fabc8565dd447d972"
+      "blob": "fe93e43df7c3cad1d154c9492f4b381030e94203"
     },
     {
       "path": "README.md",
       "role": "index",
       "purpose": "navigation/onboarding",
       "certainty": "rule",
-      "blob": "65fa5508f395e77d9caaa0014626ae60eb8c7d46"
+      "blob": "3af2f0d8dabb594f5276c90ab79c147da704cc6d"
     },
     {
       "path": "artwork-source/arctic-aurora/personal-preview-2026-12-18/dawn.png",
@@ -1263,7 +1263,7 @@
       "role": "document",
       "purpose": "manual/decision/report/historical note",
       "certainty": "inferred",
-      "blob": "22ad52493b5e75ea21e5892f2a5386a5fd161694"
+      "blob": "c0d8e6d60b5d6b527696a482e450180dd708b73d"
     },
     {
       "path": "docs/WINDOWS_PACKAGING.md",
@@ -1312,7 +1312,7 @@
       "role": "config",
       "purpose": "machine-readable configuration",
       "certainty": "rule",
-      "blob": "f08f8ae6d7e8a44b16077239c1e69a10ba51488c"
+      "blob": "7905a9c73add235c5aa205e8fda0665a451b9687"
     },
     {
       "path": "packaging/windows/requirements-build.txt",
@@ -1333,14 +1333,14 @@
       "role": "source",
       "purpose": "code/test implementation",
       "certainty": "rule",
-      "blob": "5b01988ed20c7bfa1aefc33d8cf4e537179d7d13"
+      "blob": "17b6f15e7cd06d6bd6a223217572d8fcb9ef7a89"
     },
     {
       "path": "shiftme/__main__.py",
       "role": "source",
       "purpose": "code/test implementation",
       "certainty": "rule",
-      "blob": "5889f3d633478db399dadf2b82063e773877ef3a"
+      "blob": "bf9a186d70ed76ae5a7d984bd7e72fc9573eff49"
     },
     {
       "path": "shiftme/about.py",
@@ -1637,6 +1637,13 @@
       "blob": "af67ba3b92ce73a28fe92cabf886e393d10ea338"
     },
     {
+      "path": "shiftme/window_geometry.py",
+      "role": "source",
+      "purpose": "code/test implementation",
+      "certainty": "rule",
+      "blob": "6882ebb79a397d499f16a4b0ba345173fafd68c0"
+    },
+    {
       "path": "shiftme/windows.py",
       "role": "source",
       "purpose": "code/test implementation",
@@ -1649,6 +1656,13 @@
       "purpose": "code/test implementation",
       "certainty": "rule",
       "blob": "d0243a443991810bdafb2f200d5cce1d6c1b9804"
+    },
+    {
+      "path": "shiftme/world_browser.py",
+      "role": "source",
+      "purpose": "code/test implementation",
+      "certainty": "rule",
+      "blob": "f6ccda2bbcda164730abacf99eb0ee85951557c9"
     },
     {
       "path": "tests/test_about.py",
@@ -1872,14 +1886,14 @@
       "role": "test",
       "purpose": "code/test implementation",
       "certainty": "rule",
-      "blob": "d24cc2dd2ef302fd8c8019e3e2a42f8f074d1139"
+      "blob": "23bb7daad9e9a7641c0a679636e77218a4df5c01"
     },
     {
       "path": "tests/test_personal_worlds.py",
       "role": "test",
       "purpose": "code/test implementation",
       "certainty": "rule",
-      "blob": "7f99ff30a2fb90054746cb71da05bd86a8fd65d8"
+      "blob": "9e7a7df455267ccdd5ac859197f624383004c054"
     },
     {
       "path": "tests/test_phase_preview.py",
@@ -2013,6 +2027,13 @@
       "purpose": "code/test implementation",
       "certainty": "rule",
       "blob": "59732a68621b93d71d585f403cf828cd8e361949"
+    },
+    {
+      "path": "tests/test_window_geometry.py",
+      "role": "test",
+      "purpose": "code/test implementation",
+      "certainty": "rule",
+      "blob": "577d26b899ea6fa0da4d5114d1d8818fe170ba3c"
     },
     {
       "path": "tests/test_windows_candidate_bundle.py",
@@ -2180,7 +2201,7 @@
       "role": "source",
       "purpose": "code/test implementation",
       "certainty": "rule",
-      "blob": "2afaadfde175431dfd7b4927040154e69d27cea2"
+      "blob": "f58da595aad77e1f655cfbc602c3972f12348eeb"
     },
     {
       "path": "tools/personal_worlds_bundle.py",
@@ -2257,7 +2278,7 @@
       "role": "source",
       "purpose": "code/test implementation",
       "certainty": "rule",
-      "blob": "e2069637b7f316482f7fec18ba553d49d10d0862"
+      "blob": "8a6d6be29c78a0600f70ade3aac649261802d239"
     },
     {
       "path": "tools/windows_packaged_startup.py",
@@ -2311,20 +2332,11 @@
   ],
   "findings": [
     {
-      "id": "5f8ed5238a9a6712",
-      "code": "POTENTIAL_UNLOGGED_CHANGES",
-      "severity": "review",
-      "path": "PROJECT_LOG.md",
-      "observation": "10 implementation/config paths changed since this log's last commit; examples: packaging/windows/ShiftMe.iss, tests/test_installed_inventory.py, tests/test_personal_release.py, tests/test_setup_source.py, tools/build_windows_setup.py, tools/installed_inventory.py",
-      "recommendation": "Inspect diffs and reconcile only meaningful decisions/results in the canonical log",
-      "state": "REVIEW_REQUIRED"
-    },
-    {
-      "id": "f23c5f2f7c5d4e52",
+      "id": "b5b7bad90b808055",
       "code": "POTENTIAL_UNLOGGED_CHANGES",
       "severity": "review",
       "path": "docs/INFRASTRUCTURE_AUDIT.md",
-      "observation": "167 implementation/config paths changed since this log's last commit; examples: .gitattributes, .github/workflows/ci.yml, .github/workflows/living-worlds-intake-readback.yml, .github/workflows/windows-approved-setup.yml, .github/workflows/windows-cross-version-upgrade.yml, .github/workflows/windows-native-runtime.yml",
+      "observation": "170 implementation/config paths changed since this log's last commit; examples: .gitattributes, .github/workflows/ci.yml, .github/workflows/living-worlds-intake-readback.yml, .github/workflows/windows-approved-setup.yml, .github/workflows/windows-cross-version-upgrade.yml, .github/workflows/windows-native-runtime.yml",
       "recommendation": "Inspect diffs and reconcile only meaningful decisions/results in the canonical log",
       "state": "REVIEW_REQUIRED"
     }
