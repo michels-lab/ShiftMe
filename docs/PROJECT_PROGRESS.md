@@ -241,3 +241,10 @@ Setup installation/reinstallation verified all 19 collections, actual launch
 and bilingual wizard passed; signed handoff failed obsolete 250 MiB metadata
 ceiling. Common 512 MiB bounded transport/build/stage limit, boundary tests;
 replacement CI pending. Progress remains 50% (5/10).
+
+## 2026-12-22 — v0.2.1 published; v0.2.2 visual browser
+50% (5/10). Exact v0.2.1 main 5c849dd1117fd0d38a9212b0cec313cb675933b8
+all six workflows passed; public release verified 51183294041/158090281827.
+Next candidate: installed-world searchable six-phase read-only browser,
+explicit selection, cancellation fencing, work-area placement, real packaged
+and installed capture before selection; exact hosted candidate QA pending.

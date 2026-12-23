@@ -170,3 +170,12 @@ collections can still be imported separately. The refreshed dark design uses
 responsive previews, hover states and the studio's canonical About identity.
 Version 0.2.1 is a release candidate until the exact hosted installer and
 release checks pass. The earlier Windows v0.2.0 remains published.
+
+### Windows v0.2.2 candidate — explore included worlds
+Open **Explorar** (Ctrl+B) beside the collection selector. Filter names, inspect
+the six original phase thumbnails and dimensions, and choose a verified world.
+Browsing does not write profile data, change the wallpaper, or activate scheduling.
+Cancel and stale selection results never activate a world. Choosing a world uses
+the existing exact original-byte, deduplicated preparation transaction.
+Initial window placement respects the primary usable desktop work area.
+v0.2.1 was published and publicly read back on 2026-12-22.

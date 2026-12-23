@@ -109,6 +109,47 @@ class PersonalWorldsTests(unittest.TestCase):
             if app is not None: close_app(app)
             else: win.destroy()
 
+    @unittest.skipUnless(os.environ.get("SHIFTME_UI_SMOKE") == "1", "Requires real Tk display")
+    def test_visual_browser_filters_reviews_and_only_writes_on_confirmation(self):
+        import tkinter as tk
+        import time
+        from unittest.mock import patch
+        from shiftme.__main__ import App
+        from ui_wait import preview as wait_preview, close as close_app
+        build(self.repo,self.output)
+        root=Path(self.tmp.name)/"browser-profile"
+        root.mkdir()
+        win=tk.Tk();app=None
+        def ready(browser):
+            end=time.monotonic()+15
+            while browser.ready is None and time.monotonic()<end:
+                win.update(); time.sleep(.02)
+            self.assertIsNotNone(browser.ready)
+        try:
+            with patch("shiftme.__main__.included_root",return_value=self.output),patch("shiftme.personal_worlds.included_root",return_value=self.output):
+                app=App(win,root,adapter=lambda _:self.fail("Browsing changes wallpaper"),start_timer=False)
+                before=load_settings(root)
+                app.open_worlds();browser=app.world_browser
+                app.open_worlds();self.assertIs(app.world_browser,browser)
+                ready(browser)
+                self.assertEqual(len(browser.photos),6)
+                browser.query.set("no such world");win.update()
+                self.assertIsNone(browser.ready)
+                self.assertEqual(str(browser.confirm_button["state"]),"disabled")
+                browser.query.set("WORLD");ready(browser)
+                self.assertFalse((root/"themes").exists())
+                self.assertEqual(load_settings(root),before)
+                browser.close();self.assertIsNone(app.world_browser)
+                self.assertFalse((root/"themes").exists())
+                app.open_worlds();browser=app.world_browser;ready(browser)
+                browser.confirm();wait_preview(app)
+                self.assertIsNone(app.world_browser)
+                self.assertEqual(originals(root,app.selected_theme()),("Test World",self.images))
+                self.assertEqual(load_settings(root),before)
+        finally:
+            if app is not None:close_app(app)
+            else:win.destroy()
+
     def test_package_tampering_extra_file_and_wrong_receipt_fail_closed(self):
         build(self.repo, self.output)
         bundle = Path(self.tmp.name) / "dist"

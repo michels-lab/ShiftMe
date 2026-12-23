@@ -301,3 +301,17 @@ signed handoff metadata: the 250 MiB cap predated the included artwork
 bounded common ceiling to 512 MiB, fail early at build and release stage,
 verify >250 MiB and exact boundary metadata, preserve hashing, deadlines,
 origin checks and disabled unapproved signing. Exact replacement CI pending.
+
+## 2026-12-22 — v0.2.1 exact release and next Windows Granada
+PR #79 merged at 5c849dd1117fd0d38a9212b0cec313cb675933b8, all five
+candidate gates passed, all six main workflows passed. Public release
+v0.2.1 verified by 51183294041 job 158090281827; Setup 335625971 bytes,
+SHA-256 7a0875fe997ba5d8ea4e04689bf17992109e2de4482547d1e9fb3399c937fd4c.
+Master progress receipt #294 integrated 1e0c84b4b4f4ac85a699443840bf39c8f2407c67.
+Next owner-authorized v0.2.2 candidate: read-only visual included-world browser
+with search, six verified phase thumbnails and explicit choice; background
+one-at-a-time cancellation and stale-result fencing; existing selection
+transaction reused. Real packaged/installed browser capture before selection,
+profile nonmutation proof and source-bound screenshot required for release.
+Initial client geometry fits usable work area. 50% (5/10), no new milestone,
+no physical owner acceptance claimed. Exact replacement gates pending.

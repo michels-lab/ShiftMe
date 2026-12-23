@@ -23,7 +23,7 @@ class PersonalReleaseTests(unittest.TestCase):
                         "distribution_integrity":{"INSTALL":dist,"REINSTALL":dist},
                         "included_worlds":{"INSTALL":19,"REINSTALL":19},
                         "included_world_selection":{"included_collections":19,"originals_verified":6,
-                            "settings_preserved":True,"screenshot":{"candidate_artifact_sha256":digest}}}
+                            "settings_preserved":True,"browser_read_only":True,"browser_screenshot":{"candidate_artifact_sha256":digest},"screenshot":{"candidate_artifact_sha256":digest}}}
         self.wizard={"setup_sha256":digest,"results":[]}
         for language in ("english","spanish"):
             self.wizard["results"].extend([{"language":language,**dict.fromkeys(("full_text_match","decline_blocked","accept_enables_next","cancel_no_copy"),True)},
@@ -56,6 +56,7 @@ class PersonalReleaseTests(unittest.TestCase):
                               (self.installed["included_worlds"],"REINSTALL",18),
                               (self.installed["included_world_selection"],"originals_verified",5),
                               (self.installed["included_world_selection"],"settings_preserved",False),
+                              (self.installed["included_world_selection"],"browser_read_only",False),
                               (self.installed["included_world_selection"]["screenshot"],"candidate_artifact_sha256","x"*64)):
             old=row[key]; row[key]=value
             with self.subTest(key=key),self.assertRaises(ValueError): self.verify()

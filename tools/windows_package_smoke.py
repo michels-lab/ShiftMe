@@ -149,11 +149,20 @@ def exercise_included_world(exe,profile,out,artifact_digest):
             raise RuntimeError("Cannot place included-world gallery")
         activate(home)
         time.sleep(.8)
-        key(0x47,0x11)  # Ctrl+G: focus the user-facing gallery selector
-        key(0x28)       # Down: open the native combination selector
-        key(0x24)       # Home: built-in Horizon
-        key(0x28)       # Down: first of the installed personal collections
-        key(0x0D)       # Enter: ordinary gallery selection
+        key(0x42,0x11)  # Ctrl+B: visual browser
+        browser=wait_window(process,"Mundos incluidos",15)
+        activate(browser)
+        deadline=time.monotonic()+45
+        browser_shot=None
+        while time.monotonic()<deadline and find_window(process.pid,"Mundos incluidos"):
+            # Browse without saving, even while the six original hashes are checked.
+            if load_settings(root)!=before or any(t.id!="horizon" for t in library_health(root)[0]):
+                raise RuntimeError("Read-only world browsing modified the profile")
+            time.sleep(1)
+            browser_shot=capture(browser,out,"world-browser","wide",artifact_digest)
+            key(0x0D,0x11) # Ctrl+Enter: only a verified world can be chosen
+        if browser_shot is None or find_window(process.pid,"Mundos incluidos"):
+            raise RuntimeError("Verified world browser did not confirm")
         end=time.monotonic()+100
         ident=None
         while time.monotonic()<end:
@@ -179,7 +188,7 @@ def exercise_included_world(exe,profile,out,artifact_digest):
         if not user.PostMessageW(home,0x0010,0,0) or process.wait(timeout=90)!=0:
             raise RuntimeError("Included-world gallery did not exit cleanly")
         print("INCLUDED_WORLD_SELECTION_PASS",name,len(images),flush=True)
-        return {"included_collections":len(rows),"name":name,"originals_verified":len(images),"settings_preserved":True,"screenshot":shot}
+        return {"included_collections":len(rows),"name":name,"originals_verified":len(images),"settings_preserved":True,"browser_read_only":True,"browser_screenshot":browser_shot,"screenshot":shot}
     finally:
         if process.poll() is None:
             process.kill(); process.wait(timeout=10)
