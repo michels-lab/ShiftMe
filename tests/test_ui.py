@@ -179,11 +179,47 @@ class UISmoke(unittest.TestCase):
                     win.geometry(geometry)
                     win.update()
                     wait_preview(app)
-                    for widget in (app.gallery,app.preview,app.recover_button,app.backup_label,app.status_label):
+                    for widget in (app.gallery,app.preview,app.page_buttons["library"],app.backup_label,app.status_label):
                         self.assertTrue(widget.winfo_ismapped(),str(widget))
                         self.assertGreater(widget.winfo_height(),1)
                         self.assertLessEqual(widget.winfo_rooty()+widget.winfo_height(),win.winfo_rooty()+win.winfo_height())
                         self.assertLessEqual(widget.winfo_rootx()+widget.winfo_width(),win.winfo_rootx()+win.winfo_width())
+            finally:
+                if app is not None: close_app(app)
+                else: win.destroy()
+                del app,win
+                gc.collect()
+
+    def test_library_navigation_preserves_staged_schedule_and_selection(self):
+        import tkinter as tk
+        from shiftme.__main__ import App
+        with tempfile.TemporaryDirectory() as tmp:
+            root=Path(tmp); win=tk.Tk(); app=None
+            try:
+                app=App(win,root,adapter=lambda _:self.fail("Navigation applied a wallpaper"),start_timer=False)
+                for geometry in ("680x720","840x740"):
+                    win.geometry(geometry); win.update(); wait_preview(app)
+                    app.timevars[1].set("invalid")
+                    self.assertEqual(app.edit_state.get(),"Revisa horario")
+                    app.timevars[1].set("06:25")
+                    self.assertEqual(app.edit_state.get(),"Sin guardar")
+                    app.select_phase("dawn")
+                    before=app.settings
+                    app.page_buttons["library"].invoke(); win.update()
+                    self.assertEqual(app.page,"library")
+                    self.assertTrue(app.page_buttons["library"].instate(["selected"]))
+                    self.assertFalse(app.preview.winfo_ismapped())
+                    for button in app.library_actions.values():
+                        self.assertTrue(button.winfo_ismapped(),button.cget("text"))
+                        self.assertLessEqual(button.winfo_rootx()+button.winfo_width(),win.winfo_rootx()+win.winfo_width())
+                        self.assertLessEqual(button.winfo_rooty()+button.winfo_height(),win.winfo_rooty()+win.winfo_height())
+                    app.page_buttons["home"].invoke(); win.update(); wait_preview(app)
+                    self.assertEqual(app.page,"home")
+                    self.assertEqual(app.timevars[1].get(),"06:25")
+                    self.assertTrue(app.phase_buttons["dawn"].instate(["selected"]))
+                    self.assertEqual(app.settings,before)
+                    self.assertFalse((root/"settings.json").exists())
+                    self.assertGreaterEqual(app.preview_host.winfo_height(),120)
             finally:
                 if app is not None: close_app(app)
                 else: win.destroy()
@@ -208,7 +244,7 @@ class UISmoke(unittest.TestCase):
                     self.assertEqual(app._wide,wide)
                     # The user's status, About and phase controls are always
                     # visible, and the decoded preview fits its allocated well.
-                    for widget in (app.preview,app.status_label,app.backup_label,app.about_button,*app.phase_buttons.values(),app.recover_button,app.gallery):
+                    for widget in (app.preview,app.status_label,app.backup_label,app.about_button,*app.phase_buttons.values(),app.page_buttons["library"],app.gallery,app.apply_preview_button,*app.action_buttons):
                         self.assertTrue(widget.winfo_ismapped(),str(widget))
                         self.assertLessEqual(widget.winfo_rootx()+widget.winfo_width(),win.winfo_rootx()+win.winfo_width(),str(widget))
                         self.assertLessEqual(widget.winfo_rooty()+widget.winfo_height(),win.winfo_rooty()+win.winfo_height(),str(widget))
@@ -515,6 +551,7 @@ class UISmoke(unittest.TestCase):
                 export_library(root,state,archive)
                 app=App(win,root,adapter=lambda _:self.fail("Unexpected apply"),start_timer=False)
                 win.update()
+                app.show_page("library"); win.update()
                 self.assertTrue(app.verify_backup_button.winfo_ismapped())
                 with patch("shiftme.__main__.filedialog.askopenfilename",return_value=str(archive)), patch("shiftme.__main__.messagebox.showinfo") as info:
                     app.verify_portable_backup()
@@ -545,6 +582,7 @@ class UISmoke(unittest.TestCase):
             try:
                 app=App(win,root,adapter=lambda _:self.fail("Diagnostic must not apply"),start_timer=False)
                 win.geometry("680x720"); win.update()
+                app.show_page("library"); win.update()
                 self.assertTrue(app.diagnostics_button.winfo_ismapped())
                 self.assertLessEqual(app.diagnostics_button.winfo_rootx()+app.diagnostics_button.winfo_width(),win.winfo_rootx()+win.winfo_width())
                 out=Path(tmp)/"diagnostic.json"

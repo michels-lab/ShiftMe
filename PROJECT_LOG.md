@@ -315,3 +315,14 @@ transaction reused. Real packaged/installed browser capture before selection,
 profile nonmutation proof and source-bound screenshot required for release.
 Initial client geometry fits usable work area. 50% (5/10), no new milestone,
 no physical owner acceptance claimed. Exact replacement gates pending.
+
+
+## 2026-12-24 — Dashboard and library workflow
+Baseline: v0.2.2 public installer, verified release source d20a76cf3c9c140bbf02270f0837965c4323f374.
+Separate Ambiente and Biblioteca y respaldos navigation; preview-specific apply action;
+staged/invalid schedule status; grouped collection, backup and maintenance actions;
+shared visual tokens, selected navigation and keyboard paths. Existing six-image original
+collection and profile operations unchanged. New Windows UI regression exercises both
+viewports, page bounds, navigation without persistence and retained edits. Packaged capture
+adds library at both viewport sizes. Exact Windows CI and rendered review pending;
+no new release intent, no milestone increment.

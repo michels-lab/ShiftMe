@@ -370,6 +370,18 @@ def main():
                     raise RuntimeError("Cannot resize packaged window")
                 time.sleep(1)
                 evidence["screenshots"].append(capture(home,out,"home",viewport,artifact_digest))
+                activate(home)
+                keyboard=user.keybd_event
+                keyboard.argtypes=(wintypes.BYTE,wintypes.BYTE,wintypes.DWORD,ctypes.c_size_t)
+                keyboard.restype=None
+                keyboard(0x11,0,0,0); keyboard(0x32,0,0,0)
+                keyboard(0x32,0,2,0); keyboard(0x11,0,2,0)
+                time.sleep(.5)
+                library_shot=capture(home,out,"library",viewport,artifact_digest)
+                evidence["screenshots"].append(library_shot)
+                keyboard(0x11,0,0,0); keyboard(0x31,0,0,0)
+                keyboard(0x31,0,2,0); keyboard(0x11,0,2,0)
+                time.sleep(.5)
                 dialog=open_about(process,home)
                 evidence["screenshots"].append(capture(dialog,out,"about",viewport,artifact_digest))
                 if viewport=="compact":

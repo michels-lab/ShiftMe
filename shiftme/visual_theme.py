@@ -37,15 +37,24 @@ def configure(window):
     style.configure("Card.TLabel", background=CARD)
     style.configure("CardMuted.TLabel", background=CARD, foreground=MUTED)
     style.configure("CardTitle.TLabel", background=CARD, foreground=TEXT,
-                    font=("Segoe UI", 11, "bold"))
+                    font=("Segoe UI", 13, "bold"))
+    style.configure("PhaseTitle.TLabel", background=CARD, foreground=ACCENT,
+                    font=("Segoe UI", 10, "bold"))
+    style.configure("Nav.TButton", background=BG, foreground=MUTED,
+                    font=("Segoe UI", 11, "bold"), padding=(13, 7))
+    style.map("Nav.TButton", background=[("pressed", PRESSED), ("active", HOVER),
+                    ("selected", SURFACE), ("focus", HOVER)],
+              foreground=[("selected", ACCENT), ("active", ACCENT), ("focus", ACCENT)],
+              bordercolor=[("selected", ACCENT), ("active", ACCENT), ("focus", ACCENT)])
+    style.configure("Library.TButton", padding=(12, 8), anchor="w")
     style.configure("Preview.TLabel", background=PANEL, foreground=MUTED, anchor="center")
-    style.configure("TButton", background=SURFACE, foreground=TEXT, padding=(8, 5),
+    style.configure("TButton", background=SURFACE, foreground=TEXT, padding=(10, 6),
                     borderwidth=1, relief="flat", anchor="center")
     style.map("TButton", background=[("disabled", PANEL), ("pressed", PRESSED),
               ("active", HOVER), ("focus", HOVER)],
               foreground=[("disabled", DISABLED), ("active", ACCENT), ("focus", ACCENT)],
               bordercolor=[("disabled", BORDER), ("active", ACCENT), ("focus", ACCENT)])
-    style.configure("Accent.TButton", background="#1c4556", foreground=ACCENT,
+    style.configure("Accent.TButton", background="#21495a", foreground=ACCENT,
                     font=("Segoe UI", 10, "bold"))
     style.map("Accent.TButton", background=[("disabled", PANEL), ("pressed", "#2f6376"),
               ("active", "#2b546d"), ("focus", "#2b546d")],
