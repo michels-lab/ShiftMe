@@ -1,10 +1,11 @@
 """Michel's Lab visual tokens, adapted from Michel's Life desktop frontend.
 
 Reference: michel-s-life eaaaa6307d334372debce73386ae53825be04283,
-src/MichelsLife/frontend/index.html (palette and interactive states only).
+src/MichelsLife/frontend/index.html (palette, card geometry, tabs and interactive states).
 Native Tk controls retain keyboard navigation and platform accessibility.
 """
 from tkinter import ttk
+from PIL import Image, ImageDraw, ImageTk
 
 BG = "#070914"
 PANEL = "#11182b"
@@ -20,6 +21,58 @@ HOVER = "#243b55"
 PRESSED = "#1b3049"
 DISABLED = "#8997b3"
 FONT = ("Segoe UI", 10)
+
+
+def rounded_skin(fill,outline,radius,*,outer=None):
+    """Small antialiased nine-slice skin; no wallpaper or packaged asset changes."""
+    n=2*radius+5
+    scale=3
+    image=Image.new("RGBA",(n*scale,n*scale),outer or (0,0,0,0))
+    draw=ImageDraw.Draw(image)
+    draw.rounded_rectangle((scale,scale,(n-1)*scale-1,(n-1)*scale-1),
+                           radius=radius*scale,fill=fill,outline=outline,width=scale)
+    return image.resize((n,n),Image.Resampling.LANCZOS)
+
+
+def install_rounded_elements(window,style):
+    """Render Michel's Life-inspired card/button shapes without replacing ttk widgets.
+
+    Nine-slice image borders preserve the native ttk control's text, keyboard,
+    focus, disabled state and command behavior at every window size.
+    """
+    images=[]
+    def picture(fill,outline,radius,outer=None):
+        photo=ImageTk.PhotoImage(rounded_skin(fill,outline,radius,outer=outer),master=window)
+        images.append(photo)
+        return photo
+
+    card=picture(CARD,BORDER,12,BG)
+    style.element_create("ShiftCard.border","image",card,border=13,padding=1,sticky="nsew")
+    style.layout("Card.TFrame",[("ShiftCard.border",{"sticky":"nsew"})])
+
+    def button_skin(name,default,*,radius=7,selected=None,accent=False):
+        base=picture(*default,radius)
+        disabled=picture(PANEL,BORDER,radius)
+        pressed=picture(PRESSED,ACCENT,radius)
+        hover=picture("#2b546d" if accent else HOVER,ACCENT,radius)
+        states=[("disabled",disabled),("pressed",pressed),("active",hover),("focus",hover)]
+        if selected:
+            states.append(("selected",picture(*selected,radius)))
+        element=name+".border"
+        style.element_create(element,"image",base,*states,border=radius+1,padding=1,sticky="nsew")
+        layout=[(element,{"sticky":"nsew","children":[
+            ("Button.padding",{"sticky":"nsew","children":[("Button.label",{"sticky":"nsew"})]})]})]
+        return layout
+
+    common=button_skin("ShiftButton",(SURFACE,BORDER))
+    for name in ("TButton","Library.TButton","Compact.TButton","Monitor.TButton"):
+        style.layout(name,common)
+    style.layout("Accent.TButton",button_skin("ShiftAccent",("#21495a","#4c99ab"),accent=True))
+    style.layout("Phase.TButton",button_skin("ShiftPhase",(SURFACE,BORDER),selected=("#293952",ACCENT)))
+    style.layout("Nav.TButton",button_skin("ShiftNav",(PANEL,BORDER),radius=10,selected=("#23334e",ACCENT)))
+    # Tk's image-backed elements do not own Python references to PhotoImage.
+    # Keep them on the UI root and release them on the UI thread at shutdown.
+    window._shiftme_theme_images=images
 
 
 def configure(window):
@@ -88,6 +141,7 @@ def configure(window):
                      "selectBackground": HOVER, "selectForeground": ACCENT,
                      "font": FONT}.items():
         window.option_add("*TCombobox*Listbox." + key, val)
+    install_rounded_elements(window,style)
     return style
 
 

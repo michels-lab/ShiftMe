@@ -403,6 +403,7 @@ class App:
                 self.backup_after_change()
             suffix=" Una aplicación ya iniciada puede terminar." if self._apply_job.busy and self._apply_job.gate.started else ""
             self.status.set("Automatización pausada."+suffix)
+            self.update_edit_state()
         except ERRORS as exc:
             self.status.set("Pausado en esta sesión; no se guardó: "+str(exc))
 
@@ -1229,6 +1230,7 @@ class App:
         self.photo=None
         self.product_header.configure(image="")
         self._product_icon=None
+        self.window._shiftme_theme_images.clear()
         for variable,token in self._edit_traces:
             variable.trace_remove("write",token)
         self._edit_traces.clear()

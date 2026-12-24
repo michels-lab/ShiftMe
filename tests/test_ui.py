@@ -239,6 +239,9 @@ class UISmoke(unittest.TestCase):
                 self.assertEqual(style.lookup("TButton","background"),SURFACE)
                 self.assertEqual(style.lookup("TButton","background",("active",)),HOVER)
                 self.assertEqual(style.lookup("TButton","foreground",("active",)),ACCENT)
+                self.assertEqual(style.layout("Card.TFrame")[0][0],"ShiftCard.border")
+                self.assertEqual(style.layout("Nav.TButton")[0][0],"ShiftNav.border")
+                self.assertEqual(style.layout("Accent.TButton")[0][0],"ShiftAccent.border")
                 for geometry,wide in (("840x740",True),("680x720",False)):
                     win.geometry(geometry); win.update(); wait_preview(app); win.update()
                     self.assertEqual(app._wide,wide)
