@@ -118,7 +118,7 @@ jobs:
         shell: pwsh
         run: ./tools/windows_installed_smoke.ps1 -Setup dist/setup/ShiftMe-Setup.exe -Manifest dist/setup/setup-build.json -Evidence installed-evidence
       - name: Verify actual installed Home and About at two viewport sizes
-        run: python tools/visual_release_gate.py --manifest installed-evidence/visual-evidence.json --source-sha $env:CANDIDATE_SHA --platforms desktop --surfaces home,about --capture-only
+        run: python tools/visual_release_gate.py --manifest installed-evidence/visual-evidence.json --source-sha $env:CANDIDATE_SHA --platforms desktop --surfaces home,about,library --capture-only
       - name: Check actual localized installer wizard
         run: python -m tools.windows_setup_wizard --setup dist/setup/ShiftMe-Setup.exe --out wizard-evidence
       - name: Real disposable Authenticode signed handoff

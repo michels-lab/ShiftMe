@@ -172,10 +172,20 @@ Version 0.2.1 is a release candidate until the exact hosted installer and
 release checks pass. The earlier Windows v0.2.0 remains published.
 
 ### Windows v0.2.2 candidate — explore included worlds
-Open **Explorar** (Ctrl+B) beside the collection selector. Filter names, inspect
+Open **Explorar mundos** (Ctrl+B) beside the collection selector. Filter names, inspect
 the six original phase thumbnails and dimensions, and choose a verified world.
 Browsing does not write profile data, change the wallpaper, or activate scheduling.
 Cancel and stale selection results never activate a world. Choosing a world uses
 the existing exact original-byte, deduplicated preparation transaction.
 Initial window placement respects the primary usable desktop work area.
 v0.2.1 was published and publicly read back on 2026-12-22.
+
+
+### Dashboard navigation
+**Ambiente** (Ctrl+1) is the everyday workspace: choose an included or personal world,
+preview any of its six phases, apply the preview independently, or save and apply
+the schedule. The schedule displays unsaved or invalid edits without writing them.
+**Biblioteca y respaldos** (Ctrl+2) groups personal collection creation/extra imports,
+sharing, complete or selected backups, verification and maintenance. Switching pages
+preserves unsaved settings and does not apply a wallpaper. Ctrl+G returns to the
+collection selector. Built-in collections remain bundled with the installer.

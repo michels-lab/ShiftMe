@@ -137,41 +137,56 @@ class App:
         self.hide_button.pack(side="right",padx=(0,5))
         self.prepared_update=None
         self.updates=UpdateUI(window,header,self.root,install=self.install_update)
-        self.status=tk.StringVar(value=("Horario anterior migrado a seis fases; automatización pausada. Revisa y guarda los horarios." if self._schedule_migration else "Seis imágenes por colección. Cambio automático opcional."))
+        self.status=tk.StringVar(value=("Horario anterior migrado a seis fases; automatización pausada. Revisa y guarda los horarios." if self._schedule_migration else "Elige un ambiente y guarda los cambios cuando esté listo."))
         self.live=tk.StringVar()
-        ttk.Label(panel,textvariable=self.live,style="Muted.TLabel").grid(row=1,column=0,sticky="ew",pady=(2,8))
-        gallery_card=ttk.Frame(panel,style="Card.TFrame",padding=(10,6))
-        gallery_card.grid(row=2,column=0,sticky="ew",pady=(0,8))
+        # One navigation model, with shared status and persistent identity.
+        self.navigation=ttk.Frame(panel)
+        self.navigation.grid(row=1,column=0,sticky="ew",pady=(10,6))
+        self.page_buttons={}
+        for key,title in (("home","Ambiente"),("library","Biblioteca y respaldos")):
+            button=ttk.Button(self.navigation,text=title,style="Nav.TButton",
+                              command=lambda page=key:self.show_page(page))
+            button.pack(side="left",padx=(0,6))
+            self.page_buttons[key]=button
+        self.live_label=ttk.Label(panel,textvariable=self.live,style="Muted.TLabel")
+        self.live_label.grid(row=2,column=0,sticky="ew",pady=(0,9))
+        self.pages=ttk.Frame(panel)
+        self.pages.grid(row=3,column=0,sticky="nsew")
+        self.pages.columnconfigure(0,weight=1)
+        self.pages.rowconfigure(0,weight=1)
+        self.home_page=ttk.Frame(self.pages)
+        self.home_page.columnconfigure(0,weight=1)
+        self.home_page.rowconfigure(1,weight=1)
+        self.library_page=ttk.Frame(self.pages)
+        self.library_page.columnconfigure(0,weight=1)
+        self.library_page.columnconfigure(1,weight=1)
+        gallery_card=ttk.Frame(self.home_page,style="Card.TFrame",padding=(14,10))
+        gallery_card.grid(row=0,column=0,sticky="ew",pady=(0,10))
         gallery=ttk.Frame(gallery_card,style="Surface.TFrame")
         gallery.pack(fill="x")
-        ttk.Label(gallery,text="Colección",style="CardTitle.TLabel").pack(side="left",padx=(0,10))
+        ttk.Label(gallery,text="Tu ambiente",style="CardTitle.TLabel").pack(side="left",padx=(0,12))
         self.theme_var=tk.StringVar()
-        self.gallery=ttk.Combobox(gallery,textvariable=self.theme_var,state="readonly",width=25)
+        self.gallery=ttk.Combobox(gallery,textvariable=self.theme_var,state="readonly",width=20)
         self.gallery.pack(side="left",fill="x",expand=True)
         self.gallery.bind("<<ComboboxSelected>>",self.choose_gallery_theme)
-        self.worlds_button=ttk.Button(gallery,text="Explorar",command=self.open_worlds,style="Accent.TButton")
-        self.worlds_button.pack(side="left",padx=(4,0))
-        ttk.Button(gallery,text="Nueva",command=self.import_custom).pack(side="left",padx=4)
-        ttk.Button(gallery,text="Duplicar",command=self.duplicate_theme).pack(side="left")
+        self.worlds_button=ttk.Button(gallery,text="Explorar mundos",command=self.open_worlds,style="Accent.TButton")
+        self.worlds_button.pack(side="left",padx=(10,0))
         self.health=tk.StringVar(master=window)
-        healthrow=ttk.Frame(gallery_card,style="Surface.TFrame")
-        healthrow.pack(fill="x",pady=(4,0))
-        ttk.Label(healthrow,textvariable=self.health,style="CardMuted.TLabel",font=("Segoe UI",9)).pack(side="left")
-        self.recover_button=ttk.Button(healthrow,text="Recuperar copia",command=self.recover_theme,state="disabled",style="Compact.TButton")
-        self.recover_button.pack(side="right")
-        self.diagnostics_button=ttk.Button(healthrow,text="Diagnóstico",command=self.runtime_diagnostics,style="Compact.TButton")
-        self.diagnostics_button.pack(side="right",padx=5)
+        ttk.Label(gallery_card,textvariable=self.health,style="CardMuted.TLabel").pack(anchor="w",pady=(6,0))
+        self.build_library_page()
         self.refresh_gallery(snapshot=initial_gallery)
         window.bind("<Control-n>",lambda _:self.import_custom())
         window.bind("<Control-d>",lambda _:self.duplicate_theme())
         window.bind("<Control-u>",lambda _:self.updates.open())
-        window.bind("<Control-g>",lambda _:self.gallery.focus_set())
+        window.bind("<Control-g>",lambda _:self.focus_gallery())
+        window.bind("<Control-Key-1>",lambda _:self.show_page("home"))
+        window.bind("<Control-Key-2>",lambda _:self.show_page("library"))
         window.bind("<Control-b>",lambda _:self.open_worlds())
-        self.workspace=ttk.Frame(panel)
-        self.workspace.grid(row=3,column=0,sticky="nsew")
+        self.workspace=ttk.Frame(self.home_page)
+        self.workspace.grid(row=1,column=0,sticky="nsew")
         self.workspace.columnconfigure(0,weight=1)
         self.workspace.rowconfigure(0,weight=1)
-        self.hero=ttk.Frame(self.workspace,style="Card.TFrame",padding=(9,7))
+        self.hero=ttk.Frame(self.workspace,style="Card.TFrame",padding=(14,10))
         self.hero.grid(row=0,column=0,sticky="nsew",pady=(0,8))
         self.hero.columnconfigure(0,weight=1)
         self.hero.rowconfigure(1,weight=1)
@@ -179,11 +194,11 @@ class App:
         self.preview_phase=tk.StringVar(value=LABELS[self.settings.schedule.phase(datetime.now())])
         hero_heading=ttk.Frame(self.hero,style="Surface.TFrame")
         hero_heading.grid(row=0,column=0,sticky="ew",pady=(0,5))
-        ttk.Label(hero_heading,text="Vista previa",style="CardTitle.TLabel").pack(side="left")
-        ttk.Label(hero_heading,textvariable=self.preview_phase,style="CardMuted.TLabel").pack(side="right")
+        ttk.Label(hero_heading,text="Vista del escritorio",style="CardTitle.TLabel").pack(side="left")
+        ttk.Label(hero_heading,textvariable=self.preview_phase,style="PhaseTitle.TLabel").pack(side="right")
         # The photo never participates in outer window geometry. The allocated
         # well determines the photo size, not the other way around.
-        self.preview_host=ttk.Frame(self.hero,style="Surface.TFrame",width=300,height=105)
+        self.preview_host=ttk.Frame(self.hero,style="Surface.TFrame",width=300,height=150)
         self.preview_host.grid(row=1,column=0,sticky="nsew")
         self.preview_host.grid_propagate(False)
         self.preview_host.columnconfigure(0,weight=1)
@@ -200,11 +215,23 @@ class App:
             self.phase_buttons[phase]=b
         self.follow_button=ttk.Button(phases,text="Ahora",command=self.follow_phase,style="Phase.TButton")
         self.follow_button.grid(row=0,column=len(PHASES),sticky="ew",padx=1)
-        self.controls=ttk.Frame(self.workspace,style="Card.TFrame",padding=(9,7))
+        preview_actions=ttk.Frame(self.hero,style="Surface.TFrame")
+        preview_actions.grid(row=3,column=0,sticky="ew",pady=(10,0))
+        ttk.Label(preview_actions,text="Vista independiente del horario.",
+                  style="CardMuted.TLabel").pack(side="left",fill="x",expand=True)
+        self.apply_preview_button=ttk.Button(preview_actions,text="Aplicar vista",
+                            command=self.apply_preview_phase,style="Accent.TButton")
+        self.apply_preview_button.pack(side="right",padx=(8,0))
+        self.controls=ttk.Frame(self.workspace,style="Card.TFrame",padding=(14,10))
         self.controls.grid(row=1,column=0,sticky="nsew",pady=(0,8))
-        ttk.Label(self.controls,text="Programación",style="CardTitle.TLabel").pack(anchor="w",pady=(0,3))
+        schedule_heading=ttk.Frame(self.controls,style="Surface.TFrame")
+        schedule_heading.pack(fill="x",pady=(0,3))
+        ttk.Label(schedule_heading,text="Ritmo del día",style="CardTitle.TLabel").pack(side="left")
+        self.edit_state=tk.StringVar(value="")
+        self.edit_label=ttk.Label(schedule_heading,textvariable=self.edit_state,style="CardMuted.TLabel")
+        self.edit_label.pack(side="right")
         self.times_frame=ttk.Frame(self.controls,style="Surface.TFrame")
-        self.times_frame.pack(fill="x")
+        self.times_frame.pack(fill="x",pady=(2,6))
         self.timevars=[]; self.time_widgets=[]
         for i,phase in enumerate(PHASES):
             var=tk.StringVar(value=self.settings.schedule.times[i])
@@ -226,25 +253,17 @@ class App:
         self.actions=ttk.Frame(self.controls,style="Surface.TFrame")
         self.actions.pack(fill="x",pady=(6,0))
         self.action_buttons=[]
-        for title,cmd in (("Guardar",self.save),("Aplicar fase actual",self.apply),("Pausar",self.pause),("Tema original",self.reset_theme)):
-            self.action_buttons.append(ttk.Button(self.actions,text=title,command=cmd,style="Accent.TButton" if title=="Guardar" else "Compact.TButton"))
-        self.apply_preview_button=ttk.Button(self.actions,text="Aplicar vista",command=self.apply_preview_phase,style="Compact.TButton")
-        self.action_buttons.append(self.apply_preview_button)
-        library=ttk.Frame(panel,style="Card.TFrame",padding=(9,6))
-        library.grid(row=4,column=0,sticky="ew")
-        ttk.Label(library,text="Biblioteca y respaldos",style="CardTitle.TLabel").grid(row=0,column=0,columnspan=4,sticky="w",pady=(0,3))
-        for c in range(4): library.columnconfigure(c,weight=1)
-        for i,(title,cmd) in enumerate((("Agregar colección",self.add_portable_collection),("Compartir colección",self.share_collection),("Exportar tema y ajustes",self.export),("Importar respaldo",self.import_backup),
-                                       ("Exportar biblioteca",self.export_all),("Importar biblioteca",self.import_all),("Compartir lote ZIP",self.share_lot),("Verificar respaldo",self.verify_portable_backup))):
-            button=ttk.Button(library,text=title,command=cmd,style="Compact.TButton")
-            button.grid(row=1+i//4,column=i%4,sticky="ew",padx=2,pady=2)
-            if i==7: self.verify_backup_button=button
+        for title,cmd in (("Guardar cambios",self.save),("Aplicar fase actual",self.apply),("Pausar",self.pause),("Tema original",self.reset_theme)):
+            self.action_buttons.append(ttk.Button(self.actions,text=title,command=cmd,style="Accent.TButton" if title=="Guardar cambios" else "Compact.TButton"))
+        self._edit_traces=[(variable,variable.trace_add("write",self.update_edit_state))
+                           for variable in (self.theme_var,self.enabled,self.display_var,*self.timevars)]
+        self.show_page("home")
         self.layout_workspace(False)
         self.backup_status=tk.StringVar(value="Respaldo automático: pendiente")
         self.backup_label=ttk.Label(panel,textvariable=self.backup_status,wraplength=590,style="Muted.TLabel",font=("Segoe UI",9))
-        self.backup_label.grid(row=5,column=0,sticky="ew",pady=(5,0))
+        self.backup_label.grid(row=4,column=0,sticky="ew",pady=(5,0))
         self.status_label=ttk.Label(panel,textvariable=self.status,wraplength=590,font=("Segoe UI",9))
-        self.status_label.grid(row=6,column=0,sticky="ew")
+        self.status_label.grid(row=5,column=0,sticky="ew")
         window.bind("<Configure>",self.resize_preview,add="+")
         self.preview_host.bind("<Configure>",self.resize_preview,add="+")
         self.show_preview()
@@ -269,6 +288,72 @@ class App:
         self._archive_ready=True
         if start_timer:
             self.updates.maybe_auto()
+
+    def show_page(self,page):
+        """Navigation is presentation only: never commits or applies a theme."""
+        if page not in self.page_buttons:
+            raise ValueError("Página desconocida")
+        self.page=page
+        self.home_page.grid_remove()
+        self.library_page.grid_remove()
+        target=self.home_page if page=="home" else self.library_page
+        target.grid(row=0,column=0,sticky="nsew")
+        for key,button in self.page_buttons.items():
+            button.state(["selected" if key==page else "!selected"])
+
+    def update_edit_state(self,*_):
+        """Display staged preference state without persisting it."""
+        try:
+            dirty=self.proposed()!=self._saved_settings or self._schedule_migration
+            text="Sin guardar" if dirty else "Guardado" if (self.root/"settings.json").exists() else "Predeterminado"
+            self.edit_label.configure(style="PhaseTitle.TLabel" if dirty else "CardMuted.TLabel")
+        except ERRORS:
+            text="Revisa horario"
+            self.edit_label.configure(style="PhaseTitle.TLabel")
+        self.edit_state.set(text)
+
+    def focus_gallery(self):
+        self.show_page("home")
+        self.gallery.focus_set()
+
+    def build_library_page(self):
+        """Group operations by purpose instead of exposing a flat action wall."""
+        heading=ttk.Frame(self.library_page,style="Card.TFrame",padding=(14,12))
+        heading.grid(row=0,column=0,columnspan=2,sticky="ew",pady=(0,10))
+        ttk.Label(heading,text="Tu biblioteca",style="CardTitle.TLabel").pack(anchor="w")
+        ttk.Label(heading,textvariable=self.health,style="CardMuted.TLabel").pack(anchor="w",pady=(5,0))
+        ttk.Label(heading,textvariable=self.theme_var,style="PhaseTitle.TLabel").pack(anchor="w",pady=(5,0))
+        self.library_actions={}
+        groups=(
+            ("Colecciones personales",(
+                ("Nueva colección",self.import_custom),("Duplicar colección",self.duplicate_theme),
+                ("Agregar colección extra",self.add_portable_collection),
+                ("Compartir colección",self.share_collection),("Compartir lote ZIP",self.share_lot))),
+            ("Copias y restauración",(
+                ("Exportar tema y ajustes",self.export),("Importar respaldo",self.import_backup),
+                ("Exportar biblioteca",self.export_all),("Importar biblioteca",self.import_all),
+                ("Verificar respaldo",self.verify_portable_backup))),
+            ("Mantenimiento",(
+                ("Diagnóstico",self.runtime_diagnostics),("Recuperar copia",self.recover_theme))),
+        )
+        for i,(title,actions) in enumerate(groups):
+            card=ttk.Frame(self.library_page,style="Card.TFrame",padding=(14,12))
+            card.grid(row=1+i//2,column=i%2,columnspan=2 if i==2 else 1,
+                      sticky="nsew",padx=(0,5) if i==0 else (5,0) if i==1 else 0,pady=(0,10))
+            ttk.Label(card,text=title,style="CardTitle.TLabel").pack(anchor="w",pady=(0,8))
+            buttons=ttk.Frame(card,style="Surface.TFrame")
+            buttons.pack(fill="x")
+            for label,command in actions:
+                button=ttk.Button(buttons,text=label,command=command,style="Library.TButton")
+                if i==2:
+                    button.pack(side="left",fill="x",expand=True,padx=(0,6))
+                else:
+                    button.pack(fill="x",pady=(0,5))
+                self.library_actions[label]=button
+        self.verify_backup_button=self.library_actions["Verificar respaldo"]
+        self.diagnostics_button=self.library_actions["Diagnóstico"]
+        self.recover_button=self.library_actions["Recuperar copia"]
+        self.recover_button.state(["disabled"])
 
     @contextmanager
     def archive_scope(self,*,safety_pause=False):
@@ -318,6 +403,7 @@ class App:
                 self.backup_after_change()
             suffix=" Una aplicación ya iniciada puede terminar." if self._apply_job.busy and self._apply_job.gate.started else ""
             self.status.set("Automatización pausada."+suffix)
+            self.update_edit_state()
         except ERRORS as exc:
             self.status.set("Pausado en esta sesión; no se guardó: "+str(exc))
 
@@ -427,6 +513,7 @@ class App:
 
     def open_worlds(self):
         if self.closing or self._archive_active or self._exit_pending or self.theme_editor is not None:return
+        self.show_page("home")
         if self.world_browser is not None and not self.world_browser.closed:
             self.world_browser.window.lift()
             return
@@ -768,7 +855,7 @@ class App:
             self.startup_button.grid(row=0,column=3,sticky="e",padx=(10,0))
         for col in range(5): self.actions.columnconfigure(col,weight=0)
         for i,button in enumerate(self.action_buttons):
-            cols=2 if wide else 5
+            cols=2 if wide else 4
             self.actions.columnconfigure(i%cols,weight=1)
             button.grid(row=i//cols,column=i%cols,sticky="ew",padx=2,pady=2)
 
@@ -1143,8 +1230,13 @@ class App:
         self.photo=None
         self.product_header.configure(image="")
         self._product_icon=None
+        self.window._shiftme_theme_images.clear()
+        for variable,token in self._edit_traces:
+            variable.trace_remove("write",token)
+        self._edit_traces.clear()
+        del variable,token
         self.timevars.clear()
-        for name in ("status","live","theme_var","preview_phase","enabled","startup_var","backup_status","display_var","health"):
+        for name in ("status","live","theme_var","preview_phase","enabled","startup_var","backup_status","display_var","health","edit_state"):
             setattr(self,name,None)
         self.window.destroy()
 
@@ -1166,7 +1258,8 @@ class App:
                 if not self._exit_pending:
                     self.refresh_gallery(ident)
                     self.show_preview()
-                    self.status.set("Colección guardada. Pulsa Guardar para activarla.")
+                    self.show_page("home")
+                    self.status.set("Colección guardada. Pulsa Guardar cambios para activarla.")
             except ERRORS as exc:
                 self.status.set("Colección guardada; vuelve a abrir la galería: "+str(exc))
 
@@ -1481,6 +1574,7 @@ class App:
         next_phase,start,remaining=self.settings.schedule.next_transition(now)
         hours,mins=divmod(remaining,60)
         countdown=(f"{hours}h " if hours else "")+f"{mins}m"
+        self.update_edit_state()
         self.live.set("Ahora: "+LABELS[current]+" · Próximo: "+LABELS[next_phase]+" "+start+" ("+countdown+") · "+("Automático" if self.settings.automatic else "Pausado"))
         if self.follow_current and self.preview_phase.get()!=LABELS[current]:
             self.preview_phase.set(LABELS[current])

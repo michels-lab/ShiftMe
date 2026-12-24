@@ -86,7 +86,7 @@ jobs:
       - name: Launch packaged executable and capture actual Home and About
         run: python -m tools.windows_package_smoke --exe dist/ShiftMe/ShiftMe.exe --out packaged-evidence
       - name: Verify exact rendered evidence with canonical gate
-        run: python tools/visual_release_gate.py --manifest packaged-evidence/visual-evidence.json --source-sha $env:CANDIDATE_SHA --platforms desktop --surfaces home,about --capture-only
+        run: python tools/visual_release_gate.py --manifest packaged-evidence/visual-evidence.json --source-sha $env:CANDIDATE_SHA --platforms desktop --surfaces home,about,library --capture-only
       - uses: actions/upload-artifact@v4
         with:
           name: shiftme-packaged-launch-evidence

@@ -13,7 +13,7 @@ from shiftme.startup import Startup,command_for,registry_backend
 from tools.build_windows_setup import sha
 from tools.installed_inventory import verify_installed
 from tools.distribution_integrity import verify as verify_distribution
-from tools.windows_package_smoke import wait_window,capture,user,find_window,open_about,exercise_included_world
+from tools.windows_package_smoke import wait_window,capture,user,find_window,open_about,exercise_included_world,capture_library
 from tools.windows_packaged_startup import exercise_startup
 from tools.windows_installed_resume import exercise_resume
 from tools.windows_profile_continuity import fingerprint
@@ -46,7 +46,7 @@ def launch(exe,env,out,stage,digest):
             p.wait(timeout=10)
 
 def capture_installed_views(exe,env,out,digest,source):
-    """Capture Home/About from the SAME installed Setup at two viewports."""
+    """Capture Home/Library/About from the SAME installed Setup at two viewports."""
     process=subprocess.Popen([str(exe)],cwd=exe.parent,env=env)
     images=[]
     try:
@@ -57,7 +57,9 @@ def capture_installed_views(exe,env,out,digest,source):
             if not user.SetWindowPos(home,None,10,10,w,h,0x0040):
                 raise RuntimeError("Cannot resize installed application")
             time.sleep(1)
-            images.append(capture(home,out,"home",viewport,digest))
+            home_shot=capture(home,out,"home",viewport,digest)
+            images.append(home_shot)
+            images.append(capture_library(home,out,viewport,digest,home_shot))
             about=open_about(process,home)
             images.append(capture(about,out,"about",viewport,digest))
             if not user.PostMessageW(about,0x0010,0,0):
@@ -139,7 +141,7 @@ def main():
             evidence["screenshots"].append(launch(exe,env,out,"installed",digest))
             evidence["checks"].append("LAUNCH_PASS")
             evidence["screenshots"].extend(capture_installed_views(exe,env,out,digest,build["source_commit"]))
-            evidence["checks"].append("INSTALLED_HOME_ABOUT_TWO_VIEWPORTS_PASS")
+            evidence["checks"].extend(["INSTALLED_HOME_ABOUT_TWO_VIEWPORTS_PASS","INSTALLED_LIBRARY_TWO_VIEWPORTS_PASS"])
             evidence["startup_lifecycle"]=exercise_startup(exe,profile,wait_window,find_window,
                 lambda pid:find_window(pid,"ShiftMe tray",visible=False),user.PostMessageW)
             evidence["native_message_lifecycle"]=exercise_resume(exe,stage,out,digest)
