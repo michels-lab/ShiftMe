@@ -11,7 +11,7 @@ import shutil
 import zipfile
 import tempfile
 import time
-from PIL import ImageGrab, ImageStat
+from PIL import Image, ImageChops, ImageGrab, ImageStat
 from tools.windows_profile_continuity import exercise_profile,fingerprint
 from tools.windows_packaged_startup import exercise_startup
 
@@ -106,6 +106,26 @@ def capture(hwnd,out,surface,viewport,artifact_digest):
     dest=out/(surface+"-"+viewport+".png")
     image.save(dest)
     return {"surface":surface,"viewport":viewport,"path":dest.name,"sha256":sha(dest),"width":image.width,"height":image.height,"capture_method":"running-desktop-app","platform":"desktop","candidate_artifact_sha256":artifact_digest}
+
+def capture_library(home,out,viewport,artifact_digest,home_shot):
+    """Exercise the real navigation and distinguish the library from Home pixels."""
+    activate(home)
+    keyboard=user.keybd_event
+    keyboard.argtypes=(wintypes.BYTE,wintypes.BYTE,wintypes.DWORD,ctypes.c_size_t)
+    keyboard.restype=None
+    def page(key):
+        keyboard(0x11,0,0,0); keyboard(key,0,0,0)
+        keyboard(key,0,2,0); keyboard(0x11,0,2,0)
+        time.sleep(.6)
+    page(0x32)
+    shot=capture(home,out,"library",viewport,artifact_digest)
+    with Image.open(out/home_shot["path"]) as before, Image.open(out/shot["path"]) as after:
+        delta=ImageChops.difference(before.convert("RGB"),after.convert("RGB"))
+        if max(ImageStat.Stat(delta).mean)<4:
+            raise RuntimeError("Library navigation did not visibly change the workspace")
+    page(0x31)
+    return shot
+
 
 def open_about(process,home):
     # Click the actual visible header button. The UI must expose the real About dialog.
@@ -369,19 +389,9 @@ def main():
                 if not user.SetWindowPos(home,None,10,10,w,h,0x0040):
                     raise RuntimeError("Cannot resize packaged window")
                 time.sleep(1)
-                evidence["screenshots"].append(capture(home,out,"home",viewport,artifact_digest))
-                activate(home)
-                keyboard=user.keybd_event
-                keyboard.argtypes=(wintypes.BYTE,wintypes.BYTE,wintypes.DWORD,ctypes.c_size_t)
-                keyboard.restype=None
-                keyboard(0x11,0,0,0); keyboard(0x32,0,0,0)
-                keyboard(0x32,0,2,0); keyboard(0x11,0,2,0)
-                time.sleep(.5)
-                library_shot=capture(home,out,"library",viewport,artifact_digest)
-                evidence["screenshots"].append(library_shot)
-                keyboard(0x11,0,0,0); keyboard(0x31,0,0,0)
-                keyboard(0x31,0,2,0); keyboard(0x11,0,2,0)
-                time.sleep(.5)
+                home_shot=capture(home,out,"home",viewport,artifact_digest)
+                evidence["screenshots"].append(home_shot)
+                evidence["screenshots"].append(capture_library(home,out,viewport,artifact_digest,home_shot))
                 dialog=open_about(process,home)
                 evidence["screenshots"].append(capture(dialog,out,"about",viewport,artifact_digest))
                 if viewport=="compact":
