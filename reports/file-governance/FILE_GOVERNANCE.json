@@ -20,11 +20,11 @@
     "workflow": 8
   },
   "finding_counts": {
-    "POTENTIAL_UNLOGGED_CHANGES": 1
+    "POTENTIAL_UNLOGGED_CHANGES": 2
   },
-  "finding_total": 1,
-  "inventory_fingerprint": "409ba35b0972a48d965e425e62fa363a1c82380282f3ad372669f341f1fa3b25",
-  "evidence_fingerprint": "3cce4f8ddcdd4e0af526ef51d0fd5d57d7299d2765bcd427afe36be1720efd4f",
+  "finding_total": 2,
+  "inventory_fingerprint": "4943e150e95f77cd1055a7ac8331ec004256b202bb4b827d4647b41f447ac8cd",
+  "evidence_fingerprint": "89a2da26408f0d5440e7926c394767f4f974bde925ff7c4fdc7363f7ef2c2494",
   "files": [
     {
       "path": ".gitattributes",
@@ -1312,7 +1312,7 @@
       "role": "config",
       "purpose": "machine-readable configuration",
       "certainty": "rule",
-      "blob": "3e5ad2cf8e081e44d300ea42602f5b217ac44986"
+      "blob": "314e99ef61aa567f7a12dc56fda4a0365b731506"
     },
     {
       "path": "packaging/windows/requirements-build.txt",
@@ -2208,7 +2208,7 @@
       "role": "source",
       "purpose": "code/test implementation",
       "certainty": "rule",
-      "blob": "28d743a992fcbd05fd59c38b8de518c3b10bedc9"
+      "blob": "45cf8d9060cccb31de3c9d1bc551fd580ceb40eb"
     },
     {
       "path": "tools/personal_worlds_bundle.py",
@@ -2338,6 +2338,15 @@
     }
   ],
   "findings": [
+    {
+      "id": "c2b7b859c9adaa4e",
+      "code": "POTENTIAL_UNLOGGED_CHANGES",
+      "severity": "review",
+      "path": "PROJECT_LOG.md",
+      "observation": "2 implementation/config paths changed since this log's last commit; examples: packaging/windows/release-intent.json, tools/personal_release.py",
+      "recommendation": "Inspect diffs and reconcile only meaningful decisions/results in the canonical log",
+      "state": "REVIEW_REQUIRED"
+    },
     {
       "id": "8757f3be1b449248",
       "code": "POTENTIAL_UNLOGGED_CHANGES",
