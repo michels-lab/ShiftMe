@@ -181,7 +181,7 @@ class App:
         window.bind("<Control-g>",lambda _:self.focus_gallery())
         # Handle the physical number-row keys consistently across Windows layouts.
         # With Ctrl held, Tk may report punctuation keysyms instead of the digit.
-        window.bind("<Control-KeyPress>",self.navigate_shortcut,add="+")
+        window.bind_all("<Control-KeyPress>",self.navigate_shortcut,add="+")
         window.bind("<Control-b>",lambda _:self.open_worlds())
         self.workspace=ttk.Frame(self.home_page)
         self.workspace.grid(row=1,column=0,sticky="nsew")
@@ -311,7 +311,11 @@ class App:
         """Navigate by physical number-row key without depending on Ctrl keysyms."""
         key=str(getattr(event,"keysym","")).lower()
         code=getattr(event,"keycode",None)
-        pages={"1":"home","2":"schedule","3":"library"}
+        # Tk reports the shifted symbol (e.g. @ for Ctrl+2) on some
+        # Windows keyboard layouts; the physical VK code is the fallback.
+        pages={"1":"home","exclam":"home","!":"home",
+               "2":"schedule","at":"schedule","@":"schedule",
+               "3":"library","numbersign":"library","#":"library"}
         page=pages.get(key) or {49:"home",50:"schedule",51:"library"}.get(code)
         if page is None:
             return None
