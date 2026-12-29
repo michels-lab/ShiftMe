@@ -84,6 +84,8 @@ def wait_window(process,name,seconds=30):
     raise RuntimeError("Expected real window not visible: "+name)
 
 def rect(hwnd):
+    if not hwnd or not user.IsWindow(hwnd):
+        raise RuntimeError("Target window was closed before geometry could be read")
     box=wintypes.RECT()
     if not user.GetWindowRect(hwnd,ctypes.byref(box)):
         raise ctypes.WinError(ctypes.get_last_error())
@@ -97,6 +99,8 @@ def activate(hwnd):
     user.GetAncestor.restype=wintypes.HWND
     deadline=time.monotonic()+5
     while time.monotonic()<deadline:
+        if not hwnd or not user.IsWindow(hwnd):
+            raise RuntimeError("Candidate window closed while waiting for foreground")
         user.SetForegroundWindow(hwnd)
         time.sleep(.2)
         if user.GetForegroundWindow()==hwnd:
@@ -129,7 +133,11 @@ def position_home(hwnd,width,height):
 
 
 def capture(hwnd,out,surface,viewport,artifact_digest):
+    if not hwnd or not user.IsWindow(hwnd):
+        raise RuntimeError(f"{surface} window closed before screenshot capture")
     activate(hwnd)
+    if not user.IsWindow(hwnd):
+        raise RuntimeError(f"{surface} window closed during screenshot activation")
     box=rect(hwnd)
     if box[0]<0 or box[1]<0 or box[2]>user.GetSystemMetrics(0) or box[3]>user.GetSystemMetrics(1):
         raise RuntimeError("Candidate window clipped by display")
@@ -147,9 +155,12 @@ def capture_navigation(home,out,viewport,artifact_digest,home_shot):
     keyboard.argtypes=(wintypes.BYTE,wintypes.BYTE,wintypes.DWORD,ctypes.c_size_t)
     keyboard.restype=None
     def page(key):
-        keyboard(0x11,0,0,0); keyboard(key,0,0,0)
-        keyboard(key,0,2,0); keyboard(0x11,0,2,0)
-        time.sleep(.6)
+        activate(home)
+        keyboard(0x11,0,0,0)
+        keyboard(key,0,0,0)
+        keyboard(key,0,2,0)
+        keyboard(0x11,0,2,0)
+        time.sleep(.8)
     shots=[]
     previous=home_shot
     for key,surface in ((0x32,"schedule"),(0x33,"library")):
@@ -209,16 +220,18 @@ def exercise_included_world(exe,profile,out,artifact_digest):
         key(0x42,0x11)  # Ctrl+B: visual browser
         browser=wait_window(process,"Mundos incluidos",15)
         activate(browser)
+        # Capture the still-open browser exactly once. Ctrl+Enter can destroy its
+        # HWND immediately after selection; never reuse that handle in a polling loop.
+        if load_settings(root)!=before or any(t.id!="horizon" for t in library_health(root)[0]):
+            raise RuntimeError("Read-only world browsing modified the profile")
+        browser_shot=capture(browser,out,"world-browser","wide",artifact_digest)
+        key(0x0D,0x11) # Ctrl+Enter: only a verified world can be chosen
         deadline=time.monotonic()+45
-        browser_shot=None
         while time.monotonic()<deadline and find_window(process.pid,"Mundos incluidos"):
-            # Browse without saving, even while the six original hashes are checked.
             if load_settings(root)!=before or any(t.id!="horizon" for t in library_health(root)[0]):
                 raise RuntimeError("Read-only world browsing modified the profile")
-            time.sleep(1)
-            browser_shot=capture(browser,out,"world-browser","wide",artifact_digest)
-            key(0x0D,0x11) # Ctrl+Enter: only a verified world can be chosen
-        if browser_shot is None or find_window(process.pid,"Mundos incluidos"):
+            time.sleep(.2)
+        if find_window(process.pid,"Mundos incluidos"):
             raise RuntimeError("Verified world browser did not confirm")
         end=time.monotonic()+100
         ident=None
