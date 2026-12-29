@@ -89,7 +89,7 @@ class UpdateUIRuntime(unittest.TestCase):
                 ui=app.updates
                 def check():
                     started.set()
-                    blocked.wait(5)
+                    blocked.wait(30)
                     return Release("available","0.3.0",RELEASES+"/tag/v0.3.0")
                 ui.clock=lambda:now[0]
                 ui.check=check
