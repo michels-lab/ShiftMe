@@ -18,6 +18,10 @@ from tools.windows_packaged_startup import exercise_startup
 if os.name != "nt":
     raise SystemExit("Windows host required")
 user=ctypes.WinDLL("user32",use_last_error=True)
+kernel32=ctypes.WinDLL("kernel32",use_last_error=True)
+user.AttachThreadInput.argtypes=(wintypes.DWORD,wintypes.DWORD,wintypes.BOOL)
+user.AttachThreadInput.restype=wintypes.BOOL
+kernel32.GetCurrentThreadId.restype=wintypes.DWORD
 user.SetProcessDPIAware()
 ENUM=ctypes.WINFUNCTYPE(wintypes.BOOL,wintypes.HWND,wintypes.LPARAM)
 user.EnumWindows.argtypes=(ENUM,wintypes.LPARAM)
@@ -104,10 +108,19 @@ def activate(hwnd):
         user.SetForegroundWindow(hwnd)
         time.sleep(.2)
         if user.GetForegroundWindow()==hwnd:
-            # Focus the Tk toplevel as well as foregrounding it. Synthetic
-            # keyboard input otherwise may remain with a stale child/window.
-            user.SetActiveWindow(hwnd)
-            user.SetFocus(hwnd)
+            # SetFocus/SetActiveWindow are thread-affine. Attach the runner's
+            # input queue to Tk's queue before focusing the real toplevel;
+            # without this, keybd_event can reach a stale child and the
+            # screenshot still shows the Home workspace.
+            target_thread=user.GetWindowThreadProcessId(hwnd,None)
+            current_thread=kernel32.GetCurrentThreadId()
+            attached=user.AttachThreadInput(current_thread,target_thread,True)
+            try:
+                user.SetActiveWindow(hwnd)
+                user.SetFocus(hwnd)
+            finally:
+                if attached:
+                    user.AttachThreadInput(current_thread,target_thread,False)
             return
         left,top,right,bottom=rect(hwnd)
         point=wintypes.POINT(left+min(80,(right-left)//2),top+16)
