@@ -104,6 +104,10 @@ def activate(hwnd):
         user.SetForegroundWindow(hwnd)
         time.sleep(.2)
         if user.GetForegroundWindow()==hwnd:
+            # Focus the Tk toplevel as well as foregrounding it. Synthetic
+            # keyboard input otherwise may remain with a stale child/window.
+            user.SetActiveWindow(hwnd)
+            user.SetFocus(hwnd)
             return
         left,top,right,bottom=rect(hwnd)
         point=wintypes.POINT(left+min(80,(right-left)//2),top+16)
