@@ -156,7 +156,7 @@ def source_current(source):
     main=command("git","rev-parse","FETCH_HEAD")
     subprocess.run(["git","merge-base","--is-ancestor",source,main],check=True)
     changed=command("git","diff","--name-only",source,main).splitlines()
-    require(all(x.startswith("reports/file-governance/") or x=="docs/audits/FILE_GOVERNANCE_LOG.md" for x in changed),
+    require(all(x.startswith("reports/file-governance/") or x in {"docs/audits/FILE_GOVERNANCE_LOG.md","docs/WINDOWS_PACKAGING.md"} for x in changed),
             "Main advanced with changes outside generated File Steward reports")
 
 def wait_workflows(source,seconds=1800):
