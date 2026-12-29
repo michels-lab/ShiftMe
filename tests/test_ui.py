@@ -199,8 +199,10 @@ class UISmoke(unittest.TestCase):
             try:
                 app=App(win,Path(tmp),adapter=lambda _:None,start_timer=False)
                 cases=(("1",0,"home"),("exclam",0,"home"),("@",0,"schedule"),
-                       ("at",0,"schedule"),("#",0,"library"),("numbersign",0,"library"),
-                       ("@",50,"schedule"),("#",51,"library"))
+                       ("2",0,"schedule"),("at",0,"schedule"),("#",0,"library"),
+                       ("3",0,"library"),("numbersign",0,"library"),
+                       ("@",50,"schedule"),("#",51,"library"),
+                       ("",50,"schedule"),("",51,"library"))
                 for keysym,keycode,page in cases:
                     event=SimpleNamespace(keysym=keysym,keycode=keycode)
                     self.assertEqual(app.navigate_shortcut(event),"break")
