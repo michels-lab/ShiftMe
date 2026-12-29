@@ -7,13 +7,23 @@
 - M03: Durable recovery, migration, concurrency and export/import — verified.
 - M04: Approved identity and About rendered QA — verified.
 - M05: Windows installed startup, tray and power/resume — automated acceptance verified; physical owner review remains M10 post-release.
-- M06: Windows installer/updater/physical wallpaper acceptance — pending.
+- M06: Windows installer/updater/physical wallpaper acceptance — pending. The v0.2.3 candidate Setup passed automated install, launch, reinstall, uninstall and cross-version upgrade; post-merge exact-main verification and publication remain pending. Production signer/feed and physical owner review remain separate.
 - M07: Android features and installed device QA — pending.
 - M08: Secure cross-device sync, offline and conflicts — pending.
 - M09: Unified stable release integrity — pending.
 - M10: Owner physical acceptance Windows and Android — pending.
 
-No stable release. Master brand registry verified; progress synchronization tracked separately. See PROJECT_LOG.md and machine-readable evidence.
+Latest public stable release: **v0.2.2** (personal-use unsigned). The v0.2.3 FINAL candidate is merged into `main`; exact post-merge Windows workflows are still running before publication. No production Authenticode signer pin or production-signed update feed is approved. Master brand registry verified; progress synchronization tracked separately. See PROJECT_LOG.md and machine-readable evidence.
+
+
+## 2026-12-29 — v0.2.3 FINAL candidate merged; post-merge verification pending
+
+**50% (5/10), unchanged.** [PR #82](https://github.com/michels-lab/ShiftMe/pull/82) candidate `51296ab9023b6357360d79d5bd83d4b5f1f88911` passed all seven exact-head checks: source, Windows UI, native wallpaper, monitor-native, packaged launch, cross-version upgrade and approved Setup lifecycle. Merged to main as [`869aa73c`](https://github.com/michels-lab/ShiftMe/commit/869aa73c308bf61e1641fb216ba629d9c1a7da33). Documentation reconciliation [PR #83](https://github.com/michels-lab/ShiftMe/pull/83) also merged; main documentation head is `9d35387278755cb60c319ba5e7f9fc9625a57f54`.
+
+Post-merge main workflows on runtime merge `869aa73c`: wallpaper readback and File Steward **2/6 SUCCESS**; packaged launch, cross-version upgrade, ShiftMe CI and approved Setup **in progress** at this checkpoint. The installed lifecycle receipt binds Setup SHA-256 `7b90c83c37fb4e7cb375603cd0a289ffde9016c78772185f44b67af65bfe6984` to the candidate source and includes actual installed Home, Schedule, Library and About captures, localized installer wizard evidence, reinstall/uninstall and upgrade receipts. [Lifecycle artifact](https://github.com/michels-lab/ShiftMe/actions/runs/52533415079/artifacts/18149518267). [Candidate packaged launch](https://github.com/michels-lab/ShiftMe/actions/runs/52533415111); [candidate upgrade](https://github.com/michels-lab/ShiftMe/actions/runs/52533415070); [candidate native wallpaper](https://github.com/michels-lab/ShiftMe/actions/runs/52533414979).
+
+The disposable signed-handoff fixture passed; this is not a production Authenticode signer approval. v0.2.2 remains the latest public stable release until exact post-merge gates, exact release artifact and public assets are verified. Personal-use unsigned only; automatic unsigned install remains disabled. No commercial redistribution clearance, physical owner acceptance or Android acceptance is claimed. Keep M01–M05 at 5/10; no milestone increment from merging or CI alone.
+
 
 ## 2026-12-09 — Windows primary-display and native resume Granada
 
