@@ -26,7 +26,8 @@ HASH=re.compile("[0-9a-f]{64}")
 REQUIRED_WORKFLOWS=("ShiftMe CI","Windows actual wallpaper readback",
                     "Windows packaged executable launch and capture","Windows actual cross-version upgrade")
 REQUIRED_LIFECYCLE={"INSTALL_PASS","LAUNCH_PASS","REINSTALL_PASS","UNINSTALL_PASS",
-                    "PROFILE_PRESERVED_PASS","OWNED_STARTUP_CLEANUP_PASS","INSTALLED_HOME_ABOUT_TWO_VIEWPORTS_PASS"}
+                    "PROFILE_PRESERVED_PASS","OWNED_STARTUP_CLEANUP_PASS","INSTALLED_HOME_ABOUT_TWO_VIEWPORTS_PASS",
+                    "INSTALLED_LIBRARY_TWO_VIEWPORTS_PASS","INSTALLED_SCHEDULE_TWO_VIEWPORTS_PASS"}
 REQUIRED_UPGRADE={"BASELINE_INSTALLED","CANDIDATE_UPGRADE_INSTALLED","HISTORICAL_BYTES_PRESERVED",
                   "MIGRATED_SIX_BOUNDARIES_PAUSED","LEGACY_REQUIRES_COMPLETION","STARTUP_OPT_IN_PRESERVED",
                   "WALLPAPER_UNCHANGED","UPGRADED_UNINSTALL_PRESERVED"}
@@ -90,8 +91,8 @@ def validate_receipts(source,setup,build,installed,wizard,upgrade,visual):
             and upgrade["new_version"]==__version__ and REQUIRED_UPGRADE<=set(upgrade["checks"]),"Exact Setup upgrade evidence missing")
     require(visual["source_commit"]==source and visual["artifact_sha256"]=={"desktop":digest},"Installed visual evidence from wrong artifact")
     screenshots=visual["screenshots"]
-    require({(x["surface"],x["viewport"]) for x in screenshots}=={(s,v) for s in ("home","about") for v in ("compact","wide")}
-            and len(screenshots)==4 and all(x["candidate_artifact_sha256"]==digest for x in screenshots),"Missing two-viewport installed captures")
+    require({(x["surface"],x["viewport"]) for x in screenshots}=={(s,v) for s in ("home","about","schedule","library") for v in ("compact","wide")}
+            and len(screenshots)==8 and all(x["candidate_artifact_sha256"]==digest for x in screenshots),"Missing two-viewport installed captures")
     return digest
 
 def stage(source,out):
@@ -121,7 +122,9 @@ def stage(source,out):
     (out/"release-evidence.json").write_text(json.dumps(evidence,indent=2)+"\n",encoding="utf-8")
     (out/"release-notes.md").write_text(f"""# ShiftMe Windows v{owner['version']}
 
-Nueva versión estable de Windows para uso personal. Explorador visual filtrable
+Nueva versión estable de Windows para uso personal. Nueva navegación Ambiente, Programación
+y Biblioteca, tarjetas redondeadas, vista de escritorio ampliada y controles con foco/hover.
+Explorador visual filtrable
 con seis fases verificadas sin modificar el perfil durante la navegación. Incluye 19 colecciones
 Living Worlds (114 imágenes originales) dentro del instalador, interfaz oscura
 renovada, estados hover, Acerca de, seis fases, fondos por horario y pantalla,
@@ -134,7 +137,7 @@ Incluye la licencia bilingüe aprobada y los avisos de terceros; no se afirma
 una aprobación independiente de redistribución. Android todavía no se distribuye.
 
 Setup comprobado con instalación, arranque, reinstalación, desinstalación,
-upgrade histórico, conservación de datos y capturas Home/About reales.
+upgrade histórico, conservación de datos y capturas Ambiente/Programación/Biblioteca/Acerca de reales.
 Revisión de Michel posterior a publicación.
 
 Fuente exacta: {source}

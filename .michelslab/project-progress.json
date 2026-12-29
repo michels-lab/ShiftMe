@@ -1,6 +1,6 @@
 {
   "schema": "michels-lab-project-progress-v1",
-  "as_of": "2026-12-22",
+  "as_of": "2026-12-29",
   "repository": "michels-lab/ShiftMe",
   "state": "measured",
   "scope": "Initial finite Windows-first ShiftMe Windows/Android synchronized stable product route",
@@ -8,8 +8,8 @@
   "verified_milestones": 5,
   "total_milestones": 10,
   "previous_progress_percent": 50,
-  "current_phase": "v0.2.1 verified public release; v0.2.2 searchable visual included-world browser, read-only verification and actual browser capture pending hosted candidate QA.",
-  "source_merge_sha": "5c849dd1117fd0d38a9212b0cec313cb675933b8",
+  "current_phase": "Windows v0.2.2 stable publicly verified; v0.2.3 authorized dashboard, scheduling and library workspaces with rounded control skin; exact corrected Windows gates pending.",
+  "source_merge_sha": "d20a76cf3c9c140bbf02270f0837965c4323f374",
   "candidate_source_sha": null,
   "owner_acceptance": false,
   "milestones": [
@@ -114,8 +114,8 @@
     }
   ],
   "master_sync_status": "SYNCED",
-  "master_sync_reason": "Master PR #294 verified on main 1e0c84b4b4f4ac85a699443840bf39c8f2407c67; next receipt pending.",
-  "next_action": "Run exact v0.2.2 gates, merge only if green, publish exact main artifact; owner review after release.",
+  "master_sync_reason": "Master PR #298 verified v0.2.2 release on main; v0.2.3 candidate synchronization follows exact QA.",
+  "next_action": "Run corrected v0.2.3 exact gates; merge and publish only on success; verify public artifact and update master.",
   "last_granada": {
     "date": "2026-12-12",
     "progress_before": 40,

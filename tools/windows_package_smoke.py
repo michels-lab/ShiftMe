@@ -11,13 +11,17 @@ import shutil
 import zipfile
 import tempfile
 import time
-from PIL import ImageGrab, ImageStat
+from PIL import Image, ImageChops, ImageGrab, ImageStat
 from tools.windows_profile_continuity import exercise_profile,fingerprint
 from tools.windows_packaged_startup import exercise_startup
 
 if os.name != "nt":
     raise SystemExit("Windows host required")
 user=ctypes.WinDLL("user32",use_last_error=True)
+kernel32=ctypes.WinDLL("kernel32",use_last_error=True)
+user.AttachThreadInput.argtypes=(wintypes.DWORD,wintypes.DWORD,wintypes.BOOL)
+user.AttachThreadInput.restype=wintypes.BOOL
+kernel32.GetCurrentThreadId.restype=wintypes.DWORD
 user.SetProcessDPIAware()
 ENUM=ctypes.WINFUNCTYPE(wintypes.BOOL,wintypes.HWND,wintypes.LPARAM)
 user.EnumWindows.argtypes=(ENUM,wintypes.LPARAM)
@@ -84,19 +88,73 @@ def wait_window(process,name,seconds=30):
     raise RuntimeError("Expected real window not visible: "+name)
 
 def rect(hwnd):
+    if not hwnd or not user.IsWindow(hwnd):
+        raise RuntimeError("Target window was closed before geometry could be read")
     box=wintypes.RECT()
     if not user.GetWindowRect(hwnd,ctypes.byref(box)):
         raise ctypes.WinError(ctypes.get_last_error())
     return box.left,box.top,box.right,box.bottom
 
 def activate(hwnd):
-    user.SetForegroundWindow(hwnd)
-    time.sleep(.3)
-    if user.GetForegroundWindow()!=hwnd:
-        raise RuntimeError("Candidate window is not foreground; refusing screenshot")
+    """Use a verified real window title bar if Windows rejects a foreground request."""
+    user.WindowFromPoint.argtypes=(wintypes.POINT,)
+    user.WindowFromPoint.restype=wintypes.HWND
+    user.GetAncestor.argtypes=(wintypes.HWND,wintypes.UINT)
+    user.GetAncestor.restype=wintypes.HWND
+    deadline=time.monotonic()+5
+    while time.monotonic()<deadline:
+        if not hwnd or not user.IsWindow(hwnd):
+            raise RuntimeError("Candidate window closed while waiting for foreground")
+        user.SetForegroundWindow(hwnd)
+        time.sleep(.2)
+        if user.GetForegroundWindow()==hwnd:
+            # SetFocus/SetActiveWindow are thread-affine. Attach the runner's
+            # input queue to Tk's queue before focusing the real toplevel;
+            # without this, keybd_event can reach a stale child and the
+            # screenshot still shows the Home workspace.
+            target_thread=user.GetWindowThreadProcessId(hwnd,None)
+            current_thread=kernel32.GetCurrentThreadId()
+            attached=user.AttachThreadInput(current_thread,target_thread,True)
+            try:
+                user.SetActiveWindow(hwnd)
+                user.SetFocus(hwnd)
+            finally:
+                if attached:
+                    user.AttachThreadInput(current_thread,target_thread,False)
+            return
+        left,top,right,bottom=rect(hwnd)
+        point=wintypes.POINT(left+min(80,(right-left)//2),top+16)
+        hit=user.WindowFromPoint(point)
+        # Never click another process or a covered target.
+        if hit and user.GetAncestor(hit,2)==hwnd and user.SetCursorPos(point.x,point.y):
+            user.mouse_event(0x0002,0,0,0,0)
+            user.mouse_event(0x0004,0,0,0,0)
+            time.sleep(.2)
+            if user.GetForegroundWindow()==hwnd:
+                return
+        time.sleep(.2)
+    raise RuntimeError(f"Candidate window not foreground: {title(hwnd)}; refusing screenshot")
+
+
+def position_home(hwnd,width,height):
+    """Respect actual work area: the taskbar must never cover the captured controls."""
+    area=wintypes.RECT()
+    if not user.SystemParametersInfoW(0x0030,0,ctypes.byref(area),0):
+        raise RuntimeError("Cannot read Windows work area")
+    w=min(width,area.right-area.left-16)
+    h=min(height,area.bottom-area.top-10)
+    if w<660 or h<680:
+        raise RuntimeError("Hosted work area too small for supported viewport")
+    if not user.SetWindowPos(hwnd,None,area.left+8,area.top+5,w,h,0x0040):
+        raise RuntimeError("Cannot place candidate in work area")
+
 
 def capture(hwnd,out,surface,viewport,artifact_digest):
+    if not hwnd or not user.IsWindow(hwnd):
+        raise RuntimeError(f"{surface} window closed before screenshot capture")
     activate(hwnd)
+    if not user.IsWindow(hwnd):
+        raise RuntimeError(f"{surface} window closed during screenshot activation")
     box=rect(hwnd)
     if box[0]<0 or box[1]<0 or box[2]>user.GetSystemMetrics(0) or box[3]>user.GetSystemMetrics(1):
         raise RuntimeError("Candidate window clipped by display")
@@ -106,6 +164,34 @@ def capture(hwnd,out,surface,viewport,artifact_digest):
     dest=out/(surface+"-"+viewport+".png")
     image.save(dest)
     return {"surface":surface,"viewport":viewport,"path":dest.name,"sha256":sha(dest),"width":image.width,"height":image.height,"capture_method":"running-desktop-app","platform":"desktop","candidate_artifact_sha256":artifact_digest}
+
+def capture_navigation(home,out,viewport,artifact_digest,home_shot):
+    """Exercise actual schedule/library navigation and verify distinct pixels."""
+    activate(home)
+    keyboard=user.keybd_event
+    keyboard.argtypes=(wintypes.BYTE,wintypes.BYTE,wintypes.DWORD,ctypes.c_size_t)
+    keyboard.restype=None
+    def page(key):
+        activate(home)
+        keyboard(0x11,0,0,0)
+        keyboard(key,0,0,0)
+        keyboard(key,0,2,0)
+        keyboard(0x11,0,2,0)
+        time.sleep(.8)
+    shots=[]
+    previous=home_shot
+    for key,surface in ((0x32,"schedule"),(0x33,"library")):
+        page(key)
+        shot=capture(home,out,surface,viewport,artifact_digest)
+        with Image.open(out/previous["path"]) as before, Image.open(out/shot["path"]) as after:
+            delta=ImageChops.difference(before.convert("RGB"),after.convert("RGB"))
+            if max(ImageStat.Stat(delta).mean)<4:
+                raise RuntimeError(surface+" navigation did not visibly change the workspace")
+        shots.append(shot)
+        previous=shot
+    page(0x31)
+    return shots
+
 
 def open_about(process,home):
     # Click the actual visible header button. The UI must expose the real About dialog.
@@ -145,23 +231,24 @@ def exercise_included_world(exe,profile,out,artifact_digest):
         time.sleep(.3)
     try:
         home=wait_window(process,"ShiftMe",45)
-        if not user.SetWindowPos(home,None,10,10,840,740,0x0040):
-            raise RuntimeError("Cannot place included-world gallery")
+        position_home(home,840,740)
         activate(home)
         time.sleep(.8)
         key(0x42,0x11)  # Ctrl+B: visual browser
         browser=wait_window(process,"Mundos incluidos",15)
         activate(browser)
+        # Capture the still-open browser exactly once. Ctrl+Enter can destroy its
+        # HWND immediately after selection; never reuse that handle in a polling loop.
+        if load_settings(root)!=before or any(t.id!="horizon" for t in library_health(root)[0]):
+            raise RuntimeError("Read-only world browsing modified the profile")
+        browser_shot=capture(browser,out,"world-browser","wide",artifact_digest)
+        key(0x0D,0x11) # Ctrl+Enter: only a verified world can be chosen
         deadline=time.monotonic()+45
-        browser_shot=None
         while time.monotonic()<deadline and find_window(process.pid,"Mundos incluidos"):
-            # Browse without saving, even while the six original hashes are checked.
             if load_settings(root)!=before or any(t.id!="horizon" for t in library_health(root)[0]):
                 raise RuntimeError("Read-only world browsing modified the profile")
-            time.sleep(1)
-            browser_shot=capture(browser,out,"world-browser","wide",artifact_digest)
-            key(0x0D,0x11) # Ctrl+Enter: only a verified world can be chosen
-        if browser_shot is None or find_window(process.pid,"Mundos incluidos"):
+            time.sleep(.2)
+        if find_window(process.pid,"Mundos incluidos"):
             raise RuntimeError("Verified world browser did not confirm")
         end=time.monotonic()+100
         ident=None
@@ -364,12 +451,11 @@ def main():
         try:
             home=wait_window(process,"ShiftMe")
             for viewport,w,h in (("compact",680,720),("wide",840,740)):
-                if w+20>user.GetSystemMetrics(0) or h+20>user.GetSystemMetrics(1):
-                    raise RuntimeError("Hosted desktop too small for required viewport")
-                if not user.SetWindowPos(home,None,10,10,w,h,0x0040):
-                    raise RuntimeError("Cannot resize packaged window")
+                position_home(home,w,h)
                 time.sleep(1)
-                evidence["screenshots"].append(capture(home,out,"home",viewport,artifact_digest))
+                home_shot=capture(home,out,"home",viewport,artifact_digest)
+                evidence["screenshots"].append(home_shot)
+                evidence["screenshots"].extend(capture_navigation(home,out,viewport,artifact_digest,home_shot))
                 dialog=open_about(process,home)
                 evidence["screenshots"].append(capture(dialog,out,"about",viewport,artifact_digest))
                 if viewport=="compact":
