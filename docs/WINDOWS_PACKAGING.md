@@ -12,7 +12,7 @@ Hosted exact source QA performs actual compiled Setup, silent install/launch/rei
 
 ## Update integrity and recovery
 
-Public stable metadata is origin/size bounded; automatic network check is opt-in and throttled. Local official Setup preparation requires an independently approved trusted Authenticode SHA-256 pin and exact stable asset hash/size. Unique staging, full independent verified library backup, separate confirmation and post-close profile/backup revalidation precede interactive handoff. No production pin is approved; action stays disabled. Handoff is not installation success. No public release or signed feed exists.
+Public stable metadata is origin/size bounded; automatic network check is opt-in and throttled. Local official Setup preparation requires an independently approved trusted Authenticode SHA-256 pin and exact stable asset hash/size. Unique staging, full independent verified library backup, separate confirmation and post-close profile/backup revalidation precede interactive handoff. No production pin is approved; automatic installer handoff stays disabled. Handoff is not installation success. Personal-use stable v0.2.2 is publicly released; no production-signed update feed exists.
 
 Actual native Authenticode and protected signed Setup handoff passed on disposable Windows with a temporary trusted fixture, including wrong pin/version and tampered/unsigned rejection, independent backup, installation and profile preservation. Production pin remains absent. [Exact main job](https://github.com/michels-lab/ShiftMe/actions/runs/48572200559/job/149242967253).
 
@@ -30,3 +30,20 @@ Historical hold superseded by the explicit owner decision below for the first pe
 ## Windows personal stable publication — owner decision, 2026-12-17
 
 Michel directly requested publication and removed the commercial signature and independent redistribution-review **publication blockers** for personal-use Windows v0.2.0. This supersedes earlier hold statements for that release only. It is not legal clearance or a commercial distribution authorization. Retain the approved bilingual EULA, upstream third-party notices, exact native evidence, SHA-256, source-bound real Setup install/reinstall/upgrade/uninstall checks and actual installed Home/About captures. Publish the exact tested unsigned Setup only from main, with a stable tag, versioned executable and checksum. Windows may warn about an unknown publisher; automatic or in-app installer execution remains disabled without an approved trusted signer. Independent review, production trust, physical owner review and Android remain separate outstanding work, not pre-publication blockers for this specific personal Windows release. No release is claimed until public assets and tag are read back.
+
+
+## 2026-12-29 — v0.2.2 exact-main release and current update boundary
+
+The current personal-use Windows stable release is [v0.2.2](https://github.com/michels-lab/ShiftMe/releases/tag/v0.2.2), built from exact main source `d20a76cf3c9c140bbf02270f0837965c4323f374`. The public Setup asset is `ShiftMe-Setup-v0.2.2.exe`, 335,641,363 bytes, SHA-256 `44796f435639d568a65311eab5c0dbe4926cd76311c29f5e46b94a74e0a439cb`; its sidecar and `release-evidence.json` are also published.
+
+All six exact-main workflows passed for that source:
+- [Actual packaged launch and Home/About capture](https://github.com/michels-lab/ShiftMe/actions/runs/51231463684) — build-launch PASS.
+- [Actual Setup and installed lifecycle](https://github.com/michels-lab/ShiftMe/actions/runs/51231463649) — compiled Setup, install, launch, reinstall, uninstall, exact installed tree, localized wizard, 19 bundled collections and rendered Home/About PASS.
+- [Cross-version installed upgrade](https://github.com/michels-lab/ShiftMe/actions/runs/51231463745) — PASS.
+- [Actual Windows wallpaper and per-monitor API readback/restore](https://github.com/michels-lab/ShiftMe/actions/runs/51231463656) — native and monitor-native jobs PASS.
+- [ShiftMe CI](https://github.com/michels-lab/ShiftMe/actions/runs/51231463654) — PASS.
+- [File Steward](https://github.com/michels-lab/ShiftMe/actions/runs/51231463755) — PASS.
+
+**Update limitation:** public stable discovery and bounded, SHA-256-verified download/preparation are implemented. Because `SIGNER_SHA256=None`, the production Authenticode pin is absent and the automatic install/handoff buttons remain disabled. Users can open official release notes and manually download the unsigned Setup; Windows may show an unknown-publisher warning. Do not imply a production-signed updater/feed or silently execute an unsigned installer.
+
+The physical owner review (login, sleep/hibernate/resume, mixed-monitor/topology changes and independent removable-media recovery) remains post-release and unclaimed. The personal-use publication decision does not grant commercial redistribution clearance.
