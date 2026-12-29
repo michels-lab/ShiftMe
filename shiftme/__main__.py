@@ -179,9 +179,9 @@ class App:
         window.bind("<Control-d>",lambda _:self.duplicate_theme())
         window.bind("<Control-u>",lambda _:self.updates.open())
         window.bind("<Control-g>",lambda _:self.focus_gallery())
-        window.bind("<Control-Key-1>",lambda _:self.show_page("home"))
-        window.bind("<Control-Key-2>",lambda _:self.show_page("schedule"))
-        window.bind("<Control-Key-3>",lambda _:self.show_page("library"))
+        # Handle the physical number-row keys consistently across Windows layouts.
+        # With Ctrl held, Tk may report punctuation keysyms instead of the digit.
+        window.bind("<Control-KeyPress>",self.navigate_shortcut,add="+")
         window.bind("<Control-b>",lambda _:self.open_worlds())
         self.workspace=ttk.Frame(self.home_page)
         self.workspace.grid(row=1,column=0,sticky="nsew")
@@ -306,6 +306,17 @@ class App:
         self.layout_workspace(self._wide)
         for key,button in self.page_buttons.items():
             button.state(["selected" if key==page else "!selected"])
+
+    def navigate_shortcut(self,event):
+        """Navigate by physical number-row key without depending on Ctrl keysyms."""
+        key=str(getattr(event,"keysym","")).lower()
+        code=getattr(event,"keycode",None)
+        pages={"1":"home","2":"schedule","3":"library"}
+        page=pages.get(key) or {49:"home",50:"schedule",51:"library"}.get(code)
+        if page is None:
+            return None
+        self.show_page(page)
+        return "break"
 
     def update_edit_state(self,*_):
         """Display staged preference state without persisting it."""
