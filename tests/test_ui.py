@@ -190,6 +190,23 @@ class UISmoke(unittest.TestCase):
                 del app,win
                 gc.collect()
 
+    def test_number_row_shortcuts_navigate_across_control_keysyms(self):
+        import tkinter as tk
+        from types import SimpleNamespace
+        from shiftme.__main__ import App
+        with tempfile.TemporaryDirectory() as tmp:
+            win=tk.Tk(); app=None
+            try:
+                app=App(win,Path(tmp),adapter=lambda _:None,start_timer=False)
+                for keycode,page in ((49,"home"),(50,"schedule"),(51,"library")):
+                    event=SimpleNamespace(keysym="@",keycode=keycode)
+                    self.assertEqual(app.navigate_shortcut(event),"break")
+                    self.assertEqual(app.page,page)
+            finally:
+                if app is not None: close_app(app)
+                else: win.destroy()
+                del app,win
+
     def test_library_navigation_preserves_staged_schedule_and_selection(self):
         import tkinter as tk
         from shiftme.__main__ import App
