@@ -8,9 +8,9 @@
   "verified_milestones": 5,
   "total_milestones": 10,
   "previous_progress_percent": 50,
-  "current_phase": "Windows v0.2.2 stable publicly verified; v0.2.3 authorized dashboard, scheduling and library workspaces with rounded control skin; exact corrected Windows gates pending.",
-  "source_merge_sha": "d20a76cf3c9c140bbf02270f0837965c4323f374",
-  "candidate_source_sha": null,
+  "current_phase": "Windows v0.2.3 FINAL candidate merged into main at 869aa73c after 7/7 exact candidate gates passed. Post-merge main verification: wallpaper readback and File Steward 2/6 SUCCESS; packaged launch, cross-version upgrade, ShiftMe CI and approved Setup in progress. v0.2.2 remains latest public stable; production signer/feed absent.",
+  "source_merge_sha": "869aa73c308bf61e1641fb216ba629d9c1a7da33",
+  "candidate_source_sha": "51296ab9023b6357360d79d5bd83d4b5f1f88911",
   "owner_acceptance": false,
   "milestones": [
     {
@@ -113,9 +113,9 @@
       "evidence": []
     }
   ],
-  "master_sync_status": "SYNCED",
-  "master_sync_reason": "Master PR #298 verified v0.2.2 release on main; v0.2.3 candidate synchronization follows exact QA.",
-  "next_action": "Run corrected v0.2.3 exact gates; merge and publish only on success; verify public artifact and update master.",
+  "master_sync_status": "PENDING",
+  "master_sync_reason": "The 2026-12-29 v0.2.3 merge and post-merge QA checkpoint have not yet been reconciled into the central progress dashboard.",
+  "next_action": "Complete all six post-merge main runs for 869aa73c; verify the exact main-built Setup receipt and evidence; publish only the exact tested personal-use unsigned v0.2.3, then verify public tag/assets and synchronize the master progress receipt.",
   "last_granada": {
     "date": "2026-12-12",
     "progress_before": 40,
@@ -770,37 +770,58 @@
   },
   "master_sync_commit": "ade3543be19c3161112671a38965da8b944c77a4",
   "current_granada_candidate": {
-    "pr": 79,
-    "prior_sha": "9c4bc487e7a390009dd43fc30819edd42eddbbcb",
-    "replacement": "this commit (QA pending)",
-    "prior_workflows": [
-      [
-        50343855626,
-        "success"
-      ],
-      [
-        50343855665,
-        "failure"
-      ],
-      [
-        50343855712,
-        "failure"
-      ],
-      [
-        50343855637,
-        "failure"
-      ],
-      [
-        50343855943,
-        "failure"
-      ]
+    "pr": 82,
+    "candidate_sha": "51296ab9023b6357360d79d5bd83d4b5f1f88911",
+    "merged_main_sha": "869aa73c308bf61e1641fb216ba629d9c1a7da33",
+    "candidate_checks": "7/7 SUCCESS",
+    "candidate_runs": [
+      52533415032,
+      52533415070,
+      52533414979,
+      52533415111,
+      52533415079
     ],
-    "local_source": {
-      "total": 389,
-      "passed": 339,
-      "platform_skips": 50
-    },
-    "windows_autocrlf_receipts_verified": 19
+    "post_merge_main_runs": [
+      {
+        "id": 52536457737,
+        "name": "Windows actual wallpaper readback",
+        "status": "completed",
+        "conclusion": "success"
+      },
+      {
+        "id": 52536457739,
+        "name": "Windows actual cross-version upgrade",
+        "status": "in_progress",
+        "conclusion": null
+      },
+      {
+        "id": 52536457785,
+        "name": "Windows packaged executable launch and capture",
+        "status": "in_progress",
+        "conclusion": null
+      },
+      {
+        "id": 52536457763,
+        "name": "ShiftMe CI",
+        "status": "in_progress",
+        "conclusion": null
+      },
+      {
+        "id": 52536457807,
+        "name": "File Steward - tracked-tree audit",
+        "status": "completed",
+        "conclusion": "success"
+      },
+      {
+        "id": 52536457773,
+        "name": "Windows approved Setup and installed lifecycle",
+        "status": "in_progress",
+        "conclusion": null
+      }
+    ],
+    "post_merge_status": "2/6 SUCCESS; 4 IN_PROGRESS",
+    "release_published": false,
+    "owner_acceptance": false
   },
   "history_before_20261212": {
     "date": "2026-12-10",
@@ -1035,5 +1056,68 @@
     "reference": "https://github.com/michels-lab/ShiftMe/pull/43",
     "status": "Historical observations, superseded by current checkpoint; retained branch and handoff"
   },
-  "latest_public_release": "v0.2.1"
+  "latest_public_release": "v0.2.2",
+  "last_granada_20261229": {
+    "date": "2026-12-29",
+    "progress_before": 50,
+    "progress_after": 50,
+    "verified_milestones": 5,
+    "total_milestones": 10,
+    "merged_prs": [
+      {
+        "pr": 82,
+        "candidate": "51296ab9023b6357360d79d5bd83d4b5f1f88911",
+        "merge_sha": "869aa73c308bf61e1641fb216ba629d9c1a7da33",
+        "candidate_checks": "7/7 SUCCESS"
+      },
+      {
+        "pr": 83,
+        "head": "f0f20bce09426bd5751505edbe1afa2913e33b08",
+        "merge_sha": "9d35387278755cb60c319ba5e7f9fc9625a57f54",
+        "scope": "docs/WINDOWS_PACKAGING.md only",
+        "checks": "2/2 SUCCESS"
+      }
+    ],
+    "post_merge_main_runs": [
+      {
+        "id": 52536457737,
+        "name": "Windows actual wallpaper readback",
+        "status": "completed",
+        "conclusion": "success"
+      },
+      {
+        "id": 52536457739,
+        "name": "Windows actual cross-version upgrade",
+        "status": "in_progress"
+      },
+      {
+        "id": 52536457785,
+        "name": "Windows packaged executable launch and capture",
+        "status": "in_progress"
+      },
+      {
+        "id": 52536457763,
+        "name": "ShiftMe CI",
+        "status": "in_progress"
+      },
+      {
+        "id": 52536457807,
+        "name": "File Steward - tracked-tree audit",
+        "status": "completed",
+        "conclusion": "success"
+      },
+      {
+        "id": 52536457773,
+        "name": "Windows approved Setup and installed lifecycle",
+        "status": "in_progress"
+      }
+    ],
+    "setup_sha256": "7b90c83c37fb4e7cb375603cd0a289ffde9016c78772185f44b67af65bfe6984",
+    "latest_public_release": "v0.2.2",
+    "release_published": false,
+    "owner_acceptance": false,
+    "physical_owner_review": "PENDING POST-RELEASE OWNER REVIEW",
+    "production_signer": "not approved; disposable fixture only",
+    "commercial_redistribution_clearance": false
+  }
 }
