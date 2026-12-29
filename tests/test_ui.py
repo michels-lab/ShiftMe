@@ -198,8 +198,11 @@ class UISmoke(unittest.TestCase):
             win=tk.Tk(); app=None
             try:
                 app=App(win,Path(tmp),adapter=lambda _:None,start_timer=False)
-                for keycode,page in ((49,"home"),(50,"schedule"),(51,"library")):
-                    event=SimpleNamespace(keysym="@",keycode=keycode)
+                cases=(("1",0,"home"),("exclam",0,"home"),("@",0,"schedule"),
+                       ("at",0,"schedule"),("#",0,"library"),("numbersign",0,"library"),
+                       ("@",50,"schedule"),("#",51,"library"))
+                for keysym,keycode,page in cases:
+                    event=SimpleNamespace(keysym=keysym,keycode=keycode)
                     self.assertEqual(app.navigate_shortcut(event),"break")
                     self.assertEqual(app.page,page)
             finally:
