@@ -143,7 +143,7 @@ class App:
         self.navigation=ttk.Frame(panel)
         self.navigation.grid(row=1,column=0,sticky="ew",pady=(10,6))
         self.page_buttons={}
-        for key,title in (("home","Ambiente"),("library","Biblioteca y respaldos")):
+        for key,title in (("home","Ambiente"),("schedule","Programación"),("library","Biblioteca")):
             button=ttk.Button(self.navigation,text=title,style="Nav.TButton",
                               command=lambda page=key:self.show_page(page))
             button.pack(side="left",padx=(0,6))
@@ -180,7 +180,8 @@ class App:
         window.bind("<Control-u>",lambda _:self.updates.open())
         window.bind("<Control-g>",lambda _:self.focus_gallery())
         window.bind("<Control-Key-1>",lambda _:self.show_page("home"))
-        window.bind("<Control-Key-2>",lambda _:self.show_page("library"))
+        window.bind("<Control-Key-2>",lambda _:self.show_page("schedule"))
+        window.bind("<Control-Key-3>",lambda _:self.show_page("library"))
         window.bind("<Control-b>",lambda _:self.open_worlds())
         self.workspace=ttk.Frame(self.home_page)
         self.workspace.grid(row=1,column=0,sticky="nsew")
@@ -222,8 +223,10 @@ class App:
         self.apply_preview_button=ttk.Button(preview_actions,text="Aplicar vista",
                             command=self.apply_preview_phase,style="Accent.TButton")
         self.apply_preview_button.pack(side="right",padx=(8,0))
+        self.save_theme_button=ttk.Button(preview_actions,text="Guardar cambios",command=self.save)
+        self.save_theme_button.pack(side="right",padx=(8,0))
         self.controls=ttk.Frame(self.workspace,style="Card.TFrame",padding=(14,10))
-        self.controls.grid(row=1,column=0,sticky="nsew",pady=(0,8))
+        self.controls.grid(row=0,column=0,sticky="nsew",pady=(0,8))
         schedule_heading=ttk.Frame(self.controls,style="Surface.TFrame")
         schedule_heading.pack(fill="x",pady=(0,3))
         ttk.Label(schedule_heading,text="Ritmo del día",style="CardTitle.TLabel").pack(side="left")
@@ -231,7 +234,7 @@ class App:
         self.edit_label=ttk.Label(schedule_heading,textvariable=self.edit_state,style="CardMuted.TLabel")
         self.edit_label.pack(side="right")
         self.times_frame=ttk.Frame(self.controls,style="Surface.TFrame")
-        self.times_frame.pack(fill="x",pady=(2,6))
+        self.times_frame.pack(fill="x",pady=(8,12))
         self.timevars=[]; self.time_widgets=[]
         for i,phase in enumerate(PHASES):
             var=tk.StringVar(value=self.settings.schedule.times[i])
@@ -241,7 +244,7 @@ class App:
             self.time_widgets.append((label,entry))
         self.enabled=tk.BooleanVar(value=self.settings.automatic)
         self.options=ttk.Frame(self.controls,style="Surface.TFrame")
-        self.options.pack(fill="x",pady=(5,0))
+        self.options.pack(fill="x",pady=(6,12))
         self.auto_button=ttk.Checkbutton(self.options,text="Cambio automático",variable=self.enabled,style="Card.TCheckbutton")
         self.display_var=tk.StringVar(value=DISPLAY_LABELS[self.settings.display_mode])
         self.monitor_button=ttk.Button(self.options,text="Pantallas",command=self.inspect_displays,style="Monitor.TButton")
@@ -251,7 +254,7 @@ class App:
         self.startup_button=ttk.Checkbutton(self.options,text="Iniciar con Windows",variable=self.startup_var,command=self.toggle_startup,state="disabled",style="Card.TCheckbutton")
         self.refresh_startup()
         self.actions=ttk.Frame(self.controls,style="Surface.TFrame")
-        self.actions.pack(fill="x",pady=(6,0))
+        self.actions.pack(fill="x",pady=(9,0))
         self.action_buttons=[]
         for title,cmd in (("Guardar cambios",self.save),("Aplicar fase actual",self.apply),("Pausar",self.pause),("Tema original",self.reset_theme)):
             self.action_buttons.append(ttk.Button(self.actions,text=title,command=cmd,style="Accent.TButton" if title=="Guardar cambios" else "Compact.TButton"))
@@ -293,11 +296,14 @@ class App:
         """Navigation is presentation only: never commits or applies a theme."""
         if page not in self.page_buttons:
             raise ValueError("Página desconocida")
+        if getattr(self,"page",None)==page:
+            return
         self.page=page
         self.home_page.grid_remove()
         self.library_page.grid_remove()
-        target=self.home_page if page=="home" else self.library_page
+        target=self.library_page if page=="library" else self.home_page
         target.grid(row=0,column=0,sticky="nsew")
+        self.layout_workspace(self._wide)
         for key,button in self.page_buttons.items():
             button.state(["selected" if key==page else "!selected"])
 
@@ -318,11 +324,11 @@ class App:
 
     def build_library_page(self):
         """Group operations by purpose instead of exposing a flat action wall."""
-        heading=ttk.Frame(self.library_page,style="Card.TFrame",padding=(14,12))
-        heading.grid(row=0,column=0,columnspan=2,sticky="ew",pady=(0,10))
+        heading=ttk.Frame(self.library_page,style="Card.TFrame",padding=(12,8))
+        heading.grid(row=0,column=0,columnspan=2,sticky="ew",pady=(0,7))
         ttk.Label(heading,text="Tu biblioteca",style="CardTitle.TLabel").pack(anchor="w")
-        ttk.Label(heading,textvariable=self.health,style="CardMuted.TLabel").pack(anchor="w",pady=(5,0))
-        ttk.Label(heading,textvariable=self.theme_var,style="PhaseTitle.TLabel").pack(anchor="w",pady=(5,0))
+        ttk.Label(heading,textvariable=self.health,style="CardMuted.TLabel").pack(anchor="w",pady=(3,0))
+        ttk.Label(heading,textvariable=self.theme_var,style="PhaseTitle.TLabel").pack(anchor="w",pady=(3,0))
         self.library_actions={}
         groups=(
             ("Colecciones personales",(
@@ -337,10 +343,10 @@ class App:
                 ("Diagnóstico",self.runtime_diagnostics),("Recuperar copia",self.recover_theme))),
         )
         for i,(title,actions) in enumerate(groups):
-            card=ttk.Frame(self.library_page,style="Card.TFrame",padding=(14,12))
+            card=ttk.Frame(self.library_page,style="Card.TFrame",padding=(12,8))
             card.grid(row=1+i//2,column=i%2,columnspan=2 if i==2 else 1,
-                      sticky="nsew",padx=(0,5) if i==0 else (5,0) if i==1 else 0,pady=(0,10))
-            ttk.Label(card,text=title,style="CardTitle.TLabel").pack(anchor="w",pady=(0,8))
+                      sticky="nsew",padx=(0,5) if i==0 else (5,0) if i==1 else 0,pady=(0,7))
+            ttk.Label(card,text=title,style="CardTitle.TLabel").pack(anchor="w",pady=(0,5))
             buttons=ttk.Frame(card,style="Surface.TFrame")
             buttons.pack(fill="x")
             for label,command in actions:
@@ -348,7 +354,7 @@ class App:
                 if i==2:
                     button.pack(side="left",fill="x",expand=True,padx=(0,6))
                 else:
-                    button.pack(fill="x",pady=(0,5))
+                    button.pack(fill="x",pady=(0,3))
                 self.library_actions[label]=button
         self.verify_backup_button=self.library_actions["Verificar respaldo"]
         self.diagnostics_button=self.library_actions["Diagnóstico"]
@@ -516,6 +522,7 @@ class App:
         self.show_page("home")
         if self.world_browser is not None and not self.world_browser.closed:
             self.world_browser.window.lift()
+            self.world_browser.search.focus_force()
             return
         try:
             root=included_root()
@@ -825,46 +832,43 @@ class App:
             return False
 
     def layout_workspace(self,wide):
+        """Same widgets and staged settings, distinct workspaces at every size."""
         self._wide=wide
-        self.workspace.columnconfigure(0,weight=3 if wide else 1)
-        self.workspace.columnconfigure(1,weight=2 if wide else 0)
-        self.controls.grid_configure(row=0 if wide else 1,column=1 if wide else 0,padx=(8,0) if wide else 0)
+        self.workspace.columnconfigure(0,weight=1)
+        self.workspace.columnconfigure(1,weight=0)
+        self.hero.grid_remove()
+        self.controls.grid_remove()
+        if self.page=="schedule":
+            self.controls.grid(row=0,column=0,sticky="nsew",pady=(0,8))
+        else:
+            self.hero.grid(row=0,column=0,sticky="nsew",pady=(0,8))
         for col in range(7): self.phase_frame.columnconfigure(col,weight=0)
         for i,button in enumerate((*self.phase_buttons.values(),self.follow_button)):
-            cols=4 if wide else 7
-            self.phase_frame.columnconfigure(i%cols,weight=1)
-            button.grid(row=i//cols,column=i%cols,sticky="ew",padx=1,pady=1)
+            self.phase_frame.columnconfigure(i,weight=1)
+            button.grid(row=0,column=i,sticky="ew",padx=2,pady=1)
         for col in range(6): self.times_frame.columnconfigure(col,weight=0)
         for i,(label,entry) in enumerate(self.time_widgets):
-            cols=3 if wide else 6
-            col=i%cols; row=(i//cols)*2
+            col=i%3; row=(i//3)*2
             self.times_frame.columnconfigure(col,weight=1)
-            label.grid(row=row,column=col,sticky="w",pady=(3,0))
-            entry.grid(row=row+1,column=col,sticky="ew",padx=(0,4))
+            label.grid(row=row,column=col,sticky="w",pady=(9,3))
+            entry.grid(row=row+1,column=col,sticky="ew",padx=(0,8),pady=(0,5))
         for child in (self.auto_button,self.monitor_button,self.display_choice,self.startup_button):
             child.grid_forget()
         self.options.columnconfigure(1,weight=1)
-        self.auto_button.grid(row=0,column=0,sticky="w")
-        if wide:
-            self.startup_button.grid(row=1,column=0,columnspan=2,sticky="w",pady=4)
-            self.monitor_button.grid(row=2,column=0,sticky="w",padx=(0,4))
-            self.display_choice.grid(row=2,column=1,sticky="ew")
-        else:
-            self.monitor_button.grid(row=0,column=1,sticky="e",padx=3)
-            self.display_choice.grid(row=0,column=2,sticky="w")
-            self.startup_button.grid(row=0,column=3,sticky="e",padx=(10,0))
+        self.auto_button.grid(row=0,column=0,sticky="w",pady=(3,8))
+        self.startup_button.grid(row=0,column=1,sticky="w",pady=(3,8))
+        self.monitor_button.grid(row=1,column=0,sticky="ew",padx=(0,8))
+        self.display_choice.grid(row=1,column=1,sticky="ew")
         for col in range(5): self.actions.columnconfigure(col,weight=0)
         for i,button in enumerate(self.action_buttons):
-            cols=2 if wide else 4
-            self.actions.columnconfigure(i%cols,weight=1)
-            button.grid(row=i//cols,column=i%cols,sticky="ew",padx=2,pady=2)
+            self.actions.columnconfigure(i%2,weight=1)
+            button.grid(row=i//2,column=i%2,sticky="ew",padx=3,pady=4)
 
     def resize_preview(self,event):
         if self.closing:
             return
         if event.widget is self.window:
-            # Switch only at widths that can fit both cards. Two-row phase
-            # controls fit the split view, including the hosted 840px viewport.
+            # Track viewport changes; the preview gets the full workspace in Ambiente.
             wide=event.width>=820
             if wide!=self._wide: self.layout_workspace(wide)
             self.backup_label.configure(wraplength=max(360,event.width-45))

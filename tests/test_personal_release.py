@@ -30,7 +30,7 @@ class PersonalReleaseTests(unittest.TestCase):
                                           {"language":language,**dict.fromkeys(("interactive_install","installed_launch","desktop_shortcut_verified","start_menu_shortcut_verified","taskbar_help_absent","taskbar_guide_absent","taskbar_instructions_did_not_open","uninstall"),True)}])
         self.upgrade={"candidate":self.source,"new_setup_sha256":digest,"new_version":__version__,"checks":list(REQUIRED_UPGRADE)}
         self.visual={"source_commit":self.source,"artifact_sha256":{"desktop":digest},
-                     "screenshots":[{"surface":s,"viewport":v,"candidate_artifact_sha256":digest} for s in ("home","about") for v in ("compact","wide")]}
+                     "screenshots":[{"surface":s,"viewport":v,"candidate_artifact_sha256":digest} for s in ("home","about","schedule","library") for v in ("compact","wide")]}
     def verify(self):
         return validate_receipts(self.source,self.setup,self.build,self.installed,self.wizard,self.upgrade,self.visual)
     def test_unsigned_personal_channel_preserves_all_runtime_and_notice_gates(self):

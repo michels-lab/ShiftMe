@@ -326,3 +326,16 @@ collection and profile operations unchanged. New Windows UI regression exercises
 viewports, page bounds, navigation without persistence and retained edits. Packaged capture
 adds library at both viewport sizes. Exact Windows CI and rendered review pending;
 no new release intent, no milestone increment.
+
+
+## 2026-12-29 — Authorized v0.2.3 final candidate
+Previous exact PR #82 head 5ac75403a744556d3a654d9c714f0629bafb373b: packaged
+51656489720 and installed 51656489729 failed at world browser foreground;
+Windows test 51656489817 exposed 111px preview host at compact width.
+Fix from source: independent Ambiente/Programación/Biblioteca workspaces with full
+preview allocation and retained staged edits, explicit browser focus, work-area
+placement and verified titlebar fallback for hosted foreground, mandatory
+eight real installed captures (four surfaces, two viewports); release receipts
+reject missing changed surfaces. Owner explicitly authorized publication of v0.2.3
+on 2026-12-29 conditioned on all automated product gates; no publication yet.
+Local suite: 398 total, 346 PASS, 52 environment skips.

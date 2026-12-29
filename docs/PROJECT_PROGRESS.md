@@ -248,3 +248,14 @@ all six workflows passed; public release verified 51183294041/158090281827.
 Next candidate: installed-world searchable six-phase read-only browser,
 explicit selection, cancellation fencing, work-area placement, real packaged
 and installed capture before selection; exact hosted candidate QA pending.
+
+
+## 2026-12-29 — v0.2.3 dashboard release correction
+50% (5/10 verified), unchanged. v0.2.2 remains the verified public release.
+Owner authorized v0.2.3 FINAL after automated gates. PR #82 previous exact head
+5ac75403a744556d3a654d9c714f0629bafb373b failed Windows UI compact preview (111px
+versus 120 minimum), and both packaged/installed world-browser foreground checks.
+Root fixes: three distinct workspaces with full preview allocation, focus at browser
+opening, verified foreground interaction on hosted Windows, work-area positioning,
+stronger four-surface/two-viewport capture and release receipt. Local tests 398 total,
+346 passed, 52 skipped; Windows exact candidate and public artifact still pending.

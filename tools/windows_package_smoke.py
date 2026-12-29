@@ -90,10 +90,43 @@ def rect(hwnd):
     return box.left,box.top,box.right,box.bottom
 
 def activate(hwnd):
-    user.SetForegroundWindow(hwnd)
-    time.sleep(.3)
-    if user.GetForegroundWindow()!=hwnd:
-        raise RuntimeError("Candidate window is not foreground; refusing screenshot")
+    """Use a verified real window title bar if Windows rejects a foreground request."""
+    user.WindowFromPoint.argtypes=(wintypes.POINT,)
+    user.WindowFromPoint.restype=wintypes.HWND
+    user.GetAncestor.argtypes=(wintypes.HWND,wintypes.UINT)
+    user.GetAncestor.restype=wintypes.HWND
+    deadline=time.monotonic()+5
+    while time.monotonic()<deadline:
+        user.SetForegroundWindow(hwnd)
+        time.sleep(.2)
+        if user.GetForegroundWindow()==hwnd:
+            return
+        left,top,right,bottom=rect(hwnd)
+        point=wintypes.POINT(left+min(80,(right-left)//2),top+16)
+        hit=user.WindowFromPoint(point)
+        # Never click another process or a covered target.
+        if hit and user.GetAncestor(hit,2)==hwnd and user.SetCursorPos(point.x,point.y):
+            user.mouse_event(0x0002,0,0,0,0)
+            user.mouse_event(0x0004,0,0,0,0)
+            time.sleep(.2)
+            if user.GetForegroundWindow()==hwnd:
+                return
+        time.sleep(.2)
+    raise RuntimeError(f"Candidate window not foreground: {title(hwnd)}; refusing screenshot")
+
+
+def position_home(hwnd,width,height):
+    """Respect actual work area: the taskbar must never cover the captured controls."""
+    area=wintypes.RECT()
+    if not user.SystemParametersInfoW(0x0030,0,ctypes.byref(area),0):
+        raise RuntimeError("Cannot read Windows work area")
+    w=min(width,area.right-area.left-16)
+    h=min(height,area.bottom-area.top-10)
+    if w<660 or h<680:
+        raise RuntimeError("Hosted work area too small for supported viewport")
+    if not user.SetWindowPos(hwnd,None,area.left+8,area.top+5,w,h,0x0040):
+        raise RuntimeError("Cannot place candidate in work area")
+
 
 def capture(hwnd,out,surface,viewport,artifact_digest):
     activate(hwnd)
@@ -107,8 +140,8 @@ def capture(hwnd,out,surface,viewport,artifact_digest):
     image.save(dest)
     return {"surface":surface,"viewport":viewport,"path":dest.name,"sha256":sha(dest),"width":image.width,"height":image.height,"capture_method":"running-desktop-app","platform":"desktop","candidate_artifact_sha256":artifact_digest}
 
-def capture_library(home,out,viewport,artifact_digest,home_shot):
-    """Exercise the real navigation and distinguish the library from Home pixels."""
+def capture_navigation(home,out,viewport,artifact_digest,home_shot):
+    """Exercise actual schedule/library navigation and verify distinct pixels."""
     activate(home)
     keyboard=user.keybd_event
     keyboard.argtypes=(wintypes.BYTE,wintypes.BYTE,wintypes.DWORD,ctypes.c_size_t)
@@ -117,14 +150,19 @@ def capture_library(home,out,viewport,artifact_digest,home_shot):
         keyboard(0x11,0,0,0); keyboard(key,0,0,0)
         keyboard(key,0,2,0); keyboard(0x11,0,2,0)
         time.sleep(.6)
-    page(0x32)
-    shot=capture(home,out,"library",viewport,artifact_digest)
-    with Image.open(out/home_shot["path"]) as before, Image.open(out/shot["path"]) as after:
-        delta=ImageChops.difference(before.convert("RGB"),after.convert("RGB"))
-        if max(ImageStat.Stat(delta).mean)<4:
-            raise RuntimeError("Library navigation did not visibly change the workspace")
+    shots=[]
+    previous=home_shot
+    for key,surface in ((0x32,"schedule"),(0x33,"library")):
+        page(key)
+        shot=capture(home,out,surface,viewport,artifact_digest)
+        with Image.open(out/previous["path"]) as before, Image.open(out/shot["path"]) as after:
+            delta=ImageChops.difference(before.convert("RGB"),after.convert("RGB"))
+            if max(ImageStat.Stat(delta).mean)<4:
+                raise RuntimeError(surface+" navigation did not visibly change the workspace")
+        shots.append(shot)
+        previous=shot
     page(0x31)
-    return shot
+    return shots
 
 
 def open_about(process,home):
@@ -165,8 +203,7 @@ def exercise_included_world(exe,profile,out,artifact_digest):
         time.sleep(.3)
     try:
         home=wait_window(process,"ShiftMe",45)
-        if not user.SetWindowPos(home,None,10,10,840,740,0x0040):
-            raise RuntimeError("Cannot place included-world gallery")
+        position_home(home,840,740)
         activate(home)
         time.sleep(.8)
         key(0x42,0x11)  # Ctrl+B: visual browser
@@ -384,14 +421,11 @@ def main():
         try:
             home=wait_window(process,"ShiftMe")
             for viewport,w,h in (("compact",680,720),("wide",840,740)):
-                if w+20>user.GetSystemMetrics(0) or h+20>user.GetSystemMetrics(1):
-                    raise RuntimeError("Hosted desktop too small for required viewport")
-                if not user.SetWindowPos(home,None,10,10,w,h,0x0040):
-                    raise RuntimeError("Cannot resize packaged window")
+                position_home(home,w,h)
                 time.sleep(1)
                 home_shot=capture(home,out,"home",viewport,artifact_digest)
                 evidence["screenshots"].append(home_shot)
-                evidence["screenshots"].append(capture_library(home,out,viewport,artifact_digest,home_shot))
+                evidence["screenshots"].extend(capture_navigation(home,out,viewport,artifact_digest,home_shot))
                 dialog=open_about(process,home)
                 evidence["screenshots"].append(capture(dialog,out,"about",viewport,artifact_digest))
                 if viewport=="compact":

@@ -185,7 +185,8 @@ v0.2.1 was published and publicly read back on 2026-12-22.
 **Ambiente** (Ctrl+1) is the everyday workspace: choose an included or personal world,
 preview any of its six phases, apply the preview independently, or save and apply
 the schedule. The schedule displays unsaved or invalid edits without writing them.
-**Biblioteca y respaldos** (Ctrl+2) groups personal collection creation/extra imports,
+**Programación** (Ctrl+2) contains the six editable times and automation controls.
+**Biblioteca** (Ctrl+3) groups personal collection creation/extra imports,
 sharing, complete or selected backups, verification and maintenance. Switching pages
 preserves unsaved settings and does not apply a wallpaper. Ctrl+G returns to the
 collection selector. Built-in collections remain bundled with the installer.

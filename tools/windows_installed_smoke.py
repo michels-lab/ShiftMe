@@ -13,7 +13,7 @@ from shiftme.startup import Startup,command_for,registry_backend
 from tools.build_windows_setup import sha
 from tools.installed_inventory import verify_installed
 from tools.distribution_integrity import verify as verify_distribution
-from tools.windows_package_smoke import wait_window,capture,user,find_window,open_about,exercise_included_world,capture_library
+from tools.windows_package_smoke import wait_window,capture,user,find_window,open_about,exercise_included_world,capture_navigation,position_home
 from tools.windows_packaged_startup import exercise_startup
 from tools.windows_installed_resume import exercise_resume
 from tools.windows_profile_continuity import fingerprint
@@ -33,8 +33,7 @@ def launch(exe,env,out,stage,digest):
         time.sleep(2)
         if p.poll() is not None:
             raise RuntimeError("Installed process did not remain alive")
-        if not user.SetWindowPos(home,None,10,10,680,720,0x0040):
-            raise RuntimeError("Cannot place installed window")
+        position_home(home,680,720)
         time.sleep(1)
         shot=capture(home,out,"home",stage,digest)
         if not user.PostMessageW(home,0x0010,0,0) or p.wait(timeout=30)!=0:
@@ -52,14 +51,11 @@ def capture_installed_views(exe,env,out,digest,source):
     try:
         home=wait_window(process,"ShiftMe",45)
         for viewport,w,h in (("compact",680,720),("wide",840,740)):
-            if w+20>user.GetSystemMetrics(0) or h+20>user.GetSystemMetrics(1):
-                raise RuntimeError("Hosted desktop too small for installed viewport")
-            if not user.SetWindowPos(home,None,10,10,w,h,0x0040):
-                raise RuntimeError("Cannot resize installed application")
+            position_home(home,w,h)
             time.sleep(1)
             home_shot=capture(home,out,"home",viewport,digest)
             images.append(home_shot)
-            images.append(capture_library(home,out,viewport,digest,home_shot))
+            images.extend(capture_navigation(home,out,viewport,digest,home_shot))
             about=open_about(process,home)
             images.append(capture(about,out,"about",viewport,digest))
             if not user.PostMessageW(about,0x0010,0,0):
@@ -141,7 +137,7 @@ def main():
             evidence["screenshots"].append(launch(exe,env,out,"installed",digest))
             evidence["checks"].append("LAUNCH_PASS")
             evidence["screenshots"].extend(capture_installed_views(exe,env,out,digest,build["source_commit"]))
-            evidence["checks"].extend(["INSTALLED_HOME_ABOUT_TWO_VIEWPORTS_PASS","INSTALLED_LIBRARY_TWO_VIEWPORTS_PASS"])
+            evidence["checks"].extend(["INSTALLED_HOME_ABOUT_TWO_VIEWPORTS_PASS","INSTALLED_LIBRARY_TWO_VIEWPORTS_PASS","INSTALLED_SCHEDULE_TWO_VIEWPORTS_PASS"])
             evidence["startup_lifecycle"]=exercise_startup(exe,profile,wait_window,find_window,
                 lambda pid:find_window(pid,"ShiftMe tray",visible=False),user.PostMessageW)
             evidence["native_message_lifecycle"]=exercise_resume(exe,stage,out,digest)

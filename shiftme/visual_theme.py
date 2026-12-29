@@ -99,7 +99,7 @@ def configure(window):
                     ("selected", SURFACE), ("focus", HOVER)],
               foreground=[("selected", ACCENT), ("active", ACCENT), ("focus", ACCENT)],
               bordercolor=[("selected", ACCENT), ("active", ACCENT), ("focus", ACCENT)])
-    style.configure("Library.TButton", padding=(12, 8), anchor="w")
+    style.configure("Library.TButton", padding=(12, 6), anchor="w")
     style.configure("Preview.TLabel", background=PANEL, foreground=MUTED, anchor="center")
     style.configure("TButton", background=SURFACE, foreground=TEXT, padding=(10, 6),
                     borderwidth=1, relief="flat", anchor="center")

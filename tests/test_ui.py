@@ -219,7 +219,15 @@ class UISmoke(unittest.TestCase):
                     self.assertTrue(app.phase_buttons["dawn"].instate(["selected"]))
                     self.assertEqual(app.settings,before)
                     self.assertFalse((root/"settings.json").exists())
-                    self.assertGreaterEqual(app.preview_host.winfo_height(),120)
+                    self.assertGreaterEqual(app.preview_host.winfo_height(),240)
+                    app.page_buttons["schedule"].invoke(); win.update()
+                    self.assertFalse(app.preview.winfo_ismapped())
+                    for widget in (*app.action_buttons,app.auto_button,app.startup_button,app.monitor_button,app.display_choice,*(e for _,e in app.time_widgets)):
+                        self.assertTrue(widget.winfo_ismapped(),str(widget))
+                        self.assertLessEqual(widget.winfo_rooty()+widget.winfo_height(),win.winfo_rooty()+win.winfo_height())
+                    self.assertEqual(app.timevars[1].get(),"06:25")
+                    self.assertEqual(app.settings,before)
+                    app.show_page("home"); win.update()
             finally:
                 if app is not None: close_app(app)
                 else: win.destroy()
@@ -247,7 +255,7 @@ class UISmoke(unittest.TestCase):
                     self.assertEqual(app._wide,wide)
                     # The user's status, About and phase controls are always
                     # visible, and the decoded preview fits its allocated well.
-                    for widget in (app.preview,app.status_label,app.backup_label,app.about_button,*app.phase_buttons.values(),app.page_buttons["library"],app.gallery,app.apply_preview_button,*app.action_buttons):
+                    for widget in (app.preview,app.status_label,app.backup_label,app.about_button,*app.phase_buttons.values(),app.page_buttons["library"],app.gallery,app.apply_preview_button,app.save_theme_button):
                         self.assertTrue(widget.winfo_ismapped(),str(widget))
                         self.assertLessEqual(widget.winfo_rootx()+widget.winfo_width(),win.winfo_rootx()+win.winfo_width(),str(widget))
                         self.assertLessEqual(widget.winfo_rooty()+widget.winfo_height(),win.winfo_rooty()+win.winfo_height(),str(widget))

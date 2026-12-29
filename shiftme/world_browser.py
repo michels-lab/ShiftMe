@@ -82,7 +82,8 @@ class WorldBrowser:
         self.confirm_button.pack(side="right",padx=(0,8))
         ttk.Label(footer,text="No cambia el fondo ni el horario.",style="Muted.TLabel").pack(side="left")
         self.filter()
-        self.search.focus_set()
+        self.window.lift()
+        self.search.focus_force()
 
     def clear(self):
         self.ready=None
