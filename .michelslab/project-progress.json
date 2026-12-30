@@ -1,6 +1,6 @@
 {
   "schema": "michels-lab-project-progress-v1",
-  "as_of": "2026-12-29",
+  "as_of": "2026-12-30",
   "repository": "michels-lab/ShiftMe",
   "state": "measured",
   "scope": "Initial finite Windows-first ShiftMe Windows/Android synchronized stable product route",
@@ -8,9 +8,9 @@
   "verified_milestones": 5,
   "total_milestones": 10,
   "previous_progress_percent": 50,
-  "current_phase": "Windows v0.2.2 stable publicly verified; v0.2.3 authorized dashboard, scheduling and library workspaces with rounded control skin; exact corrected Windows gates pending.",
-  "source_merge_sha": "d20a76cf3c9c140bbf02270f0837965c4323f374",
-  "candidate_source_sha": null,
+  "current_phase": "Windows v0.2.3 stable publicly visible as Latest; exact approved Setup and native/portable/upgrade gates passed. Independent post-publication asset byte readback incomplete (anonymous API rate limit). Gallery search/sort and verification fixes in PR #89 exact candidate CI running.",
+  "source_merge_sha": "868d619599278b858b716b0db180c968a3af79f7",
+  "candidate_source_sha": "aced614785ab37e5a1bcfe84c6767bc094521ed0",
   "owner_acceptance": false,
   "milestones": [
     {
@@ -113,9 +113,9 @@
       "evidence": []
     }
   ],
-  "master_sync_status": "SYNCED",
-  "master_sync_reason": "Master PR #298 verified v0.2.2 release on main; v0.2.3 candidate synchronization follows exact QA.",
-  "next_action": "Run corrected v0.2.3 exact gates; merge and publish only on success; verify public artifact and update master.",
+  "master_sync_status": "MASTER_SYNC_BLOCKED",
+  "master_sync_reason": "Central canonical progress receipt pending validation and merge; no product or release hold.",
+  "next_action": "Complete exact PR #89 Windows CI and merge when green; next stable version under owner mandate; reconcile master receipt; owner review after release.",
   "last_granada": {
     "date": "2026-12-12",
     "progress_before": 40,
@@ -770,37 +770,29 @@
   },
   "master_sync_commit": "ade3543be19c3161112671a38965da8b944c77a4",
   "current_granada_candidate": {
-    "pr": 79,
-    "prior_sha": "9c4bc487e7a390009dd43fc30819edd42eddbbcb",
-    "replacement": "this commit (QA pending)",
-    "prior_workflows": [
-      [
-        50343855626,
-        "success"
-      ],
-      [
-        50343855665,
-        "failure"
-      ],
-      [
-        50343855712,
-        "failure"
-      ],
-      [
-        50343855637,
-        "failure"
-      ],
-      [
-        50343855943,
-        "failure"
-      ]
+    "pr": 89,
+    "sha": "aced614785ab37e5a1bcfe84c6767bc094521ed0",
+    "status": "5 exact PR workflows running at observation",
+    "runs": [
+      52730467776,
+      52730467756,
+      52730467848,
+      52730467862,
+      52730467839
     ],
-    "local_source": {
-      "total": 389,
-      "passed": 339,
-      "platform_skips": 50
-    },
-    "windows_autocrlf_receipts_verified": 19
+    "local_release_tests": "9/9 PASS; syntax compilation PASS",
+    "release_source": "868d619599278b858b716b0db180c968a3af79f7",
+    "release_runs": [
+      52727593414,
+      52727593341,
+      52727593211,
+      52727593199,
+      52727593262,
+      52727593369
+    ],
+    "release_setup_job": 163188682061,
+    "publish_job": 163194643356,
+    "release_status": "Public latest visible; post-publication byte readback incomplete; draft byte verification passed"
   },
   "history_before_20261212": {
     "date": "2026-12-10",
@@ -1035,5 +1027,5 @@
     "reference": "https://github.com/michels-lab/ShiftMe/pull/43",
     "status": "Historical observations, superseded by current checkpoint; retained branch and handoff"
   },
-  "latest_public_release": "v0.2.1"
+  "latest_public_release": "v0.2.3"
 }
