@@ -1,11 +1,13 @@
 """Release negatives use synthetic receipts and never publish or access GitHub."""
 import copy
+import io
+from urllib.error import HTTPError
 import json
 from pathlib import Path
 import tempfile
 import unittest
 from unittest.mock import patch
-from tools.personal_release import (validate_receipts,intent,publish,sha,
+from tools.personal_release import (validate_receipts,intent,publish,sha,public_release_metadata,
     REQUIRED_LIFECYCLE,REQUIRED_UPGRADE)
 from shiftme import __version__
 from shiftme.updates import official_setup_name
@@ -73,3 +75,26 @@ class PersonalReleaseTests(unittest.TestCase):
                           ("version","0.0.0"),("unsigned_personal_use",1)):
             path.write_text(json.dumps({**original,key:value}),encoding="utf-8")
             with self.subTest(key=key),self.assertRaises(ValueError):intent(path)
+
+    def test_public_metadata_rate_limit_uses_authenticated_metadata_only(self):
+        for status,headers in ((403,{"X-RateLimit-Remaining":"0"}),(429,{})):
+            error=HTTPError("https://api.github.com",status,"rate limit",headers,None)
+            with self.subTest(status=status),patch("tools.personal_release.urlopen",side_effect=error), \
+                 patch("tools.personal_release.api",return_value={"draft":False}) as authenticated:
+                self.assertEqual(public_release_metadata("v1.2.3"),{"draft":False})
+                authenticated.assert_called_once_with("repos/michels-lab/ShiftMe/releases/tags/v1.2.3")
+
+    def test_public_metadata_other_forbidden_response_fails_closed(self):
+        error=HTTPError("https://api.github.com",403,"forbidden",{},None)
+        with patch("tools.personal_release.urlopen",side_effect=error), \
+             patch("tools.personal_release.api") as authenticated:
+            with self.assertRaises(HTTPError):
+                public_release_metadata("v1.2.3")
+            authenticated.assert_not_called()
+
+    def test_public_metadata_eventual_visibility(self):
+        error=HTTPError("https://api.github.com",404,"not found",{},None)
+        with patch("tools.personal_release.urlopen",side_effect=[error,io.BytesIO(b'{"draft":false}')]), \
+             patch("tools.personal_release.time.sleep"),patch("tools.personal_release.api") as authenticated:
+            self.assertEqual(public_release_metadata("v1.2.3"),{"draft":False})
+            authenticated.assert_not_called()

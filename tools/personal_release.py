@@ -174,6 +174,30 @@ def wait_workflows(source,seconds=1800):
         time.sleep(20)
     raise ValueError("Required same-SHA workflows did not converge")
 
+def public_release_metadata(tag):
+    """Read release metadata; tolerate the shared runner's anonymous API quota.
+
+    Authentication is used only for metadata on an explicit rate-limit response.
+    The subsequent canonical public asset downloads remain unauthenticated.
+    """
+    from urllib.error import HTTPError
+    endpoint=f"repos/{REPO}/releases/tags/{tag}"
+    request=Request("https://api.github.com/"+endpoint,headers={
+        "User-Agent":"ShiftMe-release-readback","Accept":"application/vnd.github+json"})
+    for attempt in range(6):
+        try:
+            with urlopen(request,timeout=30) as response:
+                return json.load(response)
+        except HTTPError as exc:
+            limited=exc.code==429 or (exc.code==403 and (
+                exc.headers.get("X-RateLimit-Remaining")=="0" or exc.headers.get("Retry-After") is not None))
+            if limited:
+                print("PUBLIC_METADATA_RATE_LIMIT: authenticated metadata; anonymous asset verification still required",flush=True)
+                return api(endpoint)
+            if exc.code!=404 or attempt==5:
+                raise
+            time.sleep(5)
+
 def publish(source,before,directory):
     require(os.environ.get("GITHUB_ACTIONS")=="true" and os.environ.get("GITHUB_EVENT_NAME")=="push"
             and os.environ.get("GITHUB_REF")=="refs/heads/main" and os.environ.get("GITHUB_REPOSITORY")==REPO
@@ -207,23 +231,17 @@ def publish(source,before,directory):
     source_current(source)
     subprocess.run(["gh","release","edit",tag,"--repo",REPO,"--draft=false","--latest=true"],check=True)
     require(api(f"repos/{REPO}/commits/{tag}")["sha"]==source,"Published tag does not resolve to tested source")
-    request=Request(f"https://api.github.com/repos/{REPO}/releases/tags/{tag}",headers={"User-Agent":"ShiftMe-release-readback","Accept":"application/vnd.github+json"})
-    from urllib.error import HTTPError
-    for attempt in range(6):
-        try:
-            with urlopen(request,timeout=30) as response: public=json.load(response)
-            break
-        except HTTPError as exc:
-            if exc.code!=404 or attempt==5: raise
-            time.sleep(5)
+    public=public_release_metadata(tag)
     require(public["tag_name"]==tag and public["draft"] is False and public["prerelease"] is False,"Public stable readback mismatch")
     by_name={x["name"]:x for x in public["assets"]}
     require(set(by_name)=={p.name for p in assets},"Public stable asset inventory mismatch")
     for p in assets:
         row=by_name[p.name]
         require(row["size"]==p.stat().st_size and row["digest"]=="sha256:"+sha(p),"Public asset metadata mismatch")
+        public_url=f"https://github.com/{REPO}/releases/download/{tag}/{p.name}"
+        require(row["browser_download_url"]==public_url,"Public download URL mismatch")
         h=hashlib.sha256(); count=0
-        with urlopen(Request(row["browser_download_url"],headers={"User-Agent":"ShiftMe-release-readback"}),timeout=30) as stream:
+        with urlopen(Request(public_url,headers={"User-Agent":"ShiftMe-release-readback"}),timeout=30) as stream:
             while block:=stream.read(1024*1024):
                 count+=len(block);h.update(block)
                 require(count<=p.stat().st_size,"Public download exceeds expected size")

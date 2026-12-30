@@ -177,19 +177,37 @@ def capture_navigation(home,out,viewport,artifact_digest,home_shot):
         keyboard(key,0,0,0)
         keyboard(key,0,2,0)
         keyboard(0x11,0,2,0)
-        time.sleep(.8)
     shots=[]
     previous=home_shot
     for key,surface in ((0x32,"schedule"),(0x33,"library")):
-        page(key)
-        shot=capture(home,out,surface,viewport,artifact_digest)
-        with Image.open(out/previous["path"]) as before, Image.open(out/shot["path"]) as after:
-            delta=ImageChops.difference(before.convert("RGB"),after.convert("RGB"))
-            if max(ImageStat.Stat(delta).mean)<4:
-                raise RuntimeError(surface+" navigation did not visibly change the workspace")
+        # A hosted Windows desktop can deliver the first accelerator before
+        # Tk has finished mapping/focusing the new top-level. Observe the
+        # actual rendered workspace, not a fixed sleep or key delivery alone.
+        # Reissue the idempotent navigation at most once; retain the original
+        # pixel-change threshold and fail if the workspace never changes.
+        with Image.open(out/previous["path"]) as before_file:
+            before=before_file.convert("RGB")
+        changed=False
+        for attempt in range(2):
+            page(key)
+            deadline=time.monotonic()+4
+            while time.monotonic()<deadline:
+                time.sleep(.25)
+                shot=capture(home,out,surface,viewport,artifact_digest)
+                with Image.open(out/shot["path"]) as after:
+                    delta=ImageChops.difference(before,after.convert("RGB"))
+                    changed=max(ImageStat.Stat(delta).mean)>=4
+                if changed:
+                    break
+            if changed:
+                break
+            print("NAVIGATION_INPUT_RETRY",surface,viewport,attempt+1,flush=True)
+        if not changed:
+            raise RuntimeError(surface+" navigation did not visibly change the workspace")
         shots.append(shot)
         previous=shot
     page(0x31)
+    time.sleep(.8)
     return shots
 
 
