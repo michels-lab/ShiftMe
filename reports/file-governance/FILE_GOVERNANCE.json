@@ -23,7 +23,7 @@
     "POTENTIAL_UNLOGGED_CHANGES": 2
   },
   "finding_total": 2,
-  "inventory_fingerprint": "f91c545b9f16197f9d6ff3dd238252d62748b901d1fcdbd517d61a9fa3a96945",
+  "inventory_fingerprint": "9e0672f342227f23eed94e29b32e31944646164ca9be567475915237309c74cc",
   "evidence_fingerprint": "bda669ea16f0644561d6ac3b2d2efdbeb17213de83687bb541311e195b48a999",
   "files": [
     {
@@ -1312,7 +1312,7 @@
       "role": "config",
       "purpose": "machine-readable configuration",
       "certainty": "rule",
-      "blob": "314e99ef61aa567f7a12dc56fda4a0365b731506"
+      "blob": "7370d798beb2392183ccfc79d28566633e0a85d9"
     },
     {
       "path": "packaging/windows/requirements-build.txt",
