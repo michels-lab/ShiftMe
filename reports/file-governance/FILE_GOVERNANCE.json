@@ -23,8 +23,8 @@
     "POTENTIAL_UNLOGGED_CHANGES": 2
   },
   "finding_total": 2,
-  "inventory_fingerprint": "4943e150e95f77cd1055a7ac8331ec004256b202bb4b827d4647b41f447ac8cd",
-  "evidence_fingerprint": "89a2da26408f0d5440e7926c394767f4f974bde925ff7c4fdc7363f7ef2c2494",
+  "inventory_fingerprint": "f91c545b9f16197f9d6ff3dd238252d62748b901d1fcdbd517d61a9fa3a96945",
+  "evidence_fingerprint": "bda669ea16f0644561d6ac3b2d2efdbeb17213de83687bb541311e195b48a999",
   "files": [
     {
       "path": ".gitattributes",
@@ -108,7 +108,7 @@
       "role": "workflow",
       "purpose": "GitHub Actions automation",
       "certainty": "rule",
-      "blob": "0b4f4e65456da76138a2b2e102f51ed94273b559"
+      "blob": "e7a8c5048c22016cab25531b271cd4b5bacd9fa3"
     },
     {
       "path": ".github/workflows/windows-package-smoke.yml",
@@ -2339,11 +2339,11 @@
   ],
   "findings": [
     {
-      "id": "c2b7b859c9adaa4e",
+      "id": "fd5efb616ecbc2c4",
       "code": "POTENTIAL_UNLOGGED_CHANGES",
       "severity": "review",
       "path": "PROJECT_LOG.md",
-      "observation": "2 implementation/config paths changed since this log's last commit; examples: packaging/windows/release-intent.json, tools/personal_release.py",
+      "observation": "3 implementation/config paths changed since this log's last commit; examples: .github/workflows/windows-native-runtime.yml, packaging/windows/release-intent.json, tools/personal_release.py",
       "recommendation": "Inspect diffs and reconcile only meaningful decisions/results in the canonical log",
       "state": "REVIEW_REQUIRED"
     },
