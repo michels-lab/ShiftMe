@@ -547,8 +547,7 @@ class App:
         if self.closing or self._archive_active or self._exit_pending or self.theme_editor is not None:return
         self.show_page("home")
         if self.world_browser is not None and not self.world_browser.closed:
-            self.world_browser.window.lift()
-            self.world_browser.search.focus_force()
+            self.world_browser.present()
             return
         try:
             root=included_root()

@@ -8,9 +8,9 @@
   "verified_milestones": 5,
   "total_milestones": 10,
   "previous_progress_percent": 50,
-  "current_phase": "Windows v0.2.3 official stable; v0.2.4 isolated Granada candidate stacks verified PR #89 gallery improvements, preview lifecycle, startup DPI awareness and branded foreground splash. Native exact candidate tests pending.",
+  "current_phase": "Windows v0.2.3 stable; v0.2.4 candidate 1245dfb6 passed source/catalog, native wallpaper, portable capture and actual upgrade. Installed foreground window failed; browser map-aware focus root fix in successor candidate, exact QA pending.",
   "source_merge_sha": "868d619599278b858b716b0db180c968a3af79f7",
-  "candidate_source_sha": null,
+  "candidate_source_sha": "1245dfb63c02a83a7edf1bd3196faf880b8fd61d",
   "owner_acceptance": false,
   "milestones": [
     {
@@ -114,7 +114,7 @@
     }
   ],
   "master_sync_status": "MASTER_SYNC_BLOCKED",
-  "master_sync_reason": "Candidate native validation and central canonical receipt pending; not a product hold.",
+  "master_sync_reason": "Master canonical progress receipt #332 local validator passed, hosted governance run 52873693097 failed twice; no job steps and log endpoint 404. Central main not updated.",
   "next_action": "Verify exact v0.2.4 candidate Windows CI, actual package, installed lifecycle, rendered splash and upgrade; integrate and publish only after automated gates. Review physical hardware after release.",
   "last_granada": {
     "date": "2026-12-12",
@@ -1042,6 +1042,20 @@
     },
     "native_ci": "pending",
     "physical_acceptance": false,
-    "release_published": false
+    "release_published": false,
+    "source_mirror_suite": {
+      "total": 411,
+      "passed": 356,
+      "skipped": 55,
+      "errors": 0
+    },
+    "predecessor": {
+      "sha": "1245dfb63c02a83a7edf1bd3196faf880b8fd61d",
+      "native": 52873295793,
+      "portable": 52873295867,
+      "upgrade": 52873295825,
+      "setup_failed": 52873295809,
+      "reason": "Native foreground verification of worlds browser failed; no release."
+    }
   }
 }

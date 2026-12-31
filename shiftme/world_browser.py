@@ -21,7 +21,8 @@ class WorldBrowser:
         self.after=None
         self.photos=[]
         self.window=tk.Toplevel(parent)
-        self.window.title("Mundos incluidos")
+        self.window.withdraw()
+        self._focus_after=None
         self.window.transient(parent)
         self.window.configure(bg=BG)
         self.window.protocol("WM_DELETE_WINDOW",self.close)
@@ -95,8 +96,36 @@ class WorldBrowser:
         self.confirm_button.pack(side="right",padx=(0,8))
         ttk.Label(footer,text="No cambia el fondo ni el horario.",style="Muted.TLabel").pack(side="left")
         self.filter()
+        # Publish a fully constructed native toplevel; forcing keyboard focus
+        # before Tk maps an owned window is a no-op on some Windows desktops.
+        self.window.bind("<Map>",self._on_map,add="+")
+        self.present()
+        self.window.update_idletasks()
+        self._focus_search()
+        self.window.title("Mundos incluidos")
+
+    def _on_map(self,event):
+        if event.widget is self.window:
+            self._queue_focus()
+
+    def _queue_focus(self):
+        if not self.closed and self._focus_after is None:
+            self._focus_after=self.window.after_idle(self._focus_search)
+
+    def _focus_search(self):
+        if self._focus_after is not None:
+            self.window.after_cancel(self._focus_after)
+            self._focus_after=None
+        if not self.closed and self.window.winfo_viewable():
+            self.window.lift()
+            self.search.focus_force()
+
+    def present(self):
+        """Called by explicit user open/reopen, not periodic background work."""
+        if self.closed:return
+        self.window.deiconify()
         self.window.lift()
-        self.search.focus_force()
+        self._queue_focus()
 
     def clear(self):
         self.ready=None
@@ -202,6 +231,9 @@ class WorldBrowser:
     def close(self):
         if self.closed:return
         self.closed=True
+        if self._focus_after is not None:
+            self.window.after_cancel(self._focus_after)
+            self._focus_after=None
         if self.after is not None:self.window.after_cancel(self.after)
         if self.job:self.job.cancel()
         self.job=None

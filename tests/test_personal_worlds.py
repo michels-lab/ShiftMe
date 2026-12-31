@@ -132,6 +132,8 @@ class PersonalWorldsTests(unittest.TestCase):
                 app.open_worlds();browser=app.world_browser
                 app.open_worlds();self.assertIs(app.world_browser,browser)
                 ready(browser)
+                self.assertTrue(browser.window.winfo_viewable())
+                self.assertIs(browser.window.focus_get(),browser.search)
                 self.assertEqual(len(browser.photos),6)
                 ready_filename=browser.ready
                 photos=tuple(browser.photos)
