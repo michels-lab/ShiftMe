@@ -54,8 +54,12 @@ def workspace_painted(image,surface):
             "hero-heading":((.035,.31,.70,.39),1,60),
             "gallery-right":((.80,.255,.96,.30),1,45),
             "phase-controls":((.05,.77,.94,.87),1,180),
-            "bottom-right-action":((.68,.84,.97,.93),1,65),
+            "bottom-right-action":((.84,.84,.97,.93),1,30),
+            "right-phase-control":((.85,.77,.97,.84),1,8),
+            "right-phase-title":((.85,.37,.97,.42),1,12),
         })
+        if width>=800 and ink_rows(image,at(517,189,645,208))[1]>30:
+            return "home:stale gallery button"
         # A compact preview card copied into a wider window can still have
         # valid control text; check the real card extends to the right inset.
         strip=image.crop((round(width*.947),302,round(width*.958),510)).convert("RGB")

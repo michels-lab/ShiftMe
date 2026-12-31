@@ -48,6 +48,7 @@ from .visual_theme import configure as configure_theme
 from .world_browser import WorldBrowser
 from .window_geometry import initial_geometry
 from .preview_lifecycle import PreviewLifecycle,PreviewKey
+from .preview_surface import PreviewSurface
 from .dpi import enable_dpi_awareness,invalidate_window_tree
 from .splash import StartupSplash
 from .recovery import export_collection
@@ -171,17 +172,18 @@ class App:
         self.library_page.columnconfigure(1,weight=1)
         gallery_card=ttk.Frame(self.home_page,style="Card.TFrame",padding=(14,10))
         gallery_card.grid(row=0,column=0,sticky="ew",pady=(0,10))
-        gallery=ttk.Frame(gallery_card,style="Surface.TFrame")
-        gallery.pack(fill="x")
-        ttk.Label(gallery,text="Tu ambiente",style="CardTitle.TLabel").pack(side="left",padx=(0,12))
+        # A single layout owner: the input and right action are siblings,
+        # not grandchildren whose native resize may lag the card geometry.
+        gallery_card.columnconfigure(1,weight=1)
+        ttk.Label(gallery_card,text="Tu ambiente",style="CardTitle.TLabel").grid(row=0,column=0,sticky="w",padx=(0,12))
         self.theme_var=tk.StringVar()
-        self.gallery=ttk.Combobox(gallery,textvariable=self.theme_var,state="readonly",width=20)
-        self.gallery.pack(side="left",fill="x",expand=True)
+        self.gallery=ttk.Combobox(gallery_card,textvariable=self.theme_var,state="readonly",width=20)
+        self.gallery.grid(row=0,column=1,sticky="ew")
         self.gallery.bind("<<ComboboxSelected>>",self.choose_gallery_theme)
-        self.worlds_button=ttk.Button(gallery,text="Explorar mundos",command=self.open_worlds,style="Accent.TButton")
-        self.worlds_button.pack(side="left",padx=(10,0))
+        self.worlds_button=ttk.Button(gallery_card,text="Explorar mundos",command=self.open_worlds,style="Accent.TButton")
+        self.worlds_button.grid(row=0,column=2,sticky="e",padx=(10,0))
         self.health=tk.StringVar(master=window)
-        ttk.Label(gallery_card,textvariable=self.health,style="CardMuted.TLabel").pack(anchor="w",pady=(6,0))
+        ttk.Label(gallery_card,textvariable=self.health,style="CardMuted.TLabel").grid(row=1,column=0,columnspan=3,sticky="w",pady=(6,0))
         self.build_library_page()
         self.refresh_gallery(snapshot=initial_gallery)
         window.bind("<Control-n>",lambda _:self.import_custom())
@@ -198,42 +200,33 @@ class App:
         self.workspace.rowconfigure(0,weight=1)
         self.hero=ttk.Frame(self.workspace,style="Card.TFrame",padding=(14,10))
         self.hero.grid(row=0,column=0,sticky="nsew",pady=(0,8))
-        self.hero.columnconfigure(0,weight=1)
+        # All actual Home controls share one responsive grid. A card resize
+        # directly reallocates its controls instead of cascading through
+        # heading, well, phase and footer frame geometry managers.
+        for col in range(7):
+            self.hero.columnconfigure(col,weight=1,uniform="home-phase")
         self.hero.rowconfigure(1,weight=1)
         self.follow_current=True
         self.preview_phase=tk.StringVar(value=LABELS[self.settings.schedule.phase(datetime.now())])
-        hero_heading=ttk.Frame(self.hero,style="Surface.TFrame")
-        hero_heading.grid(row=0,column=0,sticky="ew",pady=(0,5))
-        ttk.Label(hero_heading,text="Vista del escritorio",style="CardTitle.TLabel").pack(side="left")
-        ttk.Label(hero_heading,textvariable=self.preview_phase,style="PhaseTitle.TLabel").pack(side="right")
-        # The photo never participates in outer window geometry. The allocated
-        # well determines the photo size, not the other way around.
-        self.preview_host=ttk.Frame(self.hero,style="Surface.TFrame",width=300,height=150)
-        self.preview_host.grid(row=1,column=0,sticky="nsew")
-        self.preview_host.grid_propagate(False)
-        self.preview_host.columnconfigure(0,weight=1)
-        self.preview_host.rowconfigure(0,weight=1)
-        self.preview=ttk.Label(self.preview_host,style="Preview.TLabel",anchor="center")
-        self.preview.grid(row=0,column=0,sticky="nsew")
-        phases=self.phase_frame=ttk.Frame(self.hero,style="Surface.TFrame")
-        phases.grid(row=2,column=0,sticky="ew",pady=(7,0))
+        ttk.Label(self.hero,text="Vista del escritorio",style="CardTitle.TLabel").grid(row=0,column=0,columnspan=5,sticky="w",pady=(0,5))
+        self.preview_heading=ttk.Label(self.hero,textvariable=self.preview_phase,style="PhaseTitle.TLabel")
+        self.preview_heading.grid(row=0,column=5,columnspan=2,sticky="e",pady=(0,5))
+        self.preview=PreviewSurface(self.hero)
+        self.preview.grid(row=1,column=0,columnspan=7,sticky="nsew")
         self.phase_buttons={}
         for i,(phase,label) in enumerate(LABELS.items()):
-            phases.columnconfigure(i,weight=1)
-            b=ttk.Button(phases,text=label,command=lambda p=phase:self.select_phase(p),style="Phase.TButton")
-            b.grid(row=0,column=i,sticky="ew",padx=1)
+            b=ttk.Button(self.hero,text=label,command=lambda p=phase:self.select_phase(p),style="Phase.TButton")
+            b.grid(row=2,column=i,sticky="ew",padx=2,pady=(8,1))
             self.phase_buttons[phase]=b
-        self.follow_button=ttk.Button(phases,text="Ahora",command=self.follow_phase,style="Phase.TButton")
-        self.follow_button.grid(row=0,column=len(PHASES),sticky="ew",padx=1)
-        preview_actions=ttk.Frame(self.hero,style="Surface.TFrame")
-        preview_actions.grid(row=3,column=0,sticky="ew",pady=(10,0))
-        ttk.Label(preview_actions,text="Vista independiente del horario.",
-                  style="CardMuted.TLabel").pack(side="left",fill="x",expand=True)
-        self.apply_preview_button=ttk.Button(preview_actions,text="Aplicar vista",
+        self.follow_button=ttk.Button(self.hero,text="Ahora",command=self.follow_phase,style="Phase.TButton")
+        self.follow_button.grid(row=2,column=6,sticky="ew",padx=2,pady=(8,1))
+        ttk.Label(self.hero,text="Vista independiente del horario.",
+                  style="CardMuted.TLabel").grid(row=3,column=0,columnspan=3,sticky="w",pady=(10,0))
+        self.apply_preview_button=ttk.Button(self.hero,text="Aplicar vista",
                             command=self.apply_preview_phase,style="Accent.TButton")
-        self.apply_preview_button.pack(side="right",padx=(8,0))
-        self.save_theme_button=ttk.Button(preview_actions,text="Guardar cambios",command=self.save)
-        self.save_theme_button.pack(side="right",padx=(8,0))
+        self.apply_preview_button.grid(row=3,column=5,columnspan=2,sticky="e",padx=(8,0),pady=(10,0))
+        self.save_theme_button=ttk.Button(self.hero,text="Guardar cambios",command=self.save)
+        self.save_theme_button.grid(row=3,column=3,columnspan=2,sticky="e",padx=(8,0),pady=(10,0))
         self.controls=ttk.Frame(self.workspace,style="Card.TFrame",padding=(14,10))
         self.controls.grid(row=0,column=0,sticky="nsew",pady=(0,8))
         schedule_heading=ttk.Frame(self.controls,style="Surface.TFrame")
@@ -276,8 +269,8 @@ class App:
         self.status_label=ttk.Label(panel,textvariable=self.status,wraplength=590,font=("Segoe UI",9))
         self.status_label.grid(row=5,column=0,sticky="ew")
         window.bind("<Configure>",self.resize_preview,add="+")
-        self.preview_host.bind("<Configure>",self.resize_preview,add="+")
-        for widget in (window,self.preview_host):
+        self.preview.bind("<Configure>",self.resize_preview,add="+")
+        for widget in (window,self.preview):
             widget.bind("<Map>",self.preview_visibility_event,add="+")
             widget.bind("<Unmap>",self.preview_visibility_event,add="+")
         self.show_preview()
@@ -320,7 +313,7 @@ class App:
             target.grid(row=0,column=0,sticky="nsew")
         self.layout_workspace(self._wide)
         self._schedule_native_repaint()
-        if hasattr(self,"preview_host"):
+        if hasattr(self,"preview"):
             self._schedule_preview_visibility()
         for key,button in self.page_buttons.items():
             button.state(["selected" if key==page else "!selected"])
@@ -785,12 +778,12 @@ class App:
         result=self._preview_job.poll()
         if result is not None and not self._exit_pending and self._preview_lifecycle.finish(self._preview_active_generation,not result.cancelled and result.error is None):
             if result.error is not None:
-                self.preview.configure(image="",text="Sin vista previa: "+str(result.error)[:100],wraplength=540)
+                self.preview.message("Sin vista previa: "+str(result.error)[:100])
                 self.photo=None
                 self._preview_lifecycle.rendered=None
             elif not result.cancelled:
                 self.photo=tk.PhotoImage(master=self.window,data=result.value,format="PPM")
-                self.preview.configure(image=self.photo,text="")
+                self.preview.display(self.photo)
         result=self._geometry_job.poll()
         if result is not None:
             self._finish_geometry(result)
@@ -878,10 +871,6 @@ class App:
         if self._layout_initialized:
             return
         self._layout_initialized=True
-        for col in range(7): self.phase_frame.columnconfigure(col,weight=0)
-        for i,button in enumerate((*self.phase_buttons.values(),self.follow_button)):
-            self.phase_frame.columnconfigure(i,weight=1)
-            button.grid(row=0,column=i,sticky="ew",padx=2,pady=1)
         for col in range(6): self.times_frame.columnconfigure(col,weight=0)
         for i,(label,entry) in enumerate(self.time_widgets):
             col=i%3; row=(i//3)*2
@@ -930,7 +919,7 @@ class App:
         self._preview_visibility_after=self.window.after_idle(self._sync_preview_visibility)
 
     def preview_visibility_event(self,event):
-        if event.widget in (self.window,self.preview_host):
+        if event.widget in (self.window,self.preview):
             self._schedule_preview_visibility()
             if event.widget is self.window and self.window.state() not in ("iconic","withdrawn"):
                 self._schedule_native_repaint()
@@ -940,7 +929,7 @@ class App:
         if self.closing or self._exit_pending:
             return
         visible=(self.page=="home" and self.window.state() not in ("iconic","withdrawn")
-                 and self.preview_host.winfo_ismapped())
+                 and self.preview.winfo_ismapped())
         if not self._preview_lifecycle.visibility(visible):
             return
         if not visible:
@@ -969,7 +958,7 @@ class App:
                 self.backup_label.configure(wraplength=wrap)
                 self.status_label.configure(wraplength=wrap)
             return
-        if event.widget is not self.preview_host or min(event.width,event.height)<12:
+        if event.widget is not self.preview or min(event.width,event.height)<12:
             return
         width=max(1,min(1350,event.width-4))
         height=max(1,min(660,event.height-4))
@@ -1018,7 +1007,7 @@ class App:
             # A size-only refresh keeps the current image until replacement.
             # A new theme/phase/mode must never display the old image as verified.
             if lane.rendered is None or lane.rendered.content!=key.content:
-                self.preview.configure(image="",text="Preparando vista…")
+                self.preview.message("Preparando vista…")
                 self.photo=None
                 lane.rendered=None
             self._preview_pending=(lane.generation,request)
@@ -1029,7 +1018,7 @@ class App:
             self._preview_pending=None
             self._preview_job.cancel()
             self.photo=None
-            self.preview.configure(image="",text="Sin vista previa: "+str(exc)[:100],wraplength=540)
+            self.preview.message("Sin vista previa: "+str(exc)[:100])
 
     def proposed(self,theme=None):
         return Settings(Schedule(tuple(v.get() for v in self.timevars)),theme or self.selected_theme(),self.enabled.get(),self.selected_display())
@@ -1348,7 +1337,7 @@ class App:
         if self.theme_editor is not None:
             self.theme_editor.close()
         # Release Tcl variables/images on the GUI thread, before destroying Tk.
-        self.preview.configure(image="")
+        self.preview.clear()
         self.photo=None
         self.product_header.configure(image="")
         self._product_icon=None

@@ -171,7 +171,7 @@ class EngineUI(unittest.TestCase):
                     preview(app)
                 self.assertEqual([p for p,_ in observed],["dawn","night"])
                 self.assertTrue(all(thread!=ui for _,thread in observed))
-                self.assertTrue(app.preview.cget("image"))
+                self.assertTrue(app.preview.image)
                 self.assertEqual(app.preview_phase.get(),"Noche")
             finally:
                 release.set()

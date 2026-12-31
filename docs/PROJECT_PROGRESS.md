@@ -383,3 +383,16 @@ complete in actual artifact 18351646183, but the stability gate failed.
 Measure stability exclusively in actual Win32 client bounds, retaining
 the existing pixel threshold and every control-region check. Wide and
 installed proof still required.
+
+### Structural Home correction after native geometry evidence
+
+50% (5/10). Exact 2cbb63e installed evidence 18351806817 all nine PNG
+hashes verified: Schedule/header restored, Home wide still retains
+compact inner widget bounds (preview well x804 vs image/phase/action
+right x644) and stale gallery button raster; d09ff6c portable evidence
+18352087389 independently repeats it. Replace nested Home layout with
+one responsive grid per gallery/hero, and a direct fixed-request Canvas
+preview surface; keep product behavior/data unchanged. New source
+geometry and stronger real pixel tests reject the actual known failures.
+428 local tests / 372 PASS / 56 display/platform skips; exact Windows
+candidate still pending; no official stable release or physical claim.

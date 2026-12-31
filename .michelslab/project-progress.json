@@ -8,9 +8,9 @@
   "verified_milestones": 5,
   "total_milestones": 10,
   "previous_progress_percent": 50,
-  "current_phase": "Windows v0.2.3 stable; exact v0.2.4 replacement 2cbb63e native wallpaper PASS, portable actual Home compact fully painted but stability capture failed. Compare actual native client pixels only, unchanged content checks and threshold; replacement exact QA pending.",
+  "current_phase": "Windows v0.2.3 stable; exact native geometry proves nested Home child widgets retain compact bounds at wide viewport; replace nested gallery/hero layout with direct responsive grids and fixed-request Canvas preview. Source and actual screenshot negative checks strengthened; exact Windows QA pending.",
   "source_merge_sha": "ef89281bc9f5542b6197cf9ecca55a24d2e6377b",
-  "candidate_source_sha": "2cbb63ece2381559e6f0f8345ce2cab9a9d17cf3",
+  "candidate_source_sha": "d09ff6c797b8080f4c7d23f3f3ce791f85dccb5d",
   "owner_acceptance": false,
   "milestones": [
     {
@@ -114,7 +114,7 @@
     }
   ],
   "master_sync_status": "MASTER_SYNC_BLOCKED",
-  "master_sync_reason": "Master PR #332 local progress validation passed; latest hosted governance run 52879553229 failed without job steps. Main readback not synchronized.",
+  "master_sync_reason": "Master PR #332 exact 1e4ac772 receipt validator PASS, hosted governance 53017383364 failed with no steps, logs 404; central main not synchronized.",
   "next_action": "Verify replacement exact Windows source/native/upgrade/portable/Setup smoke evidence, inspect actual compact/wide images and native geometry, then integrate and publish without additional owner approval.",
   "last_granada": {
     "date": "2026-12-12",
@@ -1148,6 +1148,24 @@
       "native_pass": 53017215341,
       "actual_compact_home": "visually complete; client stability unverified",
       "wide_and_installed": "pending"
+    },
+    "structural_followup": {
+      "prior_sha": "d09ff6c797b8080f4c7d23f3f3ce791f85dccb5d",
+      "installed_2cbb_artifact": 18351806817,
+      "portable_d09_artifact": 18352087389,
+      "installed_d09_artifact": 18351736814,
+      "native_geometry": {
+        "wide_hero_preview_well_right": 804,
+        "stale_child_right": 644,
+        "gallery_new_right": 804,
+        "gallery_stale_copy_right": 644
+      },
+      "local_suite": {
+        "total": 428,
+        "passed": 372,
+        "skipped": 56
+      },
+      "exact_replacement": "pending"
     }
   }
 }

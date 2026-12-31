@@ -14,7 +14,7 @@ def composed(surface):
             draw.rectangle((x+i*6,y,x+i*6+2,y+7),fill="#eef4ff")
     ink(675,48); ink(40,172)
     if surface=="home":
-        ink(40,235);ink(690,188);ink(70,570,40);ink(650,623)
+        ink(40,235);ink(690,188);ink(70,570,40);ink(728,570,10);ink(735,280,10);ink(725,623,10)
     elif surface=="schedule":
         for y in (278,322,386,467,498):
             ink(50,y);ink(520,y)
@@ -56,6 +56,14 @@ class WorkspacePixels(unittest.TestCase):
         im=composed("home")
         ImageDraw.Draw(im).rectangle((660,302,839,509),fill="#070914")
         self.assertIn("card does not span",workspace_painted(im,"home"))
+
+    def test_wide_home_old_gallery_button_and_right_controls_fail(self):
+        image=composed("home")
+        ImageDraw.Draw(image).rectangle((530,195,600,202),fill="#eef4ff")
+        self.assertIn("stale gallery button",workspace_painted(image,"home"))
+        image=composed("home")
+        ImageDraw.Draw(image).rectangle((700,600,830,655),fill="#10172a")
+        self.assertIn("bottom-right-action",workspace_painted(image,"home"))
 
     def test_missing_automatic_or_monitor_control_fails_independently(self):
         for region,reason in (((35,454,170,480),"automatic-checkbox"),

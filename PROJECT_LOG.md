@@ -502,3 +502,31 @@ The original stability tolerance and all workspace content requirements
 remain unchanged. Save consecutive failure frames and client difference
 for diagnosis. Do not assert wide or installed acceptance from compact
 Home alone.
+
+Further exact diagnostic: installed artifact 18351806817 (2cbb63e, nine PNG
+hashes verified, Setup digest 1f5404422e497ad7e326223ca7cce6e6d63bec6550feb337c783d2472432262a)
+proves the header and both Schedule views are now complete, but Home wide
+still contains a stale duplicate gallery button and compact inner controls.
+Native geometry establishes a deeper cause: the hero card/right preview
+well reaches x804 at width 840 while its child image, phase heading, phase
+buttons and footer retain the compact x644 right edge. Actual gallery
+button is already x677–804, so the old x517–644 copy is stale raster.
+The next portable d09ff6c artifact 18352087389 passed its broad gate but
+reproduced the identical Home wide issue; installed 18351736814 failed
+client stability on compact. Same source repaint alone is insufficient.
+
+Structural correction: collapse the nested gallery row into one card
+grid and all Home heading, image, seven phase controls and footer actions
+into one hero grid. Replace the nested frame/label preview with a single
+fixed-request Canvas drawing surface: image geometry cannot affect the
+layout, only its centered drawing item changes. The same application
+buttons, settings, preview workers and data remain. Add native source
+Tk test compact→wide→compact proving each right-aligned control shares
+one geometry owner and reaches the allocated well's right edge; add
+actual pixel checks for stale gallery button and rightmost Home controls.
+All observed defective wide Home frames now fail; actual complete
+compact Home and complete Schedule/Library remain accepted.
+428 local tests / 372 PASS / 56 platform/display skips. An attempted
+local X dummy display could not connect; hosted exact UI tests remain
+required. No claim of solved wide rendering until new installed and
+portable evidence actually confirms it.
