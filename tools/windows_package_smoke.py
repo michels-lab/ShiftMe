@@ -165,6 +165,71 @@ def capture(hwnd,out,surface,viewport,artifact_digest):
     image.save(dest)
     return {"surface":surface,"viewport":viewport,"path":dest.name,"sha256":sha(dest),"width":image.width,"height":image.height,"capture_method":"running-desktop-app","platform":"desktop","candidate_artifact_sha256":artifact_digest}
 
+def observe_startup(process,out,viewport,artifact_digest,seconds=45):
+    """Capture a real branded startup while normal startup work runs.
+
+    No artificial application delay. If work completes before observation,
+    report an explicit missed capture rather than photographing Home as splash.
+    """
+    from shiftme.splash import TITLE
+    end=time.monotonic()+seconds
+    while time.monotonic()<end:
+        if process.poll() is not None:
+            raise RuntimeError("Candidate exited during startup")
+        hwnd=find_window(process.pid,TITLE)
+        if hwnd:
+            try:
+                box=rect(hwnd)
+                shot=ImageGrab.grab(bbox=box).convert("RGB")
+                if (title(hwnd)==TITLE and shot.width>=250 and shot.height>=100
+                        and max(ImageStat.Stat(shot).stddev)>=8):
+                    dest=out/("splash-"+viewport+".png")
+                    shot.save(dest)
+                    return {"surface":"splash","viewport":viewport,"path":dest.name,
+                            "sha256":sha(dest),"width":shot.width,"height":shot.height,
+                            "capture_method":"running-desktop-app","platform":"desktop",
+                            "candidate_artifact_sha256":artifact_digest}
+            except (OSError,RuntimeError):
+                pass
+        if find_window(process.pid,"ShiftMe"):
+            print("SPLASH_CAPTURE_MISSED: normal startup already finished",flush=True)
+            return None
+        time.sleep(.02)
+    raise RuntimeError("Startup did not reach dashboard or visible splash")
+
+
+def exercise_window_restore(hwnd):
+    """Measure real minimize/restore transitions; not a physical latency claim."""
+    user.ShowWindow.argtypes=(wintypes.HWND,ctypes.c_int)
+    user.IsIconic.argtypes=(wintypes.HWND,)
+    user.IsIconic.restype=wintypes.BOOL
+    user.GetWindowDpiAwarenessContext.argtypes=(wintypes.HWND,)
+    user.GetWindowDpiAwarenessContext.restype=ctypes.c_void_p
+    user.GetAwarenessFromDpiAwarenessContext.argtypes=(ctypes.c_void_p,)
+    user.GetAwarenessFromDpiAwarenessContext.restype=ctypes.c_int
+    user.GetDpiForWindow.argtypes=(wintypes.HWND,)
+    user.GetDpiForWindow.restype=wintypes.UINT
+    awareness=user.GetAwarenessFromDpiAwarenessContext(user.GetWindowDpiAwarenessContext(hwnd))
+    if awareness not in (1,2):
+        raise RuntimeError("Candidate window is DPI-unaware")
+    samples=[]
+    for _ in range(3):
+        user.ShowWindow(hwnd,6)  # SW_MINIMIZE
+        if not user.IsIconic(hwnd):
+            raise RuntimeError("Native window did not minimize")
+        began=time.perf_counter()
+        user.ShowWindow(hwnd,9)  # SW_RESTORE
+        while user.IsIconic(hwnd) and time.perf_counter()-began<5:
+            time.sleep(.01)
+        if user.IsIconic(hwnd) or not user.IsWindowVisible(hwnd):
+            raise RuntimeError("Native window did not restore")
+        samples.append(round((time.perf_counter()-began)*1000,2))
+        time.sleep(.1)
+    return {"dpi_awareness":awareness,"window_dpi":user.GetDpiForWindow(hwnd),
+            "restore_window_state_ms":samples,
+            "scope":"native window state only; not first-paint or physical latency"}
+
+
 def capture_navigation(home,out,viewport,artifact_digest,home_shot):
     """Exercise actual schedule/library navigation and verify distinct pixels."""
     activate(home)
@@ -467,7 +532,12 @@ def main():
         env={**os.environ,"LOCALAPPDATA":str(profile)}
         process=subprocess.Popen([str(packaged_exe)],cwd=extracted,env=env)
         try:
+            splash=observe_startup(process,out,"portable",artifact_digest)
+            evidence["splash_capture"]="captured" if splash else "missed-fast-startup"
+            if splash:
+                evidence["screenshots"].append(splash)
             home=wait_window(process,"ShiftMe")
+            evidence["window_restore"]=exercise_window_restore(home)
             for viewport,w,h in (("compact",680,720),("wide",840,740)):
                 position_home(home,w,h)
                 time.sleep(1)

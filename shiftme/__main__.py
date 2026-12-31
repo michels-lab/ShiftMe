@@ -47,6 +47,9 @@ from .personal_worlds import included_root, receipt as included_receipt, inspect
 from .visual_theme import configure as configure_theme
 from .world_browser import WorldBrowser
 from .window_geometry import initial_geometry
+from .preview_lifecycle import PreviewLifecycle,PreviewKey
+from .dpi import enable_dpi_awareness
+from .splash import StartupSplash
 from .recovery import export_collection
 from .collection_export import export_collection_lot
 from .collection_share import ask_share, shareable_themes
@@ -85,7 +88,10 @@ class App:
         self._geometry_context=None
         self._apply_context=None
         self._preview_pending=None
+        self._preview_lifecycle=PreviewLifecycle()
         self._preview_generation=0
+        self._preview_visibility_after=None
+        self._wrap_width=None
         self._preview_active_generation=0
         self._worker_after=None
         self._wallpaper_epoch=0
@@ -269,6 +275,9 @@ class App:
         self.status_label.grid(row=5,column=0,sticky="ew")
         window.bind("<Configure>",self.resize_preview,add="+")
         self.preview_host.bind("<Configure>",self.resize_preview,add="+")
+        for widget in (window,self.preview_host):
+            widget.bind("<Map>",self.preview_visibility_event,add="+")
+            widget.bind("<Unmap>",self.preview_visibility_event,add="+")
         self.show_preview()
         self.update_live()
         if initial_backup is not None:
@@ -304,6 +313,8 @@ class App:
         target=self.library_page if page=="library" else self.home_page
         target.grid(row=0,column=0,sticky="nsew")
         self.layout_workspace(self._wide)
+        if hasattr(self,"preview_host"):
+            self._schedule_preview_visibility()
         for key,button in self.page_buttons.items():
             button.state(["selected" if key==page else "!selected"])
 
@@ -669,7 +680,7 @@ class App:
             self._worker_after=self.window.after(40,self._poll_workers)
 
     def _start_preview(self):
-        if self._preview_job.busy or self._preview_pending is None or self._exit_pending:
+        if self._preview_job.busy or self._preview_pending is None or self._exit_pending or not self._preview_lifecycle.visible:
             return
         generation,request=self._preview_pending
         self._preview_pending=None
@@ -766,10 +777,11 @@ class App:
                 if not self.closing and not self._apply_job.busy:
                     self.window.title("ShiftMe")
         result=self._preview_job.poll()
-        if result is not None and self._preview_active_generation==self._preview_generation and not self._exit_pending:
+        if result is not None and not self._exit_pending and self._preview_lifecycle.finish(self._preview_active_generation,not result.cancelled and result.error is None):
             if result.error is not None:
                 self.preview.configure(image="",text="Sin vista previa: "+str(result.error)[:100],wraplength=540)
                 self.photo=None
+                self._preview_lifecycle.rendered=None
             elif not result.cancelled:
                 self.photo=tk.PhotoImage(master=self.window,data=result.value,format="PPM")
                 self.preview.configure(image=self.photo,text="")
@@ -814,14 +826,14 @@ class App:
         if self._display_size is not None and size!=self._display_size:
             self.journal.record("geometry-change",self.settings)
             self.reconcile_display()
-            self.show_preview()
+            self.show_preview(force=True)
         self._display_size=size
         self._plan_timer(datetime.now())
 
     def select_phase(self,phase):
         self.follow_current=False
         self.preview_phase.set(LABELS[phase])
-        self.show_preview()
+        self.show_preview(force=True)
 
     def follow_phase(self):
         self.follow_current=True
@@ -879,15 +891,45 @@ class App:
             self.actions.columnconfigure(i%2,weight=1)
             button.grid(row=i//2,column=i%2,sticky="ew",padx=3,pady=4)
 
+    def _schedule_preview_visibility(self):
+        if self.closing or self._exit_pending or self._preview_visibility_after is not None:
+            return
+        self._preview_visibility_after=self.window.after_idle(self._sync_preview_visibility)
+
+    def preview_visibility_event(self,event):
+        if event.widget in (self.window,self.preview_host):
+            self._schedule_preview_visibility()
+
+    def _sync_preview_visibility(self):
+        self._preview_visibility_after=None
+        if self.closing or self._exit_pending:
+            return
+        visible=(self.page=="home" and self.window.state() not in ("iconic","withdrawn")
+                 and self.preview_host.winfo_ismapped())
+        if not self._preview_lifecycle.visibility(visible):
+            return
+        if not visible:
+            if self._preview_after is not None:
+                self.window.after_cancel(self._preview_after)
+                self._preview_after=None
+            self._preview_pending=None
+            self._preview_job.cancel()
+            self._preview_generation=self._preview_lifecycle.generation
+        else:
+            self.show_preview()
+
     def resize_preview(self,event):
-        if self.closing:
+        if self.closing or self._exit_pending:
             return
         if event.widget is self.window:
-            # Track viewport changes; the preview gets the full workspace in Ambiente.
-            wide=event.width>=820
-            if wide!=self._wide: self.layout_workspace(wide)
-            self.backup_label.configure(wraplength=max(360,event.width-45))
-            self.status_label.configure(wraplength=max(360,event.width-45))
+            # The three workspaces no longer have separate narrow/wide layout
+            # structures; avoid tearing down identical controls on restore.
+            self._wide=event.width>=820
+            wrap=max(360,event.width-45)
+            if wrap!=self._wrap_width:
+                self._wrap_width=wrap
+                self.backup_label.configure(wraplength=wrap)
+                self.status_label.configure(wraplength=wrap)
             return
         if event.widget is not self.preview_host or min(event.width,event.height)<12:
             return
@@ -896,6 +938,8 @@ class App:
         if (height,width)==(self._preview_height,self._preview_width):
             return
         self._preview_height,self._preview_width=height,width
+        if not self._preview_lifecycle.visible:
+            return
         if self._preview_after is not None:
             self.window.after_cancel(self._preview_after)
         self._preview_after=self.window.after(120,self._resize_done)
@@ -905,28 +949,48 @@ class App:
         if not self.closing:
             self.show_preview()
 
-    def show_preview(self):
+    def show_preview(self,*,force=False):
         if self.closing or self._exit_pending:
             return
-        self._preview_generation+=1
-        self._preview_job.cancel()
-        self._preview_pending=None
-        self.preview.configure(image="",text="Preparando vista…")
-        self.photo=None
+        lane=self._preview_lifecycle
+        if force:
+            lane.invalidate()
+            self._preview_pending=None
+            self._preview_job.cancel()
         try:
             phase=next(k for k,v in LABELS.items() if v==self.preview_phase.get())
-            # System mode does not need monitor geometry; on non-Windows
-            # capture the detached fallback. Windows resolves it in the worker.
             mode=self.selected_display()
-            size=None if os.name=="nt" or mode in ALL_MODES else tuple(self.display.size())
-            probe=self.monitor_display.monitors if mode in ALL_MODES and self.monitor_display else None
             for key,button in self.phase_buttons.items():
                 button.state(["selected" if key==phase else "!selected"])
             self.follow_button.state(["selected" if self.follow_current else "!selected"])
+            if not lane.visible or self.window.state() in ("iconic","withdrawn") or self.page!="home":
+                return
+            size=None if os.name=="nt" or mode in ALL_MODES else tuple(self.display.size())
+            probe=self.monitor_display.monitors if mode in ALL_MODES and self.monitor_display else None
             request=PreviewRequest(self.selected_theme(),phase,mode,size,self._preview_height,probe,self._preview_width)
-            self._preview_pending=(self._preview_generation,request)
+            key=PreviewKey(request.theme,phase,mode,size,request.width,request.height,lane.revision)
+            action=lane.request(key)
+            self._preview_generation=lane.generation
+            if action=="pending":
+                return
+            self._preview_job.cancel()
+            self._preview_pending=None
+            if action=="reuse":
+                return
+            # A size-only refresh keeps the current image until replacement.
+            # A new theme/phase/mode must never display the old image as verified.
+            if lane.rendered is None or lane.rendered.content!=key.content:
+                self.preview.configure(image="",text="Preparando vista…")
+                self.photo=None
+                lane.rendered=None
+            self._preview_pending=(lane.generation,request)
             self._start_preview()
         except ERRORS as exc:
+            lane.cancel()
+            lane.rendered=None
+            self._preview_pending=None
+            self._preview_job.cancel()
+            self.photo=None
             self.preview.configure(image="",text="Sin vista previa: "+str(exc)[:100],wraplength=540)
 
     def proposed(self,theme=None):
@@ -1132,7 +1196,7 @@ class App:
         if "system-resume" in events:
             self.updates.maybe_auto()
         if "display-change" in events or "session-unlock" in events:
-            self.show_preview()
+            self.show_preview(force=True)
         if self.timer_enabled and self.settings.automatic and self._timer_after is not None:
             self.window.after_cancel(self._timer_after)
             self._timer_after=self.window.after_idle(self.tick)
@@ -1213,7 +1277,8 @@ class App:
             self._native_after=None
         self._native_batch.take()
         self._invalidate_wallpaper()
-        self._preview_generation+=1
+        self._preview_lifecycle.cancel()
+        self._preview_generation=self._preview_lifecycle.generation
         self._preview_pending=None
         self._preview_job.cancel()
         if getattr(self,"_archive_active",False):
@@ -1230,11 +1295,11 @@ class App:
             self._ensure_worker_poll()
             return
         self.closing=True
-        for pending in (self._tray_after,self._timer_after,self._activation_after,self._preview_after,self._worker_after):
+        for pending in (self._tray_after,self._timer_after,self._activation_after,self._preview_after,self._preview_visibility_after,self._worker_after):
             if pending is not None:
                 try: self.window.after_cancel(pending)
                 except tk.TclError: pass
-        self._tray_after=self._timer_after=self._activation_after=self._preview_after=self._worker_after=None
+        self._tray_after=self._timer_after=self._activation_after=self._preview_after=self._preview_visibility_after=self._worker_after=None
         if self.tray is not None:
             self.tray.stop()
         self.updates.close()
@@ -1368,7 +1433,7 @@ class App:
                         self._invalidate_wallpaper()
                         if not self._archive_quit:
                             self.refresh_gallery(choice)
-                            self.show_preview()
+                            self.show_preview(force=True)
                             self.update_live()
                         self.backup_after_change()
                         self.status.set(f"{count} BMP reparados. Originales y colección conservados.")
@@ -1668,6 +1733,8 @@ def startup_profile(root,progress=None):
 
 
 def startup_job(window,operation,heading,*,cancellable=True):
+    if isinstance(window,StartupSplash):
+        return window.run(operation,heading,cancellable=cancellable)
     if window is None:
         return operation(None)
     job=PreviewJob(operation,cancellable=cancellable)
@@ -1742,6 +1809,7 @@ def main(argv=None):
         except ERRORS:
             return 1
     window=None
+    enable_dpi_awareness()
     try:
         root=data_root()
         with ExitStack() as stack:
@@ -1768,14 +1836,20 @@ def main(argv=None):
             startup_icon=tk_product_icon(window,48)
             window.iconphoto(True,startup_icon)
             window.geometry("480x160")
-            if args.background:
-                window.withdraw()
+            window.withdraw()
+            splash=None if args.background else StartupSplash(window)
+            surface=splash or window
             try:
-                verified=startup_job(window,lambda p:startup_profile(root,p),"Comprobando perfil")
+                verified=startup_job(surface,lambda p:startup_profile(root,p),"Comprobando perfil")
             except PreviewCancelled:
+                if splash is not None: splash.close()
                 window.destroy()
                 return 1
             except ERRORS:
+                if splash is not None:
+                    splash.close()
+                    splash=None
+                    surface=window
                 # An unattended login may not consent to a destructive recovery.
                 # Show the explicit recovery UI, with no scheduler running.
                 window.deiconify()
@@ -1784,8 +1858,10 @@ def main(argv=None):
                 verified=startup_job(window,lambda p:startup_profile(root,p),"Verificando perfil recuperado")
                 if verified.automatic:
                     raise ValueError("La recuperación no confirmó la pausa de automatización.")
-            backup_state=startup_backup(window,root)
-            initial_gallery=startup_job(window,lambda p:gallery_snapshot(root,p),"Verificando biblioteca")
+            backup_state=startup_backup(surface,root)
+            initial_gallery=startup_job(surface,lambda p:gallery_snapshot(root,p),"Verificando biblioteca")
+            if splash is not None:
+                splash.close()
             startup=None
             try:
                 startup=installed_startup()

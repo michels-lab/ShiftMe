@@ -13,7 +13,7 @@
 - M09: Unified stable release integrity — pending.
 - M10: Owner physical acceptance Windows and Android — pending.
 
-No stable release. Master brand registry verified; progress synchronization tracked separately. See PROJECT_LOG.md and machine-readable evidence.
+Latest stable v0.2.3 publicly visible; draft bytes verified, anonymous post-publication byte readback incomplete. Master brand registry verified; progress synchronization tracked separately. See PROJECT_LOG.md and machine-readable evidence.
 
 ## 2026-12-09 — Windows primary-display and native resume Granada
 
@@ -259,3 +259,11 @@ Root fixes: three distinct workspaces with full preview allocation, focus at bro
 opening, verified foreground interaction on hosted Windows, work-area positioning,
 stronger four-surface/two-viewport capture and release receipt. Local tests 398 total,
 346 passed, 52 skipped; Windows exact candidate and public artifact still pending.
+
+## 2026-12-30 — Stable v0.2.3 and gallery search Granada
+
+**50% → 50% (5/10).** [v0.2.3 stable](https://github.com/michels-lab/ShiftMe/releases/tag/v0.2.3) publicly visible as Latest with installer, checksum and release evidence at source `868d619599278b858b716b0db180c968a3af79f7`; 320 MB Setup digest reported by GitHub `0f2b14bd16b5c56d62388c5dba743a0609d2baeca81efbf78a9d924379a44bae`. Exact native, portable, upgrade, source and governance runs 52727593414/52727593211/52727593199/52727593262/52727593341 passed; approved Setup job 163188682061 passed. Publisher job 163194643356 published after draft bytes verified; public readback API returned rate-limit 403 afterward. Anonymous browser confirmed release/asset metadata, not a separate full public byte download. No republish. [PR #89](https://github.com/michels-lab/ShiftMe/pull/89) previous candidate `01bb9017` 4/5 passed, portable navigation screenshot failed. New candidate `aced614785ab37e5a1bcfe84c6767bc094521ed0` adds accent/case-insensitive gallery search, sort, keyboard navigation and selected-world continuity; bounded visible-render retry retains original pixel threshold; rate-limit-only metadata fallback retains anonymous canonical asset byte verification. Nine local personal-release tests PASS; syntax compilation PASS. Exact candidate runs 52730467776/52730467756/52730467848/52730467862/52730467839 running at observation. Not merged, no new version until gates pass. M06 signed production feed/updater and physical owner QA pending; no Android changes or external agent execution. MASTER_SYNC_BLOCKED: master receipt pending canonical validation/merge; not a development/release hold.
+
+## 2026-12-30 — Granada rendimiento, DPI y arranque v0.2.4
+
+50% → 50% (5/10), Windows first. v0.2.3 remains the public stable release. Candidate is based on gallery PR #89 exact head aced614785ab37e5a1bcfe84c6767bc094521ed0 (5/5 hosted workflows PASS); issue #91. Single retained verified preview, hidden/other-page cancellation, generation fencing, same-size reuse and size-only replacement without clearing the current frame. Explicit content/repair/native display invalidation refreshes the preview. Scheduler, tray and OS wallpaper transaction remain independent. System DPI awareness initialized before Tk; physical mixed-monitor DPI changes intentionally remain unverified. Real foreground startup with approved studio/product assets, actual jobs/progress and no cosmetic wait; background startup stays hidden. New Windows smoke observes normal startup, records native restore state latency and DPI awareness; a missed fast-startup screenshot is reported, not a fabricated render. Real Tk tests cover repeated hide/restore and splash widget bounds. Local syntax compilation and 31 focused tests PASS, two Windows UI tests skipped; Xorg local socket unavailable; hosted Windows exact-head QA required. No claim of reduced physical CPU/GPU/RAM, actual physical mixed-DPI acceptance or published v0.2.4. Master sync pending canonical receipt; not a development hold.
