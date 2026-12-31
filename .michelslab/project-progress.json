@@ -8,9 +8,9 @@
   "verified_milestones": 5,
   "total_milestones": 10,
   "previous_progress_percent": 50,
-  "current_phase": "Exact portable d264ff7 all visuals PASS; installed compact native geometry corrected but stale background pixels survive. Replace themed hero with opaque Canvas backing and persistent native window items, separate diagnostic capture only. Exact replacement Windows validation pending.",
+  "current_phase": "Exact a18ad0c installed/portable visuals and native wallpaper/upgrade PASS; Windows source UI suite aborts with Tcl_AsyncDelete. Remove Canvas Python child ownership cycle and collect retired test interpreters on owning thread between tests; exact replacement pending.",
   "source_merge_sha": "ef89281bc9f5542b6197cf9ecca55a24d2e6377b",
-  "candidate_source_sha": "d264ff7fddb4c01e101b0a14188734690bb10e2c",
+  "candidate_source_sha": "a18ad0c4105eb709b471a53718e985c9f87f69fa",
   "owner_acceptance": false,
   "milestones": [
     {
@@ -1209,5 +1209,19 @@
       "paint_remains": "old preview and ghost phase pixels",
       "architecture": "opaque Canvas with persistent native window items"
     }
+  },
+  "lifecycle_followup": {
+    "source_sha": "a18ad0c4105eb709b471a53718e985c9f87f69fa",
+    "installed_run": 53051329540,
+    "installed_artifact": 18366610351,
+    "portable_run": 53051329551,
+    "portable_artifact": 18365497141,
+    "verified_screenshots": 18,
+    "upgrade_run": 53051329570,
+    "native_wallpaper_run": 53051329587,
+    "ci_failure_run": 53051329582,
+    "failure": "Tcl_AsyncDelete: async handler deleted by the wrong thread",
+    "stable_release": "v0.2.3",
+    "replacement": "pending"
   }
 }

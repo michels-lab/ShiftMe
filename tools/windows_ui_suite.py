@@ -1,5 +1,6 @@
 """Run the full Windows suite; unexpected native dialogs cannot hang CI."""
 import faulthandler
+import gc
 import sys
 import unittest
 from unittest.mock import patch
@@ -8,6 +9,11 @@ from tkinter import messagebox
 
 class BoundedResult(unittest.TextTestResult):
     def startTest(self, test):
+        # Each UI test owns a distinct Tcl interpreter. The previous test's
+        # stack has unwound here, so collect any retired Tcl/Python callback
+        # cycles on their creating thread before another worker is launched.
+        # No test is skipped, and normal GC stays enabled during runtime.
+        gc.collect()
         super().startTest(test)
         # A single stuck GUI test must yield its native/Python thread stacks
         # and a nonzero process status, not exhaust the hosted runner budget.

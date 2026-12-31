@@ -20,9 +20,14 @@ class HomeSurface(tk.Canvas):
         # Canvas coordinates are relative to its drawable inset; the geometry
         # model uses outer client coordinates, so compensate for the border.
         x,y=box.x-1,box.y-1
-        item=self._items.get(widget)
+        # Keep only Tcl pathname keys: a child widget points back to this
+        # Canvas through .master. Storing Python widget objects here creates
+        # a cycle carrying the Tcl interpreter after root.destroy(), which
+        # may then be collected by a background thread.
+        key=str(widget)
+        item=self._items.get(key)
         if item is None:
-            self._items[widget]=self.create_window(x,y,anchor="nw",window=widget,
+            self._items[key]=self.create_window(x,y,anchor="nw",window=widget,
                                                    width=box.width,height=box.height)
         else:
             self.coords(item,x,y)

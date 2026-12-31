@@ -426,3 +426,20 @@ Replace themed hero with one opaque Canvas owning native window items;
 preserve controls/data and prior pure current-size model. Failure-only
 independent window capture diagnostic; no weakened visual gate.
 Replacement exact Windows evidence pending. v0.2.3 remains public.
+
+### 2026-12-31 — Clean real installed render; Tcl interpreter lifetime
+
+Exact a18ad0c installed 53051329540 and portable 53051329551 PASS.
+All 18 screenshot hashes and associated artifact digests match; manual
+inspection by the maintainer shows Home, Schedule, Library and About
+complete at both viewport sizes with no previous Home ghost raster.
+Native wallpaper 53051329587 and cross-version upgrade 53051329570 PASS.
+CI 53051329582 fails in the real Windows UI suite with
+Tcl_AsyncDelete (async handler deleted by wrong thread). Home Canvas
+was holding Python children as dictionary keys; each child owns a
+master reference back to Canvas, keeping Tcl alive after root destroy.
+Index native items with Tcl path strings only; regression checks the
+index does not own the child. Explicit owner-thread collection at
+test boundaries retires interpreter callback cycles after test stack
+unwinds and before a new worker starts; normal GC and all tests remain
+enabled. Exact replacement pending. 50% (5/10), stable v0.2.3.

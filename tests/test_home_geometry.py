@@ -43,3 +43,29 @@ class HomeGeometryTests(unittest.TestCase):
         self.assertEqual(surface.itemconfigure.call_count,4)
         self.assertEqual(surface.coords.call_args.args,(12,compact["apply"].x-1,compact["apply"].y-1))
         self.assertEqual(surface.itemconfigure.call_args.kwargs,{"width":compact["apply"].width,"height":compact["apply"].height})
+
+    def test_canvas_index_does_not_own_tk_child_or_form_parent_cycle(self):
+        import weakref
+
+        class Child:
+            def __init__(self,parent):
+                self.master=parent
+
+            def __str__(self):
+                return ".home.control"
+
+        class Surface:
+            def __init__(self):
+                self._items={}
+
+            def create_window(self,*args,**kwargs):
+                return 1
+
+        surface=Surface()
+        widget=Child(surface)
+        ref=weakref.ref(widget)
+        HomeSurface.allocate(surface,widget,self.layout(636,381)["preview"])
+        self.assertEqual(surface._items,{".home.control":1})
+        del widget
+        # No explicit GC: the index must never retain a Python child.
+        self.assertIsNone(ref())
