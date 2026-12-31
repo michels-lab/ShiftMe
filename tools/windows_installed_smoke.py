@@ -78,7 +78,8 @@ def capture_installed_views(exe,env,out,digest,source):
     for shot in images:
         shot["capture_method"]="installed-windows-desktop"
     manifest={"schema":"michelslab-rendered-ui-v1","source_commit":source,
-              "artifact_sha256":{"desktop":digest},"screenshots":images}
+              "artifact_sha256":{"desktop":digest},"screenshots":images,
+              "splash_capture":"captured" if splash else "missed-fast-startup"}
     (out/"visual-evidence.json").write_text(json.dumps(manifest,indent=2)+"\n",encoding="utf-8")
     return images
 

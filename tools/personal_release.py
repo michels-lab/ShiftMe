@@ -59,6 +59,23 @@ def intent(path=INTENT):
     require(SIGNER_SHA256 is None,"Unsigned personal route must not replace a production signer")
     return value
 
+def validate_visual_receipt(source,digest,visual):
+    require(visual["source_commit"]==source and visual["artifact_sha256"]=={"desktop":digest},"Installed visual evidence from wrong artifact")
+    screenshots=visual["screenshots"]
+    # Keep the mandatory matrix exact. Startup is a distinct, transient
+    # surface, not a replacement for either viewport of any workspace.
+    required={(s,v) for s in ("home","about","schedule","library") for v in ("compact","wide")}
+    startup=visual.get("splash_capture")
+    require(startup in ("captured","missed-fast-startup"),"Missing explicit installed startup observation")
+    expected=required|({("splash","installed")} if startup=="captured" else set())
+    pairs=[(x["surface"],x["viewport"]) for x in screenshots]
+    require(set(pairs)==expected and len(pairs)==len(expected),
+            "Missing, duplicate or unexpected installed captures")
+    require(all(x["candidate_artifact_sha256"]==digest
+                and x["path"]==x["surface"]+"-"+x["viewport"]+".png"
+                and HASH.fullmatch(x["sha256"]) for x in screenshots),
+            "Installed capture source or filename mismatch")
+
 def validate_receipts(source,setup,build,installed,wizard,upgrade,visual):
     require(SHA.fullmatch(source),"Exact source SHA required")
     require(0<Path(setup).stat().st_size<=MAX_INSTALLER,"Setup exceeds bounded official updater contract")
@@ -89,10 +106,7 @@ def validate_receipts(source,setup,build,installed,wizard,upgrade,visual):
                 and all(rows[1].get(k) is True for k in ("interactive_install","installed_launch","desktop_shortcut_verified","start_menu_shortcut_verified","taskbar_help_absent","taskbar_guide_absent","taskbar_instructions_did_not_open","uninstall")),"Localized wizard gate missing")
     require(upgrade["candidate"]==source and upgrade["new_setup_sha256"]==digest
             and upgrade["new_version"]==__version__ and REQUIRED_UPGRADE<=set(upgrade["checks"]),"Exact Setup upgrade evidence missing")
-    require(visual["source_commit"]==source and visual["artifact_sha256"]=={"desktop":digest},"Installed visual evidence from wrong artifact")
-    screenshots=visual["screenshots"]
-    require({(x["surface"],x["viewport"]) for x in screenshots}=={(s,v) for s in ("home","about","schedule","library") for v in ("compact","wide")}
-            and len(screenshots)==8 and all(x["candidate_artifact_sha256"]==digest for x in screenshots),"Missing two-viewport installed captures")
+    validate_visual_receipt(source,digest,visual)
     return digest
 
 def stage(source,out):
@@ -118,12 +132,14 @@ def stage(source,out):
               "distribution_evidence":"verified notices; no independent redistribution clearance asserted",
               "installed_checks":installed["checks"],"upgrade_checks":upgrade["checks"],
               "included_worlds":installed["included_worlds"],"included_world_selection":installed["included_world_selection"],
-              "visual_capture_count":len(visual["screenshots"]),"owner_review":"PENDING POST-RELEASE OWNER REVIEW"}
+              "visual_capture_count":len(visual["screenshots"]),"splash_capture":visual["splash_capture"],"owner_review":"PENDING POST-RELEASE OWNER REVIEW"}
     (out/"release-evidence.json").write_text(json.dumps(evidence,indent=2)+"\n",encoding="utf-8")
     (out/"release-notes.md").write_text(f"""# ShiftMe Windows v{owner['version']}
 
 Nueva versión estable de Windows para uso personal. Nueva navegación Ambiente, Programación
 y Biblioteca, tarjetas redondeadas, vista de escritorio ampliada y controles con foco/hover.
+Inicio con identidad de Michel’s Lab, vista previa retenida al restaurar y procesamiento
+visual suspendido cuando la ventana no está visible.
 Explorador visual filtrable
 con seis fases verificadas sin modificar el perfil durante la navegación. Incluye 19 colecciones
 Living Worlds (114 imágenes originales) dentro del instalador, interfaz oscura

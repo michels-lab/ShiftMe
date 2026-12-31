@@ -270,3 +270,27 @@ stronger four-surface/two-viewport capture and release receipt. Local tests 398 
 
 ### Exact candidate convergence — 1245dfb6
 Connector source mirror: 411 total, 356 PASS, 55 native/Tk platform skips, zero failures after recovering exact .gitattributes in scratch Git. Source hosted job 163683832932 PASS; native wallpaper 52873295793 PASS; portable actual 52873295867 PASS (9 screenshots, installed worlds and native restore awareness); cross-version upgrade 52873295825 PASS. Exact installed 52873295809 failed on real foreground ownership before world-browser screenshot, no publication. Root correction: build owned browser withdrawn, present after layout, map-aware focus, title only after presentation, cancel focus callback on close; retain strict native screenshot/foreground assertion and add real Tk focus assertion. New candidate checks pending. Canonical master progress receipt #332 local validator PASS but hosted governance run 52873693097 failed twice with missing job steps and logs (404); MASTER_SYNC_BLOCKED, not a release gate. No physical review claimed.
+
+
+### 2026-12-30 — Granada release evidence convergence
+
+50% → 50% (5/10). Exact prior head ceef3a69: CI 52874856549 PASS (Windows
+412 tests: 408 PASS, 4 skipped), native wallpaper 52874856572 PASS,
+packaged actual 52874856560 PASS, upgrade 52874856578 PASS.
+Installed 52874856556 actually completed install, launch, two-viewports,
+reinstall, uninstall, profile preservation and startup cleanup; localized
+wizard and upgrade PASS. Stage failed because its fixed eight-shot matrix
+rejected the additional actual splash. Artifact 18293511057: all nine
+installed PNG hashes independently matched their manifest and the Setup hash
+binding (6a81b53c2710c9135d33fce75fc807eb8a421e666f784e8e5ff804f0df733f1c).
+The root correction retains all eight required workspace/viewport pairs
+exactly once and separately records captured or missed-fast-startup;
+rejects missing, duplicate, contradictory, wrong-artifact or unexpected
+capture records. Existing actual file hash validation remains mandatory.
+New validator reproduced success against the archived nine genuine captures
+with the previously absent observation field derived solely for regression.
+Local source mirror 413 tests: 358 PASS, 55 native/Tk environment skips.
+No production artifact claimed; exact replacement CI and publication pending.
+Native restore-state times in prior hosted evidence: 13.63, 10.71, 12.64 ms
+at system DPI awareness 1 / 96 DPI; not first-paint, physical DPI or resource
+measurements. Master #332 pending governance; no release bypass.

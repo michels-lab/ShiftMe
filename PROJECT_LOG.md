@@ -359,3 +359,27 @@ assertion still expected the old no-argument call. Keep the one-call requirement
 wallpaper epoch, pause, timer and journal assertions, and verify the explicit
 invalidation. Add pure coverage for hidden invalidation with deferred refresh
 and subsequent reuse. Exact replacement CI required; no release bypass.
+
+
+### 2026-12-30 — Granada release evidence convergence
+
+50% → 50% (5/10). Exact prior head ceef3a69: CI 52874856549 PASS (Windows
+412 tests: 408 PASS, 4 skipped), native wallpaper 52874856572 PASS,
+packaged actual 52874856560 PASS, upgrade 52874856578 PASS.
+Installed 52874856556 actually completed install, launch, two-viewports,
+reinstall, uninstall, profile preservation and startup cleanup; localized
+wizard and upgrade PASS. Stage failed because its fixed eight-shot matrix
+rejected the additional actual splash. Artifact 18293511057: all nine
+installed PNG hashes independently matched their manifest and the Setup hash
+binding (6a81b53c2710c9135d33fce75fc807eb8a421e666f784e8e5ff804f0df733f1c).
+The root correction retains all eight required workspace/viewport pairs
+exactly once and separately records captured or missed-fast-startup;
+rejects missing, duplicate, contradictory, wrong-artifact or unexpected
+capture records. Existing actual file hash validation remains mandatory.
+New validator reproduced success against the archived nine genuine captures
+with the previously absent observation field derived solely for regression.
+Local source mirror 413 tests: 358 PASS, 55 native/Tk environment skips.
+No production artifact claimed; exact replacement CI and publication pending.
+Native restore-state times in prior hosted evidence: 13.63, 10.71, 12.64 ms
+at system DPI awareness 1 / 96 DPI; not first-paint, physical DPI or resource
+measurements. Master #332 pending governance; no release bypass.

@@ -8,9 +8,9 @@
   "verified_milestones": 5,
   "total_milestones": 10,
   "previous_progress_percent": 50,
-  "current_phase": "Windows v0.2.3 stable; v0.2.4 candidate 1245dfb6 passed source/catalog, native wallpaper, portable capture and actual upgrade. Installed foreground window failed; browser map-aware focus root fix in successor candidate, exact QA pending.",
+  "current_phase": "Windows v0.2.3 stable; v0.2.4 ceef3a69 four hosted workflows PASS, actual installed lifecycle PASS, stage rejected extra splash; replacement evidence contract now tested locally; exact replacement CI pending.",
   "source_merge_sha": "868d619599278b858b716b0db180c968a3af79f7",
-  "candidate_source_sha": "1245dfb63c02a83a7edf1bd3196faf880b8fd61d",
+  "candidate_source_sha": "ceef3a69a23afc6a1c234047301289a21aa8bee2",
   "owner_acceptance": false,
   "milestones": [
     {
@@ -1056,6 +1056,26 @@
       "upgrade": 52873295825,
       "setup_failed": 52873295809,
       "reason": "Native foreground verification of worlds browser failed; no release."
+    },
+    "release_evidence_convergence": {
+      "observed_sha": "ceef3a69a23afc6a1c234047301289a21aa8bee2",
+      "hosted_pass": [
+        52874856549,
+        52874856572,
+        52874856560,
+        52874856578
+      ],
+      "setup_stage_failed": 52874856556,
+      "actual_installed_lifecycle": "PASS",
+      "verified_capture_count": 9,
+      "local_suite": {
+        "total": 413,
+        "passed": 358,
+        "skipped": 55,
+        "errors": 0
+      },
+      "replacement_ci": "pending",
+      "release_published": false
     }
   }
 }
