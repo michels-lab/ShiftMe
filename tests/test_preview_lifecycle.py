@@ -48,3 +48,16 @@ class PreviewContinuity(unittest.TestCase):
         self.assertFalse(lane.finish(lane.generation-1,True))
         self.assertTrue(lane.finish(lane.generation,False))
         self.assertEqual(lane.request(key(revision=lane.revision)),"render")
+
+    def test_hidden_native_invalidation_refreshes_only_when_visible(self):
+        lane=PreviewLifecycle(); lane.visibility(True)
+        lane.request(key()); lane.finish(lane.generation,True)
+        lane.visibility(False)
+        lane.invalidate()
+        replacement=key(revision=lane.revision)
+        self.assertEqual(lane.request(replacement),"hidden")
+        self.assertIsNone(lane.requested)
+        lane.visibility(True)
+        self.assertEqual(lane.request(replacement),"render")
+        self.assertTrue(lane.finish(lane.generation,True))
+        self.assertEqual(lane.request(replacement),"reuse")

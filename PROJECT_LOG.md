@@ -350,3 +350,12 @@ Local suite: 398 total, 346 PASS, 52 environment skips.
 
 ### Exact candidate convergence — 1245dfb6
 Connector source mirror: 411 total, 356 PASS, 55 native/Tk platform skips, zero failures after recovering exact .gitattributes in scratch Git. Source hosted job 163683832932 PASS; native wallpaper 52873295793 PASS; portable actual 52873295867 PASS (9 screenshots, installed worlds and native restore awareness); cross-version upgrade 52873295825 PASS. Exact installed 52873295809 failed on real foreground ownership before world-browser screenshot, no publication. Root correction: build owned browser withdrawn, present after layout, map-aware focus, title only after presentation, cancel focus callback on close; retain strict native screenshot/foreground assertion and add real Tk focus assertion. New candidate checks pending. Canonical master progress receipt #332 local validator PASS but hosted governance run 52873693097 failed twice with missing job steps and logs (404); MASTER_SYNC_BLOCKED, not a release gate. No physical review claimed.
+
+### Native reconciliation contract — full Windows suite
+First exact Windows run 52873295887 finished 411 tests (406 PASS, 4 skips,
+one failure): the retained-preview contract intentionally changed the native
+display/session refresh to `show_preview(force=True)`; the existing burst
+assertion still expected the old no-argument call. Keep the one-call requirement,
+wallpaper epoch, pause, timer and journal assertions, and verify the explicit
+invalidation. Add pure coverage for hidden invalidation with deferred refresh
+and subsequent reuse. Exact replacement CI required; no release bypass.
