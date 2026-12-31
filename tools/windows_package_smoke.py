@@ -14,6 +14,7 @@ import time
 from PIL import Image, ImageChops, ImageGrab, ImageStat
 from tools.windows_profile_continuity import exercise_profile,fingerprint
 from tools.windows_packaged_startup import exercise_startup
+from tools.workspace_pixels import workspace_painted,stable_frame
 
 if os.name != "nt":
     raise SystemExit("Windows host required")
@@ -149,6 +150,10 @@ def position_home(hwnd,width,height):
         raise RuntimeError("Cannot place candidate in work area")
 
 
+class WorkspacePaintPending(RuntimeError):
+    pass
+
+
 def capture(hwnd,out,surface,viewport,artifact_digest):
     if not hwnd or not user.IsWindow(hwnd):
         raise RuntimeError(f"{surface} window closed before screenshot capture")
@@ -159,6 +164,22 @@ def capture(hwnd,out,surface,viewport,artifact_digest):
     if box[0]<0 or box[1]<0 or box[2]>user.GetSystemMetrics(0) or box[3]>user.GetSystemMetrics(1):
         raise RuntimeError("Candidate window clipped by display")
     image=ImageGrab.grab(bbox=box).convert("RGB")
+    if surface in ("home","schedule","library") and viewport in ("compact","wide"):
+        # Observe normal product paint, never force a test-only redraw. A
+        # stable but incomplete frame is not accepted as a real workspace.
+        last=None; deadline=time.monotonic()+10; reason="no stable frame"
+        while time.monotonic()<deadline:
+            if user.GetForegroundWindow()!=hwnd or rect(hwnd)!=box:
+                raise RuntimeError("Candidate workspace lost foreground or moved during capture")
+            reason=workspace_painted(image,surface)
+            if reason is None and last is not None and stable_frame(last,image):
+                break
+            last=image if reason is None else None
+            time.sleep(.25)
+            image=ImageGrab.grab(bbox=box).convert("RGB")
+        else:
+            image.save(out/("unverified-"+surface+"-"+viewport+".png"))
+            raise WorkspacePaintPending(reason or "Workspace never reached stable pixels")
     if image.width<250 or image.height<100 or max(ImageStat.Stat(image).stddev)<8:
         raise RuntimeError("Nontrivial real UI image required")
     dest=out/(surface+"-"+viewport+".png")
@@ -258,7 +279,11 @@ def capture_navigation(home,out,viewport,artifact_digest,home_shot):
             deadline=time.monotonic()+4
             while time.monotonic()<deadline:
                 time.sleep(.25)
-                shot=capture(home,out,surface,viewport,artifact_digest)
+                try:
+                    shot=capture(home,out,surface,viewport,artifact_digest)
+                except WorkspacePaintPending as exc:
+                    print("WORKSPACE_PAINT_PENDING",surface,viewport,str(exc),flush=True)
+                    break
                 with Image.open(out/shot["path"]) as after:
                     delta=ImageChops.difference(before,after.convert("RGB"))
                     changed=max(ImageStat.Stat(delta).mean)>=4

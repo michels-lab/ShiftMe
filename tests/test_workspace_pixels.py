@@ -1,0 +1,44 @@
+"""Reject empty, stale and partially painted workspace capture fixtures."""
+import unittest
+from PIL import Image,ImageDraw
+from tools.workspace_pixels import stable_frame,workspace_painted
+
+
+def composed(surface):
+    # Synthetic geometry, not a substitute for a real screenshot.
+    im=Image.new("RGB",(840,710),"#10172a")
+    draw=ImageDraw.Draw(im)
+    def ink(x,y,n=16):
+        # Multiple separated glyph-shaped clusters in a text line.
+        for i in range(n):
+            draw.rectangle((x+i*6,y,x+i*6+2,y+7),fill="#eef4ff")
+    ink(675,48); ink(40,172)
+    if surface=="home":
+        ink(40,235);ink(660,175);ink(70,570,40);ink(650,623)
+    elif surface=="schedule":
+        for y in (258,305,352,400,450):
+            ink(65,y);ink(520,y)
+    else:
+        for y in (292,332,372,412,452):
+            ink(65,y);ink(520,y)
+        ink(95,550)
+    return im
+
+
+class WorkspacePixels(unittest.TestCase):
+    def test_distinct_painted_surfaces(self):
+        for surface in ("home","schedule","library"):
+            with self.subTest(surface=surface):
+                self.assertIsNone(workspace_painted(composed(surface),surface))
+                self.assertIsNotNone(workspace_painted(Image.new("RGB",(840,710),"#10172a"),surface))
+        self.assertIsNotNone(workspace_painted(composed("home"),"schedule"))
+        self.assertIsNotNone(workspace_painted(composed("home"),"library"))
+
+    def test_erased_controls_and_stable_incomplete_do_not_pass(self):
+        image=composed("library")
+        damaged=image.copy()
+        ImageDraw.Draw(damaged).rectangle((430,278,820,510),fill="#10172a")
+        self.assertIsNotNone(workspace_painted(damaged,"library"))
+        self.assertTrue(stable_frame(damaged,damaged.copy()))
+        self.assertFalse(stable_frame(image,Image.new("RGB",image.size,"#000000")))
+        self.assertFalse(stable_frame(image,image.resize((680,710))))

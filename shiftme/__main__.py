@@ -48,7 +48,7 @@ from .visual_theme import configure as configure_theme
 from .world_browser import WorldBrowser
 from .window_geometry import initial_geometry
 from .preview_lifecycle import PreviewLifecycle,PreviewKey
-from .dpi import enable_dpi_awareness
+from .dpi import enable_dpi_awareness,invalidate_window_tree
 from .splash import StartupSplash
 from .recovery import export_collection
 from .collection_export import export_collection_lot
@@ -91,6 +91,9 @@ class App:
         self._preview_lifecycle=PreviewLifecycle()
         self._preview_generation=0
         self._preview_visibility_after=None
+        self._repaint_after=None
+        self._layout_initialized=False
+        self._window_size=None
         self._wrap_width=None
         self._preview_active_generation=0
         self._worker_after=None
@@ -267,7 +270,6 @@ class App:
         self._edit_traces=[(variable,variable.trace_add("write",self.update_edit_state))
                            for variable in (self.theme_var,self.enabled,self.display_var,*self.timevars)]
         self.show_page("home")
-        self.layout_workspace(False)
         self.backup_status=tk.StringVar(value="Respaldo automático: pendiente")
         self.backup_label=ttk.Label(panel,textvariable=self.backup_status,wraplength=590,style="Muted.TLabel",font=("Segoe UI",9))
         self.backup_label.grid(row=4,column=0,sticky="ew",pady=(5,0))
@@ -307,12 +309,17 @@ class App:
             raise ValueError("Página desconocida")
         if getattr(self,"page",None)==page:
             return
+        previous=getattr(self,"page",None)
         self.page=page
-        self.home_page.grid_remove()
-        self.library_page.grid_remove()
         target=self.library_page if page=="library" else self.home_page
-        target.grid(row=0,column=0,sticky="nsew")
+        # Home and schedule share their outer workspace. Never unmap that
+        # parent (or remap every child) merely to change the inner card.
+        if previous is None or (previous=="library")!=(page=="library"):
+            other=self.home_page if page=="library" else self.library_page
+            other.grid_remove()
+            target.grid(row=0,column=0,sticky="nsew")
         self.layout_workspace(self._wide)
+        self._schedule_native_repaint()
         if hasattr(self,"preview_host"):
             self._schedule_preview_visibility()
         for key,button in self.page_buttons.items():
@@ -862,12 +869,15 @@ class App:
         self._wide=wide
         self.workspace.columnconfigure(0,weight=1)
         self.workspace.columnconfigure(1,weight=0)
-        self.hero.grid_remove()
-        self.controls.grid_remove()
         if self.page=="schedule":
+            self.hero.grid_remove()
             self.controls.grid(row=0,column=0,sticky="nsew",pady=(0,8))
-        else:
+        elif self.page=="home":
+            self.controls.grid_remove()
             self.hero.grid(row=0,column=0,sticky="nsew",pady=(0,8))
+        if self._layout_initialized:
+            return
+        self._layout_initialized=True
         for col in range(7): self.phase_frame.columnconfigure(col,weight=0)
         for i,button in enumerate((*self.phase_buttons.values(),self.follow_button)):
             self.phase_frame.columnconfigure(i,weight=1)
@@ -890,6 +900,16 @@ class App:
             self.actions.columnconfigure(i%2,weight=1)
             button.grid(row=i//2,column=i%2,sticky="ew",padx=3,pady=4)
 
+    def _schedule_native_repaint(self):
+        if os.name!="nt" or self.closing or self._exit_pending or self._repaint_after is not None:
+            return
+        self._repaint_after=self.window.after_idle(self._repaint_visible_window)
+
+    def _repaint_visible_window(self):
+        self._repaint_after=None
+        if not self.closing and not self._exit_pending and self.window.state() not in ("iconic","withdrawn"):
+            invalidate_window_tree(self.window.winfo_id())
+
     def _schedule_preview_visibility(self):
         if self.closing or self._exit_pending or self._preview_visibility_after is not None:
             return
@@ -898,6 +918,8 @@ class App:
     def preview_visibility_event(self,event):
         if event.widget in (self.window,self.preview_host):
             self._schedule_preview_visibility()
+            if event.widget is self.window and self.window.state() not in ("iconic","withdrawn"):
+                self._schedule_native_repaint()
 
     def _sync_preview_visibility(self):
         self._preview_visibility_after=None
@@ -924,6 +946,9 @@ class App:
             # The three workspaces no longer have separate narrow/wide layout
             # structures; avoid tearing down identical controls on restore.
             self._wide=event.width>=820
+            if self._window_size!=(event.width,event.height):
+                self._window_size=(event.width,event.height)
+                self._schedule_native_repaint()
             wrap=max(360,event.width-45)
             if wrap!=self._wrap_width:
                 self._wrap_width=wrap
@@ -1294,11 +1319,11 @@ class App:
             self._ensure_worker_poll()
             return
         self.closing=True
-        for pending in (self._tray_after,self._timer_after,self._activation_after,self._preview_after,self._preview_visibility_after,self._worker_after):
+        for pending in (self._tray_after,self._timer_after,self._activation_after,self._preview_after,self._preview_visibility_after,self._repaint_after,self._worker_after):
             if pending is not None:
                 try: self.window.after_cancel(pending)
                 except tk.TclError: pass
-        self._tray_after=self._timer_after=self._activation_after=self._preview_after=self._preview_visibility_after=self._worker_after=None
+        self._tray_after=self._timer_after=self._activation_after=self._preview_after=self._preview_visibility_after=self._repaint_after=self._worker_after=None
         if self.tray is not None:
             self.tray.stop()
         self.updates.close()

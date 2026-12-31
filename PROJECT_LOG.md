@@ -383,3 +383,26 @@ No production artifact claimed; exact replacement CI and publication pending.
 Native restore-state times in prior hosted evidence: 13.63, 10.71, 12.64 ms
 at system DPI awareness 1 / 96 DPI; not first-paint, physical DPI or resource
 measurements. Master #332 pending governance; no release bypass.
+
+
+### Granada visual convergence — actual installed workspace paint
+
+50% → 50% (5/10). Independently opened actual installed artifact 18293511057:
+the startup and About captures contain the real approved identity; all six
+home/schedule/library captures show erased controls, partial or stale
+workspace paint despite valid byte hashes and prior global-variance/delta
+gate. Do not confuse byte integrity with rendered acceptance. The precise
+runtime versus hosted-compositor contribution is not yet isolated. Source
+correction: keep shared home/schedule parent mapped, grid static children
+once, change only the inner card, coalesce native whole-window invalidation
+on mapping/geometry/page transitions, never synchronously force a nested UI
+paint loop; ignore hidden windows and cancel pending callback on exit.
+Capture waits for normal stable actual pixels plus independent expected
+control-region palette ink; staging rechecks actual workspace PNG content.
+All six original defective captures are rejected by the new check.
+Synthetic negative and positive fixtures cover empty/stale/partial paint.
+Local mirror suite 416 total, 360 PASS, 56 native/display skips; Windows
+new native map/geometry and packaged capture still required. Prior
+evidence-schema candidate eb2a5caa not merged, no publish; no manual
+approval hold. Updated master receipt #332 local validator PASS; exact
+governance run 52876914648 failed, MASTER_SYNC_BLOCKED.

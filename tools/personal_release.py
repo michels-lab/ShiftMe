@@ -19,6 +19,8 @@ from urllib.request import Request,urlopen
 from shiftme import __version__
 from shiftme.updates import SIGNER_SHA256,official_setup_name,REPO,MAX_INSTALLER
 from tools.distribution_integrity import unique
+from tools.workspace_pixels import workspace_painted
+from PIL import Image
 
 INTENT=Path("packaging/windows/release-intent.json")
 SHA=re.compile("[0-9a-f]{40}")
@@ -120,7 +122,12 @@ def stage(source,out):
     digest=validate_receipts(source,setup,build,installed,wizard,upgrade,visual)
     for shot in [*visual["screenshots"],installed["included_world_selection"]["screenshot"],installed["included_world_selection"]["browser_screenshot"]]:
         name=shot["path"]
-        require(Path(name).name==name and sha(Path("installed-evidence")/name)==shot["sha256"],"Actual screenshot digest mismatch")
+        path=Path("installed-evidence")/name
+        require(Path(name).name==name and sha(path)==shot["sha256"],"Actual screenshot digest mismatch")
+        if shot["surface"] in ("home","schedule","library") and shot["viewport"] in ("compact","wide"):
+            with Image.open(path) as actual:
+                reason=workspace_painted(actual,shot["surface"])
+            require(reason is None,"Installed screenshot has incomplete workspace paint: "+str(reason))
     out=Path(out); out.mkdir(exist_ok=False)
     name=official_setup_name(owner["version"])
     shutil.copyfile(setup,out/name)

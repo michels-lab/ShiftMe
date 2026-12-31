@@ -30,3 +30,21 @@ def enable_dpi_awareness():
         return "system" if user.IsProcessDPIAware() else "unaware"
     except (OSError, AttributeError):
         return "unknown"
+
+def invalidate_window_tree(window_id):
+    """Schedule a native repaint of the entire mapped Tk window, no nested loop."""
+    if os.name!="nt":
+        return
+    from ctypes import wintypes
+    try:
+        user=ctypes.WinDLL("user32",use_last_error=True)
+        user.GetAncestor.argtypes=(wintypes.HWND,wintypes.UINT)
+        user.GetAncestor.restype=wintypes.HWND
+        user.RedrawWindow.argtypes=(wintypes.HWND,ctypes.c_void_p,ctypes.c_void_p,wintypes.UINT)
+        user.RedrawWindow.restype=wintypes.BOOL
+        hwnd=user.GetAncestor(window_id,2) or window_id  # GA_ROOT
+        # Invalidate all child HWNDs and the nonclient frame. Windows/Tk
+        # process the paint normally; do not force a synchronous paint loop.
+        user.RedrawWindow(hwnd,None,None,0x0001|0x0080|0x0400)
+    except (OSError,AttributeError):
+        pass

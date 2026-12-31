@@ -8,9 +8,9 @@
   "verified_milestones": 5,
   "total_milestones": 10,
   "previous_progress_percent": 50,
-  "current_phase": "Windows v0.2.3 stable; v0.2.4 ceef3a69 four hosted workflows PASS, actual installed lifecycle PASS, stage rejected extra splash; replacement evidence contract now tested locally; exact replacement CI pending.",
+  "current_phase": "Windows v0.2.3 stable; v0.2.4 actual installed captures revealed incomplete workspace paint. Source layout/native repaint and independent pixel-content gate implemented; exact replacement Windows QA pending.",
   "source_merge_sha": "868d619599278b858b716b0db180c968a3af79f7",
-  "candidate_source_sha": "ceef3a69a23afc6a1c234047301289a21aa8bee2",
+  "candidate_source_sha": "eb2a5caad4efdad36f3102668fcddd2641de39ab",
   "owner_acceptance": false,
   "milestones": [
     {
@@ -1076,6 +1076,20 @@
       },
       "replacement_ci": "pending",
       "release_published": false
+    },
+    "rendered_workspace_convergence": {
+      "prior_artifact": 18293511057,
+      "capture_defects": 6,
+      "prior_evidence_schema_candidate": "eb2a5caad4efdad36f3102668fcddd2641de39ab",
+      "local_suite": {
+        "total": 416,
+        "passed": 360,
+        "skipped": 56,
+        "errors": 0
+      },
+      "actual_defective_captures_rejected": 6,
+      "physical_acceptance": false,
+      "replacement_ci": "pending"
     }
   }
 }
