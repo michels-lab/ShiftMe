@@ -416,3 +416,13 @@ failed compact after maximize/restore: real native image/action
 right x980 while card right x658 (artifact 18364896716). Replace hero
 grid with direct current-client geometry model, pure bounds tests and
 native capture overflow check. No weakened visual gate or release.
+
+d264ff7 portable 53050450222 PASS (actual artifact 18364403711,
+9 hashes verified, all eight workspace views complete). Installed
+53050450279 still fails paint, but actual 18363589707 native geometry
+now correct after maximize/restore: preview/right action x644 within
+card x658. Old preview/phase raster survives behind correct new widgets.
+Replace themed hero with one opaque Canvas owning native window items;
+preserve controls/data and prior pure current-size model. Failure-only
+independent window capture diagnostic; no weakened visual gate.
+Replacement exact Windows evidence pending. v0.2.3 remains public.

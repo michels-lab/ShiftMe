@@ -50,6 +50,7 @@ from .window_geometry import initial_geometry
 from .preview_lifecycle import PreviewLifecycle,PreviewKey
 from .preview_surface import PreviewSurface
 from .home_geometry import home_geometry
+from .home_surface import HomeSurface
 from .dpi import enable_dpi_awareness,invalidate_window_tree
 from .splash import StartupSplash
 from .recovery import export_collection
@@ -200,7 +201,7 @@ class App:
         self.workspace.grid(row=1,column=0,sticky="nsew")
         self.workspace.columnconfigure(0,weight=1)
         self.workspace.rowconfigure(0,weight=1)
-        self.hero=ttk.Frame(self.workspace,style="Card.TFrame",padding=(14,10))
+        self.hero=HomeSurface(self.workspace)
         self.hero.grid(row=0,column=0,sticky="nsew",pady=(0,8))
         # Explicit allocation from the card's current client size. Tk's
         # nested grid sizing could retain a prior maximized width on restore;
@@ -906,9 +907,9 @@ class App:
         widgets={"heading":self.hero_title,"phase_title":self.preview_heading,"preview":self.preview,
                  "footer":self.hero_footer,"save":self.save_theme_button,"apply":self.apply_preview_button}
         for name,w in widgets.items():
-            w.place(**geometry[name].place())
+            self.hero.allocate(w,geometry[name])
         for w,box in zip(phases,geometry["phase_boxes"]):
-            w.place(**box.place())
+            self.hero.allocate(w,box)
         self._schedule_native_repaint()
 
     def _schedule_native_repaint(self):

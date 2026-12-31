@@ -1,4 +1,6 @@
 import unittest
+from unittest.mock import Mock
+from shiftme.home_surface import HomeSurface
 from shiftme.home_geometry import home_geometry
 
 
@@ -25,3 +27,19 @@ class HomeGeometryTests(unittest.TestCase):
                     for b in boxes[i+1:]:
                         self.assertFalse(max(a.x,b.x)<min(a.x+a.width,b.x+b.width) and max(a.y,b.y)<min(a.y+a.height,b.y+b.height))
         self.assertEqual(self.layout(636,381),self.layout(636,381))
+
+    def test_canvas_reallocates_same_native_items_without_recreating_widgets(self):
+        surface=Mock()
+        surface._items={}
+        surface.create_window.side_effect=[11,12]
+        widget,other=Mock(),Mock()
+        compact=self.layout(636,381)
+        wide=self.layout(972,366)
+        for layout in (compact,wide,compact):
+            HomeSurface.allocate(surface,widget,layout["preview"])
+            HomeSurface.allocate(surface,other,layout["apply"])
+        self.assertEqual(surface.create_window.call_count,2)
+        self.assertEqual(surface.coords.call_count,4)
+        self.assertEqual(surface.itemconfigure.call_count,4)
+        self.assertEqual(surface.coords.call_args.args,(12,compact["apply"].x-1,compact["apply"].y-1))
+        self.assertEqual(surface.itemconfigure.call_args.kwargs,{"width":compact["apply"].width,"height":compact["apply"].height})

@@ -229,6 +229,12 @@ def capture(hwnd,out,surface,viewport,artifact_digest):
         else:
             image.save(out/("unverified-"+surface+"-"+viewport+".png"))
             record_native_geometry(hwnd,box,out,surface,viewport)
+            # Independent window-specific diagnostic only, never accepted
+            # instead of the actual foreground screen or used to retry it.
+            try:
+                ImageGrab.grab(window=hwnd).convert("RGB").save(out/("diagnostic-window-"+surface+"-"+viewport+".png"))
+            except OSError as exc:
+                print("WINDOW_CAPTURE_DIAGNOSTIC_UNAVAILABLE",surface,viewport,str(exc),flush=True)
             if preceding is not None:
                 preceding.save(out/("prior-unverified-"+surface+"-"+viewport+".png"))
                 client_delta=max(ImageStat.Stat(ImageChops.difference(preceding.crop(client_box),image.crop(client_box))).mean)

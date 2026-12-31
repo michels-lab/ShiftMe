@@ -8,9 +8,9 @@
   "verified_milestones": 5,
   "total_milestones": 10,
   "previous_progress_percent": 50,
-  "current_phase": "Exact v0.2.4 portable About and all workspaces verified; native wallpaper/upgrade PASS. Setup compact after maximize/restore retains child right x980 vs card x658. Replace hero grid with direct current-client geometry, reject actual native overflow. Replacement exact Windows QA pending.",
+  "current_phase": "Exact portable d264ff7 all visuals PASS; installed compact native geometry corrected but stale background pixels survive. Replace themed hero with opaque Canvas backing and persistent native window items, separate diagnostic capture only. Exact replacement Windows validation pending.",
   "source_merge_sha": "ef89281bc9f5542b6197cf9ecca55a24d2e6377b",
-  "candidate_source_sha": "5e3292c5bd098860d942b4ead51c3c6e8da7ba1c",
+  "candidate_source_sha": "d264ff7fddb4c01e101b0a14188734690bb10e2c",
   "owner_acceptance": false,
   "milestones": [
     {
@@ -114,7 +114,7 @@
     }
   ],
   "master_sync_status": "MASTER_SYNC_BLOCKED",
-  "master_sync_reason": "Master receipt f0c35f1 hosted governance 53049552319 failed without job steps. Main 11986128 unchanged.",
+  "master_sync_reason": "Master receipt bb32abf8 hosted governance 53050531643 failed; central main remains 11986128.",
   "next_action": "Verify replacement exact Windows source/native/upgrade/portable/Setup smoke evidence, inspect actual compact/wide images and native geometry, then integrate and publish without additional owner approval.",
   "last_granada": {
     "date": "2026-12-12",
@@ -1197,6 +1197,17 @@
       "observed_actual_child_right": 980,
       "actual_card_right": 658,
       "structural_geometry_model": "current allocated client dimensions only"
+    },
+    "paint_followup": {
+      "source_sha": "d264ff7fddb4c01e101b0a14188734690bb10e2c",
+      "portable_run": 53050450222,
+      "portable_artifact": 18364403711,
+      "installed_run": 53050450279,
+      "installed_failure_artifact": 18363589707,
+      "native_card_right": 658,
+      "native_preview_right": 644,
+      "paint_remains": "old preview and ghost phase pixels",
+      "architecture": "opaque Canvas with persistent native window items"
     }
   }
 }

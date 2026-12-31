@@ -9,8 +9,6 @@ class Box:
     width:int
     height:int
 
-    def place(self):
-        return dict(x=self.x,y=self.y,width=self.width,height=self.height,bordermode="ignore")
 
 
 def home_geometry(width,height,heading,phase_title,phase_h,footer,save,apply):

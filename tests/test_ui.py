@@ -288,6 +288,7 @@ class UISmoke(unittest.TestCase):
                         self.assertIs(widget.master,app.hero)
                         self.assertLessEqual(abs(widget.winfo_rootx()+widget.winfo_width()-
                                                  (app.preview.winfo_rootx()+app.preview.winfo_width())),3)
+                    self.assertEqual(len(app.hero._items),13)
                     self.assertIs(app.worlds_button.master,app.gallery.master)
                     self.assertLessEqual(abs(app.worlds_button.winfo_rootx()+app.worlds_button.winfo_width()-
                                              (app.preview.winfo_rootx()+app.preview.winfo_width())),3)

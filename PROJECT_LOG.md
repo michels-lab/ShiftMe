@@ -581,3 +581,27 @@ maximized→compact→wide→compact, bounds and non-overlap; live Tk test
 includes 1000→680→840→680. Packaged Home also rejects any native
 visible child extending outside actual window; original strict pixel
 gate remains. About improvement retained. Exact replacement pending.
+
+Exact d264ff7fddb4c01e101b0a14188734690bb10e2c portable 53050450222
+PASS, actual artifact 18364403711 nine verified PNG hashes and all
+four surfaces complete at both sizes. Native children within 680/840
+outer bounds (max x672/x832, including outer Tk client wrapper).
+Native wallpaper 53050450195 PASS. Setup 53050450279 failure artifact
+18363589707: geometry now genuinely corrected after maximize/restore
+(hero right x658, preview/actions x644, right phase x642), BUT actual
+pixels retain old preview fragments and ghost phase labels above correct
+controls. Distinguish solved geometry from unsolved background composition;
+do not weaken the existing pixel gate or substitute geometry for paint.
+
+Replace Home hero's themed image-border frame with an opaque dedicated
+Canvas backing surface. The existing real native controls become
+persistent Canvas window items; coordinate and dimension updates use
+one owner that invalidates each item's former and new bounds. No
+widget re-creation, no new artificial delay or image/data change.
+Native image preview stays independently centered. Use a solid native
+border rather than the previous rounded nine-slice frame on this card.
+Pure test proves resize reuses identical window items and reapplies
+compact bounds. On failure only, retain independent HWND-specific
+ImageGrab diagnostic in addition to the original unverified foreground
+frame; never use diagnostic pixels to satisfy acceptance. Exact
+installed and portable replacement verification pending.
