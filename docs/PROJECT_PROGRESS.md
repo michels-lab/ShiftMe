@@ -377,3 +377,9 @@ geometry independently, and exercises real maximize/restore. Local suite
 QA pending. v0.2.3 remains public. No additional owner approval requested.
 No Android or physical acceptance. Master #332 external governance failed;
 central main not updated.
+
+Exact 2cbb63e native wallpaper PASS; portable compact Home is visually
+complete in actual artifact 18351646183, but the stability gate failed.
+Measure stability exclusively in actual Win32 client bounds, retaining
+the existing pixel threshold and every control-region check. Wide and
+installed proof still required.

@@ -178,6 +178,16 @@ def record_native_geometry(hwnd,box,out,surface,viewport):
         encoding="utf-8")
 
 
+def client_capture_bounds(hwnd,outer):
+    """Use actual client coordinates, not invisible resize borders or desktop."""
+    client=wintypes.RECT()
+    origin=wintypes.POINT()
+    if not user.GetClientRect(hwnd,ctypes.byref(client)) or not user.ClientToScreen(hwnd,ctypes.byref(origin)):
+        raise RuntimeError("Cannot read native client bounds")
+    x,y=origin.x-outer[0],origin.y-outer[1]
+    return x,y,x+client.right-client.left,y+client.bottom-client.top
+
+
 def screen_frame(box):
     # Wait for the compositor's next presentation; do not repaint or alter the
     # candidate. GDI capture before this fence may observe stale copied pixels.
@@ -203,20 +213,26 @@ def capture(hwnd,out,surface,viewport,artifact_digest):
     if workspace:
         # Observe normal product paint, never force a test-only redraw. A
         # stable but incomplete frame is not accepted as a real workspace.
-        last=None; deadline=time.monotonic()+10; reason="no stable frame"
+        client_box=client_capture_bounds(hwnd,box)
+        last=None; preceding=None; deadline=time.monotonic()+10; reason="no stable frame"
         while time.monotonic()<deadline:
             if user.GetForegroundWindow()!=hwnd or rect(hwnd)!=box:
                 raise RuntimeError("Candidate workspace lost foreground or moved during capture")
             reason=workspace_painted(image,surface)
-            if reason is None and last is not None and stable_frame(last,image):
+            if reason is None and last is not None and stable_frame(last,image,client_box):
                 break
+            preceding=last
             last=image if reason is None else None
             time.sleep(.25)
             image=screen_frame(box)
         else:
             image.save(out/("unverified-"+surface+"-"+viewport+".png"))
             record_native_geometry(hwnd,box,out,surface,viewport)
-            raise WorkspacePaintPending(reason or "Workspace never reached stable pixels")
+            if preceding is not None:
+                preceding.save(out/("prior-unverified-"+surface+"-"+viewport+".png"))
+                client_delta=max(ImageStat.Stat(ImageChops.difference(preceding.crop(client_box),image.crop(client_box))).mean)
+                print("UNSTABLE_CLIENT_DELTA",surface,viewport,client_box,client_delta,flush=True)
+            raise WorkspacePaintPending(reason or "Workspace client never reached stable pixels")
         record_native_geometry(hwnd,box,out,surface,viewport)
     if image.width<250 or image.height<100 or max(ImageStat.Stat(image).stddev)<8:
         raise RuntimeError("Nontrivial real UI image required")

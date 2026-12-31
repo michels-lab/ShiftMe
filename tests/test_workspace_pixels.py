@@ -64,6 +64,15 @@ class WorkspacePixels(unittest.TestCase):
             ImageDraw.Draw(im).rectangle(region,fill="#10172a")
             self.assertIn(reason,workspace_painted(im,"schedule"))
 
+    def test_stability_uses_real_client_not_desktop_or_resize_margins(self):
+        image=composed("home")
+        changed=image.copy()
+        ImageDraw.Draw(changed).rectangle((0,0,7,709),fill="#ffffff")
+        self.assertFalse(stable_frame(image,changed))
+        self.assertTrue(stable_frame(image,changed,(8,31,832,702)))
+        ImageDraw.Draw(changed).rectangle((100,100,250,300),fill="#ffffff")
+        self.assertFalse(stable_frame(image,changed,(8,31,832,702)))
+
     def test_erased_controls_and_stable_incomplete_do_not_pass(self):
         image=composed("library")
         damaged=image.copy()

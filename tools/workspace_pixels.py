@@ -89,5 +89,12 @@ def workspace_painted(image,surface):
     return None
 
 
-def stable_frame(previous,current):
-    return previous.size==current.size and max(ImageStat.Stat(ImageChops.difference(previous,current)).mean)<.35
+def stable_frame(previous,current,client_box=None):
+    if previous.size!=current.size:
+        return False
+    if client_box is not None:
+        x0,y0,x1,y1=client_box
+        if not (0<=x0<x1<=current.width and 0<=y0<y1<=current.height):
+            raise ValueError("Invalid native client bounds")
+        previous,current=previous.crop(client_box),current.crop(client_box)
+    return max(ImageStat.Stat(ImageChops.difference(previous,current)).mean)<.35

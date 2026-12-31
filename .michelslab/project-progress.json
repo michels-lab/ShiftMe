@@ -8,9 +8,9 @@
   "verified_milestones": 5,
   "total_milestones": 10,
   "previous_progress_percent": 50,
-  "current_phase": "Windows v0.2.3 stable; v0.2.4 exact preceding CI 5/5 PASS but actual portable and installed screenshots expose stale resize pixels and missing controls. Root repaint lifecycle revised; exact replacement Windows gates pending.",
+  "current_phase": "Windows v0.2.3 stable; exact v0.2.4 replacement 2cbb63e native wallpaper PASS, portable actual Home compact fully painted but stability capture failed. Compare actual native client pixels only, unchanged content checks and threshold; replacement exact QA pending.",
   "source_merge_sha": "ef89281bc9f5542b6197cf9ecca55a24d2e6377b",
-  "candidate_source_sha": "30e75d5649e3ac160f6b22995cc6886eaa9a646b",
+  "candidate_source_sha": "2cbb63ece2381559e6f0f8345ce2cab9a9d17cf3",
   "owner_acceptance": false,
   "milestones": [
     {
@@ -1140,6 +1140,14 @@
       "skipped": 56
     },
     "replacement_native_gates": "pending",
-    "progress_percent": 50
+    "progress_percent": 50,
+    "followup": {
+      "source_sha": "2cbb63ece2381559e6f0f8345ce2cab9a9d17cf3",
+      "portable_run": 53017215361,
+      "portable_artifact": 18351646183,
+      "native_pass": 53017215341,
+      "actual_compact_home": "visually complete; client stability unverified",
+      "wide_and_installed": "pending"
+    }
   }
 }

@@ -489,3 +489,16 @@ tests, 370 PASS, 56 display/platform skips; 7 targeted tests PASS.
 Replacement Windows gates and exact installed visual acceptance pending.
 No Android, no final release until automated acceptance. Master #332
 governance remains blocked; no claim of master synchronization.
+
+Follow-up exact 2cbb63ece2381559e6f0f8345ce2cab9a9d17cf3: native wallpaper
+53017215341 PASS, portable 53017215361 failed solely at compact Home
+stability sampling (no missing control region). Actual diagnostic artifact
+18351646183 reveals fully painted compact Home and native child bounds.
+The prior candidate's copied header region matched compact pixels exactly
+(mean absolute difference 0 in both portable and installed). The new
+stability check measures only actual GetClientRect/ClientToScreen pixels:
+invisible outer resize borders can include animated runner desktop pixels.
+The original stability tolerance and all workspace content requirements
+remain unchanged. Save consecutive failure frames and client difference
+for diagnosis. Do not assert wide or installed acceptance from compact
+Home alone.
