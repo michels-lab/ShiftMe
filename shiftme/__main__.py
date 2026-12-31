@@ -49,6 +49,7 @@ from .world_browser import WorldBrowser
 from .window_geometry import initial_geometry
 from .preview_lifecycle import PreviewLifecycle,PreviewKey
 from .preview_surface import PreviewSurface
+from .home_geometry import home_geometry
 from .dpi import enable_dpi_awareness,invalidate_window_tree
 from .splash import StartupSplash
 from .recovery import export_collection
@@ -93,6 +94,7 @@ class App:
         self._preview_generation=0
         self._preview_visibility_after=None
         self._repaint_after=None
+        self._home_layout_after=None
         self._layout_initialized=False
         self._window_size=None
         self._wrap_width=None
@@ -200,33 +202,24 @@ class App:
         self.workspace.rowconfigure(0,weight=1)
         self.hero=ttk.Frame(self.workspace,style="Card.TFrame",padding=(14,10))
         self.hero.grid(row=0,column=0,sticky="nsew",pady=(0,8))
-        # All actual Home controls share one responsive grid. A card resize
-        # directly reallocates its controls instead of cascading through
-        # heading, well, phase and footer frame geometry managers.
-        for col in range(7):
-            self.hero.columnconfigure(col,weight=1,uniform="home-phase")
-        self.hero.rowconfigure(1,weight=1)
+        # Explicit allocation from the card's current client size. Tk's
+        # nested grid sizing could retain a prior maximized width on restore;
+        # the image and controls no longer negotiate the card's geometry.
         self.follow_current=True
         self.preview_phase=tk.StringVar(value=LABELS[self.settings.schedule.phase(datetime.now())])
-        ttk.Label(self.hero,text="Vista del escritorio",style="CardTitle.TLabel").grid(row=0,column=0,columnspan=5,sticky="w",pady=(0,5))
+        self._phase_layout_trace=self.preview_phase.trace_add("write",lambda *_:self._schedule_home_layout())
+        self.hero_title=ttk.Label(self.hero,text="Vista del escritorio",style="CardTitle.TLabel")
         self.preview_heading=ttk.Label(self.hero,textvariable=self.preview_phase,style="PhaseTitle.TLabel")
-        self.preview_heading.grid(row=0,column=5,columnspan=2,sticky="e",pady=(0,5))
         self.preview=PreviewSurface(self.hero)
-        self.preview.grid(row=1,column=0,columnspan=7,sticky="nsew")
         self.phase_buttons={}
-        for i,(phase,label) in enumerate(LABELS.items()):
-            b=ttk.Button(self.hero,text=label,command=lambda p=phase:self.select_phase(p),style="Phase.TButton")
-            b.grid(row=2,column=i,sticky="ew",padx=2,pady=(8,1))
-            self.phase_buttons[phase]=b
+        for phase,label in LABELS.items():
+            self.phase_buttons[phase]=ttk.Button(self.hero,text=label,command=lambda p=phase:self.select_phase(p),style="Phase.TButton")
         self.follow_button=ttk.Button(self.hero,text="Ahora",command=self.follow_phase,style="Phase.TButton")
-        self.follow_button.grid(row=2,column=6,sticky="ew",padx=2,pady=(8,1))
-        ttk.Label(self.hero,text="Vista independiente del horario.",
-                  style="CardMuted.TLabel").grid(row=3,column=0,columnspan=3,sticky="w",pady=(10,0))
-        self.apply_preview_button=ttk.Button(self.hero,text="Aplicar vista",
-                            command=self.apply_preview_phase,style="Accent.TButton")
-        self.apply_preview_button.grid(row=3,column=5,columnspan=2,sticky="e",padx=(8,0),pady=(10,0))
+        self.hero_footer=ttk.Label(self.hero,text="Vista independiente del horario.",style="CardMuted.TLabel")
+        self.apply_preview_button=ttk.Button(self.hero,text="Aplicar vista",command=self.apply_preview_phase,style="Accent.TButton")
         self.save_theme_button=ttk.Button(self.hero,text="Guardar cambios",command=self.save)
-        self.save_theme_button.grid(row=3,column=3,columnspan=2,sticky="e",padx=(8,0),pady=(10,0))
+        self.hero.bind("<Configure>",self._schedule_home_layout,add="+")
+        self.hero.bind("<Map>",self._schedule_home_layout,add="+")
         self.controls=ttk.Frame(self.workspace,style="Card.TFrame",padding=(14,10))
         self.controls.grid(row=0,column=0,sticky="nsew",pady=(0,8))
         schedule_heading=ttk.Frame(self.controls,style="Surface.TFrame")
@@ -312,6 +305,8 @@ class App:
             other.grid_remove()
             target.grid(row=0,column=0,sticky="nsew")
         self.layout_workspace(self._wide)
+        if page=="home":
+            self._schedule_home_layout()
         self._schedule_native_repaint()
         if hasattr(self,"preview"):
             self._schedule_preview_visibility()
@@ -889,6 +884,33 @@ class App:
             self.actions.columnconfigure(i%2,weight=1)
             button.grid(row=i//2,column=i%2,sticky="ew",padx=3,pady=4)
 
+    def _schedule_home_layout(self,event=None):
+        if self.closing or self._exit_pending or self._home_layout_after is not None:
+            return
+        self._home_layout_after=self.window.after_idle(self._apply_home_layout)
+
+    def _apply_home_layout(self):
+        self._home_layout_after=None
+        if self.closing or self._exit_pending or self.page!="home" or not self.hero.winfo_ismapped():
+            return
+        width,height=self.hero.winfo_width(),self.hero.winfo_height()
+        if min(width,height)<100:
+            return
+        def req(w):
+            return w.winfo_reqwidth(),w.winfo_reqheight()
+        phases=(*self.phase_buttons.values(),self.follow_button)
+        metrics=(width,height,req(self.hero_title),req(self.preview_heading),
+                 max(w.winfo_reqheight() for w in phases),req(self.hero_footer),
+                 req(self.save_theme_button),req(self.apply_preview_button))
+        geometry=home_geometry(*metrics)
+        widgets={"heading":self.hero_title,"phase_title":self.preview_heading,"preview":self.preview,
+                 "footer":self.hero_footer,"save":self.save_theme_button,"apply":self.apply_preview_button}
+        for name,w in widgets.items():
+            w.place(**geometry[name].place())
+        for w,box in zip(phases,geometry["phase_boxes"]):
+            w.place(**box.place())
+        self._schedule_native_repaint()
+
     def _schedule_native_repaint(self):
         if os.name!="nt" or self.closing or self._exit_pending:
             return
@@ -951,6 +973,7 @@ class App:
             self._wide=event.width>=820
             if self._window_size!=(event.width,event.height):
                 self._window_size=(event.width,event.height)
+                self._schedule_home_layout()
                 self._schedule_native_repaint()
             wrap=max(360,event.width-45)
             if wrap!=self._wrap_width:
@@ -1322,11 +1345,11 @@ class App:
             self._ensure_worker_poll()
             return
         self.closing=True
-        for pending in (self._tray_after,self._timer_after,self._activation_after,self._preview_after,self._preview_visibility_after,self._repaint_after,self._worker_after):
+        for pending in (self._tray_after,self._timer_after,self._activation_after,self._preview_after,self._preview_visibility_after,self._repaint_after,self._home_layout_after,self._worker_after):
             if pending is not None:
                 try: self.window.after_cancel(pending)
                 except tk.TclError: pass
-        self._tray_after=self._timer_after=self._activation_after=self._preview_after=self._preview_visibility_after=self._repaint_after=self._worker_after=None
+        self._tray_after=self._timer_after=self._activation_after=self._preview_after=self._preview_visibility_after=self._repaint_after=self._home_layout_after=self._worker_after=None
         if self.tray is not None:
             self.tray.stop()
         self.updates.close()
@@ -1345,6 +1368,7 @@ class App:
         for variable,token in self._edit_traces:
             variable.trace_remove("write",token)
         self._edit_traces.clear()
+        self.preview_phase.trace_remove("write",self._phase_layout_trace)
         del variable,token
         self.timevars.clear()
         for name in ("status","live","theme_var","preview_phase","enabled","startup_var","backup_status","display_var","health","edit_state"):

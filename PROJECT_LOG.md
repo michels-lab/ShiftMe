@@ -558,3 +558,26 @@ blank identity frames reject; three actual complete frames accept.
 Master prior receipt 172f24eb governance run 53019154878 failed; central
 main remains 11986128. Exact replacement tests and stable publication
 pending; do not request extra manual authorization.
+
+Exact 5e3292c5bd098860d942b4ead51c3c6e8da7ba1c portable 53049477366 PASS;
+artifact 18365022274: all nine PNGs hash-verified, both complete About
+identity cards with five contacts; all Home, Schedule and Library
+screenshots visually complete. Native wallpaper 53049477322 and actual
+cross-version 53049477346 PASS. Actual Setup 53049477376 failed at normal
+compact Home after maximize/restore. Downloaded actual 18364896716:
+window 680x710, hero right x658; children retain the former large
+allocation (preview x980, rightmost phase x978 and action x980).
+This is a product layout defect, not a false-positive pixel threshold.
+Do not publish that candidate.
+
+Structural improvement: replace Home hero grid allocation with a pure
+geometry model based only on current card width/height and current
+control requested metrics. Direct child placement, one coalesced
+layout on card/map/root resize, no widget recreation, no use of
+previous layout dimensions. Centered image Canvas remains independent
+of layout; native repaint follows the placement. Cleanup cancels
+pending layout and removes phase trace. Pure geometry tests cover
+maximized→compact→wide→compact, bounds and non-overlap; live Tk test
+includes 1000→680→840→680. Packaged Home also rejects any native
+visible child extending outside actual window; original strict pixel
+gate remains. About improvement retained. Exact replacement pending.

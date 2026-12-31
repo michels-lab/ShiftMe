@@ -176,6 +176,7 @@ def record_native_geometry(hwnd,box,out,surface,viewport):
     (out/f"native-geometry-{surface}-{viewport}.json").write_text(
         json.dumps({"window_size":[box[2]-box[0],box[3]-box[1]],"visible_children":children},indent=2),
         encoding="utf-8")
+    return children
 
 
 def client_capture_bounds(hwnd,outer):
@@ -233,7 +234,12 @@ def capture(hwnd,out,surface,viewport,artifact_digest):
                 client_delta=max(ImageStat.Stat(ImageChops.difference(preceding.crop(client_box),image.crop(client_box))).mean)
                 print("UNSTABLE_CLIENT_DELTA",surface,viewport,client_box,client_delta,flush=True)
             raise WorkspacePaintPending(reason or "Workspace client never reached stable pixels")
-        record_native_geometry(hwnd,box,out,surface,viewport)
+        children=record_native_geometry(hwnd,box,out,surface,viewport)
+        if surface=="home":
+            overflow=[child["bounds"] for child in children if child["bounds"][2]>image.width or child["bounds"][3]>image.height or min(child["bounds"][:2])<0]
+            if overflow:
+                image.save(out/("unverified-"+surface+"-"+viewport+".png"))
+                raise WorkspacePaintPending(f"Home native child geometry outside viewport: {overflow}")
     if image.width<250 or image.height<100 or max(ImageStat.Stat(image).stddev)<8:
         raise RuntimeError("Nontrivial real UI image required")
     dest=out/(surface+"-"+viewport+".png")

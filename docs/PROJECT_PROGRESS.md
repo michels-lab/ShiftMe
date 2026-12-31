@@ -408,3 +408,11 @@ About wide identity card appeared blank in both artifacts; earlier
 and check actual stable About client pixels plus stage-time content.
 Three defective actual frames reject and three good images accept.
 Exact replacement and publication pending. v0.2.3 remains public.
+
+5e3292c portable 53049477366 PASS, actual 18365022274 nine hash-verified
+PNGs show repaired About identities at both sizes and complete Home,
+Schedule, Library. Native wallpaper and upgrade PASS. Setup 53049477376
+failed compact after maximize/restore: real native image/action
+right x980 while card right x658 (artifact 18364896716). Replace hero
+grid with direct current-client geometry model, pure bounds tests and
+native capture overflow check. No weakened visual gate or release.
