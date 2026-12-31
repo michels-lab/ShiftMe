@@ -124,7 +124,7 @@ def stage(source,out):
         name=shot["path"]
         path=Path("installed-evidence")/name
         require(Path(name).name==name and sha(path)==shot["sha256"],"Actual screenshot digest mismatch")
-        if shot["surface"] in ("home","schedule","library") and shot["viewport"] in ("compact","wide"):
+        if shot["surface"] in ("home","schedule","library","about") and shot["viewport"] in ("compact","wide"):
             with Image.open(path) as actual:
                 reason=workspace_painted(actual,shot["surface"])
             require(reason is None,"Installed screenshot has incomplete workspace paint: "+str(reason))

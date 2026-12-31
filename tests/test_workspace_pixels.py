@@ -27,6 +27,20 @@ def composed(surface):
 
 
 class WorkspacePixels(unittest.TestCase):
+    def test_about_requires_both_identity_images_and_text(self):
+        image=Image.new("RGB",(808,633),"#10172a")
+        draw=ImageDraw.Draw(image)
+        for box in ((100,215,320,350),(460,213,700,325)):
+            draw.rectangle(box,fill="#f3ae56")
+            draw.rectangle((box[0]+20,box[1]+20,box[2]-20,box[3]-20),fill="#3249b5")
+        for box in ((130,365,240,374),(535,358,660,367),(60,450,160,460),(60,485,160,495),(50,580,160,589)):
+            draw.rectangle(box,fill="#eef4ff")
+        self.assertIsNone(workspace_painted(image,"about"))
+        for box,name in (((90,211,355,357),"portrait"),((445,200,730,335),"studio-lockup")):
+            damaged=image.copy()
+            ImageDraw.Draw(damaged).rectangle(box,fill="#10172a")
+            self.assertIn(name,workspace_painted(damaged,"about"))
+
     def test_distinct_painted_surfaces(self):
         for surface in ("home","schedule","library"):
             with self.subTest(surface=surface):

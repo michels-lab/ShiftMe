@@ -208,7 +208,7 @@ def capture(hwnd,out,surface,viewport,artifact_digest):
     box=rect(hwnd)
     if box[0]<0 or box[1]<0 or box[2]>user.GetSystemMetrics(0) or box[3]>user.GetSystemMetrics(1):
         raise RuntimeError("Candidate window clipped by display")
-    workspace=surface in ("home","schedule","library") and viewport in ("compact","wide")
+    workspace=surface in ("home","schedule","library","about") and viewport in ("compact","wide")
     image=screen_frame(box) if workspace else ImageGrab.grab(bbox=box).convert("RGB")
     if workspace:
         # Observe normal product paint, never force a test-only redraw. A

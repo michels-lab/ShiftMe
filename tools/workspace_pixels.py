@@ -35,8 +35,35 @@ def ink_rows(image,region):
     return runs,total
 
 
+def about_painted(image):
+    """Require both actual identity images and distinct contact/action bands."""
+    width,height=image.size
+    def crop(region):
+        return image.crop(tuple(round(x*y) for x,y in zip(region,(width,height,width,height)))).convert("RGB")
+    # A blank paired card previously passed global image variance; the portrait
+    # and canonical studio lockup occupy different halves of the same card.
+    for name,region,minimum in (
+        ("portrait",(.11,.34,.44,.56),20),
+        ("studio-lockup",(.55,.32,.90,.52),15),
+    ):
+        if max(ImageStat.Stat(crop(region)).stddev)<minimum:
+            return "about:missing "+name
+    for name,region,min_ink in (
+        ("author-name",(.08,.55,.49,.68),80),
+        ("studio-name-and-slogan",(.51,.48,.95,.68),80),
+        ("first-contact-row",(.04,.69,.95,.75),60),
+        ("second-contact-row",(.04,.75,.65,.81),60),
+        ("footer-actions",(.03,.90,.97,.97),30),
+    ):
+        if ink_rows(image,region)[1]<min_ink:
+            return "about:missing "+name
+    return None
+
+
 def workspace_painted(image,surface):
     """Return reason on an implausibly empty region, otherwise None."""
+    if surface=="about":
+        return about_painted(image)
     width,height=image.size
     def at(x0,y0,x1,y1):
         return (x0/width,y0/height,x1/width,y1/height)

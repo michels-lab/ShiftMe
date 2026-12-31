@@ -396,3 +396,15 @@ preview surface; keep product behavior/data unchanged. New source
 geometry and stronger real pixel tests reject the actual known failures.
 428 local tests / 372 PASS / 56 display/platform skips; exact Windows
 candidate still pending; no official stable release or physical claim.
+
+### 2026-12-31 — Exact Home structure verified; About layout completion
+
+50% (5/10). Exact ebe0f15 all 5 Windows workflows PASS. Verified 18 PNG
+hashes across installed 18352627918 and portable 18352062355; actual
+Home wide native preview right x804 and right controls x802–804 with
+no duplicate pixels, full Schedule/Library and branded startup.
+About wide identity card appeared blank in both artifacts; earlier
+2cbb63e also had a blank compact About. Flatten paired identity grid,
+and check actual stable About client pixels plus stage-time content.
+Three defective actual frames reject and three good images accept.
+Exact replacement and publication pending. v0.2.3 remains public.

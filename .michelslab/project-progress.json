@@ -8,9 +8,9 @@
   "verified_milestones": 5,
   "total_milestones": 10,
   "previous_progress_percent": 50,
-  "current_phase": "Windows v0.2.3 stable; exact native geometry proves nested Home child widgets retain compact bounds at wide viewport; replace nested gallery/hero layout with direct responsive grids and fixed-request Canvas preview. Source and actual screenshot negative checks strengthened; exact Windows QA pending.",
+  "current_phase": "Exact v0.2.4 Home structure verified in installed/portable artifacts; all five Windows workflows PASS but About wide identity card blank. Flatten paired identity grid, verify complete stable About client frames and stage-time actual pixel checks. Replacement exact Windows QA pending.",
   "source_merge_sha": "ef89281bc9f5542b6197cf9ecca55a24d2e6377b",
-  "candidate_source_sha": "d09ff6c797b8080f4c7d23f3f3ce791f85dccb5d",
+  "candidate_source_sha": "ebe0f15c35614745897a91cbcfc405647933a387",
   "owner_acceptance": false,
   "milestones": [
     {
@@ -114,7 +114,7 @@
     }
   ],
   "master_sync_status": "MASTER_SYNC_BLOCKED",
-  "master_sync_reason": "Master PR #332 exact 1e4ac772 receipt validator PASS, hosted governance 53017383364 failed with no steps, logs 404; central main not synchronized.",
+  "master_sync_reason": "Master receipt PR #332 head 172f24eb hosted governance run 53019154878 failed; central main 11986128 unchanged.",
   "next_action": "Verify replacement exact Windows source/native/upgrade/portable/Setup smoke evidence, inspect actual compact/wide images and native geometry, then integrate and publish without additional owner approval.",
   "last_granada": {
     "date": "2026-12-12",
@@ -1167,5 +1167,24 @@
       },
       "exact_replacement": "pending"
     }
+  },
+  "granada_20261231_about": {
+    "previous_exact_sha": "ebe0f15c35614745897a91cbcfc405647933a387",
+    "previous_exact_runs": [
+      53019046384,
+      53019046307,
+      53019046291,
+      53019046292,
+      53019046311
+    ],
+    "installed_artifact": 18352627918,
+    "portable_artifact": 18352062355,
+    "verified_png_hashes": 18,
+    "home_preview_native_right": 804,
+    "home_rightmost_controls": 804,
+    "about_wide_blank_both": true,
+    "root_layout": "direct identity grid and stable actual pixels",
+    "latest_public_release": "v0.2.3",
+    "replacement": "pending"
   }
 }

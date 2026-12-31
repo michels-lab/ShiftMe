@@ -530,3 +530,31 @@ compact Home and complete Schedule/Library remain accepted.
 local X dummy display could not connect; hosted exact UI tests remain
 required. No claim of solved wide rendering until new installed and
 portable evidence actually confirms it.
+
+### 2026-12-31 — Granada: structural Home verified; complete About visual acceptance
+
+50% → 50% (5/10). Exact ebe0f15c35614745897a91cbcfc405647933a387 all
+five Windows workflows PASS: 53019046384 native, 53019046307 actual Setup,
+53019046291 CI, 53019046292 cross-version, 53019046311 portable. Downloaded
+installed artifact 18352627918 and portable artifact 18352062355 (nine
+PNG hashes each, exact source/artifact binding). Home now genuinely grows
+to x804: preview [36,302,804,552], phase/chrome right x802–804, no old
+gallery raster. Both Schedule and Library pairs complete. Actual branded
+splash displays both approved logos. No claim of physical hardware
+performance; installed preview uses intentionally tiny synthetic artwork.
+
+Independent review found the wide About author/studio card blank in
+both artifacts, though the existing broad image-variance gate passed.
+Prior 2cbb63e artifact also has an empty compact About; its wide About
+is complete. Thus this is not proof of a new Home regression. Root
+layout change: one grid owner for the six identity widgets, no nested
+author/studio subframes; align names and roles horizontally. Preserve
+approved asset bytes, contacts, license viewer and accessibility.
+Capture waits for actual stable complete About client pixels as for
+other workspaces; no delay or test-only repaint in normal app.
+Release staging independently requires both portrait and studio lockup
+texture, author/studio text and contacts/footer ink. All three observed
+blank identity frames reject; three actual complete frames accept.
+Master prior receipt 172f24eb governance run 53019154878 failed; central
+main remains 11986128. Exact replacement tests and stable publication
+pending; do not request extra manual authorization.
