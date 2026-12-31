@@ -274,6 +274,7 @@ def capture_navigation(home,out,viewport,artifact_digest,home_shot):
         with Image.open(out/previous["path"]) as before_file:
             before=before_file.convert("RGB")
         changed=False
+        paint_failure=None
         for attempt in range(2):
             page(key)
             deadline=time.monotonic()+4
@@ -282,8 +283,10 @@ def capture_navigation(home,out,viewport,artifact_digest,home_shot):
                 try:
                     shot=capture(home,out,surface,viewport,artifact_digest)
                 except WorkspacePaintPending as exc:
-                    print("WORKSPACE_PAINT_PENDING",surface,viewport,str(exc),flush=True)
+                    paint_failure=str(exc)
+                    print("WORKSPACE_PAINT_PENDING",surface,viewport,paint_failure,flush=True)
                     break
+                paint_failure=None
                 with Image.open(out/shot["path"]) as after:
                     delta=ImageChops.difference(before,after.convert("RGB"))
                     changed=max(ImageStat.Stat(delta).mean)>=4
@@ -293,6 +296,8 @@ def capture_navigation(home,out,viewport,artifact_digest,home_shot):
                 break
             print("NAVIGATION_INPUT_RETRY",surface,viewport,attempt+1,flush=True)
         if not changed:
+            if paint_failure:
+                raise WorkspacePaintPending(surface+" did not produce verified stable control regions: "+paint_failure)
             raise RuntimeError(surface+" navigation did not visibly change the workspace")
         shots.append(shot)
         previous=shot

@@ -1,5 +1,7 @@
 """Original procedural scene; no downloaded or proprietary assets."""
 import struct
+from io import BytesIO
+from PIL import Image
 from .core import PHASES, bmp_info
 
 PALETTES = {
@@ -36,14 +38,60 @@ def scene(phase, w=960, h=540):
         pixels.extend(row)
     return struct.pack("<2sIHHI", b"BM", 54+len(pixels), 0, 0, 54) + struct.pack("<IiiHHIIiiII",40,w,h,1,24,0,len(pixels),0,0,0,0) + pixels
 
+def fit_dimensions(w,h,max_w,max_h,*,upscale=False):
+    if any(type(n) is not int or n<1 for n in (w,h,max_w,max_h)):
+        raise ValueError("Invalid preview dimensions")
+    ratio=min(max_w/w,max_h/h)
+    if not upscale:
+        ratio=min(1,ratio)
+    return max(1,int(w*ratio)),max(1,int(h*ratio))
+
+
+def encode_ppm(image):
+    # Tk receives a bounded PPM; no per-pixel Python loop or BMP re-encoding.
+    if image.mode!="RGB":
+        image=image.convert("RGB")
+    return (f"P6\n{image.width} {image.height}\n255\n".encode("ascii")
+            +image.tobytes())
+
+
+def _strip_preview_ppm(data,info,size):
+    """Prefilter raw BMP strips instead of allocating a decoded 4K frame.
+
+    BMP scanlines are bottom-up, padded, and BGR; align vertical reduction to
+    source rows so adjacent strips never overlap or omit an input pixel.
+    The box prefilter integrates every source pixel before Lanczos refinement.
+    """
+    w,h,offset,stride=info
+    ow,oh=size
+    fx=max(1,w//ow); fy=max(1,h//oh)
+    rows=(h+fy-1)//fy
+    # At most ~2 MiB of source scanline bytes per strip (one full reduction
+    # group if larger), plus the bounded horizontal intermediate.
+    chunk=max(fy,(min(128,2*1024*1024//stride)//fy)*fy)
+    with Image.new("RGB",(ow,rows)) as horizontal:
+        for top in range(0,h,chunk):
+            count=min(chunk,h-top)
+            start=offset+(h-top-count)*stride
+            with Image.frombytes("RGB",(w,count),data[start:start+count*stride],
+                                 "raw","BGR",stride,-1) as strip:
+                with strip.reduce((fx,fy)) as coarse:
+                    with coarse.resize((ow,coarse.height),Image.Resampling.LANCZOS) as reduced:
+                        horizontal.paste(reduced,(0,top//fy))
+        with horizontal.resize(size,Image.Resampling.LANCZOS) as result:
+            return encode_ppm(result)
+
+
 def preview_ppm(data, max_w=640, max_h=360):
-    w,h,offset,stride = bmp_info(data)
-    ratio = min(max_w/w, max_h/h, 1)
-    out_w,out_h = max(1,int(w*ratio)),max(1,int(h*ratio))
-    pixels = bytearray()
-    for y in range(out_h):
-        src_y = h - 1 - min(h-1, int(y*h/out_h))
-        for x in range(out_w):
-            pos = offset + src_y*stride + min(w-1,int(x*w/out_w))*3
-            pixels.extend(reversed(data[pos:pos+3]))
-    return ("P6\n%d %d\n255\n" % (out_w,out_h)).encode("ascii") + pixels
+    info=bmp_info(data)
+    w,h,_,_=info
+    size=fit_dimensions(w,h,max_w,max_h)
+    if w*h>2_000_000 and size!=(w,h):
+        return _strip_preview_ppm(data,info,size)
+    with Image.open(BytesIO(data),formats=["BMP"]) as source:
+        if size==source.size:
+            return encode_ppm(source)
+        # Native Pillow downsampling releases the Python pixel loop, preserves
+        # aspect, avoids aliasing, and does not upscale low-resolution data.
+        with source.resize(size,Image.Resampling.LANCZOS) as small:
+            return encode_ppm(small)

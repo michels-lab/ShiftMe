@@ -34,6 +34,19 @@ class WorkspacePixels(unittest.TestCase):
         self.assertIsNotNone(workspace_painted(composed("home"),"schedule"))
         self.assertIsNotNone(workspace_painted(composed("home"),"library"))
 
+    def test_small_schedule_labels_use_separated_ink_not_large_area(self):
+        image=composed("schedule")
+        draw=ImageDraw.Draw(image)
+        draw.rectangle((445,245,810,550),fill="#10172a")
+        # Seven separate thin control labels, matching the reason the actual
+        # complete compact Windows frame was incorrectly rejected.
+        for y in (260,299,338,377,416,455,494):
+            draw.rectangle((530,y,537,y+1),fill="#eef4ff")
+        self.assertIsNone(workspace_painted(image,"schedule"))
+        # Erasing three of those lines must still fail independently.
+        draw.rectangle((445,410,810,550),fill="#10172a")
+        self.assertIsNotNone(workspace_painted(image,"schedule"))
+
     def test_erased_controls_and_stable_incomplete_do_not_pass(self):
         image=composed("library")
         damaged=image.copy()

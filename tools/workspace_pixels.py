@@ -50,8 +50,8 @@ def workspace_painted(image,surface):
         })
     elif surface=="schedule":
         zones.update({
-            "schedule-left":((.045,.34,.44,.78),4,220),
-            "schedule-right":((.53,.34,.96,.78),4,220),
+            "schedule-left":((.045,.34,.44,.78),5,80),
+            "schedule-right":((.53,.34,.96,.78),5,80),
         })
     elif surface=="library":
         zones.update({

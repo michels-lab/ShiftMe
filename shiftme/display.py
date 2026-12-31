@@ -6,6 +6,7 @@ import re
 from PIL import Image, ImageOps
 from .desktop_guard import DesktopConflict, primary_snapshot, file_stamp
 from .core import MAX_IMAGE, bmp_info, read_bmp
+from .art import fit_dimensions,encode_ppm
 from .render_cache import (CachePreparation,safe_generated_cache,
     verified_target,prune_after_success,managed_files)
 
@@ -50,6 +51,21 @@ def preview(data, size, mode):
     if h>315:
         w,h=max(1,round(w*315/h)),315
     return render(data,(w,h),mode)
+
+def framed_preview_ppm(data,size,mode,width,height):
+    """Render the actual display aspect directly into the current preview well.
+
+    Wallpaper writes retain the existing full-resolution render path. Here the
+    source decodes once and the preview avoids the fixed 560px intermediate
+    BMP, which previously remained blurry even in a larger well.
+    """
+    bmp_info(data)
+    w,h=bounded_size(size)
+    target=fit_dimensions(w,h,min(width,1350),min(height,660),upscale=True)
+    with Image.open(BytesIO(data),formats=["BMP"]) as source:
+        with adapt_rgb(source,target,mode) as framed:
+            return encode_ppm(framed)
+
 
 class DisplayAdapter:
     def __init__(self, root, adapter, size, *, readback=None):

@@ -317,3 +317,48 @@ new native map/geometry and packaged capture still required. Prior
 evidence-schema candidate eb2a5caa not merged, no publish; no manual
 approval hold. Updated master receipt #332 local validator PASS; exact
 governance run 52876914648 failed, MASTER_SYNC_BLOCKED.
+
+
+### 2026-12-30 — Granada native preview kernel and rendered evidence
+
+50% → 50% (5/10). Exact previous candidate 256f1fd9: hosted CI
+52877819144 PASS (416 total, 412 passed, 4 skips); native wallpaper
+52877819146 and actual cross-version upgrade 52877819190 PASS; portable
+52877819183 and Setup 52877819172 failed in the stricter visual capture
+check. Real installed artifact 18294461099 independently inspected:
+Home compact and Schedule compact now show the complete UI, including
+header, phase controls, six schedule inputs, checkboxes and actions,
+unlike prior artifact 18293511057. Schedule right contained 7 separate
+ink bands and 116 matching pixels; the original 220-pixel minimum
+erroneously rejected those thin labels. Retain stronger independent
+five-band minimum plus 80 pixels, confirm both new actual screenshots
+pass and all six old incomplete screenshots still fail. Preserve failed
+portable screenshots as diagnostics and report actual paint errors;
+changes to workspace pixel validators now trigger both Windows workflows.
+
+Performance root block: replace Python per-pixel nearest-neighbor
+sampling with bounded native Pillow output and a separable raw BMP strip
+box prefilter + Lanczos for large sources; no whole decoded large frame
+allocated on system previews. Retain validated BMP and exact source
+bytes, aspect, cancellation fencing, and no profile writes. Framed
+fit/fill preview uses the actual allocated well rather than a fixed
+560px intermediate BMP and decodes/frames once. Keep the full-resolution
+wallpaper apply path, monitor framing, profile data and scheduling
+semantics unchanged. Full fit/fill preview may still decode an original
+image; no claim of eliminating all transient memory.
+
+Reproducible diagnostic python -m tools.benchmark_preview, 8 isolated
+iterations per synthetic kernel/well, Linux results:
+960×540 at 560×350: 81.768 → 10.721 ms; at 1350×660: 251.800 → 1.609 ms.
+3840×2160 at 560×350: 89.257 → 38.254 ms; at 1350×660: 546.135 → 66.217 ms.
+Peak process RSS: 47.26 → 48.03 MiB for compact 4K, 47.26 → 54.12 MiB
+for large 4K; historical full-decode prototype was much higher. These
+are isolated synthetic worker metrics, not UI first paint, physical
+Windows CPU/RAM/GPU, or user-device acceptance. Raw timing receipt:
+docs/performance/2026-12-30-preview-kernel.json.
+
+Local source mirror suite 422 total / 366 PASS / 56 display/platform
+skips; syntax PASS, actual positive/negative screenshot checks PASS.
+Windows replacement exact CI, all viewports, integration and official
+publication remain pending. v0.2.3 still public; no new manual
+authorization requested. Master #332 governance failure remains open.

@@ -8,9 +8,9 @@
   "verified_milestones": 5,
   "total_milestones": 10,
   "previous_progress_percent": 50,
-  "current_phase": "Windows v0.2.3 stable; v0.2.4 actual installed captures revealed incomplete workspace paint. Source layout/native repaint and independent pixel-content gate implemented; exact replacement Windows QA pending.",
+  "current_phase": "Windows v0.2.3 stable; v0.2.4 previous Windows source/native/upgrade PASS; actual compact Home/Schedule fully rendered, false positive on thin schedule labels corrected; native preview performance and bounded 4K strips measured; exact replacement QA pending.",
   "source_merge_sha": "868d619599278b858b716b0db180c968a3af79f7",
-  "candidate_source_sha": "eb2a5caad4efdad36f3102668fcddd2641de39ab",
+  "candidate_source_sha": "256f1fd9e47987511c10bde090bb1ea6de1e05f3",
   "owner_acceptance": false,
   "milestones": [
     {
@@ -1090,6 +1090,31 @@
       "actual_defective_captures_rejected": 6,
       "physical_acceptance": false,
       "replacement_ci": "pending"
+    },
+    "native_preview_kernel": {
+      "previous_sha": "256f1fd9e47987511c10bde090bb1ea6de1e05f3",
+      "actual_installed_artifact": 18294461099,
+      "new_actual_captures_accepted": 2,
+      "old_actual_defective_rejected": 6,
+      "previous_hosted_pass": [
+        52877819144,
+        52877819146,
+        52877819190
+      ],
+      "previous_hosted_fail": [
+        52877819183,
+        52877819172
+      ],
+      "local_suite": {
+        "total": 422,
+        "passed": 366,
+        "skipped": 56,
+        "errors": 0
+      },
+      "benchmark": "docs/performance/2026-12-30-preview-kernel.json",
+      "benchmark_scope": "Linux synthetic preview kernel only",
+      "replacement_ci": "pending",
+      "release_published": false
     }
   }
 }

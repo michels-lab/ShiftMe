@@ -1,0 +1,142 @@
+{
+  "scope": "synthetic preview kernel only; no physical desktop UI, GPU or first paint",
+  "platform": "linux",
+  "cases": [
+    {
+      "source": [
+        960,
+        540
+      ],
+      "kernel": "legacy",
+      "well": [
+        560,
+        350
+      ],
+      "iterations": 8,
+      "wall_median_ms": 81.768,
+      "cpu_median_ms": 81.76,
+      "result_bytes": 529215,
+      "initial_peak_mib": 47.26,
+      "process_peak_mib": 47.26
+    },
+    {
+      "source": [
+        960,
+        540
+      ],
+      "kernel": "native",
+      "well": [
+        560,
+        350
+      ],
+      "iterations": 8,
+      "wall_median_ms": 10.721,
+      "cpu_median_ms": 10.715,
+      "result_bytes": 529215,
+      "initial_peak_mib": 47.26,
+      "process_peak_mib": 47.26
+    },
+    {
+      "source": [
+        960,
+        540
+      ],
+      "kernel": "legacy",
+      "well": [
+        1350,
+        660
+      ],
+      "iterations": 8,
+      "wall_median_ms": 251.8,
+      "cpu_median_ms": 251.775,
+      "result_bytes": 1555215,
+      "initial_peak_mib": 47.26,
+      "process_peak_mib": 47.26
+    },
+    {
+      "source": [
+        960,
+        540
+      ],
+      "kernel": "native",
+      "well": [
+        1350,
+        660
+      ],
+      "iterations": 8,
+      "wall_median_ms": 1.609,
+      "cpu_median_ms": 1.607,
+      "result_bytes": 1555215,
+      "initial_peak_mib": 47.26,
+      "process_peak_mib": 47.26
+    },
+    {
+      "source": [
+        3840,
+        2160
+      ],
+      "kernel": "legacy",
+      "well": [
+        560,
+        350
+      ],
+      "iterations": 8,
+      "wall_median_ms": 89.257,
+      "cpu_median_ms": 89.224,
+      "result_bytes": 529215,
+      "initial_peak_mib": 47.26,
+      "process_peak_mib": 47.26
+    },
+    {
+      "source": [
+        3840,
+        2160
+      ],
+      "kernel": "native",
+      "well": [
+        560,
+        350
+      ],
+      "iterations": 8,
+      "wall_median_ms": 38.254,
+      "cpu_median_ms": 38.249,
+      "result_bytes": 529215,
+      "initial_peak_mib": 47.26,
+      "process_peak_mib": 48.03
+    },
+    {
+      "source": [
+        3840,
+        2160
+      ],
+      "kernel": "legacy",
+      "well": [
+        1350,
+        660
+      ],
+      "iterations": 8,
+      "wall_median_ms": 546.135,
+      "cpu_median_ms": 544.226,
+      "result_bytes": 2322556,
+      "initial_peak_mib": 47.26,
+      "process_peak_mib": 47.26
+    },
+    {
+      "source": [
+        3840,
+        2160
+      ],
+      "kernel": "native",
+      "well": [
+        1350,
+        660
+      ],
+      "iterations": 8,
+      "wall_median_ms": 66.217,
+      "cpu_median_ms": 66.21,
+      "result_bytes": 2322556,
+      "initial_peak_mib": 47.26,
+      "process_peak_mib": 54.12
+    }
+  ]
+}

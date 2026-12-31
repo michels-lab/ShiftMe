@@ -15,7 +15,7 @@ from threading import Thread,Lock
 from .core import PHASES,Settings,load_settings
 from .art import scene,preview_ppm
 from .library import preview_bitmap,activation_bitmap
-from .display import preview as display_preview
+from .display import framed_preview_ppm
 from .monitor_wallpaper import ALL_MODES
 from .monitor_preview import monitor_sheet
 from typing import Callable
@@ -173,9 +173,12 @@ def render_preview(root,request,gate):
     size=request.size
     if mode!="system" and size is None:
         size=primary_display_size()
-    data=display_preview(data,size,mode)
+    if mode=="system":
+        result=preview_ppm(data,request.width,request.height)
+    else:
+        result=framed_preview_ppm(data,size,mode,request.width,request.height)
     gate.check()
-    return preview_ppm(data,request.width,request.height)
+    return result
 
 def apply_request(root,display,monitor,request,gate,*,wall=datetime.now):
     gate.check()
