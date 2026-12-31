@@ -154,17 +154,53 @@ class WorkspacePaintPending(RuntimeError):
     pass
 
 
+def record_native_geometry(hwnd,box,out,surface,viewport):
+    """Independent Win32 geometry evidence, without changing the product."""
+    user.EnumChildWindows.argtypes=(wintypes.HWND,ENUM,wintypes.LPARAM)
+    user.EnumChildWindows.restype=wintypes.BOOL
+    user.GetClassNameW.argtypes=(wintypes.HWND,wintypes.LPWSTR,ctypes.c_int)
+    user.GetClassNameW.restype=ctypes.c_int
+    children=[]
+    @ENUM
+    def visit(child,_):
+        if user.IsWindowVisible(child):
+            name=ctypes.create_unicode_buffer(128)
+            user.GetClassNameW(child,name,len(name))
+            try:
+                left,top,right,bottom=rect(child)
+                children.append({"class":name.value,"bounds":[left-box[0],top-box[1],right-box[0],bottom-box[1]]})
+            except (OSError,RuntimeError):
+                pass
+        return True
+    user.EnumChildWindows(hwnd,visit,0)
+    (out/f"native-geometry-{surface}-{viewport}.json").write_text(
+        json.dumps({"window_size":[box[2]-box[0],box[3]-box[1]],"visible_children":children},indent=2),
+        encoding="utf-8")
+
+
+def screen_frame(box):
+    # Wait for the compositor's next presentation; do not repaint or alter the
+    # candidate. GDI capture before this fence may observe stale copied pixels.
+    dwm=ctypes.WinDLL("dwmapi")
+    result=dwm.DwmFlush()
+    if result!=0:
+        raise RuntimeError(f"Windows compositor fence failed: {result}")
+    return ImageGrab.grab(bbox=box).convert("RGB")
+
+
 def capture(hwnd,out,surface,viewport,artifact_digest):
     if not hwnd or not user.IsWindow(hwnd):
         raise RuntimeError(f"{surface} window closed before screenshot capture")
-    activate(hwnd)
+    if user.GetForegroundWindow()!=hwnd:
+        activate(hwnd)
     if not user.IsWindow(hwnd):
         raise RuntimeError(f"{surface} window closed during screenshot activation")
     box=rect(hwnd)
     if box[0]<0 or box[1]<0 or box[2]>user.GetSystemMetrics(0) or box[3]>user.GetSystemMetrics(1):
         raise RuntimeError("Candidate window clipped by display")
-    image=ImageGrab.grab(bbox=box).convert("RGB")
-    if surface in ("home","schedule","library") and viewport in ("compact","wide"):
+    workspace=surface in ("home","schedule","library") and viewport in ("compact","wide")
+    image=screen_frame(box) if workspace else ImageGrab.grab(bbox=box).convert("RGB")
+    if workspace:
         # Observe normal product paint, never force a test-only redraw. A
         # stable but incomplete frame is not accepted as a real workspace.
         last=None; deadline=time.monotonic()+10; reason="no stable frame"
@@ -176,10 +212,12 @@ def capture(hwnd,out,surface,viewport,artifact_digest):
                 break
             last=image if reason is None else None
             time.sleep(.25)
-            image=ImageGrab.grab(bbox=box).convert("RGB")
+            image=screen_frame(box)
         else:
             image.save(out/("unverified-"+surface+"-"+viewport+".png"))
+            record_native_geometry(hwnd,box,out,surface,viewport)
             raise WorkspacePaintPending(reason or "Workspace never reached stable pixels")
+        record_native_geometry(hwnd,box,out,surface,viewport)
     if image.width<250 or image.height<100 or max(ImageStat.Stat(image).stddev)<8:
         raise RuntimeError("Nontrivial real UI image required")
     dest=out/(surface+"-"+viewport+".png")
@@ -246,7 +284,16 @@ def exercise_window_restore(hwnd):
             raise RuntimeError("Native window did not restore")
         samples.append(round((time.perf_counter()-began)*1000,2))
         time.sleep(.1)
-    return {"dpi_awareness":awareness,"window_dpi":user.GetDpiForWindow(hwnd),
+    user.IsZoomed.argtypes=(wintypes.HWND,)
+    user.IsZoomed.restype=wintypes.BOOL
+    user.ShowWindow(hwnd,3)  # SW_MAXIMIZE
+    if not user.IsZoomed(hwnd):
+        raise RuntimeError("Native window did not maximize")
+    time.sleep(.2)
+    user.ShowWindow(hwnd,9)
+    if user.IsZoomed(hwnd) or user.IsIconic(hwnd):
+        raise RuntimeError("Native window did not return from maximize")
+    return {"maximized_restored":True,"dpi_awareness":awareness,"window_dpi":user.GetDpiForWindow(hwnd),
             "restore_window_state_ms":samples,
             "scope":"native window state only; not first-paint or physical latency"}
 

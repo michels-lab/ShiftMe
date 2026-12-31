@@ -32,7 +32,7 @@ def enable_dpi_awareness():
         return "unknown"
 
 def invalidate_window_tree(window_id):
-    """Schedule a native repaint of the entire mapped Tk window, no nested loop."""
+    """Invalidate and deliver paint for the entire mapped Windows HWND tree."""
     if os.name!="nt":
         return
     from ctypes import wintypes
@@ -43,8 +43,9 @@ def invalidate_window_tree(window_id):
         user.RedrawWindow.argtypes=(wintypes.HWND,ctypes.c_void_p,ctypes.c_void_p,wintypes.UINT)
         user.RedrawWindow.restype=wintypes.BOOL
         hwnd=user.GetAncestor(window_id,2) or window_id  # GA_ROOT
-        # Invalidate all child HWNDs and the nonclient frame. Windows/Tk
-        # process the paint normally; do not force a synchronous paint loop.
-        user.RedrawWindow(hwnd,None,None,0x0001|0x0080|0x0400)
+        # Resize can copy old client pixels into newly exposed regions. Erase
+        # those regions and deliver WM_PAINT to every child after layout settles.
+        # No Tk.update(), nested event loop or repeated drag-time repaint.
+        user.RedrawWindow(hwnd,None,None,0x0001|0x0004|0x0080|0x0100|0x0400)
     except (OSError,AttributeError):
         pass

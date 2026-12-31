@@ -451,3 +451,41 @@ skips; syntax PASS, actual positive/negative screenshot checks PASS.
 Windows replacement exact CI, all viewports, integration and official
 publication remain pending. v0.2.3 still public; no new manual
 authorization requested. Master #332 governance failure remains open.
+
+### 2026-12-31 — Granada: investigate exact packaged paint, fix rendering lifecycle
+
+50% → 50% (5/10). Previous exact PR #92 head
+30e75d5649e3ac160f6b22995cc6886eaa9a646b ran all five workflows successfully
+(CI 52879446659, native 52879446658, portable 52879446711, upgrade
+52879446631, Setup 52879446649). Independently downloaded installed artifact
+18294054342 and verified nine PNG hashes and Setup binding
+54e3dad3808196aee4245f46304b83d39204be64bf9781f99db59aa8e206f154.
+Portable and installed frames reproduce the same defects: Home wide
+contains stale duplicate global controls and the compact card width;
+Schedule compact loses automatic and monitor controls; Schedule wide
+also loses left captions. Library and About were visually complete.
+No evidence of user profile/data loss. Do not mistake workflow success
+for rendered acceptance or ask for extra owner authorization.
+
+Source-level rendering lifecycle: keep existing widget identity and stable
+grid/pack geometry, coalesce a resize burst into one repaint after geometry
+settles, invalidate/erase HWND tree and deliver native WM_PAINT, then queue
+Tk exposure events for mapped widgets only (not hidden cards, unrelated
+dialogs or minimized windows). No nested Tk.update, remapping, repeated
+drag-time repaint, arbitrary splash delays or new persistent data mutations.
+Capture now avoids changing keyboard focus unnecessarily, fences compositor
+presentation with DwmFlush, and saves independent native child HWND geometry
+alongside each actual workspace frame (including a failure). Exercise real
+maximize/restore in addition to minimize/restore. The precise contribution of
+Tk versus hosted compositor is not yet isolated; geometry evidence is
+diagnostic, not a substitute for screenshots.
+
+Reject stale header pixels, compact card not spanning the viewport, and
+missing schedule heading, first/fourth phase labels, automatic checkbox,
+startup checkbox and monitor action independently. New validation rejects
+all six defective exact portable/installed captures; complete earlier actual
+compact Home/Schedule and both Library viewports still pass. 426 local
+tests, 370 PASS, 56 display/platform skips; 7 targeted tests PASS.
+Replacement Windows gates and exact installed visual acceptance pending.
+No Android, no final release until automated acceptance. Master #332
+governance remains blocked; no claim of master synchronization.

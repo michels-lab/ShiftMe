@@ -901,14 +901,28 @@ class App:
             button.grid(row=i//2,column=i%2,sticky="ew",padx=3,pady=4)
 
     def _schedule_native_repaint(self):
-        if os.name!="nt" or self.closing or self._exit_pending or self._repaint_after is not None:
+        if os.name!="nt" or self.closing or self._exit_pending:
             return
-        self._repaint_after=self.window.after_idle(self._repaint_visible_window)
+        if self._repaint_after is not None:
+            self.window.after_cancel(self._repaint_after)
+        # Coalesce a resize burst, allow grid/pack to settle, then repaint once.
+        self._repaint_after=self.window.after(60,self._repaint_visible_window)
 
     def _repaint_visible_window(self):
         self._repaint_after=None
         if not self.closing and not self._exit_pending and self.window.state() not in ("iconic","withdrawn"):
             invalidate_window_tree(self.window.winfo_id())
+            # Tk/ttk can retain its own pending display state independently of
+            # native HWND invalidation. Request an exposure on each mapped
+            # widget, through the normal Tk event queue, without remapping.
+            pending=[self.window]
+            while pending:
+                widget=pending.pop()
+                if not widget.winfo_ismapped():
+                    continue
+                widget.event_generate("<Expose>",when="tail")
+                pending.extend(child for child in widget.winfo_children()
+                               if child.winfo_toplevel()==self.window)
 
     def _schedule_preview_visibility(self):
         if self.closing or self._exit_pending or self._preview_visibility_after is not None:

@@ -362,3 +362,18 @@ skips; syntax PASS, actual positive/negative screenshot checks PASS.
 Windows replacement exact CI, all viewports, integration and official
 publication remain pending. v0.2.3 still public; no new manual
 authorization requested. Master #332 governance failure remains open.
+
+## 2026-12-31 — Windows v0.2.4 exact visual regression investigation
+
+**50% → 50% (5/10).** [#92](https://github.com/michels-lab/ShiftMe/pull/92)
+preceding exact source 30e75d5: five successful workflows, but independent
+inspection of actual portable and installed images found repeatable stale
+wide header pixels, compact Home width and missing Schedule controls. Do
+not publish the known defect. Reworked native/Tk repaint lifecycle without
+recreating widgets; exact visual test now rejects all six defective
+frames, keeps complete earlier actual frames accepted, records native
+geometry independently, and exercises real maximize/restore. Local suite
+426 tests / 370 PASS / 56 platform/display skips; replacement exact hosted
+QA pending. v0.2.3 remains public. No additional owner approval requested.
+No Android or physical acceptance. Master #332 external governance failed;
+central main not updated.

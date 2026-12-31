@@ -37,6 +37,14 @@ def ink_rows(image,region):
 
 def workspace_painted(image,surface):
     """Return reason on an implausibly empty region, otherwise None."""
+    width,height=image.size
+    def at(x0,y0,x1,y1):
+        return (x0/width,y0/height,x1/width,y1/height)
+    # Hosted captures use system-aware 96 DPI and fixed native controls.
+    # Left header gap must remain clear after a wide resize: duplicate old
+    # header controls formerly passed all broad ink checks.
+    if width>=800 and ink_rows(image,at(310,45,width-365,85))[1]>20:
+        return f"{surface}:stale header controls"
     zones={
         "header-right":((.76,.045,.97,.13),1,25),
         "gallery-or-library-heading":((.035,.22,.35,.30),1,60),
@@ -44,12 +52,25 @@ def workspace_painted(image,surface):
     if surface=="home":
         zones.update({
             "hero-heading":((.035,.31,.70,.39),1,60),
-            "gallery-right":((.70,.22,.97,.30),1,45),
+            "gallery-right":((.80,.255,.96,.30),1,45),
             "phase-controls":((.05,.77,.94,.87),1,180),
             "bottom-right-action":((.68,.84,.97,.93),1,65),
         })
+        # A compact preview card copied into a wider window can still have
+        # valid control text; check the real card extends to the right inset.
+        strip=image.crop((round(width*.947),302,round(width*.958),510)).convert("RGB")
+        colors=strip.getcolors(strip.width*strip.height) or []
+        covered=sum(n for n,c in colors if c==(16,23,42))
+        if covered<strip.width*strip.height*.65:
+            return "home:preview card does not span viewport"
     elif surface=="schedule":
         zones.update({
+            "schedule-heading":(at(35,270,240,300),1,60),
+            "first-phase-caption":(at(35,315,200,337),1,8),
+            "fourth-phase-caption":(at(35,379,200,401),1,8),
+            "automatic-checkbox":(at(35,454,170,480),1,20),
+            "startup-checkbox":(at(170,454,335,480),1,15),
+            "monitor-control":(at(35,486,163,515),1,15),
             "schedule-left":((.045,.34,.44,.78),5,80),
             "schedule-right":((.53,.34,.96,.78),5,80),
         })

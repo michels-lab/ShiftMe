@@ -14,10 +14,11 @@ def composed(surface):
             draw.rectangle((x+i*6,y,x+i*6+2,y+7),fill="#eef4ff")
     ink(675,48); ink(40,172)
     if surface=="home":
-        ink(40,235);ink(660,175);ink(70,570,40);ink(650,623)
+        ink(40,235);ink(690,188);ink(70,570,40);ink(650,623)
     elif surface=="schedule":
-        for y in (258,305,352,400,450):
-            ink(65,y);ink(520,y)
+        for y in (278,322,386,467,498):
+            ink(50,y);ink(520,y)
+        ink(180,467)
     else:
         for y in (292,332,372,412,452):
             ink(65,y);ink(520,y)
@@ -46,6 +47,22 @@ class WorkspacePixels(unittest.TestCase):
         # Erasing three of those lines must still fail independently.
         draw.rectangle((445,410,810,550),fill="#10172a")
         self.assertIsNotNone(workspace_painted(image,"schedule"))
+
+    def test_stale_compact_header_and_card_fail_after_wide_resize(self):
+        im=composed("home")
+        draw=ImageDraw.Draw(im)
+        draw.rectangle((345,58,415,65),fill="#eef4ff")
+        self.assertIn("stale header",workspace_painted(im,"home"))
+        im=composed("home")
+        ImageDraw.Draw(im).rectangle((660,302,839,509),fill="#070914")
+        self.assertIn("card does not span",workspace_painted(im,"home"))
+
+    def test_missing_automatic_or_monitor_control_fails_independently(self):
+        for region,reason in (((35,454,170,480),"automatic-checkbox"),
+                              ((35,486,163,515),"monitor-control")):
+            im=composed("schedule")
+            ImageDraw.Draw(im).rectangle(region,fill="#10172a")
+            self.assertIn(reason,workspace_painted(im,"schedule"))
 
     def test_erased_controls_and_stable_incomplete_do_not_pass(self):
         image=composed("library")
