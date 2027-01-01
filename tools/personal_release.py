@@ -143,15 +143,17 @@ def stage(source,out):
     (out/"release-evidence.json").write_text(json.dumps(evidence,indent=2)+"\n",encoding="utf-8")
     (out/"release-notes.md").write_text(f"""# ShiftMe Windows v{owner['version']}
 
-Nueva versión estable de Windows para uso personal. Nueva navegación Ambiente, Programación
-y Biblioteca, tarjetas redondeadas, vista de escritorio ampliada y controles con foco/hover.
-Inicio con identidad de Michel’s Lab, vista previa retenida al restaurar y procesamiento
-visual suspendido cuando la ventana no está visible.
-Explorador visual filtrable
-con seis fases verificadas sin modificar el perfil durante la navegación. Incluye 19 colecciones
-Living Worlds (114 imágenes originales) dentro del instalador, interfaz oscura
-renovada, estados hover, Acerca de, seis fases, fondos por horario y pantalla,
-importación/exportación de colecciones adicionales y respaldo verificado.
+Nueva versión estable de Windows para uso personal. Los logos oficiales de
+Michel’s Lab y ShiftMe se muestran lado a lado durante el inicio. La interfaz
+prepara su geometría y primera vista antes de hacerse opaca. La colección
+seleccionada prepara las demás fases en segundo plano, una por tarea y con
+prioridad para la interacción. Vistas reducidas persistentes, lectura por
+franjas de BMP grandes y reutilización de miniaturas sin modificar los
+originales ni la calidad del wallpaper aplicado.
+Se conservan los espacios Ambiente, Programación y Biblioteca, las 19 colecciones
+Living Worlds (114 imágenes originales), el explorador de seis fases,
+la adaptación por pantalla, las colecciones personales y los respaldos verificados.
+La latencia y memoria en el equipo de Michel siguen pendientes de revisión física.
 
 **Instalador sin firma comercial.** Windows puede mostrar editor desconocido o
 una advertencia de SmartScreen. Descarga manual; el actualizador nunca ejecuta
