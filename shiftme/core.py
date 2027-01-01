@@ -202,17 +202,21 @@ def _save_settings(root, settings):
         atomic_bytes(b1, previous)
     atomic_bytes(p, (json.dumps(settings.encode(), indent=2) + "\n").encode("utf-8"))
 
-def bmp_info(data):
-    if len(data) < 54 or len(data) > MAX_IMAGE or data[:2] != b"BM":
+def bmp_header_info(header,length):
+    if len(header) < 54 or length < 54 or length > MAX_IMAGE or header[:2] != b"BM":
         raise ValueError("Expected a bounded BMP file")
-    total, _, _, offset = struct.unpack_from("<IHHI", data, 2)
-    dib, w, h, planes, bits, compression = struct.unpack_from("<IiiHHI", data, 14)
-    if dib != 40 or offset < 54 or total != len(data) or not (1 <= w <= 8192 and 1 <= h <= 8192) or planes != 1 or bits != 24 or compression != 0:
+    total, _, _, offset = struct.unpack_from("<IHHI", header, 2)
+    dib, w, h, planes, bits, compression = struct.unpack_from("<IiiHHI", header, 14)
+    if dib != 40 or offset < 54 or total != length or not (1 <= w <= 8192 and 1 <= h <= 8192) or planes != 1 or bits != 24 or compression != 0:
         raise ValueError("Only bottom-up uncompressed 24-bit BMP images are supported")
     stride = (w * 3 + 3) & ~3
-    if offset + stride * h > len(data):
+    if offset + stride * h > length:
         raise ValueError("Truncated BMP pixels")
     return w, h, offset, stride
+
+
+def bmp_info(data):
+    return bmp_header_info(data[:54],len(data))
 
 def read_bmp(path):
     with Path(path).open("rb") as handle:
