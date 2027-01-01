@@ -7,7 +7,7 @@ from hashlib import sha256
 from io import BytesIO
 import re
 from PIL import Image
-from .art import preview_ppm
+from .art import verified_file_preview_ppm
 from .core import PHASES, atomic_bytes, bmp_info
 from .library import theme_dir, manifest_metadata, verified_image
 from .render_cache import safe_generated_cache
@@ -78,9 +78,7 @@ def preview_source(root,theme,phase,check=lambda:None,*,side=SIDE):
     except (OSError,ValueError):
         path=None
     check()
-    raw=verified_image(folder,manifest,phase,".bmp")
-    ppm=preview_ppm(raw,side,side)
-    del raw
+    ppm=verified_file_preview_ppm(source,manifest["images"][phase]["bmp_sha256"],side,side,check)
     with Image.open(BytesIO(ppm),formats=["PPM"]) as image:
         out=BytesIO()
         image.save(out,format="BMP")
