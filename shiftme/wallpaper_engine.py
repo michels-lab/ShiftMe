@@ -13,8 +13,8 @@ from queue import Queue,Empty
 from threading import Thread,Lock
 from .core import PHASES,Settings,load_settings
 from .art import scene,preview_ppm
-from .library import preview_bitmap,activation_bitmap
-from .thumbnail_cache import preview_source
+from .library import activation_bitmap
+from .thumbnail_cache import preview_source, SMALL_SIDE, SIDE
 from .display import framed_preview_ppm
 from .monitor_wallpaper import ALL_MODES
 from .monitor_preview import monitor_sheet
@@ -151,6 +151,12 @@ def verified_source(root,request,gate):
     gate.check()
     return raw
 
+def preview_cache_side(request):
+    # Fit/system do not need high-resolution intermediates in small wells.
+    # Fill modes may crop a narrow part of the source, so retain the larger tier.
+    return SIDE if max(request.width,request.height)>SMALL_SIDE or request.mode in ("fill","fill_all") else SMALL_SIDE
+
+
 def render_preview(root,request,gate):
     gate.check()
     if request.theme=="horizon":
@@ -158,7 +164,7 @@ def render_preview(root,request,gate):
         # Keep original wallpaper generation independent from preview memory.
         data=scene(request.phase,960,540)
     else:
-        data=preview_source(root,request.theme,request.phase,gate.check)
+        data=preview_source(root,request.theme,request.phase,gate.check,side=preview_cache_side(request))
     gate.check()
     if request.mode in ALL_MODES:
         sheet=monitor_sheet(data,request.mode,max(130,min(285,request.height)),request.monitor_probe,gate)
