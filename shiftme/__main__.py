@@ -63,8 +63,10 @@ DISPLAY_LABELS={"system":"Windows","fit":"Ajustar","fill":"Rellenar","fit_all":"
 ERRORS=(OSError,ValueError,RuntimeError,KeyError,TypeError,tk.TclError,zipfile.BadZipFile)
 
 class App:
-    def __init__(self,window,root,adapter=apply_wallpaper,start_timer=True,*,tray=None,startup=None,background=False,activation=None,initial_backup=None,verified_settings=None,monitor_backend=None,initial_gallery=None):
+    def __init__(self,window,root,adapter=apply_wallpaper,start_timer=True,*,tray=None,startup=None,background=False,activation=None,initial_backup=None,verified_settings=None,monitor_backend=None,initial_gallery=None,startup_preparing=False):
         self.window,self.root=window,Path(root)
+        self._startup_preparing=startup_preparing
+        self._runtime_started=False
         self.settings=load_settings(self.root)
         if verified_settings is not None and self.settings!=verified_settings:
             raise ValueError("Los ajustes cambiaron durante el arranque; vuelve a abrir ShiftMe.")
@@ -275,6 +277,16 @@ class App:
             self.backup_after_change()
         else:
             self.backup_status.set("Respaldo automático: aún no hay datos personalizados.")
+        if not self._startup_preparing:
+            self.start_runtime()
+        else:
+            self._archive_ready=True
+
+    def start_runtime(self):
+        """Start native/session work only once, after foreground presentation."""
+        if self._runtime_started:
+            return
+        self._runtime_started=True
         if self.tray is not None:
             try:
                 self.tray.start()
@@ -282,13 +294,64 @@ class App:
             except ERRORS as exc:
                 self.show()
                 self.status.set("Bandeja no disponible: "+str(exc))
-        if activation is not None:
+        if self.activation is not None:
             self._activation_after=self.window.after(200,self.poll_activation)
-        if start_timer:
+        if self.timer_enabled:
             self.tick()
         self._archive_ready=True
-        if start_timer:
+        if self.timer_enabled:
             self.updates.maybe_auto()
+
+    def prepare_startup_surface(self):
+        """Allocate actual mapped controls with the dashboard fully transparent.
+
+        A withdrawn Canvas does not allocate its native window items. Keep the
+        independent splash visible until the real geometry and preview exist.
+        """
+        if not self._startup_preparing:
+            raise RuntimeError("La interfaz ya está preparada.")
+        self.window.title("ShiftMe — preparación")
+        self.window.attributes("-alpha",0.0)
+        self.window.deiconify()
+        self.window.update_idletasks()
+        if self._home_layout_after is not None:
+            self.window.after_cancel(self._home_layout_after)
+        self._apply_home_layout()
+        self.window.update_idletasks()
+        if not self.preview.winfo_ismapped() or min(self.preview.winfo_width(),self.preview.winfo_height())<12:
+            raise RuntimeError("No se pudo preparar la vista inicial.")
+        self._preview_width=max(1,min(1350,self.preview.winfo_width()-4))
+        self._preview_height=max(1,min(660,self.preview.winfo_height()-4))
+        phase=next(k for k,v in LABELS.items() if v==self.preview_phase.get())
+        mode=self.selected_display()
+        size=None if os.name=="nt" or mode in ALL_MODES else tuple(self.display.size())
+        probe=self.monitor_display.monitors if mode in ALL_MODES and self.monitor_display else None
+        return PreviewRequest(self.selected_theme(),phase,mode,size,self._preview_height,probe,self._preview_width)
+
+    def reveal_startup_surface(self,request,frame):
+        """Expose the fully allocated dashboard, with a frame or explicit error."""
+        if not self._startup_preparing:
+            raise RuntimeError("La interfaz ya está visible.")
+        lane=self._preview_lifecycle
+        if isinstance(frame,Exception):
+            self.photo=None
+            self.preview.message("Sin vista previa: "+str(frame)[:100])
+        else:
+            self.photo=tk.PhotoImage(master=self.window,data=frame,format="PPM")
+            self.preview.display(self.photo)
+            lane.rendered=PreviewKey(request.theme,request.phase,request.mode,request.size,
+                                     request.width,request.height,lane.revision)
+        self.window.update_idletasks()
+        if self._repaint_after is not None:
+            self.window.after_cancel(self._repaint_after)
+        self._repaint_visible_window()
+        self.window.update_idletasks()
+        self._startup_preparing=False
+        self.window.attributes("-alpha",1.0)
+        self.window.title("ShiftMe")
+        self.window.lift()
+        self.window.update_idletasks()
+        self._schedule_preview_visibility()
 
     def show_page(self,page):
         """Navigation is presentation only: never commits or applies a theme."""
@@ -951,7 +1014,7 @@ class App:
         self._preview_visibility_after=None
         if self.closing or self._exit_pending:
             return
-        visible=(self.page=="home" and self.window.state() not in ("iconic","withdrawn")
+        visible=(not self._startup_preparing and self.page=="home" and self.window.state() not in ("iconic","withdrawn")
                  and self.preview.winfo_ismapped())
         if not self._preview_lifecycle.visibility(visible):
             return
@@ -1920,14 +1983,12 @@ def main(argv=None):
                 startup=installed_startup()
             except ERRORS:
                 pass
-            # Prepare the first bounded frame before mapping the dashboard.
-            # Background login must not do extra rendering or show a splash.
-            first=None
+            app=App(window,root,tray=NativeTray(),startup=startup,background=args.background,
+                    activation=activation,initial_backup=backup_state,verified_settings=verified,
+                    initial_gallery=initial_gallery,startup_preparing=splash is not None)
             if splash is not None:
-                phase=verified.schedule.phase(datetime.now())
-                mode=verified.display_mode
-                probe=MonitorAdapter(root,native_desktop).monitors if mode in ALL_MODES else None
-                request=PreviewRequest(verified.theme,phase,mode,None,360,probe,640)
+                request=app.prepare_startup_surface()
+                splash.window.lift()
                 def prepare_first(progress):
                     gate=MutationGate()
                     progress("Preparando vista del escritorio",0,1)
@@ -1938,23 +1999,13 @@ def main(argv=None):
                     first=splash.run(prepare_first,"Preparando vista del escritorio")
                 except PreviewCancelled:
                     splash.close()
-                    window.destroy()
+                    app.quit()
                     return 1
                 except ERRORS as exc:
                     first=exc
-            app=App(window,root,tray=NativeTray(),startup=startup,background=args.background,activation=activation,initial_backup=backup_state,verified_settings=verified,initial_gallery=initial_gallery)
-            if splash is not None:
-                if isinstance(first,Exception):
-                    app.preview.message("Sin vista previa: "+str(first)[:100])
-                elif first is not None and app.selected_theme()==request.theme and app.selected_display()==request.mode and app.preview_phase.get()==LABELS[request.phase]:
-                    app.photo=tk.PhotoImage(master=window,data=first,format="PPM")
-                    app.preview.display(app.photo)
-                    lane=app._preview_lifecycle
-                    lane.rendered=PreviewKey(request.theme,request.phase,request.mode,request.size,request.width,request.height,lane.revision)
-                window.update_idletasks()
-                window.deiconify()
-                window.update_idletasks()
+                app.reveal_startup_surface(request,first)
                 splash.close()
+                app.start_runtime()
             elif not args.background:
                 window.deiconify()
             window.mainloop()
