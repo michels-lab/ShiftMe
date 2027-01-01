@@ -13,7 +13,7 @@
 - M09: Unified stable release integrity — pending.
 - M10: Owner physical acceptance Windows and Android — pending.
 
-Latest stable v0.2.3 publicly visible; draft bytes verified, anonymous post-publication byte readback incomplete. Master brand registry verified; progress synchronization tracked separately. See PROJECT_LOG.md and machine-readable evidence.
+Latest stable v0.2.4 verified by the official CI publisher; v0.2.5 candidate pending exact validation and publication. Master brand registry verified; progress synchronization tracked separately. See PROJECT_LOG.md and machine-readable evidence.
 
 ## 2026-12-09 — Windows primary-display and native resume Granada
 
@@ -443,3 +443,7 @@ index does not own the child. Explicit owner-thread collection at
 test boundaries retires interpreter callback cycles after test stack
 unwinds and before a new worker starts; normal GC and all tests remain
 enabled. Exact replacement pending. 50% (5/10), stable v0.2.3.
+
+## 2026-12-31 — Granada Grande: startup and six-phase thumbnail preparation
+
+**50% → 50% (5/10).** Official v0.2.4 publication was verified by the publisher [job 164303455218](https://github.com/michels-lab/ShiftMe/actions/runs/53059059223/job/164303455218). Owner reported fragmented initial paint and requested side-by-side official logos and reduced previews. [PR #93](https://github.com/michels-lab/ShiftMe/pull/93) exact candidate `0c869b1cddfe4fb60b6e68bff05cc181d07ce490` passed five workflows 53082451410/53082451543/53082451451/53082451532/53082451391; real Windows suite 434 tests, 430 passed, 4 skipped. Integrated `95883f6fae039de52c309860c4bd7cee7ee7de7d`. The new v0.2.5 candidate (functional checkpoint `b451a1fafd0c3ebe3c9b7711d886a485e9f9b81e`) prepares mapped transparent dashboard geometry before opaque reveal, defers session startup, adds 640/1350 pixel thumbnail tiers, idle single-phase prewarming and streaming digest-bound BMP reduction, with new native regression and Windows memory/CPU/first-observed-frame evidence. Exact replacement CI, integration and release pending. Local clone DNS failed; hosted CI is the validation route. No physical acceptance, no Android work, no new milestone. Master report reconciliation pending; previous MASTER_SYNC_BLOCKED evidence retained.
