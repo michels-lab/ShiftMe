@@ -5,9 +5,7 @@ Activation and backups still verify original full-resolution bytes independently
 """
 from hashlib import sha256
 from io import BytesIO
-from pathlib import Path
 import re
-import struct
 from PIL import Image
 from .art import preview_ppm
 from .core import atomic_bytes, bmp_info
@@ -89,6 +87,7 @@ def preview_source(root,theme,phase,check=lambda:None):
     check()
     if path is not None:
         try:
+            safe_generated_cache(root,"thumbnails")
             if not path.is_symlink():
                 atomic_bytes(path,MAGIC+sha256(data).digest()+data)
                 _prune(path.parent,path)
