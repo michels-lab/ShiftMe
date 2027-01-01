@@ -120,6 +120,24 @@ class RealWindowPerformance(unittest.TestCase):
             self.assertGreaterEqual(left[0],0)
             self.assertLessEqual(right[2],splash.identity.winfo_width())
             self.assertEqual(len(splash.photos),3)
+            # A compact high-DPI splash must retain its cancel/progress row.
+            old_scale=float(win.tk.call("tk","scaling"))
+            try:
+                win.tk.call("tk","scaling",2.0)
+                splash.window.geometry("360x310")
+                splash.stage.set("Cancelando al terminar la lectura actual…")
+                win.update()
+                for control in (splash.status,splash.progress,splash.cancel_button):
+                    self.assertTrue(control.winfo_ismapped())
+                    self.assertLessEqual(control.winfo_rooty()+control.winfo_height(),
+                                         splash.window.winfo_rooty()+splash.window.winfo_height())
+                self.assertLessEqual(int(splash.status.cget("wraplength")),splash.identity.winfo_width()-44)
+                left=splash.identity.bbox(splash.mark)
+                right=splash.identity.bbox(splash.studio)
+                self.assertLess(left[2],right[0])
+                self.assertEqual(left[2]-left[0],right[2]-right[0])
+            finally:
+                win.tk.call("tk","scaling",old_scale)
             self.assertEqual(splash.run(lambda report:(report("Verificado",1,1),42)[1],"Comprobando perfil"),42)
             self.assertIsNone(splash.job)
             splash.close()

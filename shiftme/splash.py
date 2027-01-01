@@ -30,7 +30,6 @@ class StartupSplash:
         self.frame.pack(fill="both",expand=True)
         self.identity=tk.Canvas(self.frame,bg=STARTUP_BG,borderwidth=0,highlightthickness=0,
                                 width=400,height=240)
-        self.identity.pack(fill="both",expand=True)
         self.identity.bind("<Configure>",self._queue_redraw)
         controls=tk.Frame(self.frame,bg=STARTUP_BG,padx=22,pady=8)
         controls.pack(fill="x",side="bottom")
@@ -46,6 +45,8 @@ class StartupSplash:
                                      activebackground=SURFACE,activeforeground=ACCENT,
                                      relief="flat",command=self.cancel)
         self.cancel_button.pack()
+        # Reserve the progress and cancel row before allocating brand art.
+        self.identity.pack(fill="both",expand=True)
         window.protocol("WM_DELETE_WINDOW",self.cancel)
         window.deiconify()
         window.update_idletasks()
@@ -70,6 +71,9 @@ class StartupSplash:
         key=(w,h,dpi)
         if min(w,h)<2 or key==self._drawn:
             return
+        wrap=max(1,min(370,w-44))
+        if int(self.status.cget("wraplength"))!=wrap:
+            self.status.configure(wraplength=wrap)
         layout=brand_layout(w,h,dpi)
         product,studio=startup_images(layout.side)
         images=[ambient_background(w,h),product,studio]
