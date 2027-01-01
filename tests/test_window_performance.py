@@ -106,14 +106,20 @@ class RealWindowPerformance(unittest.TestCase):
         win=tk.Tk(); splash=None
         try:
             splash=StartupSplash(win); win.update()
-            for widget in (splash.studio,splash.mark,splash.status,splash.cancel_button):
+            for widget in (splash.identity,splash.status,splash.cancel_button):
                 self.assertTrue(widget.winfo_ismapped())
                 self.assertGreater(widget.winfo_width(),0)
                 self.assertGreater(widget.winfo_height(),0)
                 self.assertLessEqual(widget.winfo_rooty()+widget.winfo_height(),splash.window.winfo_rooty()+splash.window.winfo_height())
             self.assertEqual(win.state(),"withdrawn")
-            self.assertLessEqual(splash.studio.winfo_rootx()+splash.studio.winfo_width(),splash.mark.winfo_rootx())
-            self.assertEqual(len(splash.photos),2)
+            left=splash.identity.bbox(splash.mark)
+            right=splash.identity.bbox(splash.studio)
+            self.assertLess(left[2],right[0])
+            self.assertEqual(left[2]-left[0],right[2]-right[0])
+            self.assertEqual(left[1],right[1])
+            self.assertGreaterEqual(left[0],0)
+            self.assertLessEqual(right[2],splash.identity.winfo_width())
+            self.assertEqual(len(splash.photos),3)
             self.assertEqual(splash.run(lambda report:(report("Verificado",1,1),42)[1],"Comprobando perfil"),42)
             self.assertIsNone(splash.job)
             splash.close()

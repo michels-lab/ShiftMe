@@ -2,9 +2,9 @@
 import tkinter as tk
 from tkinter import ttk
 from PIL import ImageTk
-from .about import asset_image
-from .product_brand import product_image
-from .visual_theme import BG, TEXT, MUTED, ACCENT, SURFACE
+from .startup_art import (STARTUP_BG,STARTUP_TEXT,STARTUP_MUTED,brand_layout,
+                          startup_images,ambient_background)
+from .visual_theme import ACCENT, SURFACE
 from .archive_preview import PreviewJob, wait_hidden
 from .window_geometry import initial_geometry
 
@@ -19,46 +19,75 @@ class StartupSplash:
         self.closed=False
         self.job=None
         self.photos=[]
+        self._redraw_after=None
+        self._drawn=None
         window.withdraw()
-        window.configure(bg=BG)
-        initial_geometry(window,(480,330),(360,275))
-        self.frame=tk.Frame(window,bg=BG,padx=22,pady=13)
+        window.attributes("-alpha",0.0)
+        window.configure(bg=STARTUP_BG)
+        scale=min(1.6,max(1.0,window.winfo_fpixels("1i")/96))
+        initial_geometry(window,(round(480*scale),round(370*scale)),(360,310))
+        self.frame=tk.Frame(window,bg=STARTUP_BG)
         self.frame.pack(fill="both",expand=True)
-        self.identity=tk.Frame(self.frame,bg=BG)
-        self.identity.pack(pady=(0,5))
-        self.studio=self.picture(asset_image("michels-lab-lockup.png",(212,67)),parent=self.identity)
-        self.studio.grid(row=0,column=0,padx=(0,18))
-        product=tk.Frame(self.identity,bg=BG)
-        product.grid(row=0,column=1)
-        self.mark=self.picture(product_image(56),parent=product)
-        self.mark.pack()
-        tk.Label(product,text="ShiftMe",font=("Segoe UI",22,"bold"),fg=TEXT,bg=BG).pack()
-        tk.Label(self.frame,text="Your day. Your atmosphere.",font=("Segoe UI",10),fg=MUTED,bg=BG).pack()
+        self.identity=tk.Canvas(self.frame,bg=STARTUP_BG,borderwidth=0,highlightthickness=0,
+                                width=400,height=240)
+        self.identity.pack(fill="both",expand=True)
+        self.identity.bind("<Configure>",self._queue_redraw)
+        controls=tk.Frame(self.frame,bg=STARTUP_BG,padx=22,pady=8)
+        controls.pack(fill="x",side="bottom")
         self.stage=tk.StringVar(master=window,value="Preparando ShiftMe…")
-        self.status=tk.Label(self.frame,textvariable=self.stage,bg=BG,fg=TEXT,wraplength=370)
-        self.status.pack(pady=(10,4))
+        self.status=tk.Label(controls,textvariable=self.stage,bg=STARTUP_BG,
+                             fg=STARTUP_TEXT,wraplength=370)
+        self.status.pack(pady=(0,5))
         style=ttk.Style(window)
         style.configure("Startup.Horizontal.TProgressbar",background=ACCENT,troughcolor=SURFACE)
-        self.progress=ttk.Progressbar(self.frame,style="Startup.Horizontal.TProgressbar",maximum=100)
+        self.progress=ttk.Progressbar(controls,style="Startup.Horizontal.TProgressbar",maximum=100)
         self.progress.pack(fill="x",pady=(0,6))
-        self.cancel_button=tk.Button(self.frame,text="Cancelar",bg=SURFACE,fg=TEXT,
+        self.cancel_button=tk.Button(controls,text="Cancelar",bg=SURFACE,fg=STARTUP_TEXT,
                                      activebackground=SURFACE,activeforeground=ACCENT,
                                      relief="flat",command=self.cancel)
         self.cancel_button.pack()
         window.protocol("WM_DELETE_WINDOW",self.cancel)
         window.deiconify()
         window.update_idletasks()
-        # Pixel-sized brand art plus native text metrics at the current DPI.
-        initial_geometry(window,(max(480,self.frame.winfo_reqwidth()+12),
-                                 max(330,self.frame.winfo_reqheight()+12)),(360,275))
+        self._draw_brand()
         window.update_idletasks()
-        # Title becomes discoverable by real packaged capture only after layout.
+        window.attributes("-alpha",1.0)
         window.title(TITLE)
 
-    def picture(self,image,*,parent=None):
-        photo=ImageTk.PhotoImage(image,master=self.window)
-        self.photos.append(photo)
-        return tk.Label(parent or self.frame,image=photo,bg=BG,borderwidth=0)
+    def _queue_redraw(self,event=None):
+        if not self.closed and self._redraw_after is None:
+            self._redraw_after=self.window.after_idle(self._draw_brand)
+
+    def _draw_brand(self):
+        if self._redraw_after is not None:
+            self.window.after_cancel(self._redraw_after)
+            self._redraw_after=None
+        if self.closed:
+            return
+        canvas=self.identity
+        w,h=canvas.winfo_width(),canvas.winfo_height()
+        dpi=canvas.winfo_fpixels("1i")
+        key=(w,h,dpi)
+        if min(w,h)<2 or key==self._drawn:
+            return
+        layout=brand_layout(w,h,dpi)
+        product,studio=startup_images(layout.side)
+        images=[ambient_background(w,h),product,studio]
+        photos=[ImageTk.PhotoImage(image,master=self.window) for image in images]
+        canvas.delete("all")
+        canvas.create_image(0,0,image=photos[0],anchor="nw")
+        self.mark=canvas.create_image(layout.product_x,layout.logo_y,image=photos[1])
+        self.studio=canvas.create_image(layout.studio_x,layout.logo_y,image=photos[2])
+        title_font=("Segoe UI",-max(1,round(20*layout.unit)),"bold")
+        credit_font=("Segoe UI",-max(1,round(17*layout.unit)))
+        canvas.create_text(layout.product_x,layout.title_y,text="ShiftMe",
+                           font=title_font,fill=STARTUP_TEXT)
+        canvas.create_text(layout.studio_x,layout.title_y,text="Michel's Lab",
+                           font=title_font,fill=STARTUP_TEXT)
+        canvas.create_text(layout.studio_x,layout.credit_y,text="Desarrollado por",
+                           font=credit_font,fill=STARTUP_MUTED)
+        self.photos=photos
+        self._drawn=key
 
     def cancel(self):
         if self.job is not None and self.job.cancellable:
@@ -92,6 +121,9 @@ class StartupSplash:
         if self.closed:
             return
         self.closed=True
+        if self._redraw_after is not None:
+            self.window.after_cancel(self._redraw_after)
+            self._redraw_after=None
         self.frame.destroy()
         self.photos.clear()
         self.window.destroy()
