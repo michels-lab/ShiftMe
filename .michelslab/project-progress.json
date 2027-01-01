@@ -8,9 +8,9 @@
   "verified_milestones": 5,
   "total_milestones": 10,
   "previous_progress_percent": 50,
-  "current_phase": "Exact a18ad0c installed/portable visuals and native wallpaper/upgrade PASS; Windows source UI suite aborts with Tcl_AsyncDelete. Remove Canvas Python child ownership cycle and collect retired test interpreters on owning thread between tests; exact replacement pending.",
-  "source_merge_sha": "ef89281bc9f5542b6197cf9ecca55a24d2e6377b",
-  "candidate_source_sha": "a18ad0c4105eb709b471a53718e985c9f87f69fa",
+  "current_phase": "Windows v0.2.4 published and prior #93 startup/cache integrated after 5/5 candidate CI; v0.2.5 candidate adds actual first-frame allocation, six-phase prewarming, streaming thumbnail reduction and measured Windows evidence. Exact CI/release pending.",
+  "source_merge_sha": "95883f6fae039de52c309860c4bd7cee7ee7de7d",
+  "candidate_source_sha": "b451a1fafd0c3ebe3c9b7711d886a485e9f9b81e",
   "owner_acceptance": false,
   "milestones": [
     {
@@ -115,7 +115,7 @@
   ],
   "master_sync_status": "MASTER_SYNC_BLOCKED",
   "master_sync_reason": "Master receipt bb32abf8 hosted governance 53050531643 failed; central main remains 11986128.",
-  "next_action": "Verify replacement exact Windows source/native/upgrade/portable/Setup smoke evidence, inspect actual compact/wide images and native geometry, then integrate and publish without additional owner approval.",
+  "next_action": "Verify exact v0.2.5 candidate Windows gates, benchmark and rendered first observed frame; integrate and publish when all required automated gates pass. Reconcile master without blocking safe product work.",
   "last_granada": {
     "date": "2026-12-12",
     "progress_before": 40,
@@ -1027,7 +1027,7 @@
     "reference": "https://github.com/michels-lab/ShiftMe/pull/43",
     "status": "Historical observations, superseded by current checkpoint; retained branch and handoff"
   },
-  "latest_public_release": "v0.2.3",
+  "latest_public_release": "v0.2.4",
   "granada_20261230_performance": {
     "parent": "aced614785ab37e5a1bcfe84c6767bc094521ed0",
     "issue": 91,
@@ -1223,5 +1223,26 @@
     "failure": "Tcl_AsyncDelete: async handler deleted by the wrong thread",
     "stable_release": "v0.2.3",
     "replacement": "pending"
+  },
+  "granada_20261231_thumbnails": {
+    "prior_pr": 93,
+    "prior_candidate": "0c869b1cddfe4fb60b6e68bff05cc181d07ce490",
+    "prior_merge": "95883f6fae039de52c309860c4bd7cee7ee7de7d",
+    "prior_runs": [
+      53082451410,
+      53082451543,
+      53082451451,
+      53082451532,
+      53082451391
+    ],
+    "prior_windows_tests": {
+      "total": 434,
+      "passed": 430,
+      "skipped": 4
+    },
+    "release_v024_job": 164303455218,
+    "candidate_checkpoint": "b451a1fafd0c3ebe3c9b7711d886a485e9f9b81e",
+    "exact_replacement": "pending",
+    "physical_owner_review": "pending post-release"
   }
 }
