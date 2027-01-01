@@ -21,11 +21,15 @@ class StartupSplash:
         initial_geometry(window,(480,330),(360,275))
         self.frame=tk.Frame(window,bg=BG,padx=22,pady=13)
         self.frame.pack(fill="both",expand=True)
-        self.studio=self.picture(asset_image("michels-lab-lockup.png",(212,67)))
-        self.studio.pack(pady=(0,5))
-        self.mark=self.picture(product_image(56))
-        self.mark.pack(pady=(2,0))
-        tk.Label(self.frame,text="ShiftMe",font=("Segoe UI",22,"bold"),fg=TEXT,bg=BG).pack()
+        self.identity=tk.Frame(self.frame,bg=BG)
+        self.identity.pack(pady=(0,5))
+        self.studio=self.picture(asset_image("michels-lab-lockup.png",(212,67)),parent=self.identity)
+        self.studio.grid(row=0,column=0,padx=(0,18))
+        product=tk.Frame(self.identity,bg=BG)
+        product.grid(row=0,column=1)
+        self.mark=self.picture(product_image(56),parent=product)
+        self.mark.pack()
+        tk.Label(product,text="ShiftMe",font=("Segoe UI",22,"bold"),fg=TEXT,bg=BG).pack()
         tk.Label(self.frame,text="Your day. Your atmosphere.",font=("Segoe UI",10),fg=MUTED,bg=BG).pack()
         self.stage=tk.StringVar(master=window,value="Preparando ShiftMe…")
         self.status=tk.Label(self.frame,textvariable=self.stage,bg=BG,fg=TEXT,wraplength=370)
@@ -48,10 +52,10 @@ class StartupSplash:
         # Title becomes discoverable by real packaged capture only after layout.
         window.title(TITLE)
 
-    def picture(self,image):
+    def picture(self,image,*,parent=None):
         photo=ImageTk.PhotoImage(image,master=self.window)
         self.photos.append(photo)
-        return tk.Label(self.frame,image=photo,bg=BG,borderwidth=0)
+        return tk.Label(parent or self.frame,image=photo,bg=BG,borderwidth=0)
 
     def cancel(self):
         if self.job is not None and self.job.cancellable:
