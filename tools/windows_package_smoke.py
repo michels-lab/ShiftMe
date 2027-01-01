@@ -285,6 +285,84 @@ def observe_startup(process,out,viewport,artifact_digest,seconds=45):
     raise RuntimeError("Startup did not reach dashboard or visible splash")
 
 
+
+def process_memory_snapshot(pid):
+    """Read actual hosted process counters, without changing the process."""
+    class Counters(ctypes.Structure):
+        _fields_=[("cb",wintypes.DWORD),("PageFaultCount",wintypes.DWORD)]+[
+            (name,ctypes.c_size_t) for name in (
+                "PeakWorkingSetSize","WorkingSetSize","QuotaPeakPagedPoolUsage",
+                "QuotaPagedPoolUsage","QuotaPeakNonPagedPoolUsage",
+                "QuotaNonPagedPoolUsage","PagefileUsage","PeakPagefileUsage","PrivateUsage")]
+    kernel=ctypes.WinDLL("kernel32",use_last_error=True)
+    psapi=ctypes.WinDLL("psapi",use_last_error=True)
+    kernel.OpenProcess.argtypes=(wintypes.DWORD,wintypes.BOOL,wintypes.DWORD)
+    kernel.OpenProcess.restype=wintypes.HANDLE
+    kernel.CloseHandle.argtypes=(wintypes.HANDLE,)
+    psapi.GetProcessMemoryInfo.argtypes=(wintypes.HANDLE,ctypes.POINTER(Counters),wintypes.DWORD)
+    psapi.GetProcessMemoryInfo.restype=wintypes.BOOL
+    handle=kernel.OpenProcess(0x1000|0x0010,False,pid)
+    if not handle:
+        return {"status":"unavailable"}
+    try:
+        row=Counters();row.cb=ctypes.sizeof(row)
+        if not psapi.GetProcessMemoryInfo(handle,ctypes.byref(row),row.cb):
+            return {"status":"unavailable"}
+        return {"status":"observed","working_set_mib":round(row.WorkingSetSize/1048576,2),
+                "peak_working_set_mib":round(row.PeakWorkingSetSize/1048576,2),
+                "private_mib":round(row.PrivateUsage/1048576,2)}
+    finally:
+        kernel.CloseHandle(handle)
+
+
+def observe_dashboard_reveal(process,out,viewport,artifact_digest,started,seconds=45):
+    """Capture the first observed normal foreground frame before test actions.
+
+    No activation, resize, redraw or retry until a prettier image appears.
+    If the runner never grants foreground, distinguish unavailable evidence
+    from a blank foreground preview. A compositor fence is not first-pixel timing.
+    """
+    from shiftme.splash import TITLE
+    deadline=time.monotonic()+seconds
+    home=None
+    foreground_deadline=None
+    while time.monotonic()<deadline:
+        if process.poll() is not None:
+            raise RuntimeError("Candidate exited before normal dashboard")
+        home=find_window(process.pid,"ShiftMe")
+        if home and not find_window(process.pid,TITLE):
+            if foreground_deadline is None:
+                foreground_deadline=time.monotonic()+3
+            if user.GetForegroundWindow()==home:
+                box=rect(home)
+                image=screen_frame(box)
+                w,h=image.size
+                central=image.crop((round(w*.30),round(h*.43),round(w*.70),round(h*.68)))
+                variance=max(ImageStat.Stat(central).stddev)
+                dest=out/("first-observed-home-"+viewport+".png")
+                image.save(dest)
+                metrics={"status":"observed","viewport":viewport,"path":dest.name,
+                         "sha256":sha(dest),"candidate_artifact_sha256":artifact_digest,
+                         "launch_to_observation_ms":round((time.perf_counter()-started)*1000,2),
+                         "preview_region_stddev":round(variance,2),
+                         "memory":process_memory_snapshot(process.pid),
+                         "scope":"first observed foreground compositor frame; synthetic hosted fixture"}
+                (out/("first-observed-home-"+viewport+".json")).write_text(
+                    json.dumps(metrics,indent=2)+"\n",encoding="utf-8")
+                print("FIRST_OBSERVED_DASHBOARD",json.dumps(metrics),flush=True)
+                # The hosted fixture has a real nonuniform Horizon/custom
+                # scene; an empty central well is not a successful first frame.
+                if variance<6:
+                    raise RuntimeError("First observed dashboard preview is blank")
+                return home,metrics
+            if time.monotonic()>=foreground_deadline:
+                metrics={"status":"foreground-not-observed","viewport":viewport,
+                         "memory":process_memory_snapshot(process.pid)}
+                print("FIRST_OBSERVED_DASHBOARD",json.dumps(metrics),flush=True)
+                return home,metrics
+        time.sleep(.02)
+    raise RuntimeError("Normal dashboard not observed")
+
 def exercise_window_restore(hwnd):
     """Measure real minimize/restore transitions; not a physical latency claim."""
     user.ShowWindow.argtypes=(wintypes.HWND,ctypes.c_int)
@@ -635,14 +713,16 @@ def main():
         profile=stage/"profile"
         profile.mkdir()
         env={**os.environ,"LOCALAPPDATA":str(profile)}
+        started=time.perf_counter()
         process=subprocess.Popen([str(packaged_exe)],cwd=extracted,env=env)
         try:
             splash=observe_startup(process,out,"portable",artifact_digest)
             evidence["splash_capture"]="captured" if splash else "missed-fast-startup"
             if splash:
                 evidence["screenshots"].append(splash)
-            home=wait_window(process,"ShiftMe")
+            home,evidence["startup_first_observed"]=observe_dashboard_reveal(process,out,"portable",artifact_digest,started)
             evidence["window_restore"]=exercise_window_restore(home)
+            evidence["window_restore"]["memory_after_restore"]=process_memory_snapshot(process.pid)
             for viewport,w,h in (("compact",680,720),("wide",840,740)):
                 position_home(home,w,h)
                 time.sleep(1)
