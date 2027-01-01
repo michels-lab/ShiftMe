@@ -1,8 +1,10 @@
 """Original procedural scene; no downloaded or proprietary assets."""
 import struct
+import os
+from hashlib import sha256
 from io import BytesIO
 from PIL import Image
-from .core import PHASES, bmp_info
+from .core import PHASES, bmp_info, bmp_header_info
 
 PALETTES = {
     "midnight": ((4, 8, 25), (22, 30, 67), (20, 27, 54), (9, 16, 32), (164, 188, 225)),
@@ -95,3 +97,63 @@ def preview_ppm(data, max_w=640, max_h=360):
         # aspect, avoids aliasing, and does not upscale low-resolution data.
         with source.resize(size,Image.Resampling.LANCZOS) as small:
             return encode_ppm(small)
+
+
+def verified_file_preview_ppm(path,expected_digest,max_w,max_h,check=lambda:None):
+    """Hash the exact bytes as they are consumed, not a second source read.
+
+    Large normalized BMPs are read in bounded bottom-up scanline strips. The
+    reduction groups match the top-down in-memory kernel, including odd edges.
+    No full-resolution bytes or decoded image are retained for large previews.
+    """
+    check()
+    with open(path,"rb") as source:
+        length=os.fstat(source.fileno()).st_size
+        header=source.read(54)
+        info=bmp_header_info(header,length)
+        w,h,offset,stride=info
+        size=fit_dimensions(w,h,max_w,max_h)
+        if w*h<=2_000_000 or size==(w,h):
+            data=header+source.read(length-54+1)
+            if len(data)!=length or sha256(data).hexdigest()!=expected_digest:
+                raise ValueError("Theme image integrity mismatch")
+            check()
+            return preview_ppm(data,max_w,max_h)
+        digest=sha256(header)
+        def read_exact(count):
+            check()
+            data=source.read(count)
+            if len(data)!=count:
+                raise ValueError("Truncated BMP pixels")
+            digest.update(data)
+            return data
+        def consume(count):
+            while count:
+                step=min(count,1024*1024)
+                read_exact(step)
+                count-=step
+        consume(offset-54)
+        ow,oh=size
+        fx=max(1,w//ow); fy=max(1,h//oh)
+        rows=(h+fy-1)//fy
+        chunk=max(fy,(min(128,2*1024*1024//stride)//fy)*fy)
+        with Image.new("RGB",(ow,rows)) as horizontal:
+            bottom=h
+            # Match top-aligned reduction groups. The last partial group is
+            # at the bottom of the displayed image, first in the BMP stream.
+            while bottom:
+                count=bottom%fy or min(chunk,bottom)
+                top=bottom-count
+                data=read_exact(count*stride)
+                with Image.frombytes("RGB",(w,count),data,
+                                     "raw","BGR",stride,-1) as strip:
+                    with strip.reduce((fx,fy)) as coarse:
+                        with coarse.resize((ow,coarse.height),Image.Resampling.LANCZOS) as reduced:
+                            horizontal.paste(reduced,(0,top//fy))
+                bottom=top
+            consume(length-offset-stride*h)
+            if source.read(1) or digest.hexdigest()!=expected_digest:
+                raise ValueError("Theme image integrity mismatch")
+            check()
+            with horizontal.resize(size,Image.Resampling.LANCZOS) as result:
+                return encode_ppm(result)
