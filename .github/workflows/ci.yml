@@ -33,3 +33,11 @@ jobs:
           python -m pip install --only-binary=:all: -r requirements.txt
       - run: python -m tools.living_worlds_catalog_gate
       - run: python -m tools.windows_ui_suite
+      - name: Measure bounded thumbnail preparation on Windows
+        run: python -m tools.benchmark_thumbnail_cache --output thumbnail-benchmark.json
+      - uses: actions/upload-artifact@v4
+        with:
+          name: shiftme-thumbnail-benchmark
+          path: thumbnail-benchmark.json
+          if-no-files-found: error
+          retention-days: 14
