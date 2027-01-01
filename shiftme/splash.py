@@ -12,6 +12,9 @@ TITLE = "ShiftMe — Inicio"
 
 class StartupSplash:
     def __init__(self, window):
+        self.parent=window
+        window.withdraw()
+        window=tk.Toplevel(window)
         self.window=window
         self.closed=False
         self.job=None
@@ -91,5 +94,4 @@ class StartupSplash:
         self.closed=True
         self.frame.destroy()
         self.photos.clear()
-        self.window.protocol("WM_DELETE_WINDOW",lambda:None)
-        self.window.withdraw()
+        self.window.destroy()
