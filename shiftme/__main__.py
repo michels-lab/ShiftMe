@@ -15,7 +15,8 @@ import os
 import json
 from .runtime import RuntimeScheduler,TickPlan,TICK_SECONDS
 from .native_events import NativeEventBatch,EVENTS as NATIVE_EVENTS,BATCH_MS
-from .wallpaper_engine import (JobSlot,MutationGate,PreviewRequest,ApplyRequest,render_preview,apply_request)
+from .wallpaper_engine import (JobSlot,MutationGate,PreviewRequest,ApplyRequest,render_preview,apply_request,preview_cache_side)
+from .thumbnail_cache import warm_phase
 from .runtime_diagnostics import Journal,export_report
 from .display import DisplayAdapter
 from .monitor_wallpaper import MonitorAdapter,ALL_MODES,native_desktop
@@ -89,6 +90,10 @@ class App:
         self.scheduler=RuntimeScheduler()
         self._apply_job=JobSlot()
         self._preview_job=JobSlot()
+        self._warm_after=None
+        self._warm_key=None
+        self._warm_remaining=[]
+        self._warm_context=None
         self._geometry_job=JobSlot()
         self._geometry_context=None
         self._apply_context=None
@@ -459,6 +464,8 @@ class App:
             yield False
             return
         self._archive_active=True
+        if self._warm_context is not None:
+            self._preview_job.cancel()
         self._archive_quit=False
         self._archive_pause=False
         try:
@@ -476,6 +483,7 @@ class App:
                 self._archive_quit=False
                 self._archive_pause=False
                 self._start_backup()
+                self._schedule_warmup()
                 if closing and not self.closing:
                     self.window.after(1,self.quit)
 
@@ -536,6 +544,8 @@ class App:
         if self.closing or self._archive_active or not self._archive_ready:
             return
         if self._backup_lane.start():
+            if self._warm_context is not None:
+                self._preview_job.cancel()
             self.backup_status.set("Datos guardados; verificando respaldo automático…")
             self._ensure_worker_poll()
 
@@ -747,9 +757,66 @@ class App:
         self._preview_job.submit(lambda gate:render_preview(root,request,gate))
         self._ensure_worker_poll()
 
+    def _plan_warmup(self):
+        """Prepare the other five phases only after a real visible preview."""
+        frame=self._preview_lifecycle.rendered
+        if frame is None or frame.theme=="horizon":
+            self._warm_key=None
+            self._warm_remaining=[]
+            return
+        key=(frame.theme,preview_cache_side(frame),frame.revision)
+        if key!=self._warm_key:
+            self._warm_key=key
+            self._warm_remaining=[phase for phase in PHASES if phase!=frame.phase]
+        elif frame.phase in self._warm_remaining:
+            self._warm_remaining.remove(frame.phase)
+        self._schedule_warmup()
+
+    def _warm_available(self):
+        return (not self.closing and not self._exit_pending and not self._startup_preparing
+                and self._preview_lifecycle.visible and self.page=="home"
+                and self._warm_key is not None and bool(self._warm_remaining)
+                and not self._preview_job.busy and self._preview_pending is None
+                and not self._apply_job.busy and not self._geometry_job.busy
+                and not self._archive_active and not self._backup_lane.outstanding)
+
+    def _schedule_warmup(self):
+        if self._warm_after is None and self._warm_available():
+            # Yield the lane to interactive preview/native work. One phase
+            # per task, no queue of decoded originals or PhotoImages.
+            self._warm_after=self.window.after(150,self._warm_next)
+
+    def _warm_next(self):
+        self._warm_after=None
+        if not self._warm_available():
+            return
+        frame=self._preview_lifecycle.rendered
+        if frame is None or (frame.theme,preview_cache_side(frame),frame.revision)!=self._warm_key:
+            return
+        theme,side,_=self._warm_key
+        phase=self._warm_remaining.pop(0)
+        self._warm_context=(self._warm_key,phase)
+        root=self.root
+        self._preview_job.submit(lambda gate:warm_phase(root,theme,phase,gate.check,side=side))
+        self._ensure_worker_poll()
+
+    def _finish_warmup(self,result):
+        key,phase=self._warm_context
+        self._warm_context=None
+        if key!=self._warm_key or self._exit_pending:
+            return
+        if result.cancelled:
+            if phase not in self._warm_remaining:
+                self._warm_remaining.append(phase)
+        elif result.error is not None or result.value is False:
+            # Legacy, unavailable or damaged sources are not repeatedly read.
+            self._warm_remaining.clear()
+
     def _submit_wallpaper(self,settings,phase,kind,plan=None):
         if self.closing or self._exit_pending or self._archive_active or self._apply_job.busy:
             return False
+        if self._warm_context is not None:
+            self._preview_job.cancel()
         # The detached display adapter owns primary geometry resolution.
         request=ApplyRequest(settings,phase,self._saved_settings,automatic=kind=="timer")
         root,display,monitor=self.root,self.display,self.monitor_display
@@ -835,7 +902,9 @@ class App:
                 if not self.closing and not self._apply_job.busy:
                     self.window.title("ShiftMe")
         result=self._preview_job.poll()
-        if result is not None and not self._exit_pending and self._preview_lifecycle.finish(self._preview_active_generation,not result.cancelled and result.error is None):
+        if result is not None and self._warm_context is not None:
+            self._finish_warmup(result)
+        elif result is not None and not self._exit_pending and self._preview_lifecycle.finish(self._preview_active_generation,not result.cancelled and result.error is None):
             if result.error is not None:
                 self.preview.message("Sin vista previa: "+str(result.error)[:100])
                 self.photo=None
@@ -843,11 +912,13 @@ class App:
             elif not result.cancelled:
                 self.photo=tk.PhotoImage(master=self.window,data=result.value,format="PPM")
                 self.preview.display(self.photo)
+                self._plan_warmup()
         result=self._geometry_job.poll()
         if result is not None:
             self._finish_geometry(result)
         self._start_preview()
         self._poll_backup()
+        self._schedule_warmup()
         if self._exit_pending and not self._archive_active and not self._workers_busy():
             self.window.after_idle(self.quit)
         elif self._workers_busy():
@@ -1087,9 +1158,13 @@ class App:
             self._preview_generation=lane.generation
             if action=="pending":
                 return
+            if action=="reuse" and self._warm_context is not None:
+                self._plan_warmup()
+                return
             self._preview_job.cancel()
             self._preview_pending=None
             if action=="reuse":
+                self._plan_warmup()
                 return
             # A size-only refresh keeps the current image until replacement.
             # A new theme/phase/mode must never display the old image as verified.
@@ -1409,11 +1484,11 @@ class App:
             self._ensure_worker_poll()
             return
         self.closing=True
-        for pending in (self._tray_after,self._timer_after,self._activation_after,self._preview_after,self._preview_visibility_after,self._repaint_after,self._home_layout_after,self._worker_after):
+        for pending in (self._tray_after,self._timer_after,self._activation_after,self._preview_after,self._preview_visibility_after,self._repaint_after,self._home_layout_after,self._worker_after,self._warm_after):
             if pending is not None:
                 try: self.window.after_cancel(pending)
                 except tk.TclError: pass
-        self._tray_after=self._timer_after=self._activation_after=self._preview_after=self._preview_visibility_after=self._repaint_after=self._home_layout_after=self._worker_after=None
+        self._tray_after=self._timer_after=self._activation_after=self._preview_after=self._preview_visibility_after=self._repaint_after=self._home_layout_after=self._worker_after=self._warm_after=None
         if self.tray is not None:
             self.tray.stop()
         self.updates.close()
@@ -1924,6 +1999,7 @@ def main(argv=None):
         except ERRORS:
             return 1
     window=None
+    splash=None
     enable_dpi_awareness()
     try:
         root=data_root()
@@ -2020,9 +2096,12 @@ def main(argv=None):
                 raise RuntimeError("No se abrió el instalador. El respaldo se conserva. "+str(exc)) from exc
     except ERRORS as exc:
         try:
+            if splash is not None:
+                splash.close()
             if window is None:
                 window=tk.Tk()
-                window.withdraw()
+            window.withdraw()
+            window.attributes("-alpha",1.0)
             messagebox.showerror("ShiftMe — inicio","No se iniciaron cambios automáticos.\n"+str(exc),parent=window)
             window.destroy()
         except tk.TclError:
