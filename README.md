@@ -190,3 +190,7 @@ the schedule. The schedule displays unsaved or invalid edits without writing the
 sharing, complete or selected backups, verification and maintenance. Switching pages
 preserves unsaved settings and does not apply a wallpaper. Ctrl+G returns to the
 collection selector. Built-in collections remain bundled with the installer.
+
+### Windows responsiveness and startup (v0.2.4 candidate)
+
+The dashboard retains the last verified preview during same-content window restoration or resize; hidden/non-Ambiente surfaces defer visual work while scheduling remains active. The real foreground startup shows verified Michel's Lab and ShiftMe branding with progress from the profile, backup and library workers (no cosmetic duration); background login remains hidden. Windows process DPI awareness is initialized before Tk. Actual mixed-monitor scaling and physical performance remain pending. The official stable remains v0.2.3 until candidate checks and publication complete.

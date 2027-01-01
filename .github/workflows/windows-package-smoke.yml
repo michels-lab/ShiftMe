@@ -23,6 +23,7 @@ on:
       - 'tools/visual_release_gate.py'
       - 'tools/build_product_icon.py'
       - 'tools/windows_package_smoke.py'
+      - 'tools/workspace_pixels.py'
       - 'tools/windows_profile_continuity.py'
       - 'tools/windows_packaged_startup.py'
       - '.github/workflows/windows-package-smoke.yml'
@@ -49,6 +50,7 @@ on:
       - 'tools/visual_release_gate.py'
       - 'tools/build_product_icon.py'
       - 'tools/windows_package_smoke.py'
+      - 'tools/workspace_pixels.py'
       - 'tools/windows_profile_continuity.py'
       - 'tools/windows_packaged_startup.py'
       - '.github/workflows/windows-package-smoke.yml'
@@ -88,8 +90,9 @@ jobs:
       - name: Verify exact rendered evidence with canonical gate
         run: python tools/visual_release_gate.py --manifest packaged-evidence/visual-evidence.json --source-sha $env:CANDIDATE_SHA --platforms desktop --surfaces home,about,schedule,library --capture-only
       - uses: actions/upload-artifact@v4
+        if: always()
         with:
           name: shiftme-packaged-launch-evidence
           path: packaged-evidence/
-          if-no-files-found: error
+          if-no-files-found: warn
           retention-days: 14

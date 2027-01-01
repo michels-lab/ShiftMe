@@ -42,6 +42,9 @@ class AboutRuntime(unittest.TestCase):
                     try:
                         win.update()
                         self.assertTrue(dialog.validate_layout())
+                        self.assertIs(dialog.portrait.master,dialog.studio_logo.master)
+                        self.assertIs(dialog.author_name.master,dialog.portrait.master)
+                        self.assertIs(dialog.studio_name.master,dialog.portrait.master)
                         texts=[w.cget("text") for w in dialog.required if "text" in w.keys()]
                         self.assertTrue(any(__version__ in text for text in texts))
                         for button in dialog.links: button.invoke()

@@ -1,12 +1,12 @@
 {
   "schema": "shiftme-personal-release-v1",
   "repository": "michels-lab/ShiftMe",
-  "version": "0.2.3",
+  "version": "0.2.4",
   "platform": "windows",
   "channel": "github-stable",
   "unsigned_personal_use": true,
   "independent_redistribution_review_gate": false,
   "retain_third_party_notices": true,
   "automatic_unsigned_install": false,
-  "owner_authorization": "2026-12-29: \"si publicala\" (v0.2.3 FINAL after Windows gates); 2026-12-17: personal-use unsigned route approved; retry remains within the same v0.2.3 personal-use unsigned scope after correcting the documentation-only source-advance guard. 2026-12-30: technical retry under the standing 2026-12-29 release mandate, after #86 restored native readback triggering for this release intent. All exact-source gates remain required."
+  "owner_authorization": "2026-12-30 targeted ShiftMe Operacion Granada, under standing owner mandate dated 2026-12-29: FINAL Windows stable after exact automated gates. Existing personal-use unsigned route; no automatic unsigned execution or independent redistribution clearance."
 }

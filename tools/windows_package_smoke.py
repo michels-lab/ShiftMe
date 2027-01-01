@@ -14,6 +14,7 @@ import time
 from PIL import Image, ImageChops, ImageGrab, ImageStat
 from tools.windows_profile_continuity import exercise_profile,fingerprint
 from tools.windows_packaged_startup import exercise_startup
+from tools.workspace_pixels import workspace_painted,stable_frame
 
 if os.name != "nt":
     raise SystemExit("Windows host required")
@@ -149,21 +150,181 @@ def position_home(hwnd,width,height):
         raise RuntimeError("Cannot place candidate in work area")
 
 
+class WorkspacePaintPending(RuntimeError):
+    pass
+
+
+def record_native_geometry(hwnd,box,out,surface,viewport):
+    """Independent Win32 geometry evidence, without changing the product."""
+    user.EnumChildWindows.argtypes=(wintypes.HWND,ENUM,wintypes.LPARAM)
+    user.EnumChildWindows.restype=wintypes.BOOL
+    user.GetClassNameW.argtypes=(wintypes.HWND,wintypes.LPWSTR,ctypes.c_int)
+    user.GetClassNameW.restype=ctypes.c_int
+    children=[]
+    @ENUM
+    def visit(child,_):
+        if user.IsWindowVisible(child):
+            name=ctypes.create_unicode_buffer(128)
+            user.GetClassNameW(child,name,len(name))
+            try:
+                left,top,right,bottom=rect(child)
+                children.append({"class":name.value,"bounds":[left-box[0],top-box[1],right-box[0],bottom-box[1]]})
+            except (OSError,RuntimeError):
+                pass
+        return True
+    user.EnumChildWindows(hwnd,visit,0)
+    (out/f"native-geometry-{surface}-{viewport}.json").write_text(
+        json.dumps({"window_size":[box[2]-box[0],box[3]-box[1]],"visible_children":children},indent=2),
+        encoding="utf-8")
+    return children
+
+
+def client_capture_bounds(hwnd,outer):
+    """Use actual client coordinates, not invisible resize borders or desktop."""
+    client=wintypes.RECT()
+    origin=wintypes.POINT()
+    if not user.GetClientRect(hwnd,ctypes.byref(client)) or not user.ClientToScreen(hwnd,ctypes.byref(origin)):
+        raise RuntimeError("Cannot read native client bounds")
+    x,y=origin.x-outer[0],origin.y-outer[1]
+    return x,y,x+client.right-client.left,y+client.bottom-client.top
+
+
+def screen_frame(box):
+    # Wait for the compositor's next presentation; do not repaint or alter the
+    # candidate. GDI capture before this fence may observe stale copied pixels.
+    dwm=ctypes.WinDLL("dwmapi")
+    result=dwm.DwmFlush()
+    if result!=0:
+        raise RuntimeError(f"Windows compositor fence failed: {result}")
+    return ImageGrab.grab(bbox=box).convert("RGB")
+
+
 def capture(hwnd,out,surface,viewport,artifact_digest):
     if not hwnd or not user.IsWindow(hwnd):
         raise RuntimeError(f"{surface} window closed before screenshot capture")
-    activate(hwnd)
+    if user.GetForegroundWindow()!=hwnd:
+        activate(hwnd)
     if not user.IsWindow(hwnd):
         raise RuntimeError(f"{surface} window closed during screenshot activation")
     box=rect(hwnd)
     if box[0]<0 or box[1]<0 or box[2]>user.GetSystemMetrics(0) or box[3]>user.GetSystemMetrics(1):
         raise RuntimeError("Candidate window clipped by display")
-    image=ImageGrab.grab(bbox=box).convert("RGB")
+    workspace=surface in ("home","schedule","library","about") and viewport in ("compact","wide")
+    image=screen_frame(box) if workspace else ImageGrab.grab(bbox=box).convert("RGB")
+    if workspace:
+        # Observe normal product paint, never force a test-only redraw. A
+        # stable but incomplete frame is not accepted as a real workspace.
+        client_box=client_capture_bounds(hwnd,box)
+        last=None; preceding=None; deadline=time.monotonic()+10; reason="no stable frame"
+        while time.monotonic()<deadline:
+            if user.GetForegroundWindow()!=hwnd or rect(hwnd)!=box:
+                raise RuntimeError("Candidate workspace lost foreground or moved during capture")
+            reason=workspace_painted(image,surface)
+            if reason is None and last is not None and stable_frame(last,image,client_box):
+                break
+            preceding=last
+            last=image if reason is None else None
+            time.sleep(.25)
+            image=screen_frame(box)
+        else:
+            image.save(out/("unverified-"+surface+"-"+viewport+".png"))
+            record_native_geometry(hwnd,box,out,surface,viewport)
+            # Independent window-specific diagnostic only, never accepted
+            # instead of the actual foreground screen or used to retry it.
+            try:
+                ImageGrab.grab(window=hwnd).convert("RGB").save(out/("diagnostic-window-"+surface+"-"+viewport+".png"))
+            except OSError as exc:
+                print("WINDOW_CAPTURE_DIAGNOSTIC_UNAVAILABLE",surface,viewport,str(exc),flush=True)
+            if preceding is not None:
+                preceding.save(out/("prior-unverified-"+surface+"-"+viewport+".png"))
+                client_delta=max(ImageStat.Stat(ImageChops.difference(preceding.crop(client_box),image.crop(client_box))).mean)
+                print("UNSTABLE_CLIENT_DELTA",surface,viewport,client_box,client_delta,flush=True)
+            raise WorkspacePaintPending(reason or "Workspace client never reached stable pixels")
+        children=record_native_geometry(hwnd,box,out,surface,viewport)
+        if surface=="home":
+            overflow=[child["bounds"] for child in children if child["bounds"][2]>image.width or child["bounds"][3]>image.height or min(child["bounds"][:2])<0]
+            if overflow:
+                image.save(out/("unverified-"+surface+"-"+viewport+".png"))
+                raise WorkspacePaintPending(f"Home native child geometry outside viewport: {overflow}")
     if image.width<250 or image.height<100 or max(ImageStat.Stat(image).stddev)<8:
         raise RuntimeError("Nontrivial real UI image required")
     dest=out/(surface+"-"+viewport+".png")
     image.save(dest)
     return {"surface":surface,"viewport":viewport,"path":dest.name,"sha256":sha(dest),"width":image.width,"height":image.height,"capture_method":"running-desktop-app","platform":"desktop","candidate_artifact_sha256":artifact_digest}
+
+def observe_startup(process,out,viewport,artifact_digest,seconds=45):
+    """Capture a real branded startup while normal startup work runs.
+
+    No artificial application delay. If work completes before observation,
+    report an explicit missed capture rather than photographing Home as splash.
+    """
+    from shiftme.splash import TITLE
+    end=time.monotonic()+seconds
+    while time.monotonic()<end:
+        if process.poll() is not None:
+            raise RuntimeError("Candidate exited during startup")
+        hwnd=find_window(process.pid,TITLE)
+        if hwnd:
+            try:
+                box=rect(hwnd)
+                shot=ImageGrab.grab(bbox=box).convert("RGB")
+                if (title(hwnd)==TITLE and shot.width>=250 and shot.height>=100
+                        and max(ImageStat.Stat(shot).stddev)>=8):
+                    dest=out/("splash-"+viewport+".png")
+                    shot.save(dest)
+                    return {"surface":"splash","viewport":viewport,"path":dest.name,
+                            "sha256":sha(dest),"width":shot.width,"height":shot.height,
+                            "capture_method":"running-desktop-app","platform":"desktop",
+                            "candidate_artifact_sha256":artifact_digest}
+            except (OSError,RuntimeError):
+                pass
+        if find_window(process.pid,"ShiftMe"):
+            print("SPLASH_CAPTURE_MISSED: normal startup already finished",flush=True)
+            return None
+        time.sleep(.02)
+    raise RuntimeError("Startup did not reach dashboard or visible splash")
+
+
+def exercise_window_restore(hwnd):
+    """Measure real minimize/restore transitions; not a physical latency claim."""
+    user.ShowWindow.argtypes=(wintypes.HWND,ctypes.c_int)
+    user.IsIconic.argtypes=(wintypes.HWND,)
+    user.IsIconic.restype=wintypes.BOOL
+    user.GetWindowDpiAwarenessContext.argtypes=(wintypes.HWND,)
+    user.GetWindowDpiAwarenessContext.restype=ctypes.c_void_p
+    user.GetAwarenessFromDpiAwarenessContext.argtypes=(ctypes.c_void_p,)
+    user.GetAwarenessFromDpiAwarenessContext.restype=ctypes.c_int
+    user.GetDpiForWindow.argtypes=(wintypes.HWND,)
+    user.GetDpiForWindow.restype=wintypes.UINT
+    awareness=user.GetAwarenessFromDpiAwarenessContext(user.GetWindowDpiAwarenessContext(hwnd))
+    if awareness not in (1,2):
+        raise RuntimeError("Candidate window is DPI-unaware")
+    samples=[]
+    for _ in range(3):
+        user.ShowWindow(hwnd,6)  # SW_MINIMIZE
+        if not user.IsIconic(hwnd):
+            raise RuntimeError("Native window did not minimize")
+        began=time.perf_counter()
+        user.ShowWindow(hwnd,9)  # SW_RESTORE
+        while user.IsIconic(hwnd) and time.perf_counter()-began<5:
+            time.sleep(.01)
+        if user.IsIconic(hwnd) or not user.IsWindowVisible(hwnd):
+            raise RuntimeError("Native window did not restore")
+        samples.append(round((time.perf_counter()-began)*1000,2))
+        time.sleep(.1)
+    user.IsZoomed.argtypes=(wintypes.HWND,)
+    user.IsZoomed.restype=wintypes.BOOL
+    user.ShowWindow(hwnd,3)  # SW_MAXIMIZE
+    if not user.IsZoomed(hwnd):
+        raise RuntimeError("Native window did not maximize")
+    time.sleep(.2)
+    user.ShowWindow(hwnd,9)
+    if user.IsZoomed(hwnd) or user.IsIconic(hwnd):
+        raise RuntimeError("Native window did not return from maximize")
+    return {"maximized_restored":True,"dpi_awareness":awareness,"window_dpi":user.GetDpiForWindow(hwnd),
+            "restore_window_state_ms":samples,
+            "scope":"native window state only; not first-paint or physical latency"}
+
 
 def capture_navigation(home,out,viewport,artifact_digest,home_shot):
     """Exercise actual schedule/library navigation and verify distinct pixels."""
@@ -177,19 +338,46 @@ def capture_navigation(home,out,viewport,artifact_digest,home_shot):
         keyboard(key,0,0,0)
         keyboard(key,0,2,0)
         keyboard(0x11,0,2,0)
-        time.sleep(.8)
     shots=[]
     previous=home_shot
     for key,surface in ((0x32,"schedule"),(0x33,"library")):
-        page(key)
-        shot=capture(home,out,surface,viewport,artifact_digest)
-        with Image.open(out/previous["path"]) as before, Image.open(out/shot["path"]) as after:
-            delta=ImageChops.difference(before.convert("RGB"),after.convert("RGB"))
-            if max(ImageStat.Stat(delta).mean)<4:
-                raise RuntimeError(surface+" navigation did not visibly change the workspace")
+        # A hosted Windows desktop can deliver the first accelerator before
+        # Tk has finished mapping/focusing the new top-level. Observe the
+        # actual rendered workspace, not a fixed sleep or key delivery alone.
+        # Reissue the idempotent navigation at most once; retain the original
+        # pixel-change threshold and fail if the workspace never changes.
+        with Image.open(out/previous["path"]) as before_file:
+            before=before_file.convert("RGB")
+        changed=False
+        paint_failure=None
+        for attempt in range(2):
+            page(key)
+            deadline=time.monotonic()+4
+            while time.monotonic()<deadline:
+                time.sleep(.25)
+                try:
+                    shot=capture(home,out,surface,viewport,artifact_digest)
+                except WorkspacePaintPending as exc:
+                    paint_failure=str(exc)
+                    print("WORKSPACE_PAINT_PENDING",surface,viewport,paint_failure,flush=True)
+                    break
+                paint_failure=None
+                with Image.open(out/shot["path"]) as after:
+                    delta=ImageChops.difference(before,after.convert("RGB"))
+                    changed=max(ImageStat.Stat(delta).mean)>=4
+                if changed:
+                    break
+            if changed:
+                break
+            print("NAVIGATION_INPUT_RETRY",surface,viewport,attempt+1,flush=True)
+        if not changed:
+            if paint_failure:
+                raise WorkspacePaintPending(surface+" did not produce verified stable control regions: "+paint_failure)
+            raise RuntimeError(surface+" navigation did not visibly change the workspace")
         shots.append(shot)
         previous=shot
     page(0x31)
+    time.sleep(.8)
     return shots
 
 
@@ -449,7 +637,12 @@ def main():
         env={**os.environ,"LOCALAPPDATA":str(profile)}
         process=subprocess.Popen([str(packaged_exe)],cwd=extracted,env=env)
         try:
+            splash=observe_startup(process,out,"portable",artifact_digest)
+            evidence["splash_capture"]="captured" if splash else "missed-fast-startup"
+            if splash:
+                evidence["screenshots"].append(splash)
             home=wait_window(process,"ShiftMe")
+            evidence["window_restore"]=exercise_window_restore(home)
             for viewport,w,h in (("compact",680,720),("wide",840,740)):
                 position_home(home,w,h)
                 time.sleep(1)

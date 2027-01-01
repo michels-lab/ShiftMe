@@ -117,17 +117,17 @@ class About:
         paired.pack(fill="x")
         paired.columnconfigure(0,weight=1)
         paired.columnconfigure(1,weight=1)
-        author=tk.Frame(paired,bg=CARD)
-        author.grid(row=0,column=0,sticky="nsew")
-        studio=tk.Frame(paired,bg=CARD)
-        studio.grid(row=0,column=1,sticky="nsew")
-        self.portrait=self.picture(author,portrait,bg=CARD)
-        self.label(author,self.profile["developer"],font=("Segoe UI",12,"bold"),bg=CARD)
-        self.label(author,"Desarrollador",color=MUTED,bg=CARD,font=("Segoe UI",10))
+        # One geometry owner for both identities. Nested frames previously
+        # could map the card before either author/studio subtree had painted.
+        paired.columnconfigure(0,uniform="identity")
+        paired.columnconfigure(1,uniform="identity")
+        self.portrait=self.picture(paired,portrait,bg=CARD,grid=(0,0))
+        self.author_name=self.label(paired,self.profile["developer"],font=("Segoe UI",12,"bold"),bg=CARD,grid=(1,0))
+        self.label(paired,"Desarrollador",color=MUTED,bg=CARD,font=("Segoe UI",10),grid=(2,0))
         studio_source.thumbnail((min(250,width//2-36),100),Image.Resampling.LANCZOS)
-        self.studio_logo=self.picture(studio,studio_source,bg=CARD)
-        self.label(studio,self.profile["studio"],font=("Segoe UI",12,"bold"),bg=CARD)
-        self.label(studio,self.profile["studioSlogan"],font=("Segoe UI",10,"bold"),bg=CARD)
+        self.studio_logo=self.picture(paired,studio_source,bg=CARD,grid=(0,1))
+        self.studio_name=self.label(paired,self.profile["studio"],font=("Segoe UI",12,"bold"),bg=CARD,grid=(1,1))
+        self.label(paired,self.profile["studioSlogan"],font=("Segoe UI",10,"bold"),bg=CARD,grid=(2,1))
         contacts=tk.Frame(panel,bg=BG)
         contacts.pack(fill="x",pady=(8,4))
         for col in range(3): contacts.columnconfigure(col,weight=1,uniform="contacts")
@@ -165,7 +165,7 @@ class About:
             paired.configure(padx=6,pady=5)
             contacts.pack_configure(pady=(3,2))
             for w in (self.portrait,self.studio_logo):
-                w.pack_configure(pady=0)
+                w.grid_configure(pady=0)
             portrait.thumbnail((100,110),Image.Resampling.LANCZOS)
             studio_source.thumbnail((200,65),Image.Resampling.LANCZOS)
             for w,source in ((self.portrait,portrait),(self.studio_logo,studio_source)):
@@ -204,24 +204,30 @@ class About:
         self.photos.clear()
         self.required.clear()
         self.links.clear()
-        self.portrait=self.studio_logo=self.product_logo=None
+        self.portrait=self.studio_logo=self.product_logo=self.author_name=self.studio_name=None
         self.legal_window=None
         self.legal_button=None
         self.window.destroy()
         if callback is not None:
             callback(self)
 
-    def label(self,parent,text,*,font=("Segoe UI",10),color=TEXT,bg=BG,pady=(0,0)):
+    def label(self,parent,text,*,font=("Segoe UI",10),color=TEXT,bg=BG,pady=(0,0),grid=None):
         widget=tk.Label(parent,text=text,font=font,fg=color,bg=bg)
-        widget.pack(pady=pady)
+        if grid is None:
+            widget.pack(pady=pady)
+        else:
+            widget.grid(row=grid[0],column=grid[1],pady=pady)
         self.required.append(widget)
         return widget
 
-    def picture(self,parent,image,bg):
+    def picture(self,parent,image,bg,grid=None):
         photo=ImageTk.PhotoImage(image,master=self.window)
         self.photos.append(photo)
         widget=tk.Label(parent,image=photo,bg=bg)
-        widget.pack(pady=2)
+        if grid is None:
+            widget.pack(pady=2)
+        else:
+            widget.grid(row=grid[0],column=grid[1],pady=2)
         self.required.append(widget)
         return widget
 

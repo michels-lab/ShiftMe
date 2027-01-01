@@ -19,7 +19,7 @@ class UISmoke(unittest.TestCase):
                 app=App(win,Path(tmp),adapter=calls.append,start_timer=False)
                 wait_preview(app); win.update()
                 self.assertGreater(app.preview.winfo_width(),100)
-                self.assertTrue(app.preview.cget("image"))
+                self.assertTrue(app.preview.image)
                 self.assertEqual(calls,[])
                 app.preview_phase.set("Noche")
                 app.show_preview()
@@ -41,7 +41,7 @@ class UISmoke(unittest.TestCase):
                     wait_preview(app); win.update()
                     self.assertEqual(app.preview_phase.get(),PHASE_LABELS[phase])
                     self.assertEqual(app.selected_theme(),ident)
-                    self.assertTrue(app.preview.cget("image"))
+                    self.assertTrue(app.preview.image)
                 self.assertEqual(len(app.timevars),6)
                 self.assertTrue(app.save())
                 app.display.size=lambda:(128,96)
@@ -137,7 +137,7 @@ class UISmoke(unittest.TestCase):
                 self.assertIn("4/6",app.theme_var.get())
                 app.select_phase("noon")
                 wait_preview(app)
-                self.assertFalse(app.preview.cget("image"))
+                self.assertFalse(app.preview.image)
                 with self.assertRaisesRegex(ValueError,"4/6"):
                     app.commit(Settings(theme=ident,automatic=True))
                 self.assertEqual(load_settings(root),Settings())
@@ -241,7 +241,7 @@ class UISmoke(unittest.TestCase):
                     self.assertTrue(app.phase_buttons["dawn"].instate(["selected"]))
                     self.assertEqual(app.settings,before)
                     self.assertFalse((root/"settings.json").exists())
-                    self.assertGreaterEqual(app.preview_host.winfo_height(),240)
+                    self.assertGreaterEqual(app.preview.winfo_height(),240)
                     app.page_buttons["schedule"].invoke(); win.update()
                     self.assertFalse(app.preview.winfo_ismapped())
                     for widget in (*app.action_buttons,app.auto_button,app.startup_button,app.monitor_button,app.display_choice,*(e for _,e in app.time_widgets)):
@@ -272,7 +272,7 @@ class UISmoke(unittest.TestCase):
                 self.assertEqual(style.layout("Card.TFrame")[0][0],"ShiftCard.border")
                 self.assertEqual(style.layout("Nav.TButton")[0][0],"ShiftNav.border")
                 self.assertEqual(style.layout("Accent.TButton")[0][0],"ShiftAccent.border")
-                for geometry,wide in (("840x740",True),("680x720",False)):
+                for geometry,wide in (("1000x740",True),("680x720",False),("840x740",True),("680x720",False)):
                     win.geometry(geometry); win.update(); wait_preview(app); win.update()
                     self.assertEqual(app._wide,wide)
                     # The user's status, About and phase controls are always
@@ -281,8 +281,18 @@ class UISmoke(unittest.TestCase):
                         self.assertTrue(widget.winfo_ismapped(),str(widget))
                         self.assertLessEqual(widget.winfo_rootx()+widget.winfo_width(),win.winfo_rootx()+win.winfo_width(),str(widget))
                         self.assertLessEqual(widget.winfo_rooty()+widget.winfo_height(),win.winfo_rooty()+win.winfo_height(),str(widget))
-                    self.assertLessEqual(app.photo.width(),app.preview_host.winfo_width())
-                    self.assertLessEqual(app.photo.height(),app.preview_host.winfo_height())
+                    self.assertLessEqual(app.photo.width(),app.preview.winfo_width())
+                    self.assertLessEqual(app.photo.height(),app.preview.winfo_height())
+                    # One native geometry owner, no stale inner frame width.
+                    for widget in (app.preview,app.preview_heading,app.follow_button,app.apply_preview_button):
+                        self.assertIs(widget.master,app.hero)
+                        self.assertLessEqual(abs(widget.winfo_rootx()+widget.winfo_width()-
+                                                 (app.preview.winfo_rootx()+app.preview.winfo_width())),3)
+                    self.assertEqual(len(app.hero._items),13)
+                    self.assertIs(app.worlds_button.master,app.gallery.master)
+                    self.assertLessEqual(abs(app.worlds_button.winfo_rootx()+app.worlds_button.winfo_width()-
+                                             (app.preview.winfo_rootx()+app.preview.winfo_width())),3)
+
                 app.select_phase("dawn")
                 self.assertTrue(app.phase_buttons["dawn"].instate(["selected"]))
                 self.assertFalse(app.follow_button.instate(["selected"]))

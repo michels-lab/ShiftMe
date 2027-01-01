@@ -13,7 +13,7 @@
 - M09: Unified stable release integrity — pending.
 - M10: Owner physical acceptance Windows and Android — pending.
 
-No stable release. Master brand registry verified; progress synchronization tracked separately. See PROJECT_LOG.md and machine-readable evidence.
+Latest stable v0.2.3 publicly visible; draft bytes verified, anonymous post-publication byte readback incomplete. Master brand registry verified; progress synchronization tracked separately. See PROJECT_LOG.md and machine-readable evidence.
 
 ## 2026-12-09 — Windows primary-display and native resume Granada
 
@@ -259,3 +259,187 @@ Root fixes: three distinct workspaces with full preview allocation, focus at bro
 opening, verified foreground interaction on hosted Windows, work-area positioning,
 stronger four-surface/two-viewport capture and release receipt. Local tests 398 total,
 346 passed, 52 skipped; Windows exact candidate and public artifact still pending.
+
+## 2026-12-30 — Stable v0.2.3 and gallery search Granada
+
+**50% → 50% (5/10).** [v0.2.3 stable](https://github.com/michels-lab/ShiftMe/releases/tag/v0.2.3) publicly visible as Latest with installer, checksum and release evidence at source `868d619599278b858b716b0db180c968a3af79f7`; 320 MB Setup digest reported by GitHub `0f2b14bd16b5c56d62388c5dba743a0609d2baeca81efbf78a9d924379a44bae`. Exact native, portable, upgrade, source and governance runs 52727593414/52727593211/52727593199/52727593262/52727593341 passed; approved Setup job 163188682061 passed. Publisher job 163194643356 published after draft bytes verified; public readback API returned rate-limit 403 afterward. Anonymous browser confirmed release/asset metadata, not a separate full public byte download. No republish. [PR #89](https://github.com/michels-lab/ShiftMe/pull/89) previous candidate `01bb9017` 4/5 passed, portable navigation screenshot failed. New candidate `aced614785ab37e5a1bcfe84c6767bc094521ed0` adds accent/case-insensitive gallery search, sort, keyboard navigation and selected-world continuity; bounded visible-render retry retains original pixel threshold; rate-limit-only metadata fallback retains anonymous canonical asset byte verification. Nine local personal-release tests PASS; syntax compilation PASS. Exact candidate runs 52730467776/52730467756/52730467848/52730467862/52730467839 running at observation. Not merged, no new version until gates pass. M06 signed production feed/updater and physical owner QA pending; no Android changes or external agent execution. MASTER_SYNC_BLOCKED: master receipt pending canonical validation/merge; not a development/release hold.
+
+## 2026-12-30 — Granada rendimiento, DPI y arranque v0.2.4
+
+50% → 50% (5/10), Windows first. v0.2.3 remains the public stable release. Candidate is based on gallery PR #89 exact head aced614785ab37e5a1bcfe84c6767bc094521ed0 (5/5 hosted workflows PASS); issue #91. Single retained verified preview, hidden/other-page cancellation, generation fencing, same-size reuse and size-only replacement without clearing the current frame. Explicit content/repair/native display invalidation refreshes the preview. Scheduler, tray and OS wallpaper transaction remain independent. System DPI awareness initialized before Tk; physical mixed-monitor DPI changes intentionally remain unverified. Real foreground startup with approved studio/product assets, actual jobs/progress and no cosmetic wait; background startup stays hidden. New Windows smoke observes normal startup, records native restore state latency and DPI awareness; a missed fast-startup screenshot is reported, not a fabricated render. Real Tk tests cover repeated hide/restore and splash widget bounds. Local syntax compilation and 31 focused tests PASS, two Windows UI tests skipped; Xorg local socket unavailable; hosted Windows exact-head QA required. No claim of reduced physical CPU/GPU/RAM, actual physical mixed-DPI acceptance or published v0.2.4. Master sync pending canonical receipt; not a development hold.
+
+### Exact candidate convergence — 1245dfb6
+Connector source mirror: 411 total, 356 PASS, 55 native/Tk platform skips, zero failures after recovering exact .gitattributes in scratch Git. Source hosted job 163683832932 PASS; native wallpaper 52873295793 PASS; portable actual 52873295867 PASS (9 screenshots, installed worlds and native restore awareness); cross-version upgrade 52873295825 PASS. Exact installed 52873295809 failed on real foreground ownership before world-browser screenshot, no publication. Root correction: build owned browser withdrawn, present after layout, map-aware focus, title only after presentation, cancel focus callback on close; retain strict native screenshot/foreground assertion and add real Tk focus assertion. New candidate checks pending. Canonical master progress receipt #332 local validator PASS but hosted governance run 52873693097 failed twice with missing job steps and logs (404); MASTER_SYNC_BLOCKED, not a release gate. No physical review claimed.
+
+
+### 2026-12-30 — Granada release evidence convergence
+
+50% → 50% (5/10). Exact prior head ceef3a69: CI 52874856549 PASS (Windows
+412 tests: 408 PASS, 4 skipped), native wallpaper 52874856572 PASS,
+packaged actual 52874856560 PASS, upgrade 52874856578 PASS.
+Installed 52874856556 actually completed install, launch, two-viewports,
+reinstall, uninstall, profile preservation and startup cleanup; localized
+wizard and upgrade PASS. Stage failed because its fixed eight-shot matrix
+rejected the additional actual splash. Artifact 18293511057: all nine
+installed PNG hashes independently matched their manifest and the Setup hash
+binding (6a81b53c2710c9135d33fce75fc807eb8a421e666f784e8e5ff804f0df733f1c).
+The root correction retains all eight required workspace/viewport pairs
+exactly once and separately records captured or missed-fast-startup;
+rejects missing, duplicate, contradictory, wrong-artifact or unexpected
+capture records. Existing actual file hash validation remains mandatory.
+New validator reproduced success against the archived nine genuine captures
+with the previously absent observation field derived solely for regression.
+Local source mirror 413 tests: 358 PASS, 55 native/Tk environment skips.
+No production artifact claimed; exact replacement CI and publication pending.
+Native restore-state times in prior hosted evidence: 13.63, 10.71, 12.64 ms
+at system DPI awareness 1 / 96 DPI; not first-paint, physical DPI or resource
+measurements. Master #332 pending governance; no release bypass.
+
+
+### Granada visual convergence — actual installed workspace paint
+
+50% → 50% (5/10). Independently opened actual installed artifact 18293511057:
+the startup and About captures contain the real approved identity; all six
+home/schedule/library captures show erased controls, partial or stale
+workspace paint despite valid byte hashes and prior global-variance/delta
+gate. Do not confuse byte integrity with rendered acceptance. The precise
+runtime versus hosted-compositor contribution is not yet isolated. Source
+correction: keep shared home/schedule parent mapped, grid static children
+once, change only the inner card, coalesce native whole-window invalidation
+on mapping/geometry/page transitions, never synchronously force a nested UI
+paint loop; ignore hidden windows and cancel pending callback on exit.
+Capture waits for normal stable actual pixels plus independent expected
+control-region palette ink; staging rechecks actual workspace PNG content.
+All six original defective captures are rejected by the new check.
+Synthetic negative and positive fixtures cover empty/stale/partial paint.
+Local mirror suite 416 total, 360 PASS, 56 native/display skips; Windows
+new native map/geometry and packaged capture still required. Prior
+evidence-schema candidate eb2a5caa not merged, no publish; no manual
+approval hold. Updated master receipt #332 local validator PASS; exact
+governance run 52876914648 failed, MASTER_SYNC_BLOCKED.
+
+
+### 2026-12-30 — Granada native preview kernel and rendered evidence
+
+50% → 50% (5/10). Exact previous candidate 256f1fd9: hosted CI
+52877819144 PASS (416 total, 412 passed, 4 skips); native wallpaper
+52877819146 and actual cross-version upgrade 52877819190 PASS; portable
+52877819183 and Setup 52877819172 failed in the stricter visual capture
+check. Real installed artifact 18294461099 independently inspected:
+Home compact and Schedule compact now show the complete UI, including
+header, phase controls, six schedule inputs, checkboxes and actions,
+unlike prior artifact 18293511057. Schedule right contained 7 separate
+ink bands and 116 matching pixels; the original 220-pixel minimum
+erroneously rejected those thin labels. Retain stronger independent
+five-band minimum plus 80 pixels, confirm both new actual screenshots
+pass and all six old incomplete screenshots still fail. Preserve failed
+portable screenshots as diagnostics and report actual paint errors;
+changes to workspace pixel validators now trigger both Windows workflows.
+
+Performance root block: replace Python per-pixel nearest-neighbor
+sampling with bounded native Pillow output and a separable raw BMP strip
+box prefilter + Lanczos for large sources; no whole decoded large frame
+allocated on system previews. Retain validated BMP and exact source
+bytes, aspect, cancellation fencing, and no profile writes. Framed
+fit/fill preview uses the actual allocated well rather than a fixed
+560px intermediate BMP and decodes/frames once. Keep the full-resolution
+wallpaper apply path, monitor framing, profile data and scheduling
+semantics unchanged. Full fit/fill preview may still decode an original
+image; no claim of eliminating all transient memory.
+
+Reproducible diagnostic python -m tools.benchmark_preview, 8 isolated
+iterations per synthetic kernel/well, Linux results:
+960×540 at 560×350: 81.768 → 10.721 ms; at 1350×660: 251.800 → 1.609 ms.
+3840×2160 at 560×350: 89.257 → 38.254 ms; at 1350×660: 546.135 → 66.217 ms.
+Peak process RSS: 47.26 → 48.03 MiB for compact 4K, 47.26 → 54.12 MiB
+for large 4K; historical full-decode prototype was much higher. These
+are isolated synthetic worker metrics, not UI first paint, physical
+Windows CPU/RAM/GPU, or user-device acceptance. Raw timing receipt:
+docs/performance/2026-12-30-preview-kernel.json.
+
+Local source mirror suite 422 total / 366 PASS / 56 display/platform
+skips; syntax PASS, actual positive/negative screenshot checks PASS.
+Windows replacement exact CI, all viewports, integration and official
+publication remain pending. v0.2.3 still public; no new manual
+authorization requested. Master #332 governance failure remains open.
+
+## 2026-12-31 — Windows v0.2.4 exact visual regression investigation
+
+**50% → 50% (5/10).** [#92](https://github.com/michels-lab/ShiftMe/pull/92)
+preceding exact source 30e75d5: five successful workflows, but independent
+inspection of actual portable and installed images found repeatable stale
+wide header pixels, compact Home width and missing Schedule controls. Do
+not publish the known defect. Reworked native/Tk repaint lifecycle without
+recreating widgets; exact visual test now rejects all six defective
+frames, keeps complete earlier actual frames accepted, records native
+geometry independently, and exercises real maximize/restore. Local suite
+426 tests / 370 PASS / 56 platform/display skips; replacement exact hosted
+QA pending. v0.2.3 remains public. No additional owner approval requested.
+No Android or physical acceptance. Master #332 external governance failed;
+central main not updated.
+
+Exact 2cbb63e native wallpaper PASS; portable compact Home is visually
+complete in actual artifact 18351646183, but the stability gate failed.
+Measure stability exclusively in actual Win32 client bounds, retaining
+the existing pixel threshold and every control-region check. Wide and
+installed proof still required.
+
+### Structural Home correction after native geometry evidence
+
+50% (5/10). Exact 2cbb63e installed evidence 18351806817 all nine PNG
+hashes verified: Schedule/header restored, Home wide still retains
+compact inner widget bounds (preview well x804 vs image/phase/action
+right x644) and stale gallery button raster; d09ff6c portable evidence
+18352087389 independently repeats it. Replace nested Home layout with
+one responsive grid per gallery/hero, and a direct fixed-request Canvas
+preview surface; keep product behavior/data unchanged. New source
+geometry and stronger real pixel tests reject the actual known failures.
+428 local tests / 372 PASS / 56 display/platform skips; exact Windows
+candidate still pending; no official stable release or physical claim.
+
+### 2026-12-31 — Exact Home structure verified; About layout completion
+
+50% (5/10). Exact ebe0f15 all 5 Windows workflows PASS. Verified 18 PNG
+hashes across installed 18352627918 and portable 18352062355; actual
+Home wide native preview right x804 and right controls x802–804 with
+no duplicate pixels, full Schedule/Library and branded startup.
+About wide identity card appeared blank in both artifacts; earlier
+2cbb63e also had a blank compact About. Flatten paired identity grid,
+and check actual stable About client pixels plus stage-time content.
+Three defective actual frames reject and three good images accept.
+Exact replacement and publication pending. v0.2.3 remains public.
+
+5e3292c portable 53049477366 PASS, actual 18365022274 nine hash-verified
+PNGs show repaired About identities at both sizes and complete Home,
+Schedule, Library. Native wallpaper and upgrade PASS. Setup 53049477376
+failed compact after maximize/restore: real native image/action
+right x980 while card right x658 (artifact 18364896716). Replace hero
+grid with direct current-client geometry model, pure bounds tests and
+native capture overflow check. No weakened visual gate or release.
+
+d264ff7 portable 53050450222 PASS (actual artifact 18364403711,
+9 hashes verified, all eight workspace views complete). Installed
+53050450279 still fails paint, but actual 18363589707 native geometry
+now correct after maximize/restore: preview/right action x644 within
+card x658. Old preview/phase raster survives behind correct new widgets.
+Replace themed hero with one opaque Canvas owning native window items;
+preserve controls/data and prior pure current-size model. Failure-only
+independent window capture diagnostic; no weakened visual gate.
+Replacement exact Windows evidence pending. v0.2.3 remains public.
+
+### 2026-12-31 — Clean real installed render; Tcl interpreter lifetime
+
+Exact a18ad0c installed 53051329540 and portable 53051329551 PASS.
+All 18 screenshot hashes and associated artifact digests match; manual
+inspection by the maintainer shows Home, Schedule, Library and About
+complete at both viewport sizes with no previous Home ghost raster.
+Native wallpaper 53051329587 and cross-version upgrade 53051329570 PASS.
+CI 53051329582 fails in the real Windows UI suite with
+Tcl_AsyncDelete (async handler deleted by wrong thread). Home Canvas
+was holding Python children as dictionary keys; each child owns a
+master reference back to Canvas, keeping Tcl alive after root destroy.
+Index native items with Tcl path strings only; regression checks the
+index does not own the child. Explicit owner-thread collection at
+test boundaries retires interpreter callback cycles after test stack
+unwinds and before a new worker starts; normal GC and all tests remain
+enabled. Exact replacement pending. 50% (5/10), stable v0.2.3.

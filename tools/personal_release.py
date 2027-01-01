@@ -19,6 +19,8 @@ from urllib.request import Request,urlopen
 from shiftme import __version__
 from shiftme.updates import SIGNER_SHA256,official_setup_name,REPO,MAX_INSTALLER
 from tools.distribution_integrity import unique
+from tools.workspace_pixels import workspace_painted
+from PIL import Image
 
 INTENT=Path("packaging/windows/release-intent.json")
 SHA=re.compile("[0-9a-f]{40}")
@@ -59,6 +61,23 @@ def intent(path=INTENT):
     require(SIGNER_SHA256 is None,"Unsigned personal route must not replace a production signer")
     return value
 
+def validate_visual_receipt(source,digest,visual):
+    require(visual["source_commit"]==source and visual["artifact_sha256"]=={"desktop":digest},"Installed visual evidence from wrong artifact")
+    screenshots=visual["screenshots"]
+    # Keep the mandatory matrix exact. Startup is a distinct, transient
+    # surface, not a replacement for either viewport of any workspace.
+    required={(s,v) for s in ("home","about","schedule","library") for v in ("compact","wide")}
+    startup=visual.get("splash_capture")
+    require(startup in ("captured","missed-fast-startup"),"Missing explicit installed startup observation")
+    expected=required|({("splash","installed")} if startup=="captured" else set())
+    pairs=[(x["surface"],x["viewport"]) for x in screenshots]
+    require(set(pairs)==expected and len(pairs)==len(expected),
+            "Missing, duplicate or unexpected installed captures")
+    require(all(x["candidate_artifact_sha256"]==digest
+                and x["path"]==x["surface"]+"-"+x["viewport"]+".png"
+                and HASH.fullmatch(x["sha256"]) for x in screenshots),
+            "Installed capture source or filename mismatch")
+
 def validate_receipts(source,setup,build,installed,wizard,upgrade,visual):
     require(SHA.fullmatch(source),"Exact source SHA required")
     require(0<Path(setup).stat().st_size<=MAX_INSTALLER,"Setup exceeds bounded official updater contract")
@@ -89,10 +108,7 @@ def validate_receipts(source,setup,build,installed,wizard,upgrade,visual):
                 and all(rows[1].get(k) is True for k in ("interactive_install","installed_launch","desktop_shortcut_verified","start_menu_shortcut_verified","taskbar_help_absent","taskbar_guide_absent","taskbar_instructions_did_not_open","uninstall")),"Localized wizard gate missing")
     require(upgrade["candidate"]==source and upgrade["new_setup_sha256"]==digest
             and upgrade["new_version"]==__version__ and REQUIRED_UPGRADE<=set(upgrade["checks"]),"Exact Setup upgrade evidence missing")
-    require(visual["source_commit"]==source and visual["artifact_sha256"]=={"desktop":digest},"Installed visual evidence from wrong artifact")
-    screenshots=visual["screenshots"]
-    require({(x["surface"],x["viewport"]) for x in screenshots}=={(s,v) for s in ("home","about","schedule","library") for v in ("compact","wide")}
-            and len(screenshots)==8 and all(x["candidate_artifact_sha256"]==digest for x in screenshots),"Missing two-viewport installed captures")
+    validate_visual_receipt(source,digest,visual)
     return digest
 
 def stage(source,out):
@@ -106,7 +122,12 @@ def stage(source,out):
     digest=validate_receipts(source,setup,build,installed,wizard,upgrade,visual)
     for shot in [*visual["screenshots"],installed["included_world_selection"]["screenshot"],installed["included_world_selection"]["browser_screenshot"]]:
         name=shot["path"]
-        require(Path(name).name==name and sha(Path("installed-evidence")/name)==shot["sha256"],"Actual screenshot digest mismatch")
+        path=Path("installed-evidence")/name
+        require(Path(name).name==name and sha(path)==shot["sha256"],"Actual screenshot digest mismatch")
+        if shot["surface"] in ("home","schedule","library","about") and shot["viewport"] in ("compact","wide"):
+            with Image.open(path) as actual:
+                reason=workspace_painted(actual,shot["surface"])
+            require(reason is None,"Installed screenshot has incomplete workspace paint: "+str(reason))
     out=Path(out); out.mkdir(exist_ok=False)
     name=official_setup_name(owner["version"])
     shutil.copyfile(setup,out/name)
@@ -118,12 +139,14 @@ def stage(source,out):
               "distribution_evidence":"verified notices; no independent redistribution clearance asserted",
               "installed_checks":installed["checks"],"upgrade_checks":upgrade["checks"],
               "included_worlds":installed["included_worlds"],"included_world_selection":installed["included_world_selection"],
-              "visual_capture_count":len(visual["screenshots"]),"owner_review":"PENDING POST-RELEASE OWNER REVIEW"}
+              "visual_capture_count":len(visual["screenshots"]),"splash_capture":visual["splash_capture"],"owner_review":"PENDING POST-RELEASE OWNER REVIEW"}
     (out/"release-evidence.json").write_text(json.dumps(evidence,indent=2)+"\n",encoding="utf-8")
     (out/"release-notes.md").write_text(f"""# ShiftMe Windows v{owner['version']}
 
 Nueva versión estable de Windows para uso personal. Nueva navegación Ambiente, Programación
 y Biblioteca, tarjetas redondeadas, vista de escritorio ampliada y controles con foco/hover.
+Inicio con identidad de Michel’s Lab, vista previa retenida al restaurar y procesamiento
+visual suspendido cuando la ventana no está visible.
 Explorador visual filtrable
 con seis fases verificadas sin modificar el perfil durante la navegación. Incluye 19 colecciones
 Living Worlds (114 imágenes originales) dentro del instalador, interfaz oscura
@@ -174,6 +197,30 @@ def wait_workflows(source,seconds=1800):
         time.sleep(20)
     raise ValueError("Required same-SHA workflows did not converge")
 
+def public_release_metadata(tag):
+    """Read release metadata; tolerate the shared runner's anonymous API quota.
+
+    Authentication is used only for metadata on an explicit rate-limit response.
+    The subsequent canonical public asset downloads remain unauthenticated.
+    """
+    from urllib.error import HTTPError
+    endpoint=f"repos/{REPO}/releases/tags/{tag}"
+    request=Request("https://api.github.com/"+endpoint,headers={
+        "User-Agent":"ShiftMe-release-readback","Accept":"application/vnd.github+json"})
+    for attempt in range(6):
+        try:
+            with urlopen(request,timeout=30) as response:
+                return json.load(response)
+        except HTTPError as exc:
+            limited=exc.code==429 or (exc.code==403 and (
+                exc.headers.get("X-RateLimit-Remaining")=="0" or exc.headers.get("Retry-After") is not None))
+            if limited:
+                print("PUBLIC_METADATA_RATE_LIMIT: authenticated metadata; anonymous asset verification still required",flush=True)
+                return api(endpoint)
+            if exc.code!=404 or attempt==5:
+                raise
+            time.sleep(5)
+
 def publish(source,before,directory):
     require(os.environ.get("GITHUB_ACTIONS")=="true" and os.environ.get("GITHUB_EVENT_NAME")=="push"
             and os.environ.get("GITHUB_REF")=="refs/heads/main" and os.environ.get("GITHUB_REPOSITORY")==REPO
@@ -207,23 +254,17 @@ def publish(source,before,directory):
     source_current(source)
     subprocess.run(["gh","release","edit",tag,"--repo",REPO,"--draft=false","--latest=true"],check=True)
     require(api(f"repos/{REPO}/commits/{tag}")["sha"]==source,"Published tag does not resolve to tested source")
-    request=Request(f"https://api.github.com/repos/{REPO}/releases/tags/{tag}",headers={"User-Agent":"ShiftMe-release-readback","Accept":"application/vnd.github+json"})
-    from urllib.error import HTTPError
-    for attempt in range(6):
-        try:
-            with urlopen(request,timeout=30) as response: public=json.load(response)
-            break
-        except HTTPError as exc:
-            if exc.code!=404 or attempt==5: raise
-            time.sleep(5)
+    public=public_release_metadata(tag)
     require(public["tag_name"]==tag and public["draft"] is False and public["prerelease"] is False,"Public stable readback mismatch")
     by_name={x["name"]:x for x in public["assets"]}
     require(set(by_name)=={p.name for p in assets},"Public stable asset inventory mismatch")
     for p in assets:
         row=by_name[p.name]
         require(row["size"]==p.stat().st_size and row["digest"]=="sha256:"+sha(p),"Public asset metadata mismatch")
+        public_url=f"https://github.com/{REPO}/releases/download/{tag}/{p.name}"
+        require(row["browser_download_url"]==public_url,"Public download URL mismatch")
         h=hashlib.sha256(); count=0
-        with urlopen(Request(row["browser_download_url"],headers={"User-Agent":"ShiftMe-release-readback"}),timeout=30) as stream:
+        with urlopen(Request(public_url,headers={"User-Agent":"ShiftMe-release-readback"}),timeout=30) as stream:
             while block:=stream.read(1024*1024):
                 count+=len(block);h.update(block)
                 require(count<=p.stat().st_size,"Public download exceeds expected size")

@@ -1,6 +1,6 @@
 {
   "schema": "michels-lab-project-progress-v1",
-  "as_of": "2026-12-29",
+  "as_of": "2026-12-31",
   "repository": "michels-lab/ShiftMe",
   "state": "measured",
   "scope": "Initial finite Windows-first ShiftMe Windows/Android synchronized stable product route",
@@ -8,9 +8,9 @@
   "verified_milestones": 5,
   "total_milestones": 10,
   "previous_progress_percent": 50,
-  "current_phase": "Windows v0.2.2 stable publicly verified; v0.2.3 authorized dashboard, scheduling and library workspaces with rounded control skin; exact corrected Windows gates pending.",
-  "source_merge_sha": "d20a76cf3c9c140bbf02270f0837965c4323f374",
-  "candidate_source_sha": null,
+  "current_phase": "Exact a18ad0c installed/portable visuals and native wallpaper/upgrade PASS; Windows source UI suite aborts with Tcl_AsyncDelete. Remove Canvas Python child ownership cycle and collect retired test interpreters on owning thread between tests; exact replacement pending.",
+  "source_merge_sha": "ef89281bc9f5542b6197cf9ecca55a24d2e6377b",
+  "candidate_source_sha": "a18ad0c4105eb709b471a53718e985c9f87f69fa",
   "owner_acceptance": false,
   "milestones": [
     {
@@ -113,9 +113,9 @@
       "evidence": []
     }
   ],
-  "master_sync_status": "SYNCED",
-  "master_sync_reason": "Master PR #298 verified v0.2.2 release on main; v0.2.3 candidate synchronization follows exact QA.",
-  "next_action": "Run corrected v0.2.3 exact gates; merge and publish only on success; verify public artifact and update master.",
+  "master_sync_status": "MASTER_SYNC_BLOCKED",
+  "master_sync_reason": "Master receipt bb32abf8 hosted governance 53050531643 failed; central main remains 11986128.",
+  "next_action": "Verify replacement exact Windows source/native/upgrade/portable/Setup smoke evidence, inspect actual compact/wide images and native geometry, then integrate and publish without additional owner approval.",
   "last_granada": {
     "date": "2026-12-12",
     "progress_before": 40,
@@ -770,37 +770,29 @@
   },
   "master_sync_commit": "ade3543be19c3161112671a38965da8b944c77a4",
   "current_granada_candidate": {
-    "pr": 79,
-    "prior_sha": "9c4bc487e7a390009dd43fc30819edd42eddbbcb",
-    "replacement": "this commit (QA pending)",
-    "prior_workflows": [
-      [
-        50343855626,
-        "success"
-      ],
-      [
-        50343855665,
-        "failure"
-      ],
-      [
-        50343855712,
-        "failure"
-      ],
-      [
-        50343855637,
-        "failure"
-      ],
-      [
-        50343855943,
-        "failure"
-      ]
+    "pr": 89,
+    "sha": "aced614785ab37e5a1bcfe84c6767bc094521ed0",
+    "status": "5 exact PR workflows running at observation",
+    "runs": [
+      52730467776,
+      52730467756,
+      52730467848,
+      52730467862,
+      52730467839
     ],
-    "local_source": {
-      "total": 389,
-      "passed": 339,
-      "platform_skips": 50
-    },
-    "windows_autocrlf_receipts_verified": 19
+    "local_release_tests": "9/9 PASS; syntax compilation PASS",
+    "release_source": "868d619599278b858b716b0db180c968a3af79f7",
+    "release_runs": [
+      52727593414,
+      52727593341,
+      52727593211,
+      52727593199,
+      52727593262,
+      52727593369
+    ],
+    "release_setup_job": 163188682061,
+    "publish_job": 163194643356,
+    "release_status": "Public latest visible; post-publication byte readback incomplete; draft byte verification passed"
   },
   "history_before_20261212": {
     "date": "2026-12-10",
@@ -1035,5 +1027,201 @@
     "reference": "https://github.com/michels-lab/ShiftMe/pull/43",
     "status": "Historical observations, superseded by current checkpoint; retained branch and handoff"
   },
-  "latest_public_release": "v0.2.1"
+  "latest_public_release": "v0.2.3",
+  "granada_20261230_performance": {
+    "parent": "aced614785ab37e5a1bcfe84c6767bc094521ed0",
+    "issue": 91,
+    "progress_before": 50,
+    "progress_after": 50,
+    "local_tests": {
+      "preview_lifecycle": 4,
+      "startup_recovery": 11,
+      "wallpaper_engine": 7,
+      "personal_release": 9,
+      "skipped_ui": 2
+    },
+    "native_ci": "pending",
+    "physical_acceptance": false,
+    "release_published": false,
+    "source_mirror_suite": {
+      "total": 411,
+      "passed": 356,
+      "skipped": 55,
+      "errors": 0
+    },
+    "predecessor": {
+      "sha": "1245dfb63c02a83a7edf1bd3196faf880b8fd61d",
+      "native": 52873295793,
+      "portable": 52873295867,
+      "upgrade": 52873295825,
+      "setup_failed": 52873295809,
+      "reason": "Native foreground verification of worlds browser failed; no release."
+    },
+    "release_evidence_convergence": {
+      "observed_sha": "ceef3a69a23afc6a1c234047301289a21aa8bee2",
+      "hosted_pass": [
+        52874856549,
+        52874856572,
+        52874856560,
+        52874856578
+      ],
+      "setup_stage_failed": 52874856556,
+      "actual_installed_lifecycle": "PASS",
+      "verified_capture_count": 9,
+      "local_suite": {
+        "total": 413,
+        "passed": 358,
+        "skipped": 55,
+        "errors": 0
+      },
+      "replacement_ci": "pending",
+      "release_published": false
+    },
+    "rendered_workspace_convergence": {
+      "prior_artifact": 18293511057,
+      "capture_defects": 6,
+      "prior_evidence_schema_candidate": "eb2a5caad4efdad36f3102668fcddd2641de39ab",
+      "local_suite": {
+        "total": 416,
+        "passed": 360,
+        "skipped": 56,
+        "errors": 0
+      },
+      "actual_defective_captures_rejected": 6,
+      "physical_acceptance": false,
+      "replacement_ci": "pending"
+    },
+    "native_preview_kernel": {
+      "previous_sha": "256f1fd9e47987511c10bde090bb1ea6de1e05f3",
+      "actual_installed_artifact": 18294461099,
+      "new_actual_captures_accepted": 2,
+      "old_actual_defective_rejected": 6,
+      "previous_hosted_pass": [
+        52877819144,
+        52877819146,
+        52877819190
+      ],
+      "previous_hosted_fail": [
+        52877819183,
+        52877819172
+      ],
+      "local_suite": {
+        "total": 422,
+        "passed": 366,
+        "skipped": 56,
+        "errors": 0
+      },
+      "benchmark": "docs/performance/2026-12-30-preview-kernel.json",
+      "benchmark_scope": "Linux synthetic preview kernel only",
+      "replacement_ci": "pending",
+      "release_published": false
+    }
+  },
+  "granada_20261231_repaint": {
+    "previous_exact_sha": "30e75d5649e3ac160f6b22995cc6886eaa9a646b",
+    "previous_exact_runs": [
+      52879446659,
+      52879446658,
+      52879446711,
+      52879446631,
+      52879446649
+    ],
+    "previous_exact_runs_passed": 5,
+    "installed_artifact_id": 18294054342,
+    "observed_defects": [
+      "duplicated header after compact to wide resize",
+      "home card remained at compact width",
+      "schedule automatic and monitor controls missing",
+      "wide schedule left captions missing"
+    ],
+    "local_suite": {
+      "total": 426,
+      "passed": 370,
+      "skipped": 56
+    },
+    "replacement_native_gates": "pending",
+    "progress_percent": 50,
+    "followup": {
+      "source_sha": "2cbb63ece2381559e6f0f8345ce2cab9a9d17cf3",
+      "portable_run": 53017215361,
+      "portable_artifact": 18351646183,
+      "native_pass": 53017215341,
+      "actual_compact_home": "visually complete; client stability unverified",
+      "wide_and_installed": "pending"
+    },
+    "structural_followup": {
+      "prior_sha": "d09ff6c797b8080f4c7d23f3f3ce791f85dccb5d",
+      "installed_2cbb_artifact": 18351806817,
+      "portable_d09_artifact": 18352087389,
+      "installed_d09_artifact": 18351736814,
+      "native_geometry": {
+        "wide_hero_preview_well_right": 804,
+        "stale_child_right": 644,
+        "gallery_new_right": 804,
+        "gallery_stale_copy_right": 644
+      },
+      "local_suite": {
+        "total": 428,
+        "passed": 372,
+        "skipped": 56
+      },
+      "exact_replacement": "pending"
+    }
+  },
+  "granada_20261231_about": {
+    "previous_exact_sha": "ebe0f15c35614745897a91cbcfc405647933a387",
+    "previous_exact_runs": [
+      53019046384,
+      53019046307,
+      53019046291,
+      53019046292,
+      53019046311
+    ],
+    "installed_artifact": 18352627918,
+    "portable_artifact": 18352062355,
+    "verified_png_hashes": 18,
+    "home_preview_native_right": 804,
+    "home_rightmost_controls": 804,
+    "about_wide_blank_both": true,
+    "root_layout": "direct identity grid and stable actual pixels",
+    "latest_public_release": "v0.2.3",
+    "replacement": "pending",
+    "followup": {
+      "source_sha": "5e3292c5bd098860d942b4ead51c3c6e8da7ba1c",
+      "portable_artifact": 18365022274,
+      "portable_run": 53049477366,
+      "installed_failure_artifact": 18364896716,
+      "installed_run": 53049477376,
+      "native_wallpaper_pass": 53049477322,
+      "upgrade_pass": 53049477346,
+      "observed_actual_child_right": 980,
+      "actual_card_right": 658,
+      "structural_geometry_model": "current allocated client dimensions only"
+    },
+    "paint_followup": {
+      "source_sha": "d264ff7fddb4c01e101b0a14188734690bb10e2c",
+      "portable_run": 53050450222,
+      "portable_artifact": 18364403711,
+      "installed_run": 53050450279,
+      "installed_failure_artifact": 18363589707,
+      "native_card_right": 658,
+      "native_preview_right": 644,
+      "paint_remains": "old preview and ghost phase pixels",
+      "architecture": "opaque Canvas with persistent native window items"
+    }
+  },
+  "lifecycle_followup": {
+    "source_sha": "a18ad0c4105eb709b471a53718e985c9f87f69fa",
+    "installed_run": 53051329540,
+    "installed_artifact": 18366610351,
+    "portable_run": 53051329551,
+    "portable_artifact": 18365497141,
+    "verified_screenshots": 18,
+    "upgrade_run": 53051329570,
+    "native_wallpaper_run": 53051329587,
+    "ci_failure_run": 53051329582,
+    "failure": "Tcl_AsyncDelete: async handler deleted by the wrong thread",
+    "stable_release": "v0.2.3",
+    "replacement": "pending"
+  }
 }

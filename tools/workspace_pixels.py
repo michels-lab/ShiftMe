@@ -1,0 +1,131 @@
+"""Independent rendered-workspace sanity check for the real Windows capture.
+
+Palette ink in several independent control regions is necessary, not sufficient,
+for a fully painted workspace. A large image delta or global variance alone
+can accept stale Home pixels, erased controls and partially painted cards.
+"""
+from PIL import Image, ImageChops, ImageStat
+
+# Actual ShiftMe UI foreground colors (tolerance permits antialiasing).
+INK=((238,244,255),(154,168,198),(117,228,255))
+
+
+def ink_rows(image,region):
+    w,h=image.size
+    x0,y0,x1,y1=region
+    crop=image.crop((round(w*x0),round(h*y0),round(w*x1),round(h*y1))).convert("RGB")
+    # Build the exact color-distance mask with Pillow's native operations.
+    # Row sums then distinguish several separated controls from a single
+    # bright title or a large old photograph.
+    mask=Image.new("L",crop.size)
+    for color in INK:
+        diff=ImageChops.difference(crop,Image.new("RGB",crop.size,color))
+        channels=[c.point(lambda n:255 if n<=16 else 0) for c in diff.split()]
+        mask=ImageChops.lighter(mask,ImageChops.darker(channels[0],ImageChops.darker(channels[1],channels[2])))
+    counts=[mask.crop((0,row,mask.width,row+1)).histogram()[255] for row in range(mask.height)]
+    runs=0; active=False; empty=0; total=0
+    for n in counts:
+        if n>=8:
+            total+=n
+            if not active: runs+=1
+            active=True;empty=0
+        elif active:
+            empty+=1
+            if empty>=3: active=False
+    return runs,total
+
+
+def about_painted(image):
+    """Require both actual identity images and distinct contact/action bands."""
+    width,height=image.size
+    def crop(region):
+        return image.crop(tuple(round(x*y) for x,y in zip(region,(width,height,width,height)))).convert("RGB")
+    # A blank paired card previously passed global image variance; the portrait
+    # and canonical studio lockup occupy different halves of the same card.
+    for name,region,minimum in (
+        ("portrait",(.11,.34,.44,.56),20),
+        ("studio-lockup",(.55,.32,.90,.52),15),
+    ):
+        if max(ImageStat.Stat(crop(region)).stddev)<minimum:
+            return "about:missing "+name
+    for name,region,min_ink in (
+        ("author-name",(.08,.55,.49,.68),80),
+        ("studio-name-and-slogan",(.51,.48,.95,.68),80),
+        ("first-contact-row",(.04,.69,.95,.75),60),
+        ("second-contact-row",(.04,.75,.65,.81),60),
+        ("footer-actions",(.03,.90,.97,.97),30),
+    ):
+        if ink_rows(image,region)[1]<min_ink:
+            return "about:missing "+name
+    return None
+
+
+def workspace_painted(image,surface):
+    """Return reason on an implausibly empty region, otherwise None."""
+    if surface=="about":
+        return about_painted(image)
+    width,height=image.size
+    def at(x0,y0,x1,y1):
+        return (x0/width,y0/height,x1/width,y1/height)
+    # Hosted captures use system-aware 96 DPI and fixed native controls.
+    # Left header gap must remain clear after a wide resize: duplicate old
+    # header controls formerly passed all broad ink checks.
+    if width>=800 and ink_rows(image,at(310,45,width-365,85))[1]>20:
+        return f"{surface}:stale header controls"
+    zones={
+        "header-right":((.76,.045,.97,.13),1,25),
+        "gallery-or-library-heading":((.035,.22,.35,.30),1,60),
+    }
+    if surface=="home":
+        zones.update({
+            "hero-heading":((.035,.31,.70,.39),1,60),
+            "gallery-right":((.80,.255,.96,.30),1,45),
+            "phase-controls":((.05,.77,.94,.87),1,180),
+            "bottom-right-action":((.84,.84,.97,.93),1,30),
+            "right-phase-control":((.85,.77,.97,.84),1,8),
+            "right-phase-title":((.85,.37,.97,.42),1,12),
+        })
+        if width>=800 and ink_rows(image,at(517,189,645,208))[1]>30:
+            return "home:stale gallery button"
+        # A compact preview card copied into a wider window can still have
+        # valid control text; check the real card extends to the right inset.
+        strip=image.crop((round(width*.947),302,round(width*.958),510)).convert("RGB")
+        colors=strip.getcolors(strip.width*strip.height) or []
+        covered=sum(n for n,c in colors if c==(16,23,42))
+        if covered<strip.width*strip.height*.65:
+            return "home:preview card does not span viewport"
+    elif surface=="schedule":
+        zones.update({
+            "schedule-heading":(at(35,270,240,300),1,60),
+            "first-phase-caption":(at(35,315,200,337),1,8),
+            "fourth-phase-caption":(at(35,379,200,401),1,8),
+            "automatic-checkbox":(at(35,454,170,480),1,20),
+            "startup-checkbox":(at(170,454,335,480),1,15),
+            "monitor-control":(at(35,486,163,515),1,15),
+            "schedule-left":((.045,.34,.44,.78),5,80),
+            "schedule-right":((.53,.34,.96,.78),5,80),
+        })
+    elif surface=="library":
+        zones.update({
+            "collections-buttons":((.05,.40,.46,.72),4,180),
+            "backup-buttons":((.53,.40,.95,.72),4,180),
+            "maintenance":((.06,.72,.95,.88),1,85),
+        })
+    else:
+        raise ValueError("Unknown workspace")
+    for name,(region,min_runs,min_ink) in zones.items():
+        runs,ink=ink_rows(image,region)
+        if runs<min_runs or ink<min_ink:
+            return f"{surface}:{name} ({runs} ink bands, {ink} pixels)"
+    return None
+
+
+def stable_frame(previous,current,client_box=None):
+    if previous.size!=current.size:
+        return False
+    if client_box is not None:
+        x0,y0,x1,y1=client_box
+        if not (0<=x0<x1<=current.width and 0<=y0<y1<=current.height):
+            raise ValueError("Invalid native client bounds")
+        previous,current=previous.crop(client_box),current.crop(client_box)
+    return max(ImageStat.Stat(ImageChops.difference(previous,current)).mean)<.35

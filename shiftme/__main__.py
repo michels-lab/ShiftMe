@@ -47,6 +47,12 @@ from .personal_worlds import included_root, receipt as included_receipt, inspect
 from .visual_theme import configure as configure_theme
 from .world_browser import WorldBrowser
 from .window_geometry import initial_geometry
+from .preview_lifecycle import PreviewLifecycle,PreviewKey
+from .preview_surface import PreviewSurface
+from .home_geometry import home_geometry
+from .home_surface import HomeSurface
+from .dpi import enable_dpi_awareness,invalidate_window_tree
+from .splash import StartupSplash
 from .recovery import export_collection
 from .collection_export import export_collection_lot
 from .collection_share import ask_share, shareable_themes
@@ -85,7 +91,14 @@ class App:
         self._geometry_context=None
         self._apply_context=None
         self._preview_pending=None
+        self._preview_lifecycle=PreviewLifecycle()
         self._preview_generation=0
+        self._preview_visibility_after=None
+        self._repaint_after=None
+        self._home_layout_after=None
+        self._layout_initialized=False
+        self._window_size=None
+        self._wrap_width=None
         self._preview_active_generation=0
         self._worker_after=None
         self._wallpaper_epoch=0
@@ -162,17 +175,18 @@ class App:
         self.library_page.columnconfigure(1,weight=1)
         gallery_card=ttk.Frame(self.home_page,style="Card.TFrame",padding=(14,10))
         gallery_card.grid(row=0,column=0,sticky="ew",pady=(0,10))
-        gallery=ttk.Frame(gallery_card,style="Surface.TFrame")
-        gallery.pack(fill="x")
-        ttk.Label(gallery,text="Tu ambiente",style="CardTitle.TLabel").pack(side="left",padx=(0,12))
+        # A single layout owner: the input and right action are siblings,
+        # not grandchildren whose native resize may lag the card geometry.
+        gallery_card.columnconfigure(1,weight=1)
+        ttk.Label(gallery_card,text="Tu ambiente",style="CardTitle.TLabel").grid(row=0,column=0,sticky="w",padx=(0,12))
         self.theme_var=tk.StringVar()
-        self.gallery=ttk.Combobox(gallery,textvariable=self.theme_var,state="readonly",width=20)
-        self.gallery.pack(side="left",fill="x",expand=True)
+        self.gallery=ttk.Combobox(gallery_card,textvariable=self.theme_var,state="readonly",width=20)
+        self.gallery.grid(row=0,column=1,sticky="ew")
         self.gallery.bind("<<ComboboxSelected>>",self.choose_gallery_theme)
-        self.worlds_button=ttk.Button(gallery,text="Explorar mundos",command=self.open_worlds,style="Accent.TButton")
-        self.worlds_button.pack(side="left",padx=(10,0))
+        self.worlds_button=ttk.Button(gallery_card,text="Explorar mundos",command=self.open_worlds,style="Accent.TButton")
+        self.worlds_button.grid(row=0,column=2,sticky="e",padx=(10,0))
         self.health=tk.StringVar(master=window)
-        ttk.Label(gallery_card,textvariable=self.health,style="CardMuted.TLabel").pack(anchor="w",pady=(6,0))
+        ttk.Label(gallery_card,textvariable=self.health,style="CardMuted.TLabel").grid(row=1,column=0,columnspan=3,sticky="w",pady=(6,0))
         self.build_library_page()
         self.refresh_gallery(snapshot=initial_gallery)
         window.bind("<Control-n>",lambda _:self.import_custom())
@@ -187,44 +201,26 @@ class App:
         self.workspace.grid(row=1,column=0,sticky="nsew")
         self.workspace.columnconfigure(0,weight=1)
         self.workspace.rowconfigure(0,weight=1)
-        self.hero=ttk.Frame(self.workspace,style="Card.TFrame",padding=(14,10))
+        self.hero=HomeSurface(self.workspace)
         self.hero.grid(row=0,column=0,sticky="nsew",pady=(0,8))
-        self.hero.columnconfigure(0,weight=1)
-        self.hero.rowconfigure(1,weight=1)
+        # Explicit allocation from the card's current client size. Tk's
+        # nested grid sizing could retain a prior maximized width on restore;
+        # the image and controls no longer negotiate the card's geometry.
         self.follow_current=True
         self.preview_phase=tk.StringVar(value=LABELS[self.settings.schedule.phase(datetime.now())])
-        hero_heading=ttk.Frame(self.hero,style="Surface.TFrame")
-        hero_heading.grid(row=0,column=0,sticky="ew",pady=(0,5))
-        ttk.Label(hero_heading,text="Vista del escritorio",style="CardTitle.TLabel").pack(side="left")
-        ttk.Label(hero_heading,textvariable=self.preview_phase,style="PhaseTitle.TLabel").pack(side="right")
-        # The photo never participates in outer window geometry. The allocated
-        # well determines the photo size, not the other way around.
-        self.preview_host=ttk.Frame(self.hero,style="Surface.TFrame",width=300,height=150)
-        self.preview_host.grid(row=1,column=0,sticky="nsew")
-        self.preview_host.grid_propagate(False)
-        self.preview_host.columnconfigure(0,weight=1)
-        self.preview_host.rowconfigure(0,weight=1)
-        self.preview=ttk.Label(self.preview_host,style="Preview.TLabel",anchor="center")
-        self.preview.grid(row=0,column=0,sticky="nsew")
-        phases=self.phase_frame=ttk.Frame(self.hero,style="Surface.TFrame")
-        phases.grid(row=2,column=0,sticky="ew",pady=(7,0))
+        self._phase_layout_trace=self.preview_phase.trace_add("write",lambda *_:self._schedule_home_layout())
+        self.hero_title=ttk.Label(self.hero,text="Vista del escritorio",style="CardTitle.TLabel")
+        self.preview_heading=ttk.Label(self.hero,textvariable=self.preview_phase,style="PhaseTitle.TLabel")
+        self.preview=PreviewSurface(self.hero)
         self.phase_buttons={}
-        for i,(phase,label) in enumerate(LABELS.items()):
-            phases.columnconfigure(i,weight=1)
-            b=ttk.Button(phases,text=label,command=lambda p=phase:self.select_phase(p),style="Phase.TButton")
-            b.grid(row=0,column=i,sticky="ew",padx=1)
-            self.phase_buttons[phase]=b
-        self.follow_button=ttk.Button(phases,text="Ahora",command=self.follow_phase,style="Phase.TButton")
-        self.follow_button.grid(row=0,column=len(PHASES),sticky="ew",padx=1)
-        preview_actions=ttk.Frame(self.hero,style="Surface.TFrame")
-        preview_actions.grid(row=3,column=0,sticky="ew",pady=(10,0))
-        ttk.Label(preview_actions,text="Vista independiente del horario.",
-                  style="CardMuted.TLabel").pack(side="left",fill="x",expand=True)
-        self.apply_preview_button=ttk.Button(preview_actions,text="Aplicar vista",
-                            command=self.apply_preview_phase,style="Accent.TButton")
-        self.apply_preview_button.pack(side="right",padx=(8,0))
-        self.save_theme_button=ttk.Button(preview_actions,text="Guardar cambios",command=self.save)
-        self.save_theme_button.pack(side="right",padx=(8,0))
+        for phase,label in LABELS.items():
+            self.phase_buttons[phase]=ttk.Button(self.hero,text=label,command=lambda p=phase:self.select_phase(p),style="Phase.TButton")
+        self.follow_button=ttk.Button(self.hero,text="Ahora",command=self.follow_phase,style="Phase.TButton")
+        self.hero_footer=ttk.Label(self.hero,text="Vista independiente del horario.",style="CardMuted.TLabel")
+        self.apply_preview_button=ttk.Button(self.hero,text="Aplicar vista",command=self.apply_preview_phase,style="Accent.TButton")
+        self.save_theme_button=ttk.Button(self.hero,text="Guardar cambios",command=self.save)
+        self.hero.bind("<Configure>",self._schedule_home_layout,add="+")
+        self.hero.bind("<Map>",self._schedule_home_layout,add="+")
         self.controls=ttk.Frame(self.workspace,style="Card.TFrame",padding=(14,10))
         self.controls.grid(row=0,column=0,sticky="nsew",pady=(0,8))
         schedule_heading=ttk.Frame(self.controls,style="Surface.TFrame")
@@ -261,14 +257,16 @@ class App:
         self._edit_traces=[(variable,variable.trace_add("write",self.update_edit_state))
                            for variable in (self.theme_var,self.enabled,self.display_var,*self.timevars)]
         self.show_page("home")
-        self.layout_workspace(False)
         self.backup_status=tk.StringVar(value="Respaldo automático: pendiente")
         self.backup_label=ttk.Label(panel,textvariable=self.backup_status,wraplength=590,style="Muted.TLabel",font=("Segoe UI",9))
         self.backup_label.grid(row=4,column=0,sticky="ew",pady=(5,0))
         self.status_label=ttk.Label(panel,textvariable=self.status,wraplength=590,font=("Segoe UI",9))
         self.status_label.grid(row=5,column=0,sticky="ew")
         window.bind("<Configure>",self.resize_preview,add="+")
-        self.preview_host.bind("<Configure>",self.resize_preview,add="+")
+        self.preview.bind("<Configure>",self.resize_preview,add="+")
+        for widget in (window,self.preview):
+            widget.bind("<Map>",self.preview_visibility_event,add="+")
+            widget.bind("<Unmap>",self.preview_visibility_event,add="+")
         self.show_preview()
         self.update_live()
         if initial_backup is not None:
@@ -298,12 +296,21 @@ class App:
             raise ValueError("Página desconocida")
         if getattr(self,"page",None)==page:
             return
+        previous=getattr(self,"page",None)
         self.page=page
-        self.home_page.grid_remove()
-        self.library_page.grid_remove()
         target=self.library_page if page=="library" else self.home_page
-        target.grid(row=0,column=0,sticky="nsew")
+        # Home and schedule share their outer workspace. Never unmap that
+        # parent (or remap every child) merely to change the inner card.
+        if previous is None or (previous=="library")!=(page=="library"):
+            other=self.home_page if page=="library" else self.library_page
+            other.grid_remove()
+            target.grid(row=0,column=0,sticky="nsew")
         self.layout_workspace(self._wide)
+        if page=="home":
+            self._schedule_home_layout()
+        self._schedule_native_repaint()
+        if hasattr(self,"preview"):
+            self._schedule_preview_visibility()
         for key,button in self.page_buttons.items():
             button.state(["selected" if key==page else "!selected"])
 
@@ -536,8 +543,7 @@ class App:
         if self.closing or self._archive_active or self._exit_pending or self.theme_editor is not None:return
         self.show_page("home")
         if self.world_browser is not None and not self.world_browser.closed:
-            self.world_browser.window.lift()
-            self.world_browser.search.focus_force()
+            self.world_browser.present()
             return
         try:
             root=included_root()
@@ -669,7 +675,7 @@ class App:
             self._worker_after=self.window.after(40,self._poll_workers)
 
     def _start_preview(self):
-        if self._preview_job.busy or self._preview_pending is None or self._exit_pending:
+        if self._preview_job.busy or self._preview_pending is None or self._exit_pending or not self._preview_lifecycle.visible:
             return
         generation,request=self._preview_pending
         self._preview_pending=None
@@ -766,13 +772,14 @@ class App:
                 if not self.closing and not self._apply_job.busy:
                     self.window.title("ShiftMe")
         result=self._preview_job.poll()
-        if result is not None and self._preview_active_generation==self._preview_generation and not self._exit_pending:
+        if result is not None and not self._exit_pending and self._preview_lifecycle.finish(self._preview_active_generation,not result.cancelled and result.error is None):
             if result.error is not None:
-                self.preview.configure(image="",text="Sin vista previa: "+str(result.error)[:100],wraplength=540)
+                self.preview.message("Sin vista previa: "+str(result.error)[:100])
                 self.photo=None
+                self._preview_lifecycle.rendered=None
             elif not result.cancelled:
                 self.photo=tk.PhotoImage(master=self.window,data=result.value,format="PPM")
-                self.preview.configure(image=self.photo,text="")
+                self.preview.display(self.photo)
         result=self._geometry_job.poll()
         if result is not None:
             self._finish_geometry(result)
@@ -814,14 +821,14 @@ class App:
         if self._display_size is not None and size!=self._display_size:
             self.journal.record("geometry-change",self.settings)
             self.reconcile_display()
-            self.show_preview()
+            self.show_preview(force=True)
         self._display_size=size
         self._plan_timer(datetime.now())
 
     def select_phase(self,phase):
         self.follow_current=False
         self.preview_phase.set(LABELS[phase])
-        self.show_preview()
+        self.show_preview(force=True)
 
     def follow_phase(self):
         self.follow_current=True
@@ -851,16 +858,15 @@ class App:
         self._wide=wide
         self.workspace.columnconfigure(0,weight=1)
         self.workspace.columnconfigure(1,weight=0)
-        self.hero.grid_remove()
-        self.controls.grid_remove()
         if self.page=="schedule":
+            self.hero.grid_remove()
             self.controls.grid(row=0,column=0,sticky="nsew",pady=(0,8))
-        else:
+        elif self.page=="home":
+            self.controls.grid_remove()
             self.hero.grid(row=0,column=0,sticky="nsew",pady=(0,8))
-        for col in range(7): self.phase_frame.columnconfigure(col,weight=0)
-        for i,button in enumerate((*self.phase_buttons.values(),self.follow_button)):
-            self.phase_frame.columnconfigure(i,weight=1)
-            button.grid(row=0,column=i,sticky="ew",padx=2,pady=1)
+        if self._layout_initialized:
+            return
+        self._layout_initialized=True
         for col in range(6): self.times_frame.columnconfigure(col,weight=0)
         for i,(label,entry) in enumerate(self.time_widgets):
             col=i%3; row=(i//3)*2
@@ -879,23 +885,112 @@ class App:
             self.actions.columnconfigure(i%2,weight=1)
             button.grid(row=i//2,column=i%2,sticky="ew",padx=3,pady=4)
 
+    def _schedule_home_layout(self,event=None):
+        if self.closing or self._exit_pending or self._home_layout_after is not None:
+            return
+        self._home_layout_after=self.window.after_idle(self._apply_home_layout)
+
+    def _apply_home_layout(self):
+        self._home_layout_after=None
+        if self.closing or self._exit_pending or self.page!="home" or not self.hero.winfo_ismapped():
+            return
+        width,height=self.hero.winfo_width(),self.hero.winfo_height()
+        if min(width,height)<100:
+            return
+        def req(w):
+            return w.winfo_reqwidth(),w.winfo_reqheight()
+        phases=(*self.phase_buttons.values(),self.follow_button)
+        metrics=(width,height,req(self.hero_title),req(self.preview_heading),
+                 max(w.winfo_reqheight() for w in phases),req(self.hero_footer),
+                 req(self.save_theme_button),req(self.apply_preview_button))
+        geometry=home_geometry(*metrics)
+        widgets={"heading":self.hero_title,"phase_title":self.preview_heading,"preview":self.preview,
+                 "footer":self.hero_footer,"save":self.save_theme_button,"apply":self.apply_preview_button}
+        for name,w in widgets.items():
+            self.hero.allocate(w,geometry[name])
+        for w,box in zip(phases,geometry["phase_boxes"]):
+            self.hero.allocate(w,box)
+        self._schedule_native_repaint()
+
+    def _schedule_native_repaint(self):
+        if os.name!="nt" or self.closing or self._exit_pending:
+            return
+        if self._repaint_after is not None:
+            self.window.after_cancel(self._repaint_after)
+        # Coalesce a resize burst, allow grid/pack to settle, then repaint once.
+        self._repaint_after=self.window.after(60,self._repaint_visible_window)
+
+    def _repaint_visible_window(self):
+        self._repaint_after=None
+        if not self.closing and not self._exit_pending and self.window.state() not in ("iconic","withdrawn"):
+            invalidate_window_tree(self.window.winfo_id())
+            # Tk/ttk can retain its own pending display state independently of
+            # native HWND invalidation. Request an exposure on each mapped
+            # widget, through the normal Tk event queue, without remapping.
+            pending=[self.window]
+            while pending:
+                widget=pending.pop()
+                if not widget.winfo_ismapped():
+                    continue
+                widget.event_generate("<Expose>",when="tail")
+                pending.extend(child for child in widget.winfo_children()
+                               if child.winfo_toplevel()==self.window)
+
+    def _schedule_preview_visibility(self):
+        if self.closing or self._exit_pending or self._preview_visibility_after is not None:
+            return
+        self._preview_visibility_after=self.window.after_idle(self._sync_preview_visibility)
+
+    def preview_visibility_event(self,event):
+        if event.widget in (self.window,self.preview):
+            self._schedule_preview_visibility()
+            if event.widget is self.window and self.window.state() not in ("iconic","withdrawn"):
+                self._schedule_native_repaint()
+
+    def _sync_preview_visibility(self):
+        self._preview_visibility_after=None
+        if self.closing or self._exit_pending:
+            return
+        visible=(self.page=="home" and self.window.state() not in ("iconic","withdrawn")
+                 and self.preview.winfo_ismapped())
+        if not self._preview_lifecycle.visibility(visible):
+            return
+        if not visible:
+            if self._preview_after is not None:
+                self.window.after_cancel(self._preview_after)
+                self._preview_after=None
+            self._preview_pending=None
+            self._preview_job.cancel()
+            self._preview_generation=self._preview_lifecycle.generation
+        else:
+            self.show_preview()
+
     def resize_preview(self,event):
-        if self.closing:
+        if self.closing or self._exit_pending:
             return
         if event.widget is self.window:
-            # Track viewport changes; the preview gets the full workspace in Ambiente.
-            wide=event.width>=820
-            if wide!=self._wide: self.layout_workspace(wide)
-            self.backup_label.configure(wraplength=max(360,event.width-45))
-            self.status_label.configure(wraplength=max(360,event.width-45))
+            # The three workspaces no longer have separate narrow/wide layout
+            # structures; avoid tearing down identical controls on restore.
+            self._wide=event.width>=820
+            if self._window_size!=(event.width,event.height):
+                self._window_size=(event.width,event.height)
+                self._schedule_home_layout()
+                self._schedule_native_repaint()
+            wrap=max(360,event.width-45)
+            if wrap!=self._wrap_width:
+                self._wrap_width=wrap
+                self.backup_label.configure(wraplength=wrap)
+                self.status_label.configure(wraplength=wrap)
             return
-        if event.widget is not self.preview_host or min(event.width,event.height)<12:
+        if event.widget is not self.preview or min(event.width,event.height)<12:
             return
         width=max(1,min(1350,event.width-4))
         height=max(1,min(660,event.height-4))
         if (height,width)==(self._preview_height,self._preview_width):
             return
         self._preview_height,self._preview_width=height,width
+        if not self._preview_lifecycle.visible:
+            return
         if self._preview_after is not None:
             self.window.after_cancel(self._preview_after)
         self._preview_after=self.window.after(120,self._resize_done)
@@ -905,29 +1000,49 @@ class App:
         if not self.closing:
             self.show_preview()
 
-    def show_preview(self):
+    def show_preview(self,*,force=False):
         if self.closing or self._exit_pending:
             return
-        self._preview_generation+=1
-        self._preview_job.cancel()
-        self._preview_pending=None
-        self.preview.configure(image="",text="Preparando vista…")
-        self.photo=None
+        lane=self._preview_lifecycle
+        if force:
+            lane.invalidate()
+            self._preview_pending=None
+            self._preview_job.cancel()
         try:
             phase=next(k for k,v in LABELS.items() if v==self.preview_phase.get())
-            # System mode does not need monitor geometry; on non-Windows
-            # capture the detached fallback. Windows resolves it in the worker.
             mode=self.selected_display()
-            size=None if os.name=="nt" or mode in ALL_MODES else tuple(self.display.size())
-            probe=self.monitor_display.monitors if mode in ALL_MODES and self.monitor_display else None
             for key,button in self.phase_buttons.items():
                 button.state(["selected" if key==phase else "!selected"])
             self.follow_button.state(["selected" if self.follow_current else "!selected"])
+            if not lane.visible or self.window.state() in ("iconic","withdrawn") or self.page!="home":
+                return
+            size=None if os.name=="nt" or mode in ALL_MODES else tuple(self.display.size())
+            probe=self.monitor_display.monitors if mode in ALL_MODES and self.monitor_display else None
             request=PreviewRequest(self.selected_theme(),phase,mode,size,self._preview_height,probe,self._preview_width)
-            self._preview_pending=(self._preview_generation,request)
+            key=PreviewKey(request.theme,phase,mode,size,request.width,request.height,lane.revision)
+            action=lane.request(key)
+            self._preview_generation=lane.generation
+            if action=="pending":
+                return
+            self._preview_job.cancel()
+            self._preview_pending=None
+            if action=="reuse":
+                return
+            # A size-only refresh keeps the current image until replacement.
+            # A new theme/phase/mode must never display the old image as verified.
+            if lane.rendered is None or lane.rendered.content!=key.content:
+                self.preview.message("Preparando vista…")
+                self.photo=None
+                lane.rendered=None
+            self._preview_pending=(lane.generation,request)
             self._start_preview()
         except ERRORS as exc:
-            self.preview.configure(image="",text="Sin vista previa: "+str(exc)[:100],wraplength=540)
+            lane.cancel()
+            lane.rendered=None
+            self._preview_pending=None
+            self._preview_job.cancel()
+            self.photo=None
+            self.preview.message("Sin vista previa: "+str(exc)[:100])
 
     def proposed(self,theme=None):
         return Settings(Schedule(tuple(v.get() for v in self.timevars)),theme or self.selected_theme(),self.enabled.get(),self.selected_display())
@@ -1132,7 +1247,7 @@ class App:
         if "system-resume" in events:
             self.updates.maybe_auto()
         if "display-change" in events or "session-unlock" in events:
-            self.show_preview()
+            self.show_preview(force=True)
         if self.timer_enabled and self.settings.automatic and self._timer_after is not None:
             self.window.after_cancel(self._timer_after)
             self._timer_after=self.window.after_idle(self.tick)
@@ -1213,7 +1328,8 @@ class App:
             self._native_after=None
         self._native_batch.take()
         self._invalidate_wallpaper()
-        self._preview_generation+=1
+        self._preview_lifecycle.cancel()
+        self._preview_generation=self._preview_lifecycle.generation
         self._preview_pending=None
         self._preview_job.cancel()
         if getattr(self,"_archive_active",False):
@@ -1230,11 +1346,11 @@ class App:
             self._ensure_worker_poll()
             return
         self.closing=True
-        for pending in (self._tray_after,self._timer_after,self._activation_after,self._preview_after,self._worker_after):
+        for pending in (self._tray_after,self._timer_after,self._activation_after,self._preview_after,self._preview_visibility_after,self._repaint_after,self._home_layout_after,self._worker_after):
             if pending is not None:
                 try: self.window.after_cancel(pending)
                 except tk.TclError: pass
-        self._tray_after=self._timer_after=self._activation_after=self._preview_after=self._worker_after=None
+        self._tray_after=self._timer_after=self._activation_after=self._preview_after=self._preview_visibility_after=self._repaint_after=self._home_layout_after=self._worker_after=None
         if self.tray is not None:
             self.tray.stop()
         self.updates.close()
@@ -1245,7 +1361,7 @@ class App:
         if self.theme_editor is not None:
             self.theme_editor.close()
         # Release Tcl variables/images on the GUI thread, before destroying Tk.
-        self.preview.configure(image="")
+        self.preview.clear()
         self.photo=None
         self.product_header.configure(image="")
         self._product_icon=None
@@ -1253,6 +1369,7 @@ class App:
         for variable,token in self._edit_traces:
             variable.trace_remove("write",token)
         self._edit_traces.clear()
+        self.preview_phase.trace_remove("write",self._phase_layout_trace)
         del variable,token
         self.timevars.clear()
         for name in ("status","live","theme_var","preview_phase","enabled","startup_var","backup_status","display_var","health","edit_state"):
@@ -1368,7 +1485,7 @@ class App:
                         self._invalidate_wallpaper()
                         if not self._archive_quit:
                             self.refresh_gallery(choice)
-                            self.show_preview()
+                            self.show_preview(force=True)
                             self.update_live()
                         self.backup_after_change()
                         self.status.set(f"{count} BMP reparados. Originales y colección conservados.")
@@ -1668,6 +1785,8 @@ def startup_profile(root,progress=None):
 
 
 def startup_job(window,operation,heading,*,cancellable=True):
+    if isinstance(window,StartupSplash):
+        return window.run(operation,heading,cancellable=cancellable)
     if window is None:
         return operation(None)
     job=PreviewJob(operation,cancellable=cancellable)
@@ -1742,6 +1861,7 @@ def main(argv=None):
         except ERRORS:
             return 1
     window=None
+    enable_dpi_awareness()
     try:
         root=data_root()
         with ExitStack() as stack:
@@ -1768,14 +1888,20 @@ def main(argv=None):
             startup_icon=tk_product_icon(window,48)
             window.iconphoto(True,startup_icon)
             window.geometry("480x160")
-            if args.background:
-                window.withdraw()
+            window.withdraw()
+            splash=None if args.background else StartupSplash(window)
+            surface=splash or window
             try:
-                verified=startup_job(window,lambda p:startup_profile(root,p),"Comprobando perfil")
+                verified=startup_job(surface,lambda p:startup_profile(root,p),"Comprobando perfil")
             except PreviewCancelled:
+                if splash is not None: splash.close()
                 window.destroy()
                 return 1
             except ERRORS:
+                if splash is not None:
+                    splash.close()
+                    splash=None
+                    surface=window
                 # An unattended login may not consent to a destructive recovery.
                 # Show the explicit recovery UI, with no scheduler running.
                 window.deiconify()
@@ -1784,8 +1910,10 @@ def main(argv=None):
                 verified=startup_job(window,lambda p:startup_profile(root,p),"Verificando perfil recuperado")
                 if verified.automatic:
                     raise ValueError("La recuperación no confirmó la pausa de automatización.")
-            backup_state=startup_backup(window,root)
-            initial_gallery=startup_job(window,lambda p:gallery_snapshot(root,p),"Verificando biblioteca")
+            backup_state=startup_backup(surface,root)
+            initial_gallery=startup_job(surface,lambda p:gallery_snapshot(root,p),"Verificando biblioteca")
+            if splash is not None:
+                splash.close()
             startup=None
             try:
                 startup=installed_startup()

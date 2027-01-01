@@ -171,7 +171,9 @@ class UILifecycle(unittest.TestCase):
                     self.assertIsNone(app._native_after)
                     self.assertFalse(app._native_batch.pending)
                     update.assert_called_once_with()
-                    preview.assert_called_once_with()
+                    # Native changes invalidate the retained frame exactly once,
+                    # even when its theme, phase and widget geometry are unchanged.
+                    preview.assert_called_once_with(force=True)
                     records=[row["event"] for row in app.journal.events if row["event"].startswith("native-")]
                     self.assertEqual(records,["native-resume","native-session-unlock","native-display-change"])
                     self.assertFalse(load_settings(root).automatic)

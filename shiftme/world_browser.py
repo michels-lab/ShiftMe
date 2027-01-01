@@ -6,6 +6,7 @@ from .core import PHASE_LABELS
 from .personal_worlds import inspect_included_one
 from .visual_theme import BG, SURFACE, TEXT, ACCENT, HOVER, BORDER
 from .window_geometry import initial_geometry
+from .world_filter import filter_worlds, selection_index
 
 
 class WorldBrowser:
@@ -20,7 +21,8 @@ class WorldBrowser:
         self.after=None
         self.photos=[]
         self.window=tk.Toplevel(parent)
-        self.window.title("Mundos incluidos")
+        self.window.withdraw()
+        self._focus_after=None
         self.window.transient(parent)
         self.window.configure(bg=BG)
         self.window.protocol("WM_DELETE_WINDOW",self.close)
@@ -41,6 +43,18 @@ class WorldBrowser:
         ttk.Label(left,text="Buscar colección",style="CardTitle.TLabel").pack(anchor="w")
         self.search=ttk.Entry(left,textvariable=self.query,width=23)
         self.search.pack(fill="x",pady=(5,6))
+        self.search.bind("<Down>",lambda _:self.move_selection(1))
+        self.search.bind("<Up>",lambda _:self.move_selection(-1))
+        filter_tools=ttk.Frame(left,style="Card.TFrame")
+        filter_tools.pack(fill="x",pady=(0,6))
+        self.order=tk.StringVar(master=self.window,value="Catálogo")
+        sort=ttk.Combobox(filter_tools,textvariable=self.order,
+                          values=("Catálogo","Nombre A–Z"),state="readonly",width=12)
+        sort.pack(side="left",fill="x",expand=True)
+        sort.bind("<<ComboboxSelected>>",self.filter)
+        ttk.Button(filter_tools,text="Limpiar",command=lambda:self.query.set("")).pack(side="right",padx=(4,0))
+        self.results=ttk.Label(left,text="",style="CardMuted.TLabel")
+        self.results.pack(anchor="w",pady=(0,4))
         list_frame=ttk.Frame(left)
         list_frame.pack(fill="both",expand=True)
         self.list=tk.Listbox(list_frame,width=24,exportselection=False,bg=SURFACE,fg=TEXT,
@@ -82,8 +96,36 @@ class WorldBrowser:
         self.confirm_button.pack(side="right",padx=(0,8))
         ttk.Label(footer,text="No cambia el fondo ni el horario.",style="Muted.TLabel").pack(side="left")
         self.filter()
+        # Publish a fully constructed native toplevel; forcing keyboard focus
+        # before Tk maps an owned window is a no-op on some Windows desktops.
+        self.window.bind("<Map>",self._on_map,add="+")
+        self.present()
+        self.window.update_idletasks()
+        self._focus_search()
+        self.window.title("Mundos incluidos")
+
+    def _on_map(self,event):
+        if event.widget is self.window:
+            self._queue_focus()
+
+    def _queue_focus(self):
+        if not self.closed and self._focus_after is None:
+            self._focus_after=self.window.after_idle(self._focus_search)
+
+    def _focus_search(self):
+        if self._focus_after is not None:
+            self.window.after_cancel(self._focus_after)
+            self._focus_after=None
+        if not self.closed and self.window.winfo_viewable():
+            self.window.lift()
+            self.search.focus_force()
+
+    def present(self):
+        """Called by explicit user open/reopen, not periodic background work."""
+        if self.closed:return
+        self.window.deiconify()
         self.window.lift()
-        self.search.focus_force()
+        self._queue_focus()
 
     def clear(self):
         self.ready=None
@@ -95,9 +137,9 @@ class WorldBrowser:
 
     def filter(self,*_):
         if self.closed:return
-        selected=self.pending or self.active
-        query=self.query.get().casefold().strip()
-        self.visible=[r for r in self.rows if query in r["name"].casefold()]
+        selected=self.pending or self.ready or self.active
+        self.visible=filter_worlds(self.rows,self.query.get(),self.order.get()=="Nombre A–Z")
+        self.results.configure(text=f"{len(self.visible)} de {len(self.rows)} colecciones")
         self.list.delete(0,"end")
         for row in self.visible:self.list.insert("end",row["name"])
         if not self.visible:
@@ -107,10 +149,21 @@ class WorldBrowser:
             self.title.configure(text="Sin resultados")
             self.info.configure(text="Prueba otro nombre.")
             return
-        index=next((i for i,r in enumerate(self.visible) if r["file"]==selected),0)
+        index=selection_index(self.visible,selected)
         self.list.selection_set(index)
         self.list.see(index)
         self.change()
+
+    def move_selection(self,delta):
+        if self.closed or not self.visible:return "break"
+        selection=self.list.curselection()
+        index=max(0,min(len(self.visible)-1,(selection[0] if selection else 0)+delta))
+        self.list.selection_clear(0,"end")
+        self.list.selection_set(index)
+        self.list.activate(index)
+        self.list.see(index)
+        self.change()
+        return "break"
 
     def change(self,event=None):
         selection=self.list.curselection()
@@ -178,6 +231,9 @@ class WorldBrowser:
     def close(self):
         if self.closed:return
         self.closed=True
+        if self._focus_after is not None:
+            self.window.after_cancel(self._focus_after)
+            self._focus_after=None
         if self.after is not None:self.window.after_cancel(self.after)
         if self.job:self.job.cancel()
         self.job=None
@@ -185,4 +241,5 @@ class WorldBrowser:
         self.query.trace_remove("write",self.trace)
         self.window.destroy()
         self.query=None
+        self.order=None
         self.on_close(self)
