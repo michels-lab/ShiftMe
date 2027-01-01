@@ -6,7 +6,6 @@ No worker touches Tk, mutable settings, or the scheduler.
 """
 from dataclasses import dataclass
 from datetime import datetime
-from functools import lru_cache
 from pathlib import Path
 from io import BytesIO
 from PIL import Image
@@ -15,6 +14,7 @@ from threading import Thread,Lock
 from .core import PHASES,Settings,load_settings
 from .art import scene,preview_ppm
 from .library import preview_bitmap,activation_bitmap
+from .thumbnail_cache import preview_source
 from .display import framed_preview_ppm
 from .monitor_wallpaper import ALL_MODES
 from .monitor_preview import monitor_sheet
@@ -130,7 +130,6 @@ class ApplyRequest:
     size: tuple|None=None
     automatic: bool=False
 
-@lru_cache(maxsize=len(PHASES))
 def builtin_bitmap(phase):
     return scene(phase)
 
@@ -155,10 +154,11 @@ def verified_source(root,request,gate):
 def render_preview(root,request,gate):
     gate.check()
     if request.theme=="horizon":
-        # Built-in previews are pure reads/computation, not cache writes.
-        data=builtin_bitmap(request.phase)
+        # Generate at the source's aspect, not at full wallpaper resolution.
+        # Keep original wallpaper generation independent from preview memory.
+        data=scene(request.phase,960,540)
     else:
-        data=preview_bitmap(root,request.theme,request.phase)
+        data=preview_source(root,request.theme,request.phase,gate.check)
     gate.check()
     if request.mode in ALL_MODES:
         sheet=monitor_sheet(data,request.mode,max(130,min(285,request.height)),request.monitor_probe,gate)

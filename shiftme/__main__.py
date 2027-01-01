@@ -15,7 +15,7 @@ import os
 import json
 from .runtime import RuntimeScheduler,TickPlan,TICK_SECONDS
 from .native_events import NativeEventBatch,EVENTS as NATIVE_EVENTS,BATCH_MS
-from .wallpaper_engine import (JobSlot,PreviewRequest,ApplyRequest,render_preview,apply_request)
+from .wallpaper_engine import (JobSlot,MutationGate,PreviewRequest,ApplyRequest,render_preview,apply_request)
 from .runtime_diagnostics import Journal,export_report
 from .display import DisplayAdapter
 from .monitor_wallpaper import MonitorAdapter,ALL_MODES,native_desktop
@@ -1913,14 +1913,49 @@ def main(argv=None):
             backup_state=startup_backup(surface,root)
             initial_gallery=startup_job(surface,lambda p:gallery_snapshot(root,p),"Verificando biblioteca")
             if splash is not None:
-                splash.close()
+                splash.stage.set("Preparando interfaz…")
+                splash.window.update_idletasks()
             startup=None
             try:
                 startup=installed_startup()
             except ERRORS:
                 pass
+            # Prepare the first bounded frame before mapping the dashboard.
+            # Background login must not do extra rendering or show a splash.
+            first=None
+            if splash is not None:
+                phase=verified.schedule.phase(datetime.now())
+                mode=verified.display_mode
+                probe=MonitorAdapter(root,native_desktop).monitors if mode in ALL_MODES else None
+                request=PreviewRequest(verified.theme,phase,mode,None,360,probe,640)
+                def prepare_first(progress):
+                    gate=MutationGate()
+                    progress("Preparando vista del escritorio",0,1)
+                    result=render_preview(root,request,gate)
+                    progress("Vista preparada",1,1)
+                    return result
+                try:
+                    first=splash.run(prepare_first,"Preparando vista del escritorio")
+                except PreviewCancelled:
+                    splash.close()
+                    window.destroy()
+                    return 1
+                except ERRORS as exc:
+                    first=exc
             app=App(window,root,tray=NativeTray(),startup=startup,background=args.background,activation=activation,initial_backup=backup_state,verified_settings=verified,initial_gallery=initial_gallery)
-            if not args.background:
+            if splash is not None:
+                if isinstance(first,Exception):
+                    app.preview.message("Sin vista previa: "+str(first)[:100])
+                elif first is not None and app.selected_theme()==request.theme and app.selected_display()==request.mode and app.preview_phase.get()==LABELS[request.phase]:
+                    app.photo=tk.PhotoImage(master=window,data=first,format="PPM")
+                    app.preview.display(app.photo)
+                    lane=app._preview_lifecycle
+                    lane.rendered=PreviewKey(request.theme,request.phase,request.mode,request.size,request.width,request.height,lane.revision)
+                window.update_idletasks()
+                window.deiconify()
+                window.update_idletasks()
+                splash.close()
+            elif not args.background:
                 window.deiconify()
             window.mainloop()
             prepared=app.prepared_update
