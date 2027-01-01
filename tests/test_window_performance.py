@@ -123,3 +123,78 @@ class RealWindowPerformance(unittest.TestCase):
             win.destroy()
             del splash,win
             gc.collect()
+
+
+    def test_startup_allocates_real_controls_and_frame_before_opacity(self):
+        import tkinter as tk
+        from shiftme.__main__ import App
+        from shiftme.splash import StartupSplash
+        from shiftme.wallpaper_engine import render_preview,MutationGate
+        from ui_wait import close,until
+        with tempfile.TemporaryDirectory() as tmp:
+            root=Path(tmp)
+            win=tk.Tk(); splash=None; app=None
+            try:
+                splash=StartupSplash(win)
+                app=App(win,root,adapter=lambda _:self.fail("Startup preview applied wallpaper"),
+                        start_timer=False,startup_preparing=True,initial_backup="Fixture")
+                request=app.prepare_startup_surface()
+                self.assertFalse(app._runtime_started)
+                self.assertFalse(app._preview_lifecycle.visible)
+                if os.name=="nt":
+                    self.assertAlmostEqual(float(win.attributes("-alpha")),0.0)
+                self.assertGreaterEqual(app.preview.winfo_width(),12)
+                self.assertGreaterEqual(app.preview.winfo_height(),12)
+                self.assertTrue(all(button.winfo_ismapped() for button in app.phase_buttons.values()))
+                frame=splash.run(lambda _:render_preview(root,request,MutationGate()),"Preparando vista")
+                app.reveal_startup_surface(request,frame)
+                splash.close()
+                self.assertAlmostEqual(float(win.attributes("-alpha")),1.0)
+                self.assertIsNotNone(app.preview.image)
+                self.assertEqual(app._preview_lifecycle.rendered.width,request.width)
+                self.assertFalse(app._runtime_started)
+                app.start_runtime()
+                until(win,lambda:app._preview_lifecycle.visible)
+                self.assertTrue(app._runtime_started)
+                self.assertFalse((root/"settings.json").exists())
+            finally:
+                if splash is not None:splash.close()
+                if app is not None:close(app)
+                else:win.destroy()
+                del app,splash,win
+                gc.collect()
+
+    def test_selected_collection_prepares_other_phases_on_idle_lane(self):
+        import tkinter as tk
+        from shiftme.__main__ import App
+        from shiftme.art import scene
+        from shiftme.core import PHASES,Settings,save_settings
+        from shiftme.library import create_theme
+        from shiftme.thumbnail_cache import preview_source
+        from ui_wait import close,until
+        with tempfile.TemporaryDirectory() as tmp:
+            root=Path(tmp)
+            ident=create_theme(root,"Six",{p:scene(p,64,36) for p in PHASES})
+            save_settings(root,Settings(theme=ident))
+            before=(root/"settings.json").read_bytes()
+            win=tk.Tk(); app=None
+            try:
+                app=App(win,root,adapter=lambda _:self.fail("Warmup applied wallpaper"),
+                        start_timer=False,initial_backup="Fixture")
+                until(win,lambda:app._warm_key is not None and not app._warm_remaining
+                      and app._warm_context is None and not app._preview_job.busy
+                      and app._preview_after is None,timeout=25)
+                theme,side,_=app._warm_key
+                self.assertEqual(theme,ident)
+                with patch("shiftme.thumbnail_cache.verified_file_preview_ppm",side_effect=AssertionError("cold read after warmup")):
+                    for phase in PHASES:
+                        preview_source(root,ident,phase,side=side)
+                self.assertEqual((root/"settings.json").read_bytes(),before)
+                win.withdraw()
+                until(win,lambda:not app._preview_lifecycle.visible)
+                self.assertFalse(app._preview_job.busy)
+            finally:
+                if app is not None:close(app)
+                else:win.destroy()
+                del app,win
+                gc.collect()
