@@ -113,12 +113,6 @@ def verified_file_preview_ppm(path,expected_digest,max_w,max_h,check=lambda:None
         info=bmp_header_info(header,length)
         w,h,offset,stride=info
         size=fit_dimensions(w,h,max_w,max_h)
-        if w*h<=2_000_000 or size==(w,h):
-            data=header+source.read(length-54+1)
-            if len(data)!=length or sha256(data).hexdigest()!=expected_digest:
-                raise ValueError("Theme image integrity mismatch")
-            check()
-            return preview_ppm(data,max_w,max_h)
         digest=sha256(header)
         def read_exact(count):
             check()
@@ -133,6 +127,17 @@ def verified_file_preview_ppm(path,expected_digest,max_w,max_h,check=lambda:None
                 read_exact(step)
                 count-=step
         consume(offset-54)
+        if w*h<=2_000_000 or size==(w,h):
+            pixels=read_exact(stride*h)
+            consume(length-offset-stride*h)
+            if source.read(1) or digest.hexdigest()!=expected_digest:
+                raise ValueError("Theme image integrity mismatch")
+            check()
+            with Image.frombytes("RGB",(w,h),pixels,"raw","BGR",stride,-1) as image:
+                if size==image.size:
+                    return encode_ppm(image)
+                with image.resize(size,Image.Resampling.LANCZOS) as reduced:
+                    return encode_ppm(reduced)
         ow,oh=size
         fx=max(1,w//ow); fy=max(1,h//oh)
         rows=(h+fy-1)//fy
