@@ -71,6 +71,8 @@ internal sealed class Dashboard : Form
     private readonly WebView2 web = new() { Dock = DockStyle.Fill,
         DefaultBackgroundColor = Color.FromArgb(7, 9, 20) };
     private readonly string engine, profile;
+    private NativeStartupSurface? splash;
+    private int splashPaints, splashDismissals;
     private readonly bool mutations, scheduler, production, background;
     private EventWaitHandle? activationEvent;
     private readonly System.Windows.Forms.Timer activationTimer = new() { Interval = 250 };
@@ -110,12 +112,20 @@ internal sealed class Dashboard : Form
         this.scheduler = scheduler;
         this.production = production;
         this.background = background;
+        AutoScaleDimensions = new SizeF(96, 96);
+        AutoScaleMode = AutoScaleMode.Dpi;
         Text = "ShiftMe — WebView2 preparación";
         StartPosition = FormStartPosition.CenterScreen;
         MinimumSize = new Size(680, 620);
         ClientSize = new Size(824, 680);
         BackColor = Color.FromArgb(7, 9, 20);
         Controls.Add(web);
+        if (!background)
+        {
+            splash = new NativeStartupSurface();
+            Controls.Add(splash);
+            splash.BringToFront();
+        }
         nativeTimer.Tick += async (_, _) => await DispatchNativeAsync();
         activationTimer.Tick += (_, _) => PollActivation();
         if (background) WindowState = FormWindowState.Minimized;
@@ -132,10 +142,21 @@ internal sealed class Dashboard : Form
         }
     }
 
+    private void DismissSplash()
+    {
+        if (splash is null) return;
+        splashPaints = splash.PaintCount;
+        Controls.Remove(splash);
+        splash.Dispose();
+        splash = null;
+        splashDismissals++;
+    }
+
     private async Task InitializeAsync()
     {
         try
         {
+            splash?.Refresh();
             if (production)
             {
                 StartEngine();
@@ -159,6 +180,8 @@ internal sealed class Dashboard : Form
             await web.EnsureCoreWebView2Async(env);
             if (stopped) return;
             var core = web.CoreWebView2;
+            web.ZoomFactor = 1.0;
+            splash?.BringToFront();
             core.Settings.AreDevToolsEnabled = false;
             core.Settings.AreDefaultContextMenusEnabled = false;
             core.Settings.AreHostObjectsAllowed = false;
@@ -177,6 +200,7 @@ internal sealed class Dashboard : Form
             core.WebMessageReceived += Receive;
             core.ProcessFailed += (_, _) => {
                 ready = false;
+                DismissSplash();
                 Text = "ShiftMe — WebView2 error";
             };
             if (!production) StartEngine();
@@ -187,6 +211,7 @@ internal sealed class Dashboard : Form
         {
             if (!stopped && !closing)
             {
+                DismissSplash();
                 Text = "ShiftMe — WebView2 error";
                 if (production)
                 {
@@ -322,10 +347,16 @@ internal sealed class Dashboard : Form
             if (id < 0 || id == NativeRequestId) return;
         }
         catch (Exception) { return; }
+        if (operation == "startup_error")
+        {
+            if (!ready) { DismissSplash(); Text = "ShiftMe — WebView2 error"; }
+            return;
+        }
         if (operation == "ready")
         {
             if (!busy && worker is { HasExited: false } && !ready)
             {
+                DismissSplash();
                 ready = true;
                 Text = "ShiftMe — WebView2 listo";
                 if (mutations) InitializeTray();
@@ -337,6 +368,20 @@ internal sealed class Dashboard : Form
                 else if (scheduler) _ = ExerciseSchedulerUiAsync();
                 else if (mutations) _ = ExerciseMutationUiAsync();
             }
+            return;
+        }
+        if (operation == "open_releases")
+        {
+            try
+            {
+                using var doc = JsonDocument.Parse(json);
+                if (!production || doc.RootElement.EnumerateObject().Count() != 2)
+                    throw new InvalidDataException();
+                if (Process.Start(new ProcessStartInfo("https://github.com/michels-lab/ShiftMe/releases") { UseShellExecute = true }) is null)
+                    throw new InvalidOperationException();
+                Reply(JsonSerializer.Serialize(new { id, ok = true, data = new { opened = true } }));
+            }
+            catch { Reply(JsonSerializer.Serialize(new { id, ok = false, error = "No se pudieron abrir las publicaciones oficiales." })); }
             return;
         }
         if (operation == "contact")
@@ -365,7 +410,7 @@ internal sealed class Dashboard : Form
                 await Task.Delay(15);
             browserWaiting = false;
         }
-        if (closing || nativeBusy || trayPending || busy || worker is null || worker.HasExited || (operation is not ("state" or "preview") && !(mutations && operation is ("save" or "audition" or "status" or "pause" or "resume")) && !(production && operation == "startup_set") && !(mutations && operation is ("draft_begin" or "draft_pick" or "draft_clear" or "draft_swap" or "draft_cancel" or "draft_commit" or "collection_review" or "collection_commit" or "collection_cancel" or "collection_export" or "backup_export" or "backup_verify"))))
+        if (closing || nativeBusy || trayPending || busy || worker is null || worker.HasExited || (operation is not ("state" or "preview") && !(mutations && operation is ("save" or "audition" or "status" or "pause" or "resume")) && !(production && operation is ("startup_set" or "update_start" or "update_status" or "update_consent")) && !(mutations && operation is ("draft_begin" or "draft_pick" or "draft_clear" or "draft_swap" or "draft_cancel" or "draft_commit" or "collection_review" or "collection_commit" or "collection_cancel" or "collection_export" or "backup_export" or "backup_verify" or "backup_review" or "backup_restore" or "included_review"))))
         {
             Reply(JsonSerializer.Serialize(new { id, ok = false, error = "Solicitud no disponible." }));
             return;
@@ -407,7 +452,7 @@ internal sealed class Dashboard : Form
                     return;
                 }
             }
-            if (operation is "collection_review" or "collection_export" or "backup_export" or "backup_verify")
+            if (operation is "collection_review" or "collection_export" or "backup_export" or "backup_verify" or "backup_review")
             {
                 using var doc = JsonDocument.Parse(json);
                 var root = doc.RootElement;
@@ -442,7 +487,7 @@ internal sealed class Dashboard : Form
             }
             // Archive operations may take longer than a preview RPC. Keep the
             // serialized owner alive until it acknowledges the exact operation.
-            bool archiveOperation = operation is "draft_commit" or "collection_review" or "collection_commit" or "collection_export" or "backup_export" or "backup_verify";
+            bool archiveOperation = operation is "draft_commit" or "collection_review" or "collection_commit" or "collection_export" or "backup_export" or "backup_verify" or "backup_review" or "backup_restore" or "included_review";
             if (archiveOperation) recoveryCommit = true;
             await worker.StandardInput.WriteLineAsync(json);
             await worker.StandardInput.FlushAsync();
@@ -819,6 +864,15 @@ internal sealed class Dashboard : Form
                 await Task.Delay(20);
             if (busy || nativeBusy || trayPending) throw new TimeoutException("Engine did not drain");
             await DrainWorkerAsync();
+            if (!production && ready && web.CoreWebView2 is { } core)
+            {
+                var geometry = JsonSerializer.Deserialize<JsonElement>(await core.ExecuteScriptAsync("({dpr:devicePixelRatio,width:innerWidth,height:innerHeight})"));
+                File.WriteAllText(Path.Combine(profile, "webview-fixture-display.json"), JsonSerializer.Serialize(new {
+                    splashPaints, splashDismissals, dpi=DeviceDpi, zoom=web.ZoomFactor,
+                    width=web.ClientSize.Width, height=web.ClientSize.Height, geometry
+                }));
+            }
+            DismissSplash();
             web.Dispose();
             if (environment is not null)
                 await browserExited.Task.WaitAsync(TimeSpan.FromSeconds(20));

@@ -109,6 +109,15 @@ def test(exe,engine,out,root,*,cycles=5):
         position_home(hwnd,840,740)
         activate(hwnd)
         user.SetCursorPos(0,0)
+        user.GetDpiForWindow.argtypes=(wintypes.HWND,)
+        user.GetDpiForWindow.restype=wintypes.UINT
+        user.GetWindowDpiAwarenessContext.argtypes=(wintypes.HWND,)
+        user.GetWindowDpiAwarenessContext.restype=ctypes.c_void_p
+        user.AreDpiAwarenessContextsEqual.argtypes=(ctypes.c_void_p,ctypes.c_void_p)
+        user.AreDpiAwarenessContextsEqual.restype=wintypes.BOOL
+        native_dpi=user.GetDpiForWindow(hwnd)
+        per_monitor_v2=bool(user.AreDpiAwarenessContextsEqual(user.GetWindowDpiAwarenessContext(hwnd),ctypes.c_void_p(-4)))
+        if not native_dpi or not per_monitor_v2:raise RuntimeError("Host is not per-monitor DPI aware v2")
         reference=capture_stable(hwnd)
         w,h=reference.size
         if max(ImageStat.Stat(reference.crop((round(w*.3),round(h*.4),round(w*.7),round(h*.65)))).stddev)<6:
@@ -159,6 +168,15 @@ def test(exe,engine,out,root,*,cycles=5):
         if not user.PostMessageW(hwnd,0x0010,0,0) or process.wait(timeout=75)!=0:
             raise RuntimeError("Could not close candidate")
         metrics=json.loads((root/"webview-fixture-metrics.json").read_text())
+        display=json.loads((root/"webview-fixture-display.json").read_text())
+        g=display["geometry"]
+        if (display["splashPaints"]<1 or display["splashDismissals"]!=1 or display["dpi"]!=native_dpi or
+            display["zoom"]!=1 or abs(g["dpr"]-native_dpi/96)>0.02 or
+            abs(g["width"]*g["dpr"]-display["width"])>6 or abs(g["height"]*g["dpr"]-display["height"])>6):
+            raise RuntimeError("Native splash or device-pixel geometry mismatch")
+        display.update({"per_monitor_v2":per_monitor_v2,"native_dpi":native_dpi,"scope":"actual hosted monitor DPI; no synthetic or physical multi-monitor claim"})
+        (out/"webview2-display.json").write_text(json.dumps(display,indent=2),encoding="utf-8")
+        print("WEBVIEW2_NATIVE_DISPLAY_PASS",json.dumps(display),flush=True)
         unchanged=before==permanent(root)
         report={"source":subprocess.check_output(["git","rev-parse","HEAD"],text=True).strip(),
                 "host_sha256":sha(exe),"engine_sha256":sha(engine),"baseline_sha256":sha(baseline),"cycles":rows,
@@ -172,7 +190,7 @@ def test(exe,engine,out,root,*,cycles=5):
         if any(row["first_complete_ms"] is None or row["erased_frames"] or row["paint_gap_ms"]>500 for row in rows):
             raise RuntimeError("WebView2 restore quality gate failed")
         if cycles>=50 and (len(latency)!=cycles or latency_stats["max_ms"]>500):
-            raise RuntimeError("50-cycle total restore latency target failed")
+            raise RuntimeError(f"{cycles}-cycle total restore latency target failed")
         print("WEBVIEW2_LATENCY",json.dumps(latency_stats),flush=True)
         print("WEBVIEW2_MEMORY",json.dumps({"before":memory_before,"after":memory_after}),flush=True)
         print("WEBVIEW2_RESTORE_GATE_PASS",json.dumps(metrics),flush=True)
@@ -370,6 +388,32 @@ def test_production_entry(exe,engine,out,root):
         if load_settings(profile).automatic or any(after.get(k)!=v for k,v in originals_before.items()):
             raise RuntimeError("Recovery activated automation or lost originals")
         with exclusive(profile/"app.lock"):pass
+        # Exercise real packaged catalog using a separate disposable profile.
+        from shiftme.personal_worlds import receipt
+        from shiftme.library import originals
+        from hashlib import sha256
+        rows=receipt(Path.cwd()/"build"/"personal-worlds")
+        world=rows[0]
+        worlds_local=root/"worlds-LocalAppData"
+        worlds_profile=worlds_local/"ShiftMe"
+        worlds_profile.mkdir(parents=True)
+        initial=Settings()
+        save_settings(worlds_profile,initial)
+        commands=[{"id":1,"op":"state"},{"id":2,"op":"included_review","file":world["file"]},
+                  {"id":3,"op":"collection_commit","indices":[0]},{"id":4,"op":"state"}]
+        result=subprocess.run([str(engine),"--production"],env=dict(env,LOCALAPPDATA=str(worlds_local)),
+            input=b"".join(json.dumps(x).encode()+b"\n" for x in commands),capture_output=True,timeout=180)
+        messages=[json.loads(line) for line in result.stdout.splitlines()]
+        if result.returncode or len(messages)!=5 or messages[0].get("admission")!="owner" or not all(x.get("ok") for x in messages[1:]):
+            raise RuntimeError("Packaged included world review failed")
+        catalog=messages[1]["data"]["included"]
+        if catalog["worlds"]!=[{"file":r["file"],"name":r["name"]} for r in rows] or catalog["status"]!="personal_preview_not_official":
+            raise RuntimeError("Packaged included catalog mismatch")
+        added=messages[3]["data"]["collections"][0]
+        name,images=originals(worlds_profile,added["id"])
+        if not added["added"] or name!=world["name"] or {p:sha256(v).hexdigest() for p,v in images.items()}!=world["phases"] or load_settings(worlds_profile)!=initial:
+            raise RuntimeError("Packaged world originals or inactive profile not preserved")
+        print("NATIVE_INCLUDED_WORLD_IMPORT_PASS",len(rows),flush=True)
         if bundle!=verify(exe.parent):raise RuntimeError("Production launch changed bundle contents")
         report={"source":subprocess.check_output(["git","rev-parse","HEAD"],text=True).strip(),
                 "host_sha256":sha(exe),"engine_sha256":sha(adjacent/"ShiftMeEngine.exe"),
@@ -378,6 +422,7 @@ def test_production_entry(exe,engine,out,root):
                 "foreground_restored_same_hwnd":True,"lease_released":True,
                 "paused_profile_unchanged":True,"invalid_profile_preserved":True,
                 "recovery_cancelled_intact":True,"explicit_packaged_recovery_paused":True,
+                "included_worlds":len(rows),"included_originals_verified":True,
                 "scope":"production entrypoint in isolated hosted LocalAppData; not installed Setup or physical login"}
         (out/"webview2-production-entry.json").write_text(json.dumps(report,indent=2),encoding="utf-8")
         print("WEBVIEW2_PRODUCTION_ENTRY_PASS",json.dumps(report),flush=True)
@@ -404,7 +449,7 @@ def main():
     with tempfile.TemporaryDirectory(prefix="shiftme-webview-fixture-") as tmp:
         operation=test_production_entry if args.production_entry else (test_scheduler if args.scheduler else (test_mutations if args.mutations else test))
         if args.stress:
-            test(args.exe.resolve(),args.engine.resolve(),args.out.resolve(),Path(tmp),cycles=50)
+            test(args.exe.resolve(),args.engine.resolve(),args.out.resolve(),Path(tmp),cycles=100)
         else:
             operation(args.exe.resolve(),args.engine.resolve(),args.out.resolve(),Path(tmp))
 

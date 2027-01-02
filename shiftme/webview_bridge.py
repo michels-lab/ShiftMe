@@ -31,7 +31,7 @@ MAX_REQUEST=4096
 MAX_RESPONSE=4*1024*1024
 
 class Bridge:
-    def __init__(self,root,*,session_factory=None,startup=None):
+    def __init__(self,root,*,session_factory=None,startup=None,updates=None):
         self.root=Path(root)
         self.settings=None
         self.themes={}
@@ -40,6 +40,7 @@ class Bridge:
         self.startup=startup
         self.editor=None
         self.portability=None
+        self.updates=updates
 
     def dispatch(self,request):
         if type(request) is not dict or type(request.get("id")) is not int or not 0<=request["id"]<2**31:
@@ -60,14 +61,16 @@ class Bridge:
             now=datetime.now()
             phase=self.settings.schedule.phase(now)
             next_phase,start,minutes=self.settings.schedule.next_transition(now)
-            return {"version":__version__,"settings":self.settings.encode(),
+            from .native_portability import included_catalog
+            return {"included":included_catalog(),"version":__version__,"settings":self.settings.encode(),
                     "phase":phase,"next_phase":next_phase,"next_time":start,
                     "next_minutes":minutes,"phases":list(PHASES),"labels":PHASE_LABELS,
                     "themes":list(self.themes.values()),"damaged_count":len(gallery.damaged),
                     "editable":self.session is not None and not self.settings.automatic,
                     "runtime":isinstance(self.session,RuntimeProfileSession),
                     "startup":self.startup_state(),
-                    "library_editor":isinstance(self.session,RuntimeProfileSession)}
+                    "library_editor":isinstance(self.session,RuntimeProfileSession),
+                    "updates":self.updates.initialize() if self.updates is not None else None}
         if op=="preview":
             if set(request)!={"id","op","theme","phase","mode","width","height"} or self.settings is None:
                 raise ValueError("Verify profile before preview")
@@ -115,25 +118,41 @@ class Bridge:
             self.themes={"horizon":{"id":"horizon","name":"Horizonte","phase_count":6}}
             self.themes.update({x.id:{"id":x.id,"name":x.name,"phase_count":x.phase_count} for x in gallery.themes})
             return {**result,"themes":list(self.themes.values()),"damaged_count":len(gallery.damaged)}
-        if op in ("collection_review","collection_commit","collection_cancel","collection_export","backup_export","backup_verify"):
+        if op in ("collection_review","collection_commit","collection_cancel","collection_export","backup_export","backup_verify","backup_review","backup_restore","included_review"):
             if not isinstance(self.session,RuntimeProfileSession):
                 raise ValueError("Native portability unavailable")
             from .native_portability import NativePortability
             if self.portability is None:self.portability=NativePortability(self.session)
             fields={"collection_review":{"path"},"collection_commit":{"indices"},
                     "collection_cancel":set(),"collection_export":{"theme","path"},
-                    "backup_export":{"path"},"backup_verify":{"path"}}[op]
+                    "backup_export":{"path"},"backup_verify":{"path"},
+                    "backup_review":{"path"},"backup_restore":set(),"included_review":{"file"}}[op]
             if set(request)!={"id","op"}|fields:raise ValueError("Invalid portability operation")
             if op=="collection_review":return self.portability.inspect(request["path"])
+            if op=="included_review":return self.portability.included(request["file"])
             if op=="collection_cancel":return self.portability.cancel()
             if op=="collection_export":return self.portability.export(request["theme"],request["path"])
             if op=="backup_export":return self.portability.backup_export(request["path"])
             if op=="backup_verify":return self.portability.backup_verify(request["path"])
-            result=self.portability.commit(request["indices"])
+            if op=="backup_review":return self.portability.backup_review(request["path"])
+            if op=="backup_restore":
+                result=self.portability.backup_restore()
+                self.settings=self.session.settings
+            else:
+                result=self.portability.commit(request["indices"])
             gallery=gallery_snapshot(self.root)
             self.themes={"horizon":{"id":"horizon","name":"Horizonte","phase_count":6}}
             self.themes.update({x.id:{"id":x.id,"name":x.name,"phase_count":x.phase_count} for x in gallery.themes})
             return {**result,"themes":list(self.themes.values()),"damaged_count":len(gallery.damaged)}
+        if op in ("update_start","update_status","update_consent"):
+            if self.updates is None or not isinstance(self.session,RuntimeProfileSession):
+                raise ValueError("Update discovery unavailable")
+            if op=="update_consent":
+                if set(request)!={"id","op","enabled"} or type(request["enabled"]) is not bool:
+                    raise ValueError("Explicit consent required")
+                return self.updates.consent(request["enabled"])
+            if set(request)!={"id","op"}:raise ValueError("Unexpected update arguments")
+            return self.updates.start() if op=="update_start" else self.updates.status()
         if op=="startup_set":
             if (set(request)!={"id","op","enabled"} or type(request["enabled"]) is not bool or
                     self.startup is None or not isinstance(self.session,RuntimeProfileSession)):
@@ -183,8 +202,8 @@ def _reply(bridge,line,sink):
     if len(data)>MAX_RESPONSE:raise ValueError("Response framing limit")
     sink.write(data);sink.flush()
 
-def serve(root,source,sink,*,session_factory=None,runtime=False,interval=.2,startup=None):
-    bridge=Bridge(root,session_factory=session_factory,startup=startup)
+def serve(root,source,sink,*,session_factory=None,runtime=False,interval=.2,startup=None,updates=None):
+    bridge=Bridge(root,session_factory=session_factory,startup=startup,updates=updates)
     if not runtime:
         while True:
             line=source.readline(MAX_REQUEST+1)
@@ -295,7 +314,8 @@ def serve_production(source,sink,*,background=False):
             if not admit_profile(root,source,sink):
                 return 0
             production_hello(sink,"owner",activation=event_name(root))
-            serve(root,source,sink,session_factory=native_session,runtime=True,startup=native_startup())
+            from .native_update_discovery import NativeUpdateDiscovery
+            serve(root,source,sink,session_factory=native_session,runtime=True,startup=native_startup(),updates=NativeUpdateDiscovery(root))
             return 0
     except (OSError,ValueError,RuntimeError,TypeError,KeyError):
         # The pre-admission error is intentionally generic and path-free.

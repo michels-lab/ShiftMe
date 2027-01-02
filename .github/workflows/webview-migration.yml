@@ -1,7 +1,7 @@
 name: Windows WebView2 migration validation
 on:
   push:
-    branches: ['granada/webview2-ui-migration', 'granada/webview2-native-tray', 'granada/webview2-production-entry', 'granada/webview2-package-lifecycle', 'granada/webview2-restore-stress', 'granada/webview2-native-recovery', 'granada/webview2-internal-setup', 'granada/webview2-library-editor', 'granada/webview2-portability', 'granada/webview2-historical-upgrade']
+    branches: ['granada/webview2-ui-migration', 'granada/webview2-native-tray', 'granada/webview2-production-entry', 'granada/webview2-package-lifecycle', 'granada/webview2-restore-stress', 'granada/webview2-native-recovery', 'granada/webview2-internal-setup', 'granada/webview2-library-editor', 'granada/webview2-portability', 'granada/webview2-historical-upgrade', 'granada/webview2-full-restore', 'granada/webview2-included-worlds', 'granada/webview2-update-discovery', 'granada/webview2-release-convergence']
   pull_request:
     branches: [main, 'granada/webview2-ui-migration', 'granada/webview2-production-entry', 'granada/webview2-package-lifecycle']
     paths:
@@ -28,11 +28,14 @@ jobs:
       - run: python -m unittest discover -s tests -p test_native_recovery.py -v
       - run: python -m unittest discover -s tests -p test_native_draft.py -v
       - run: python -m unittest discover -s tests -p test_native_portability.py -v
+      - run: python -m unittest discover -s tests -p test_personal_worlds.py -v
+      - run: python -m unittest discover -s tests -p test_native_update_discovery.py -v
       - run: python -m unittest discover -s tests -p test_native_legacy_manifest.py -v
+      - run: python -m unittest discover -s tests -p test_published_baseline.py -v
       - run: python -m unittest discover -s tests -p test_startup_recovery.py -v
   windows:
     runs-on: windows-latest
-    timeout-minutes: 65
+    timeout-minutes: 80
     steps:
       - uses: actions/checkout@v4
       - uses: actions/setup-python@v5
@@ -50,7 +53,10 @@ jobs:
       - run: python -m unittest discover -s tests -p test_native_recovery.py -v
       - run: python -m unittest discover -s tests -p test_native_draft.py -v
       - run: python -m unittest discover -s tests -p test_native_portability.py -v
+      - run: python -m unittest discover -s tests -p test_personal_worlds.py -v
+      - run: python -m unittest discover -s tests -p test_native_update_discovery.py -v
       - run: python -m unittest discover -s tests -p test_native_legacy_manifest.py -v
+      - run: python -m unittest discover -s tests -p test_published_baseline.py -v
       - run: python -c "from shiftme.startup_art import startup_images; startup_images(160)"
       - name: Build standalone engine without Tk
         run: |
@@ -67,6 +73,15 @@ jobs:
       - run: python -m tools.windows_webview_restore --exe native-bundle/ShiftMe.exe --engine native-bundle/engine/ShiftMeEngine.exe --out webview-evidence --production-entry
       - run: python -m tools.windows_webview_restore --exe native-bundle/ShiftMe.exe --engine native-bundle/engine/ShiftMeEngine.exe --out webview-evidence/stress --stress
       - run: python -m tools.stage_webview_bundle --verify --out native-bundle
+      - name: Collect exact native distribution evidence
+        run: python -m tools.native_distribution_evidence --bundle native-bundle --out native-distribution-evidence
+      - uses: actions/upload-artifact@v4
+        if: always()
+        with:
+          name: native-distribution-evidence
+          path: native-distribution-evidence/
+          if-no-files-found: warn
+          retention-days: 14
       - uses: actions/checkout@v4
         with:
           ref: 33a2ee9a042b1e13b772e30258ec7aac182448da
@@ -86,17 +101,62 @@ jobs:
           $iscc = Join-Path ${env:ProgramFiles(x86)} 'Inno Setup 6\ISCC.exe'
           python -m tools.build_windows_setup --iscc $iscc --source 33a2ee9a042b1e13b772e30258ec7aac182448da
           if ($LASTEXITCODE -ne 0) { exit $LASTEXITCODE }
+      - name: Capture actual public stable v0.2.5 installed inventory
+        shell: pwsh
+        env:
+          GH_TOKEN: ${{ github.token }}
+        run: |
+          New-Item -ItemType Directory -Path published-baseline -ErrorAction Stop | Out-Null
+          gh api repos/michels-lab/ShiftMe/releases/tags/v0.2.5 | Set-Content published-baseline/release.json -Encoding utf8
+          if ($LASTEXITCODE -ne 0) { exit $LASTEXITCODE }
+          python -m tools.published_baseline --metadata published-baseline/release.json
+          if ($LASTEXITCODE -ne 0) { exit $LASTEXITCODE }
+          gh release download v0.2.5 --repo michels-lab/ShiftMe --pattern 'ShiftMe-Setup-v0.2.5.exe' --dir published-baseline
+          if ($LASTEXITCODE -ne 0) { exit $LASTEXITCODE }
+          python -m tools.published_baseline --capture published-baseline --rebuild-receipt stable-baseline/dist/setup/setup-build.json --out published-inventory
+          if ($LASTEXITCODE -ne 0) { exit $LASTEXITCODE }
       - name: Build internal native Setup with approved license
         shell: pwsh
         run: |
           python -m tools.build_product_icon
           if ($LASTEXITCODE -ne 0) { exit $LASTEXITCODE }
           $iscc = Join-Path ${env:ProgramFiles(x86)} 'Inno Setup 6\ISCC.exe'
-          python -m tools.build_native_internal_setup --bundle native-bundle --iscc $iscc --source (git rev-parse HEAD) --legacy-receipt stable-baseline/dist/setup/setup-build.json
+          python -m tools.build_native_internal_setup --bundle native-bundle --iscc $iscc --source (git rev-parse HEAD) --legacy-receipt stable-baseline/dist/setup/setup-build.json --published-receipt published-inventory/published-installed.json --published-directory published-baseline
           if ($LASTEXITCODE -ne 0) { exit $LASTEXITCODE }
       - run: python -m tools.windows_native_installed_smoke --setup dist/setup/ShiftMe-Setup.exe --manifest dist/setup/native-setup-build.json --out native-installed-evidence
       - name: Verify real v0.2.5 to native in-place upgrade
         run: python -m tools.windows_native_upgrade --baseline stable-baseline --candidate dist/setup --out native-upgrade-evidence
+      - name: Verify actual public stable v0.2.5 upgrade
+        run: python -m tools.windows_native_upgrade --baseline stable-baseline --candidate dist/setup --published published-baseline --published-receipt published-inventory/published-installed.json --out native-published-upgrade-evidence
+      - name: Retain the exact tested internal candidate
+        if: success()
+        shell: pwsh
+        run: |
+          $candidate = 'dist/setup/ShiftMe-Setup.exe'
+          $receipt = Get-Content 'dist/setup/native-setup-build.json' -Raw | ConvertFrom-Json
+          $digest = (Get-FileHash $candidate -Algorithm SHA256).Hash.ToLowerInvariant()
+          if ($receipt.scope -ne 'HOSTED_INTERNAL_ONLY_NOT_FOR_PUBLICATION' -or $digest -ne $receipt.setup_sha256 -or $receipt.source_commit -ne (git rev-parse HEAD)) { throw 'Candidate receipt mismatch' }
+          New-Item -ItemType Directory -Path verified-native-candidate -ErrorAction Stop | Out-Null
+          Copy-Item $candidate "verified-native-candidate/ShiftMe-Setup-v$($receipt.version)-internal.exe"
+          Copy-Item dist/setup/native-setup-build.json verified-native-candidate/
+          "$digest  ShiftMe-Setup-v$($receipt.version)-internal.exe" | Set-Content verified-native-candidate/SHA256SUMS.txt -Encoding ascii
+      - uses: actions/upload-artifact@v4
+        if: success()
+        with:
+          name: verified-native-internal-candidate
+          path: verified-native-candidate/
+          if-no-files-found: error
+          retention-days: 14
+      - uses: actions/upload-artifact@v4
+        if: always()
+        with:
+          name: native-published-upgrade-evidence
+          path: |
+            published-baseline/release.json
+            published-inventory/
+            native-published-upgrade-evidence/
+          if-no-files-found: warn
+          retention-days: 14
       - uses: actions/upload-artifact@v4
         if: always()
         with:

@@ -3,7 +3,7 @@ const $=id=>document.getElementById(id);
 const host=window.chrome.webview;
 let sequence=0,pending=null,state=null,phase=null,following=true,desired=0,running=false,rendered=null,actionBusy=false,runtimeState=null,polling=false;
 let rpcTail=Promise.resolve();
-let draft=null,draftBusy=false,portableReview=null,portableBusy=false;
+let draft=null,draftBusy=false,portableReview=null,portableBusy=false,portableKind=null;
 function request(op,args={}){
  const result=rpcTail.then(()=>new Promise((resolve,reject)=>{
   const id=++sequence;
@@ -206,14 +206,28 @@ function portableButtons(){
  if(!state)return;
  $("portable-actions").hidden=!state.library_editor;
  const allow=state.library_editor&&state.editable&&!running&&!actionBusy&&!draftBusy&&!draft&&!portableBusy;
- for(const id of ["collection-import","collection-export","backup-export","backup-verify"])$(id).disabled=!allow||!!portableReview;
+ for(const id of ["collection-import","collection-export","backup-export","backup-verify","backup-restore"])$(id).disabled=!allow||!!portableReview;
  $("collection-export").disabled||=$("theme").value==="horizon"||!$("theme").value;
- $("portable-confirm").disabled=!allow||!portableReview||!$("portable-rows").querySelector("input:checked");
+ $("portable-confirm").disabled=!allow||!portableReview||(portableKind==="collection"&&!$("portable-rows").querySelector("input:checked"));
  $("portable-cancel").disabled=portableBusy;
  for(const c of $("portable-rows").querySelectorAll("input"))c.disabled=!allow;
+ for(const b of $("included-list").querySelectorAll("button"))b.disabled=!allow||!!portableReview;
+}
+function renderIncluded(){
+ const worlds=state.included?.worlds||[];
+ $("included-worlds").hidden=!worlds.length;
+ $("included-list").replaceChildren();
+ const query=$("included-search").value.trim().toLocaleLowerCase();
+ for(const world of worlds){
+  if(!world.name.toLocaleLowerCase().includes(query))continue;
+  const b=button(world.name+" · Revisar",()=>void portableAction("included_review",{file:world.file}));
+  $("included-list").append(b);
+ }
+ portableButtons();
 }
 function showPortableReview(result){
- portableReview=result.collections;
+ portableReview=result.collections;portableKind="collection";
+ $("portable-confirm").textContent="Importar seleccionadas";
  $("portable-review").hidden=false;
  $("portable-rows").replaceChildren();
  for(const row of portableReview){
@@ -226,7 +240,20 @@ function showPortableReview(result){
   const block=document.createElement("div");block.append(label,detail);$("portable-rows").append(block);
  }
 }
-function clearPortableReview(){portableReview=null;$("portable-review").hidden=true;$("portable-rows").replaceChildren();}
+function clearPortableReview(){portableReview=null;portableKind=null;$("portable-review").hidden=true;$("portable-rows").replaceChildren();}
+function showBackupReview(result){
+ portableReview=result;portableKind="backup";
+ $("portable-review").hidden=false;
+ $("portable-confirm").textContent="Confirmar restauración pausada";
+ $("portable-rows").replaceChildren();
+ const notice=document.createElement("p");
+ notice.textContent="Se agregarán las colecciones sin borrar las existentes. Las preferencias y el horario se restaurarán; el cambio automático seguirá pausado. Se verificará un respaldo previo.";
+ $("portable-rows").append(notice);
+ const detail=document.createElement("p");
+ detail.textContent=result.name+" · "+result.collections.length+" colecciones · "+result.settings.times.join(" · ")+" · SHA-256 "+result.sha256;
+ $("portable-rows").append(detail);
+ for(const name of result.collections){const p=document.createElement("small");p.textContent=name;$("portable-rows").append(p);}
+}
 async function portableAction(op,args={}){
  if(portableBusy||draftBusy||draft||actionBusy||(!state?.editable&&op!=="collection_cancel"))return;
  portableBusy=true;buttons();
@@ -235,15 +262,43 @@ async function portableAction(op,args={}){
   const result=await request(op,args);
   if(op==="collection_cancel"){clearPortableReview();$("portable-status").textContent="Revisión cancelada.";}
   else if(result.cancelled){$("portable-status").textContent="Selección cancelada.";}
-  else if(op==="collection_review"){showPortableReview(result);$("portable-status").textContent="Selecciona las colecciones que deseas agregar. No se cambiará el fondo activo.";}
+  else if(op==="collection_review"||op==="included_review"){showPortableReview(result);$("portable-status").textContent="Selecciona las colecciones que deseas agregar. No se cambiará el fondo activo.";}
   else if(op==="collection_commit"){
    const selected=$("theme").value;state.themes=result.themes;state.damaged_count=result.damaged_count;
    clearPortableReview();populateGallery(selected);
    $("portable-status").textContent=result.collections.length+" colecciones verificadas; "+result.collections.filter(c=>c.added).length+" nuevas."+(result.backup.state==="pending"?" Respaldo pendiente.":"");
+  }else if(op==="backup_review"){
+   showBackupReview(result);$("portable-status").textContent="Revisa el respaldo antes de confirmar. No se ha cambiado tu perfil.";
+  }else if(op==="backup_restore"){
+   clearPortableReview();state.themes=result.themes;state.damaged_count=result.damaged_count;
+   state.settings=result.settings;populateGallery(result.settings.theme);
+   $("mode").value=result.settings.display_mode;
+   state.phases.forEach((p,i)=>$("time-"+p).value=result.settings.times[i]);
+   updateTimeline();showRuntime(await request("status"));
+   $("portable-status").textContent="Respaldo restaurado: "+result.count+" colecciones agregadas. Horario pausado.";
+   desired++; 
   }else if(result.exported){$("portable-status").textContent="Archivo verificado y guardado: "+result.name;}
   else if(result.verified){$("portable-status").textContent="Respaldo válido: "+result.collections.length+" colecciones · SHA-256 "+result.sha256;}
- }catch(error){if(op==="collection_commit")clearPortableReview();$("portable-status").textContent=error.message;}
- finally{portableBusy=false;buttons();}
+ }catch(error){if(op==="collection_commit"||op==="backup_restore")clearPortableReview();$("portable-status").textContent=error.message;}
+ finally{portableBusy=false;buttons();if(op==="backup_restore")void pump();}
+}
+let updateState=null,updateBusy=false;
+function showUpdates(value){
+ updateState=value;
+ $("updates-panel").hidden=!value;
+ if(!value)return;
+ $("updates-auto").checked=value.automatic_checks;
+ $("updates-auto").disabled=updateBusy;
+ $("updates-check").disabled=updateBusy||value.busy;
+ const labels={idle:"Sin comprobación todavía.",checking:"Buscando versiones estables…",current:"Tienes la última versión estable.",ahead:"Esta versión es posterior a la estable publicada.",available:"Nueva versión estable disponible.",timeout:"La consulta agotó su plazo.",rate_limited:"GitHub limitó temporalmente las consultas.",unavailable:"No se pudo consultar la publicación.",error:"No se pudo verificar la información."};
+ $("updates-status").textContent=(labels[value.release.state]||"Estado no disponible.")+(value.release.latest?" v"+value.release.latest:"");
+}
+async function updateAction(op,args={}){
+ if(!updateState||updateBusy||portableBusy||draftBusy||actionBusy)return;
+ updateBusy=true;showUpdates(updateState);
+ try{showUpdates(await request(op,args));}
+ catch(error){$("updates-status").textContent=error.message;}
+ finally{updateBusy=false; $("updates-auto").disabled=false; $("updates-check").disabled=!!updateState?.busy;}
 }
 function filterLibrary(){
  const q=$("library-search").value.trim().toLocaleLowerCase();
@@ -296,11 +351,22 @@ async function initialize(){
   $("automation-toggle").addEventListener("click",()=>void toggleAutomation());
   showStartup(state.startup);
   $("startup-toggle").addEventListener("click",()=>void toggleStartup());
+  showUpdates(state.updates);
+  $("updates-check").addEventListener("click",()=>void updateAction("update_start"));
+  $("updates-auto").addEventListener("change",()=>void updateAction("update_consent",{enabled:$("updates-auto").checked}));
+  $("updates-releases").addEventListener("click",async()=>{try{await request("open_releases");}catch(error){$("updates-status").textContent=error.message;}});
+  if(state.updates)setInterval(()=>{if(updateState?.busy&&!running&&!polling)void updateAction("update_status");},1000);
+  $("included-search").addEventListener("input",renderIncluded);
+  renderIncluded();
   $("collection-import").addEventListener("click",()=>void portableAction("collection_review"));
   $("collection-export").addEventListener("click",()=>void portableAction("collection_export",{theme:$("theme").value}));
   $("backup-export").addEventListener("click",()=>void portableAction("backup_export"));
   $("backup-verify").addEventListener("click",()=>void portableAction("backup_verify"));
-  $("portable-confirm").addEventListener("click",()=>void portableAction("collection_commit",{indices:[...$("portable-rows").querySelectorAll("input:checked")].map(c=>Number(c.value))}));
+  $("backup-restore").addEventListener("click",()=>void portableAction("backup_review"));
+  $("portable-confirm").addEventListener("click",()=>{
+   if(portableKind==="backup")void portableAction("backup_restore");
+   else if(portableKind==="collection")void portableAction("collection_commit",{indices:[...$("portable-rows").querySelectorAll("input:checked")].map(c=>Number(c.value))});
+  });
   $("portable-cancel").addEventListener("click",()=>void portableAction("collection_cancel"));
   $("draft-new").addEventListener("click",()=>void draftAction("draft_begin",{source:null}));
   $("draft-duplicate").addEventListener("click",()=>void draftAction("draft_begin",{source:$("theme").value}));
@@ -328,7 +394,7 @@ async function initialize(){
   }
   host.postMessage({id:++sequence,op:"ready"});
   if(state.runtime){void pollRuntime();setInterval(pollRuntime,750);}
- }catch(error){$("startup-status").textContent=error.message;}
+ }catch(error){$("startup-status").textContent=error.message;host.postMessage({id:++sequence,op:"startup_error"});}
 }
 void initialize();
 
