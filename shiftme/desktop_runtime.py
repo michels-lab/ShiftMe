@@ -94,9 +94,14 @@ class DesktopRuntime:
         except (OSError,ValueError,RuntimeError,KeyError,TypeError):
             current=None
         if current!=self.persisted:
-            self.settings=replace(self.settings,automatic=False)
-            self.invalidate()
-            return TickResult("profile-conflict")
+            if self.settings.automatic or (self.context is not None and self.context[0]==self.epoch):
+                self.settings=replace(self.settings,automatic=False)
+                self.invalidate()
+            # A changed profile must not leave a completed worker occupying
+            # the single-flight lane indefinitely. Preserve any real native
+            # completion even while further automatic plans remain blocked.
+            outcome=self.poll()
+            return outcome if outcome is not None else TickResult("profile-conflict")
         if self.busy:
             epoch,plan=self.context
             if epoch==self.epoch and (not self.settings.automatic or

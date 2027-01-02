@@ -113,3 +113,28 @@ class DesktopRuntimeTests(unittest.TestCase):
         runtime.begin_close()
         self.assertEqual(runtime.tick().state,"closing")
         self.assertEqual(self.applied,[])
+
+
+    def test_external_profile_change_drains_cancelled_worker(self):
+        entered,release=Event(),Event()
+        def apply(root,display,monitor,request,gate,*,wall):
+            entered.set()
+            if not release.wait(3):raise RuntimeError("Fixture timeout")
+            gate.begin()
+            self.applied.append(request.phase)
+        runtime=self.runtime(apply)
+        try:
+            runtime.tick()
+            self.assertTrue(entered.wait(2))
+            external=replace(self.settings,display_mode="fit")
+            save_settings(self.root,external)
+            self.assertEqual(runtime.tick().state,"profile-conflict")
+        finally:
+            release.set()
+            deadline=time.monotonic()+3
+            while runtime.busy and time.monotonic()<deadline:
+                runtime.tick();time.sleep(.005)
+        self.assertFalse(runtime.busy)
+        self.assertEqual(load_settings(self.root),external)
+        self.assertEqual(self.applied,[])
+        self.assertEqual(runtime.tick().state,"profile-conflict")
