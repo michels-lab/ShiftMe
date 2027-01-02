@@ -245,6 +245,24 @@ async function portableAction(op,args={}){
  }catch(error){if(op==="collection_commit")clearPortableReview();$("portable-status").textContent=error.message;}
  finally{portableBusy=false;buttons();}
 }
+let updateState=null,updateBusy=false;
+function showUpdates(value){
+ updateState=value;
+ $("updates-panel").hidden=!value;
+ if(!value)return;
+ $("updates-auto").checked=value.automatic_checks;
+ $("updates-auto").disabled=updateBusy;
+ $("updates-check").disabled=updateBusy||value.busy;
+ const labels={idle:"Sin comprobación todavía.",checking:"Buscando versiones estables…",current:"Tienes la última versión estable.",ahead:"Esta versión es posterior a la estable publicada.",available:"Nueva versión estable disponible.",timeout:"La consulta agotó su plazo.",rate_limited:"GitHub limitó temporalmente las consultas.",unavailable:"No se pudo consultar la publicación.",error:"No se pudo verificar la información."};
+ $("updates-status").textContent=(labels[value.release.state]||"Estado no disponible.")+(value.release.latest?" v"+value.release.latest:"");
+}
+async function updateAction(op,args={}){
+ if(!updateState||updateBusy||portableBusy||draftBusy||actionBusy)return;
+ updateBusy=true;showUpdates(updateState);
+ try{showUpdates(await request(op,args));}
+ catch(error){$("updates-status").textContent=error.message;}
+ finally{updateBusy=false; $("updates-auto").disabled=false; $("updates-check").disabled=!!updateState?.busy;}
+}
 function filterLibrary(){
  const q=$("library-search").value.trim().toLocaleLowerCase();
  const historical=$("historical").checked;
@@ -296,6 +314,11 @@ async function initialize(){
   $("automation-toggle").addEventListener("click",()=>void toggleAutomation());
   showStartup(state.startup);
   $("startup-toggle").addEventListener("click",()=>void toggleStartup());
+  showUpdates(state.updates);
+  $("updates-check").addEventListener("click",()=>void updateAction("update_start"));
+  $("updates-auto").addEventListener("change",()=>void updateAction("update_consent",{enabled:$("updates-auto").checked}));
+  $("updates-releases").addEventListener("click",async()=>{try{await request("open_releases");}catch(error){$("updates-status").textContent=error.message;}});
+  if(state.updates)setInterval(()=>{if(updateState?.busy&&!running&&!polling)void updateAction("update_status");},1000);
   $("collection-import").addEventListener("click",()=>void portableAction("collection_review"));
   $("collection-export").addEventListener("click",()=>void portableAction("collection_export",{theme:$("theme").value}));
   $("backup-export").addEventListener("click",()=>void portableAction("backup_export"));
