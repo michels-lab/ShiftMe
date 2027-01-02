@@ -115,7 +115,7 @@ def test(exe,out,root):
                 "bridge":metrics,"profile_unchanged":unchanged,
                 "scope":"internal WebView2 migration host; actual foreground Windows frames; not installer or physical acceptance"}
         (out/"webview2-restore.json").write_text(json.dumps(report,indent=2),encoding="utf-8")
-        if metrics!={"ready":True,"stateRequests":1,"previewRequests":1,"navigations":1}:
+        if metrics!={"ready":True,"stateRequests":1,"previewRequests":1,"navigations":1,"saveRequests":0,"auditionRequests":0}:
             raise RuntimeError("Dashboard reloaded or rendered again during restore")
         if not unchanged:raise RuntimeError("Profile bytes changed")
         if any(row["first_complete_ms"] is None or row["erased_frames"] or row["paint_gap_ms"]>500 for row in rows):

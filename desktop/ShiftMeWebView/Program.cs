@@ -12,12 +12,15 @@ internal static class Program
     private static void Main(string[] args)
     {
         // Internal fixture only, not an alternate edition or installable release.
-        if (args.Length != 3 || args[0] != "--fixture") return;
+        if (args.Length != 3 || args[0] is not ("--fixture" or "--fixture-mutations")) return;
+        bool mutations = args[0] == "--fixture-mutations";
+        if (mutations && (Environment.GetEnvironmentVariable("GITHUB_ACTIONS") != "true" ||
+            Environment.GetEnvironmentVariable("RUNNER_ENVIRONMENT") != "github-hosted")) return;
         string python = Path.GetFullPath(args[1]);
         string profile = Path.GetFullPath(args[2]);
         if (!File.Exists(python) || !Directory.Exists(profile)) return;
         ApplicationConfiguration.Initialize();
-        using var window = new Dashboard(python, profile);
+        using var window = new Dashboard(python, profile, mutations);
         Application.Run(window);
     }
 }
@@ -30,17 +33,19 @@ internal sealed class Dashboard : Form
     private readonly WebView2 web = new() { Dock = DockStyle.Fill,
         DefaultBackgroundColor = Color.FromArgb(7, 9, 20) };
     private readonly string python, profile;
+    private readonly bool mutations;
     private Process? worker;
     private CoreWebView2Environment? environment;
     private readonly TaskCompletionSource browserExited = new(TaskCreationOptions.RunContinuationsAsynchronously);
     private bool closing;
     private bool busy, stopped, ready;
-    private int stateRequests, previewRequests, navigations;
+    private int stateRequests, previewRequests, navigations, saveRequests, auditionRequests;
 
-    internal Dashboard(string python, string profile)
+    internal Dashboard(string python, string profile, bool mutations)
     {
         this.python = python;
         this.profile = profile;
+        this.mutations = mutations;
         Text = "ShiftMe — WebView2 preparación";
         StartPosition = FormStartPosition.CenterScreen;
         MinimumSize = new Size(680, 620);
@@ -93,6 +98,7 @@ internal sealed class Dashboard : Form
             start.ArgumentList.Add("shiftme.webview_bridge");
             start.ArgumentList.Add("--profile");
             start.ArgumentList.Add(profile);
+            if (mutations) start.ArgumentList.Add("--exercise-mutations");
             worker = Process.Start(start) ?? throw new InvalidOperationException("Engine unavailable");
             worker.ErrorDataReceived += (_, _) => { };
             worker.BeginErrorReadLine();
@@ -126,16 +132,22 @@ internal sealed class Dashboard : Form
             {
                 ready = true;
                 Text = "ShiftMe — WebView2 listo";
+                if (mutations) _ = ExerciseMutationUiAsync();
             }
             return;
         }
-        if (busy || worker is null || worker.HasExited || operation is not ("state" or "preview"))
+        if (busy || worker is null || worker.HasExited || (operation is not ("state" or "preview") && !(mutations && operation is ("save" or "audition"))))
         {
             Reply(JsonSerializer.Serialize(new { id, ok = false, error = "Solicitud no disponible." }));
             return;
         }
         busy = true;
-        if (operation == "state") stateRequests++; else previewRequests++;
+        switch (operation) {
+            case "state": stateRequests++; break;
+            case "preview": previewRequests++; break;
+            case "save": saveRequests++; break;
+            case "audition": auditionRequests++; break;
+        }
         try
         {
             await worker.StandardInput.WriteLineAsync(json);
@@ -152,6 +164,35 @@ internal sealed class Dashboard : Form
             Reply(JsonSerializer.Serialize(new { id, ok = false, error = "Motor no disponible. Reinicia la validación." }));
         }
         finally { busy = false; }
+    }
+
+    // Internal CI exercise: dispatch fixed DOM interactions through the
+    // actual frontend handlers. No generic script/RPC from external callers.
+    private async Task ExerciseMutationUiAsync()
+    {
+        try
+        {
+            var core = web.CoreWebView2;
+            await core.ExecuteScriptAsync("document.querySelector('[data-page=schedule]').click(); document.querySelector('#time-dawn').value='05:00'; document.querySelector('#save').click();");
+            await WaitForScriptAsync("document.querySelector('#status').dataset.result === 'saved'");
+            await core.ExecuteScriptAsync("document.querySelector('[data-page=home]').click(); document.querySelector('[data-phase=night]').click();");
+            await WaitForScriptAsync("!document.querySelector('#audition').disabled && document.querySelector('#preview').dataset.phase === 'night'");
+            await core.ExecuteScriptAsync("document.querySelector('#audition').click()");
+            await WaitForScriptAsync("document.querySelector('#status').dataset.result === 'applied'");
+            Text = "ShiftMe — WebView2 acciones verificadas";
+        }
+        catch { if (!closing) Text = "ShiftMe — WebView2 error de acciones"; }
+    }
+
+    private async Task WaitForScriptAsync(string predicate)
+    {
+        var watch = Stopwatch.StartNew();
+        while (!closing && watch.Elapsed < TimeSpan.FromSeconds(50))
+        {
+            if (await web.CoreWebView2.ExecuteScriptAsync(predicate) == "true") return;
+            await Task.Delay(80);
+        }
+        throw new TimeoutException("UI action was not confirmed");
     }
 
     private void Reply(string response)
@@ -192,7 +233,7 @@ internal sealed class Dashboard : Form
             if (environment is not null)
                 await browserExited.Task.WaitAsync(TimeSpan.FromSeconds(20));
             File.WriteAllText(Path.Combine(profile, "webview-fixture-metrics.json"),
-                JsonSerializer.Serialize(new { ready, stateRequests, previewRequests, navigations }));
+                JsonSerializer.Serialize(new { ready, stateRequests, previewRequests, navigations, saveRequests, auditionRequests }));
         }
         catch
         {

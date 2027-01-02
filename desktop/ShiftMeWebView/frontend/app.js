@@ -1,7 +1,7 @@
 "use strict";
 const $=id=>document.getElementById(id);
 const host=window.chrome.webview;
-let sequence=0,pending=null,state=null,phase=null,following=true,desired=0,running=false,rendered=null;
+let sequence=0,pending=null,state=null,phase=null,following=true,desired=0,running=false,rendered=null,actionBusy=false;
 function request(op,args={}){
  if(pending)throw Error("Solicitud en curso");
  const id=++sequence;
@@ -18,6 +18,11 @@ host.addEventListener("message",({data})=>{
 function button(text,action){
  const b=document.createElement("button");b.textContent=text;b.type="button";b.addEventListener("click",action);return b;
 }
+function buttons(){
+ const disabled=!state?.editable||running||actionBusy;
+ $("save").disabled=disabled;
+ $("audition").disabled=disabled||!rendered;
+}
 function selectPhase(value,follow=false){
  phase=value;following=follow;
  $("phase-label").textContent=state.labels[phase];
@@ -25,8 +30,8 @@ function selectPhase(value,follow=false){
  desired++;void pump();
 }
 async function pump(){
- if(running||!state)return;
- running=true;
+ if(running||actionBusy||!state)return;
+ running=true;buttons();
  try{
   while(true){
    const revision=desired, theme=$("theme").value, mode=$("mode").value, wanted=phase;
@@ -40,12 +45,46 @@ async function pump(){
     if(revision!==desired)continue;
     $("preview").src=url;await $("preview").decode();
     rendered=key;
+    $("preview").dataset.phase=wanted;
+    $("status").dataset.result="preview";
     $("status").textContent="Vista verificada: "+state.labels[wanted];
    }
    if(revision===desired)break;
   }
  }catch(error){$("status").textContent=error.message;rendered=null; $("preview").removeAttribute("src");}
- finally{running=false;}
+ finally{running=false;buttons();}
+}
+function refreshLive(){
+ const now=new Date(), minutes=now.getHours()*60+now.getMinutes();
+ const keys=Object.keys(state.labels), starts=state.settings.times.map(t=>Number(t.slice(0,2))*60+Number(t.slice(3)));
+ let active=keys.length-1;
+ for(let i=0;i<starts.length;i++)if(minutes>=starts[i])active=i;
+ let next=(active+1)%keys.length;
+ state.phase=keys[active];state.next_phase=keys[next];state.next_time=state.settings.times[next];
+ $("live").textContent="Ahora: "+state.labels[state.phase]+" · Próximo: "+state.labels[state.next_phase]+" "+state.next_time+" · "+(state.settings.automatic?"Automático configurado":"Pausado");
+}
+async function action(op){
+ if(!state?.editable||running||actionBusy)return;
+ actionBusy=true;buttons();
+ const before=desired;
+ $("status").dataset.result="pending";
+ $("status").textContent=op==="save"?"Verificando preferencias y respaldo…":"Aplicando fondo y verificando Windows…";
+ try{
+  const args={theme:$("theme").value,mode:$("mode").value};
+  if(op==="save")args.times=Object.keys(state.labels).map(p=>$("time-"+p).value);
+  else args.phase=phase;
+  const result=await request(op,args);
+  if(op==="save"){
+   state.settings=result.settings;refreshLive();
+   $("status").textContent=result.backup.state==="pending"?"Preferencias guardadas; respaldo pendiente.":"Preferencias guardadas.";
+   $("status").dataset.result="saved";
+  }else{
+   if(!result.confirmed)throw Error("Windows no confirmó el fondo.");
+   $("status").textContent="Vista aplicada: "+state.labels[result.phase];
+   $("status").dataset.result="applied";
+  }
+ }catch(error){$("status").textContent=error.message;$("status").dataset.result="error";}
+ finally{actionBusy=false;buttons();if(desired!==before)void pump();}
 }
 function page(name){
  for(const x of ["home","schedule","library"])$(x).hidden=x!==name;
@@ -66,11 +105,13 @@ async function initialize(){
   $("theme").value=saved.theme;$("mode").value=saved.display_mode;
   Object.keys(state.labels).forEach((p,i)=>{
    const b=button(state.labels[p],()=>selectPhase(p));b.dataset.phase=p;$("phases").append(b);
-   const row=document.createElement("div");row.textContent=state.labels[p]+" · "+saved.times[i];$("times").append(row);
+   const row=document.createElement("label");row.textContent=state.labels[p];const input=document.createElement("input");input.type="time";input.id="time-"+p;input.value=saved.times[i];input.disabled=!state.editable;row.append(input);$("times").append(row);
   });
   const now=button("Ahora",()=>selectPhase(state.phase,true));now.dataset.phase="now";$("phases").append(now);
   for(const b of document.querySelectorAll("nav button"))b.addEventListener("click",()=>page(b.dataset.page));
   for(const id of ["theme","mode"])$(id).addEventListener("change",()=>{desired++;void pump();});
+  $("save").addEventListener("click",()=>void action("save"));
+  $("audition").addEventListener("click",()=>void action("audition"));
   phase=state.phase;$("phase-label").textContent=state.labels[phase];now.setAttribute("aria-pressed","true");
   desired++;
   await pump();
