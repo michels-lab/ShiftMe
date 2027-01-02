@@ -657,7 +657,11 @@ internal sealed class Dashboard : Form
             await WaitForScriptAsync("document.querySelectorAll('#collections button:not([hidden])').length === 1");
             await core.ExecuteScriptAsync("document.querySelector('#library-search').value='no-result-fixture'; document.querySelector('#library-search').dispatchEvent(new Event('input'));");
             await WaitForScriptAsync("document.querySelectorAll('#collections button:not([hidden])').length === 0");
-            await core.ExecuteScriptAsync("document.querySelector('#library-search').value=''; document.querySelector('#library-search').dispatchEvent(new Event('input')); document.querySelector('[data-page=schedule]').click()");
+            await core.ExecuteScriptAsync("document.querySelector('#library-search').value=''; document.querySelector('#library-search').dispatchEvent(new Event('input')); document.querySelector('#draft-duplicate').click()");
+            await WaitForScriptAsync("!document.querySelector('#draft-editor').hidden && document.querySelectorAll('#draft-images img').length === 6 && !document.querySelector('#draft-save').disabled");
+            await core.ExecuteScriptAsync("document.querySelector('#draft-cancel').click()");
+            await WaitForScriptAsync("document.querySelector('#draft-editor').hidden && !document.querySelector('#draft-duplicate').disabled");
+            await core.ExecuteScriptAsync("document.querySelector('[data-page=schedule]').click()");
             await WaitForScriptAsync("Array.from(document.querySelectorAll('#times small')).length === 6 && Array.from(document.querySelectorAll('#times small')).every(x=>x.textContent === '4 h 00 min')");
             await core.ExecuteScriptAsync("document.querySelector('#automation-toggle').click();");
             await WaitForScriptAsync("document.querySelector('#automation-state').dataset.automatic === 'true' && document.querySelector('#automation-state').dataset.busy === 'false' && !!document.querySelector('#automation-state').dataset.phase");
