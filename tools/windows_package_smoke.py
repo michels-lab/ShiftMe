@@ -15,6 +15,7 @@ from PIL import Image, ImageChops, ImageGrab, ImageStat
 from tools.windows_profile_continuity import exercise_profile,fingerprint
 from tools.windows_packaged_startup import exercise_startup
 from tools.workspace_pixels import workspace_painted,stable_frame
+from shiftme.dpi import native_presentation_hwnd
 
 if os.name != "nt":
     raise SystemExit("Windows host required")
@@ -352,12 +353,15 @@ def observe_dashboard_reveal(process,out,viewport,artifact_digest,started,second
                          "launch_to_observation_ms":round((time.perf_counter()-started)*1000,2),
                          "preview_region_stddev":round(variance,2),
                          "memory":process_memory_snapshot(process.pid),
+                         "presentation":native_presentation_hwnd(home),
                          "scope":"first observed foreground compositor frame; synthetic hosted fixture"}
                 (out/("first-observed-home-"+viewport+".json")).write_text(
                     json.dumps(metrics,indent=2)+"\n",encoding="utf-8")
                 print("FIRST_OBSERVED_DASHBOARD",json.dumps(metrics),flush=True)
                 # The hosted fixture has a real nonuniform Horizon/custom
                 # scene; an empty central well is not a successful first frame.
+                if metrics["presentation"]["layered"] or metrics["presentation"]["cloaked"]:
+                    raise RuntimeError("Dashboard exposed in unexpected native presentation mode")
                 if variance<6:
                     raise RuntimeError("First observed dashboard preview is blank")
                 reason=workspace_painted(image,"home")
@@ -413,6 +417,7 @@ def observe_restored_home(hwnd,began,out,viewport,artifact_digest,cycle,seconds=
             return {"cycle":cycle,"status":"observed","first_capture_ms":first_ms,
                     "first_complete_ms":sampled,"incomplete_frames":attempts-1,
                     "incomplete_reasons":incomplete_reasons,"first_incomplete":first_incomplete,
+                    "presentation":native_presentation_hwnd(hwnd),
                     "path":dest.name,"sha256":sha(dest),
                     "candidate_artifact_sha256":artifact_digest}
         incomplete_reasons[reason]=incomplete_reasons.get(reason,0)+1
@@ -453,13 +458,16 @@ def exercise_window_restore(hwnd,out=None,viewport=None,artifact_digest=None):
         raise RuntimeError("Candidate window is DPI-unaware")
     samples=[]
     painted=[]
-    for cycle in range(1,4):
+    defects=[]
+    # Include a short minimize, a settled minimize and a longer suspension.
+    # A passing later frame does not excuse erased controls on the first one.
+    for cycle,dwell in enumerate((.2,1.0,3.0),1):
         user.ShowWindow(hwnd,6)  # SW_MINIMIZE
         if not user.IsIconic(hwnd):
             raise RuntimeError("Native window did not minimize")
         # Let the compositor present the minimized state before starting the
         # restore measurement. This is a test delay, never an app delay.
-        time.sleep(.1)
+        time.sleep(dwell)
         began=time.perf_counter()
         user.ShowWindow(hwnd,9)  # SW_RESTORE
         while user.IsIconic(hwnd) and time.perf_counter()-began<5:
@@ -469,9 +477,27 @@ def exercise_window_restore(hwnd,out=None,viewport=None,artifact_digest=None):
         samples.append(round((time.perf_counter()-began)*1000,2))
         if out is not None:
             row=observe_restored_home(hwnd,began,out,viewport,artifact_digest,cycle)
+            row["minimized_dwell_ms"]=round(dwell*1000)
+            if row["status"]!="observed":
+                defects.append(f"cycle {cycle}: foreground evidence unavailable")
+            else:
+                erased=sum(count for reason,count in row["incomplete_reasons"].items()
+                           if "erased native controls" in reason)
+                paint_gap=round(row["first_complete_ms"]-row["first_capture_ms"],2)
+                row["erased_control_frames"]=erased
+                row["paint_gap_ms"]=paint_gap
+                row["paint_budget_ms"]=500
+                if erased:
+                    defects.append(f"cycle {cycle}: {erased} erased-control frames")
+                if paint_gap>500:
+                    defects.append(f"cycle {cycle}: {paint_gap} ms incomplete after first foreground capture")
             painted.append(row)
             print("RESTORED_HOME",json.dumps(row),flush=True)
         time.sleep(.1)
+    if defects:
+        # Preserve all cycles in the job log and screenshots, then block
+        # release instead of accepting eventual repaint within five seconds.
+        raise RuntimeError("RESTORE_QUALITY_GATE_FAILED: "+"; ".join(defects))
     user.IsZoomed.argtypes=(wintypes.HWND,)
     user.IsZoomed.restype=wintypes.BOOL
     user.ShowWindow(hwnd,3)  # SW_MAXIMIZE

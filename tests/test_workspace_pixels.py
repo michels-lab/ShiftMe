@@ -1,7 +1,7 @@
 """Reject empty, stale and partially painted workspace capture fixtures."""
 import unittest
 from PIL import Image,ImageDraw
-from tools.workspace_pixels import stable_frame,workspace_painted
+from tools.workspace_pixels import stable_frame,workspace_painted,black_control_region
 
 
 def composed(surface):
@@ -41,6 +41,26 @@ class WorkspacePixels(unittest.TestCase):
             ImageDraw.Draw(damaged).rectangle(box,fill="#10172a")
             self.assertIn(name,workspace_painted(damaged,"about"))
 
+    def test_erased_header_rejected_even_if_preview_and_footer_are_valid(self):
+        for name,region in (
+            ("product-header",(.025,.065,.235,.14)),
+            ("header-actions",(.56,.065,.95,.13)),
+            ("primary-navigation",(.025,.15,.32,.20)),
+        ):
+            with self.subTest(name=name):
+                image=composed("home")
+                draw=ImageDraw.Draw(image)
+                # Simulate the actual black native child rectangle pattern.
+                draw.rectangle(tuple(round(a*b) for a,b in zip(region,(*image.size,*image.size))),
+                               fill=(1,2,3))
+                self.assertIn(name,black_control_region(image))
+                self.assertIn("erased native controls",workspace_painted(image,"home"))
+
+    def test_dark_wallpaper_does_not_trigger_native_header_defect(self):
+        image=composed("home")
+        ImageDraw.Draw(image).rectangle((50,310,770,500),fill=(0,0,0))
+        self.assertIsNone(black_control_region(image))
+
     def test_distinct_painted_surfaces(self):
         for surface in ("home","schedule","library"):
             with self.subTest(surface=surface):
@@ -70,6 +90,19 @@ class WorkspacePixels(unittest.TestCase):
         im=composed("home")
         ImageDraw.Draw(im).rectangle((660,302,839,509),fill="#070914")
         self.assertIn("card does not span",workspace_painted(im,"home"))
+
+    def test_small_right_phase_caption_keeps_independent_ink_gate(self):
+        image=composed("home")
+        draw=ImageDraw.Draw(image)
+        # Retain the other phase controls; replace only the independent
+        # right-side label with the sparse ink pattern seen in the actual
+        # fully painted 1016x695 Windows portable/installed screenshot.
+        draw.rectangle((714,547,815,596),fill="#10172a")
+        for y,n in ((557,6),(560,3),(561,4),(563,4)):
+            draw.rectangle((748,y,748+n-1,y),fill="#eef4ff")
+        self.assertIsNone(workspace_painted(image,"home"))
+        draw.rectangle((714,547,815,596),fill="#10172a")
+        self.assertIn("right-phase-control",workspace_painted(image,"home"))
 
     def test_wide_home_old_gallery_button_and_right_controls_fail(self):
         image=composed("home")

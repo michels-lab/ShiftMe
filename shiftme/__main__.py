@@ -38,7 +38,7 @@ from .update_install import prepare as prepare_update, handoff as handoff_update
 from .product_brand import tk_product_icon
 from .full_backup import export_library,import_library,inspect_library,_all_ids
 from .backup_verify import verify_backup,summary as backup_verification_summary
-from .backup_coordinator import BackupCoordinator
+from .backup_coordinator import BackupCoordinator,ProgressPresentation
 from .archive_preview import PreviewJob,PreviewCancelled,wait_preview
 from .archive_publish import notify
 from .collection_import import PartialCollectionImport
@@ -52,7 +52,7 @@ from .preview_lifecycle import PreviewLifecycle,PreviewKey
 from .preview_surface import PreviewSurface
 from .home_geometry import home_geometry
 from .home_surface import HomeSurface
-from .dpi import enable_dpi_awareness,invalidate_window_tree
+from .dpi import enable_dpi_awareness,cloak_dashboard,flush_compositor
 from .splash import StartupSplash
 from .recovery import export_collection
 from .collection_export import export_collection_lot
@@ -67,6 +67,7 @@ class App:
     def __init__(self,window,root,adapter=apply_wallpaper,start_timer=True,*,tray=None,startup=None,background=False,activation=None,initial_backup=None,verified_settings=None,monitor_backend=None,initial_gallery=None,startup_preparing=False):
         self.window,self.root=window,Path(root)
         self._startup_preparing=startup_preparing
+        self._startup_cloaked=False
         self._runtime_started=False
         self._startup_backup_deferred=False
         self.settings=load_settings(self.root)
@@ -102,7 +103,6 @@ class App:
         self._preview_lifecycle=PreviewLifecycle()
         self._preview_generation=0
         self._preview_visibility_after=None
-        self._repaint_after=None
         self._home_layout_after=None
         self._layout_initialized=False
         self._window_size=None
@@ -138,6 +138,7 @@ class App:
         self._archive_ready=False
         backup_root=self.root
         self._backup_lane=BackupCoordinator(lambda progress:create_generation(backup_root,progress=progress))
+        self._backup_progress=ProgressPresentation()
         self.window.protocol("WM_DELETE_WINDOW",self.quit)
         self.window.title("ShiftMe")
         initial_geometry(self.window,(1000,810),(650,650))
@@ -211,9 +212,8 @@ class App:
         self.workspace.rowconfigure(0,weight=1)
         self.hero=HomeSurface(self.workspace)
         self.hero.grid(row=0,column=0,sticky="nsew",pady=(0,8))
-        # Explicit allocation from the card's current client size. Tk's
-        # nested grid sizing could retain a prior maximized width on restore;
-        # the image and controls no longer negotiate the card's geometry.
+        # Explicit placement in an ordinary opaque frame. Geometry follows
+        # the current client size; image pixels never negotiate child sizes.
         self.follow_current=True
         self.preview_phase=tk.StringVar(value=LABELS[self.settings.schedule.phase(datetime.now())])
         self._phase_layout_trace=self.preview_phase.trace_add("write",lambda *_:self._schedule_home_layout())
@@ -275,7 +275,7 @@ class App:
         for widget in (window,self.preview):
             widget.bind("<Map>",self.preview_visibility_event,add="+")
             widget.bind("<Unmap>",self.preview_visibility_event,add="+")
-        self.show_preview()
+        self._schedule_preview_visibility()
         self.update_live()
         if initial_backup is not None:
             self.backup_status.set(initial_backup)
@@ -318,18 +318,28 @@ class App:
             self.updates.maybe_auto()
 
     def prepare_startup_surface(self):
-        """Allocate actual mapped controls with the dashboard fully transparent.
+        """Allocate ordinary mapped controls before revealing the dashboard.
 
-        A withdrawn Canvas does not allocate its native window items. Keep the
-        independent splash visible until the real geometry and preview exist.
+        Keep the independent splash visible until the real geometry and
+        preview exist. Windows uses an opaque native top-level.
         """
         if not self._startup_preparing:
             raise RuntimeError("La interfaz ya está preparada.")
         self.window.title("ShiftMe — preparación")
-        self.window.attributes("-alpha",0.0)
+        if os.name=="nt":
+            self.window.update_idletasks()
+            # Do not switch the real dashboard to a layered window. The
+            # splash is independent, and the dashboard is still composed.
+            self._startup_cloaked=cloak_dashboard(self.window,True)
+        else:
+            self.window.attributes("-alpha",0.0)
         self.window.deiconify()
+        if os.name=="nt":
+            # Tk can create its native wrapper on first Map. Rebind the
+            # cloak to the actual wrapper without using alpha transparency.
+            self._startup_cloaked=cloak_dashboard(self.window,True)
         # Windows may deliver native Map/Configure after the initial idle
-        # flush. Wait only for real, allocated geometry, still at alpha=0.
+        # flush. Wait only for real allocated geometry, while cloaked if supported.
         # The normal fast path never waits or pumps arbitrary events.
         from time import monotonic
         deadline=monotonic()+2
@@ -371,12 +381,17 @@ class App:
             lane.rendered=PreviewKey(request.theme,request.phase,request.mode,request.size,
                                      request.width,request.height,lane.revision)
         self.window.update_idletasks()
-        if self._repaint_after is not None:
-            self.window.after_cancel(self._repaint_after)
-        self._repaint_visible_window()
-        self.window.update_idletasks()
         self._startup_preparing=False
-        self.window.attributes("-alpha",1.0)
+        if os.name=="nt":
+            flush_compositor()
+            # Always release our own cloak, even if its earlier readback
+            # was unavailable. Never strand a successfully cloaked window.
+            revealed=cloak_dashboard(self.window,False)
+            if self._startup_cloaked and not revealed:
+                raise RuntimeError("No se pudo mostrar el escritorio de ShiftMe.")
+            self._startup_cloaked=False
+        else:
+            self.window.attributes("-alpha",1.0)
         self.window.title("ShiftMe")
         self.window.lift()
         self.window.update_idletasks()
@@ -400,7 +415,6 @@ class App:
         self.layout_workspace(self._wide)
         if page=="home":
             self._schedule_home_layout()
-        self._schedule_native_repaint()
         if hasattr(self,"preview"):
             self._schedule_preview_visibility()
         for key,button in self.page_buttons.items():
@@ -573,6 +587,7 @@ class App:
         if self._backup_lane.start():
             if self._warm_context is not None:
                 self._preview_job.cancel()
+            self._backup_progress.reset()
             self.backup_status.set("Datos guardados; verificando respaldo automático…")
             self._ensure_worker_poll()
 
@@ -587,7 +602,9 @@ class App:
         progress=self._backup_lane.progress()
         if progress is not None:
             label,done,total,_=progress
-            self.backup_status.set(f"Datos guardados; respaldo: {label} ({done}/{total})")
+            text=self._backup_progress.offer(f"Datos guardados; respaldo: {label} ({done}/{total})")
+            if text is not None and self.backup_status.get()!=text:
+                self.backup_status.set(text)
 
     def refresh_gallery(self,selected=None,*,snapshot=None):
         if snapshot is None:
@@ -1069,37 +1086,10 @@ class App:
         geometry=home_geometry(*metrics)
         widgets={"heading":self.hero_title,"phase_title":self.preview_heading,"preview":self.preview,
                  "footer":self.hero_footer,"save":self.save_theme_button,"apply":self.apply_preview_button}
-        changed=False
         for name,w in widgets.items():
-            changed=self.hero.allocate(w,geometry[name]) or changed
+            self.hero.allocate(w,geometry[name])
         for w,box in zip(phases,geometry["phase_boxes"]):
-            changed=self.hero.allocate(w,box) or changed
-        if changed:
-            self._schedule_native_repaint()
-
-    def _schedule_native_repaint(self):
-        if os.name!="nt" or self.closing or self._exit_pending:
-            return
-        if self._repaint_after is not None:
-            self.window.after_cancel(self._repaint_after)
-        # Coalesce a resize burst, allow grid/pack to settle, then repaint once.
-        self._repaint_after=self.window.after(60,self._repaint_visible_window)
-
-    def _repaint_visible_window(self):
-        self._repaint_after=None
-        if not self.closing and not self._exit_pending and self.window.state() not in ("iconic","withdrawn"):
-            invalidate_window_tree(self.window.winfo_id())
-            # Tk/ttk can retain its own pending display state independently of
-            # native HWND invalidation. Request an exposure on each mapped
-            # widget, through the normal Tk event queue, without remapping.
-            pending=[self.window]
-            while pending:
-                widget=pending.pop()
-                if not widget.winfo_ismapped():
-                    continue
-                widget.event_generate("<Expose>",when="tail")
-                pending.extend(child for child in widget.winfo_children()
-                               if child.winfo_toplevel()==self.window)
+            self.hero.allocate(w,box)
 
     def _schedule_preview_visibility(self):
         if self.closing or self._exit_pending or self._preview_visibility_after is not None:
@@ -1109,8 +1099,6 @@ class App:
     def preview_visibility_event(self,event):
         if event.widget in (self.window,self.preview):
             self._schedule_preview_visibility()
-            if event.widget is self.window and self.window.state() not in ("iconic","withdrawn"):
-                self._schedule_native_repaint()
 
     def _sync_preview_visibility(self):
         self._preview_visibility_after=None
@@ -1128,10 +1116,22 @@ class App:
             self._preview_job.cancel()
             self._preview_generation=self._preview_lifecycle.generation
         else:
-            self.show_preview()
+            # A restored unchanged frame is presentation, not a new render.
+            frame=self._preview_lifecycle.rendered
+            phase=next((k for k,v in LABELS.items() if v==self.preview_phase.get()),None)
+            mode=self.selected_display()
+            size=None if os.name=="nt" or mode in ALL_MODES else tuple(self.display.size())
+            key=PreviewKey(self.selected_theme(),phase,mode,size,self._preview_width,
+                           self._preview_height,self._preview_lifecycle.revision)
+            if frame==key and self.photo is not None:
+                self._plan_warmup()
+            else:
+                self.show_preview()
 
     def resize_preview(self,event):
         if self.closing or self._exit_pending:
+            return
+        if self.window.state() in ("iconic","withdrawn"):
             return
         if event.widget is self.window:
             # The three workspaces no longer have separate narrow/wide layout
@@ -1140,7 +1140,6 @@ class App:
             if self._window_size!=(event.width,event.height):
                 self._window_size=(event.width,event.height)
                 self._schedule_home_layout()
-                self._schedule_native_repaint()
             wrap=max(360,event.width-45)
             if wrap!=self._wrap_width:
                 self._wrap_width=wrap
@@ -1518,11 +1517,11 @@ class App:
             self._ensure_worker_poll()
             return
         self.closing=True
-        for pending in (self._tray_after,self._timer_after,self._activation_after,self._preview_after,self._preview_visibility_after,self._repaint_after,self._home_layout_after,self._worker_after,self._warm_after):
+        for pending in (self._tray_after,self._timer_after,self._activation_after,self._preview_after,self._preview_visibility_after,self._home_layout_after,self._worker_after,self._warm_after):
             if pending is not None:
                 try: self.window.after_cancel(pending)
                 except tk.TclError: pass
-        self._tray_after=self._timer_after=self._activation_after=self._preview_after=self._preview_visibility_after=self._repaint_after=self._home_layout_after=self._worker_after=self._warm_after=None
+        self._tray_after=self._timer_after=self._activation_after=self._preview_after=self._preview_visibility_after=self._home_layout_after=self._worker_after=self._warm_after=None
         if self.tray is not None:
             self.tray.stop()
         self.updates.close()
@@ -1883,7 +1882,9 @@ class App:
         hours,mins=divmod(remaining,60)
         countdown=(f"{hours}h " if hours else "")+f"{mins}m"
         self.update_edit_state()
-        self.live.set("Ahora: "+LABELS[current]+" · Próximo: "+LABELS[next_phase]+" "+start+" ("+countdown+") · "+("Automático" if self.settings.automatic else "Pausado"))
+        text="Ahora: "+LABELS[current]+" · Próximo: "+LABELS[next_phase]+" "+start+" ("+countdown+") · "+("Automático" if self.settings.automatic else "Pausado")
+        if self.live.get()!=text:
+            self.live.set(text)
         if self.follow_current and self.preview_phase.get()!=LABELS[current]:
             self.preview_phase.set(LABELS[current])
             self.show_preview()
@@ -2139,7 +2140,10 @@ def main(argv=None):
             if window is None:
                 window=tk.Tk()
             window.withdraw()
-            window.attributes("-alpha",1.0)
+            if os.name=="nt":
+                cloak_dashboard(window,False)
+            else:
+                window.attributes("-alpha",1.0)
             messagebox.showerror("ShiftMe — inicio","No se iniciaron cambios automáticos.\n"+str(exc),parent=window)
             window.destroy()
         except tk.TclError:

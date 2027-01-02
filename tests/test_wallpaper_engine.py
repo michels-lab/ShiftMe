@@ -159,7 +159,10 @@ class EngineUI(unittest.TestCase):
                 return render_preview(root,request,gate)
             try:
                 app=App(win,root,adapter=lambda p:self.fail("No wallpaper mutation"),start_timer=False)
+                # Independent of the wall-clock phase of the hosted runner.
+                app.select_phase("noon")
                 preview(app)
+                self.assertEqual(app._preview_lifecycle.rendered.phase,"noon")
                 ui=get_ident()
                 with patch("shiftme.__main__.render_preview",side_effect=render):
                     app.select_phase("dawn")

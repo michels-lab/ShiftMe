@@ -146,11 +146,17 @@ def stage(source,out):
 
 Nueva versión estable de Windows para uso personal. Los logos oficiales de
 Michel’s Lab y ShiftMe se muestran lado a lado durante el inicio. La interfaz
-prepara su geometría y primera vista antes de hacerse opaca. La colección
+prepara su geometría y primera vista con una ventana nativa opaca, sin
+transición de transparencia en Windows. Ambiente utiliza controles ordinarios
+sobre un contenedor opaco, no ventanas incrustadas en un Canvas. La pintura
+queda a cargo de Tk/Windows; restaurar conserva la última vista reducida.
+La colección
 seleccionada prepara las demás fases en segundo plano, una por tarea y con
 prioridad para la interacción. Vistas reducidas persistentes, lectura por
 franjas de BMP grandes y reutilización de miniaturas sin modificar los
-originales ni la calidad del wallpaper aplicado.
+originales ni la calidad del wallpaper aplicado. La verificación de biblioteca
+usa bloques de 1 MiB y los respaldos procesan un original a la vez. El respaldo
+automático de inicio normal se ejecuta después de mostrar el dashboard.
 Se conservan los espacios Ambiente, Programación y Biblioteca, las 19 colecciones
 Living Worlds (114 imágenes originales), el explorador de seis fases,
 la adaptación por pantalla, las colecciones personales y los respaldos verificados.

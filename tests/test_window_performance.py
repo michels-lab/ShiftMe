@@ -62,7 +62,51 @@ class RealWindowPerformance(unittest.TestCase):
                 del app,win
                 gc.collect()
 
-    def test_page_swap_preserves_parent_mapping_and_coalesces_native_repaint(self):
+    @unittest.skipUnless(os.name=="nt","Native Windows minimize/restore")
+    def test_native_minimize_retains_controls_geometry_and_image(self):
+        import tkinter as tk
+        from shiftme.__main__ import App
+        from ui_wait import close,until,preview
+        from shiftme.wallpaper_engine import render_preview
+        with tempfile.TemporaryDirectory() as temp:
+            win=tk.Tk(); app=None
+            renders=[]
+            def render(root,request,gate):
+                renders.append(request.phase)
+                return render_preview(root,request,gate)
+            try:
+                with patch("shiftme.__main__.render_preview",side_effect=render):
+                    app=App(win,Path(temp),adapter=lambda _:self.fail("Restore applied wallpaper"),
+                            start_timer=False)
+                    app.select_phase("noon")
+                    preview(app)
+                    before=app.photo
+                    self.assertIsNotNone(before)
+                    widgets=(app.product_header,app.about_button,app.hide_button,app.hero,
+                             app.preview,*app.phase_buttons.values(),app.follow_button,
+                             app.apply_preview_button,app.save_theme_button)
+                    ids=[w.winfo_id() for w in widgets]
+                    sizes=[(w.winfo_width(),w.winfo_height()) for w in widgets]
+                    count=len(renders)
+                    for _ in range(5):
+                        win.iconify()
+                        until(win,lambda:win.state()=="iconic" and not app._preview_lifecycle.visible)
+                        win.deiconify()
+                        until(win,lambda:app._preview_lifecycle.visible)
+                        preview(app)
+                        self.assertEqual([w.winfo_id() for w in widgets],ids)
+                        self.assertEqual([(w.winfo_width(),w.winfo_height()) for w in widgets],sizes)
+                        self.assertTrue(all(w.winfo_ismapped() for w in widgets))
+                        self.assertIs(app.photo,before)
+                    self.assertEqual(len(renders),count)
+                    self.assertFalse((Path(temp)/"settings.json").exists())
+            finally:
+                if app is not None:close(app)
+                else:win.destroy()
+                del app,win
+                gc.collect()
+
+    def test_page_swap_preserves_parent_mapping_and_native_children(self):
         import tkinter as tk
         from shiftme.__main__ import App
         from ui_wait import close,until
@@ -75,7 +119,7 @@ class RealWindowPerformance(unittest.TestCase):
                 parent_events=[]
                 app.home_page.bind("<Unmap>",lambda e:parent_events.append("unmap")
                     if e.widget is app.home_page else None,add="+")
-                with patch("shiftme.__main__.invalidate_window_tree") as native:
+                with patch.object(win,"event_generate",wraps=win.event_generate) as native:
                     app.show_page("schedule")
                     app.show_page("home")
                     app.show_page("schedule")
@@ -83,9 +127,7 @@ class RealWindowPerformance(unittest.TestCase):
                     win.update()
                     self.assertEqual(parent_events,[])
                     self.assertTrue(all(entry.winfo_ismapped() for _,entry in app.time_widgets))
-                    if os.name=="nt":
-                        self.assertGreaterEqual(native.call_count,1)
-                        self.assertIsNone(app._repaint_after)
+                    native.assert_not_called()
                     app.show_page("library")
                     until(win,lambda:app.library_page.winfo_ismapped())
                     self.assertTrue(all(b.winfo_ismapped() for b in app.library_actions.values()))
@@ -154,7 +196,7 @@ class RealWindowPerformance(unittest.TestCase):
             gc.collect()
 
 
-    def test_startup_allocates_real_controls_and_frame_before_opacity(self):
+    def test_startup_allocates_real_controls_and_frame_before_reveal(self):
         import tkinter as tk
         from shiftme.__main__ import App
         from shiftme.splash import StartupSplash
@@ -171,6 +213,14 @@ class RealWindowPerformance(unittest.TestCase):
                 self.assertFalse(app._runtime_started)
                 self.assertFalse(app._preview_lifecycle.visible)
                 if os.name=="nt":
+                    from shiftme.dpi import native_presentation
+                    state=native_presentation(win)
+                    self.assertFalse(state["layered"])
+                    self.assertAlmostEqual(float(win.attributes("-alpha")),1.0)
+                    self.assertTrue(app._startup_cloaked,"Native Windows cloak unavailable")
+                    self.assertTrue(state["cloaked"]&1)
+                    self.assertFalse(native_presentation(splash.window)["cloaked"])
+                else:
                     self.assertAlmostEqual(float(win.attributes("-alpha")),0.0)
                 self.assertGreaterEqual(app.preview.winfo_width(),12)
                 self.assertGreaterEqual(app.preview.winfo_height(),12)
@@ -179,6 +229,10 @@ class RealWindowPerformance(unittest.TestCase):
                 app.reveal_startup_surface(request,frame)
                 splash.close()
                 self.assertAlmostEqual(float(win.attributes("-alpha")),1.0)
+                if os.name=="nt":
+                    state=native_presentation(win)
+                    self.assertFalse(state["layered"])
+                    self.assertEqual(state["cloaked"],0)
                 self.assertIsNotNone(app.preview.image)
                 self.assertEqual(app._preview_lifecycle.rendered.width,request.width)
                 self.assertFalse(app._runtime_started)

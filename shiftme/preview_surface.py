@@ -9,6 +9,7 @@ class PreviewSurface(tk.Canvas):
         super().__init__(parent,width=300,height=150,background=CARD,
                          highlightthickness=0,borderwidth=0,takefocus=False)
         self.image=None
+        self._positioned=None
         self._photo_item=self.create_image(0,0,anchor="center")
         self._message_item=self.create_text(0,0,fill=MUTED,font=("Segoe UI",10),
                                            anchor="center",justify="center")
@@ -17,6 +18,9 @@ class PreviewSurface(tk.Canvas):
     def _position(self,event=None):
         width=event.width if event else self.winfo_width()
         height=event.height if event else self.winfo_height()
+        if (width,height)==self._positioned:
+            return
+        self._positioned=(width,height)
         for item in (self._photo_item,self._message_item):
             self.coords(item,width/2,height/2)
         self.itemconfigure(self._message_item,width=max(1,width-16))

@@ -10,7 +10,7 @@ from PIL import Image, ImageChops, ImageStat
 INK=((238,244,255),(154,168,198),(117,228,255))
 
 
-def ink_rows(image,region):
+def ink_rows(image,region,*,min_row_pixels=8):
     w,h=image.size
     x0,y0,x1,y1=region
     crop=image.crop((round(w*x0),round(h*y0),round(w*x1),round(h*y1))).convert("RGB")
@@ -25,7 +25,7 @@ def ink_rows(image,region):
     counts=[mask.crop((0,row,mask.width,row+1)).histogram()[255] for row in range(mask.height)]
     runs=0; active=False; empty=0; total=0
     for n in counts:
-        if n>=8:
+        if n>=min_row_pixels:
             total+=n
             if not active: runs+=1
             active=True;empty=0
@@ -97,12 +97,39 @@ def splash_painted(image):
     return None
 
 
+def black_control_region(image):
+    """Detect erased HWND-sized rectangles independently of wallpaper color.
+
+    Only fixed header/control zones are checked, never the artwork well.
+    The owner's capture contained multiple near-zero RGB blocks even while
+    footer text was valid. ShiftMe's intentional dark chrome is not black.
+    """
+    w,h=image.size
+    if min(w,h)<300:
+        return None
+    for name,region in (
+        ("product-header",(.025,.065,.235,.14)),
+        ("header-actions",(.56,.065,.95,.13)),
+        ("primary-navigation",(.025,.15,.32,.20)),
+    ):
+        tile=image.crop(tuple(round(a*b) for a,b in zip(region,(w,h,w,h)))).convert("RGB")
+        r,g,b=tile.split()
+        maximum=ImageChops.lighter(r,ImageChops.lighter(g,b))
+        near_black=maximum.point(lambda n:255 if n<=5 else 0)
+        if near_black.histogram()[255]>=tile.width*tile.height*.75:
+            return "erased native controls: "+name
+    return None
+
+
 def workspace_painted(image,surface):
     """Return reason on an implausibly empty region, otherwise None."""
     if surface=="about":
         return about_painted(image)
     if surface=="splash":
         return splash_painted(image)
+    erased=black_control_region(image)
+    if erased:
+        return surface+":"+erased
     width,height=image.size
     def at(x0,y0,x1,y1):
         return (x0/width,y0/height,x1/width,y1/height)
@@ -153,7 +180,11 @@ def workspace_painted(image,surface):
     else:
         raise ValueError("Unknown workspace")
     for name,(region,min_runs,min_ink) in zones.items():
-        runs,ink=ink_rows(image,region)
+        # Small native labels can be entirely legible with only a few
+        # near-palette pixels per scanline (ClearType/antialiasing). Keep
+        # the independent region and total-ink requirement; do not treat
+        # a missing label as a passing wide card.
+        runs,ink=ink_rows(image,region,min_row_pixels=3 if name=="right-phase-control" else 8)
         if runs<min_runs or ink<min_ink:
             return f"{surface}:{name} ({runs} ink bands, {ink} pixels)"
     return None
