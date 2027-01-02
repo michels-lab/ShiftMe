@@ -280,7 +280,7 @@ def test_scheduler(exe,engine,out,root):
 
 def test_production_entry(exe,engine,out,root):
     """Real production arguments in a disposable per-user directory, no Setup."""
-    import shutil
+    from tools.stage_webview_bundle import verify
     from shiftme.locking import exclusive,BusyError
     from tools.windows_package_smoke import find_window
     local=root/"LocalAppData"
@@ -289,8 +289,9 @@ def test_production_entry(exe,engine,out,root):
     save_settings(profile,Settings(theme=ident))
     before=permanent(profile)
     adjacent=exe.parent/"engine"
-    if adjacent.exists():raise RuntimeError("Expected a clean host publication")
-    shutil.copytree(engine.parent,adjacent)
+    if exe.name!="ShiftMe.exe" or engine!=adjacent/"ShiftMeEngine.exe":
+        raise RuntimeError("Production test must use the staged normal entrypoint")
+    bundle=verify(exe.parent)
     env=dict(os.environ,LOCALAPPDATA=str(local))
     process=subprocess.Popen([str(exe),"--background"],env=env)
     children=[]
@@ -330,8 +331,10 @@ def test_production_entry(exe,engine,out,root):
         if failed.returncode==0 or json.loads(failed.stdout)["admission"]!="error" or settings.read_bytes()!=b"invalid":
             raise RuntimeError("Invalid profile was not rejected intact")
         with exclusive(profile/"app.lock"):pass
+        if bundle!=verify(exe.parent):raise RuntimeError("Production launch changed bundle contents")
         report={"source":subprocess.check_output(["git","rev-parse","HEAD"],text=True).strip(),
                 "host_sha256":sha(exe),"engine_sha256":sha(adjacent/"ShiftMeEngine.exe"),
+                "bundle_manifest_sha256":sha(exe.parent/"webview-bundle.json"),
                 "background_hidden":True,"duplicate_background_quiet":True,
                 "foreground_restored_same_hwnd":True,"lease_released":True,
                 "paused_profile_unchanged":True,"invalid_profile_preserved":True,

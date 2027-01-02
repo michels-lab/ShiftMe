@@ -124,6 +124,26 @@ async function pollRuntime(){
  catch(error){$("automation-state").textContent=error.message;}
  finally{polling=false;}
 }
+function showStartup(value){
+ state.startup=value;
+ $("startup-option").hidden=value==="unavailable";
+ $("startup-registration").textContent=value==="conflict"?"Existe otra entrada de inicio de ShiftMe; se conservará.":value==="on"?"Inicio con Windows activado.":"Inicio con Windows desactivado.";
+ $("startup-toggle").textContent=value==="on"?"Desactivar inicio con Windows":"Iniciar con Windows";
+ $("startup-toggle").disabled=value==="conflict"||value==="unavailable";
+}
+async function toggleStartup(){
+ const button=$("startup-toggle");
+ if(!state||button.disabled)return;
+ button.disabled=true;
+ try{
+  const data=await request("startup_set",{enabled:state.startup!=="on"});
+  showStartup(data.startup);
+ }catch(error){
+  $("startup-registration").textContent=error.message;
+  // An uncertain registry operation must be refreshed on the next launch.
+  button.disabled=true;
+ }
+}
 function filterLibrary(){
  const q=$("library-search").value.trim().toLocaleLowerCase();
  const historical=$("historical").checked;
@@ -176,6 +196,8 @@ async function initialize(){
   $("save").addEventListener("click",()=>void action("save"));
   $("audition").addEventListener("click",()=>void action("audition"));
   $("automation-toggle").addEventListener("click",()=>void toggleAutomation());
+  showStartup(state.startup);
+  $("startup-toggle").addEventListener("click",()=>void toggleStartup());
   $("library-search").addEventListener("input",filterLibrary);
   $("historical").addEventListener("change",filterLibrary);
   filterLibrary();updateTimeline();

@@ -15,6 +15,25 @@ internal static class Program
         // Production resolves only its adjacent engine and canonical user profile.
         // Fixture flags retain their separate hosted admission.
         bool background = args.Length == 1 && args[0] == "--background";
+        if (args.Length == 1 && args[0] == "--remove-owned-startup")
+        {
+            try
+            {
+                string enginePath = Path.Combine(AppContext.BaseDirectory, "engine", "ShiftMeEngine.exe");
+                if (!File.Exists(enginePath)) throw new InvalidOperationException();
+                var start = new ProcessStartInfo(enginePath) { UseShellExecute = false, CreateNoWindow = true };
+                start.ArgumentList.Add("--remove-owned-startup");
+                using var process = Process.Start(start) ?? throw new InvalidOperationException();
+                if (!process.WaitForExit(15000))
+                {
+                    process.Kill(entireProcessTree: true);
+                    throw new TimeoutException();
+                }
+                Environment.ExitCode = process.ExitCode;
+            }
+            catch { Environment.ExitCode = 1; }
+            return;
+        }
         if (args.Length == 0 || background)
         {
             string? local = Environment.GetEnvironmentVariable("LOCALAPPDATA");
@@ -270,7 +289,7 @@ internal sealed class Dashboard : Form
                 await Task.Delay(15);
             browserWaiting = false;
         }
-        if (closing || nativeBusy || trayPending || busy || worker is null || worker.HasExited || (operation is not ("state" or "preview") && !(mutations && operation is ("save" or "audition" or "status" or "pause" or "resume"))))
+        if (closing || nativeBusy || trayPending || busy || worker is null || worker.HasExited || (operation is not ("state" or "preview") && !(mutations && operation is ("save" or "audition" or "status" or "pause" or "resume")) && !(production && operation == "startup_set")))
         {
             Reply(JsonSerializer.Serialize(new { id, ok = false, error = "Solicitud no disponible." }));
             return;
