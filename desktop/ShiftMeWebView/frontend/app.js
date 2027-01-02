@@ -211,6 +211,19 @@ function portableButtons(){
  $("portable-confirm").disabled=!allow||!portableReview||(portableKind==="collection"&&!$("portable-rows").querySelector("input:checked"));
  $("portable-cancel").disabled=portableBusy;
  for(const c of $("portable-rows").querySelectorAll("input"))c.disabled=!allow;
+ for(const b of $("included-list").querySelectorAll("button"))b.disabled=!allow||!!portableReview;
+}
+function renderIncluded(){
+ const worlds=state.included?.worlds||[];
+ $("included-worlds").hidden=!worlds.length;
+ $("included-list").replaceChildren();
+ const query=$("included-search").value.trim().toLocaleLowerCase();
+ for(const world of worlds){
+  if(!world.name.toLocaleLowerCase().includes(query))continue;
+  const b=button(world.name+" · Revisar",()=>void portableAction("included_review",{file:world.file}));
+  $("included-list").append(b);
+ }
+ portableButtons();
 }
 function showPortableReview(result){
  portableReview=result.collections;portableKind="collection";
@@ -249,7 +262,7 @@ async function portableAction(op,args={}){
   const result=await request(op,args);
   if(op==="collection_cancel"){clearPortableReview();$("portable-status").textContent="Revisión cancelada.";}
   else if(result.cancelled){$("portable-status").textContent="Selección cancelada.";}
-  else if(op==="collection_review"){showPortableReview(result);$("portable-status").textContent="Selecciona las colecciones que deseas agregar. No se cambiará el fondo activo.";}
+  else if(op==="collection_review"||op==="included_review"){showPortableReview(result);$("portable-status").textContent="Selecciona las colecciones que deseas agregar. No se cambiará el fondo activo.";}
   else if(op==="collection_commit"){
    const selected=$("theme").value;state.themes=result.themes;state.damaged_count=result.damaged_count;
    clearPortableReview();populateGallery(selected);
@@ -320,6 +333,8 @@ async function initialize(){
   $("automation-toggle").addEventListener("click",()=>void toggleAutomation());
   showStartup(state.startup);
   $("startup-toggle").addEventListener("click",()=>void toggleStartup());
+  $("included-search").addEventListener("input",renderIncluded);
+  renderIncluded();
   $("collection-import").addEventListener("click",()=>void portableAction("collection_review"));
   $("collection-export").addEventListener("click",()=>void portableAction("collection_export",{theme:$("theme").value}));
   $("backup-export").addEventListener("click",()=>void portableAction("backup_export"));
