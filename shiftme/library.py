@@ -12,6 +12,7 @@ import uuid
 from PIL import Image, ImageOps
 from .core import PHASES, LEGACY_PHASES, NEW_PHASES, phase_set, MAX_IMAGE, atomic_bytes, bmp_info, bmp_header_info, read_bmp, Settings
 from .archive_publish import notify
+from .archive_preview import PreviewCancelled
 
 MAX_THEMES = 64
 MAX_TOTAL = 1024*1024*1024
@@ -229,9 +230,9 @@ def _read_collection(folder,obj,*,retain_originals=False,selected_phase=None,che
         check()
     return originals,selected
 
-def verify_collection(folder,*,retain_originals=False):
+def verify_collection(folder,*,retain_originals=False,check=None):
     obj=manifest_metadata(folder)
-    originals,_=_read_collection(folder,obj,retain_originals=retain_originals)
+    originals,_=_read_collection(folder,obj,retain_originals=retain_originals,check=check)
     return obj,originals
 
 def activation_bitmap(root,ident,phase,*,check=None):
@@ -253,8 +254,8 @@ def activation_bitmap(root,ident,phase,*,check=None):
         check()
     return selected
 
-def manifest(folder):
-    return verify_collection(folder)[0]
+def manifest(folder,*,check=None):
+    return verify_collection(folder,check=check)[0]
 
 def preview_bitmap(root,ident,phase):
     folder=theme_dir(root,ident)
@@ -276,8 +277,11 @@ def library_health(root,*,progress=None):
             damaged.append(item.name)
             continue
         try:
-            obj=manifest(item)
+            check=(lambda:notify(progress,"Verificando colecciones",index,len(items))) if progress is not None else None
+            obj=manifest(item,check=check)
             result.append(Theme(item.name,obj["name"],len(PHASES) if obj["schema"]==2 else len(LEGACY_PHASES)))
+        except PreviewCancelled:
+            raise
         except (ValueError,OSError,KeyError,TypeError):
             damaged.append(item.name)
     notify(progress,"Colecciones verificadas",len(items),len(items))

@@ -74,3 +74,33 @@ class StreamCollectionVerification(unittest.TestCase):
         with patch("shiftme.library.MAX_IMAGE",1024):
             with self.assertRaisesRegex(ValueError,"oversized"):
                 library.verify_image_stream(self.folder,meta,"night",".original")
+
+
+    def test_gallery_cancellation_is_not_misreported_as_corruption(self):
+        from shiftme.archive_preview import PreviewCancelled
+        calls=[]
+        def progress(*args):
+            calls.append(args)
+            if len(calls)==6:
+                raise PreviewCancelled("cancelled")
+        before={p.name:p.read_bytes() for p in self.folder.iterdir()}
+        with self.assertRaises(PreviewCancelled):
+            library.gallery_snapshot(self.root,progress)
+        self.assertEqual({p.name:p.read_bytes() for p in self.folder.iterdir()},before)
+        self.assertEqual(library.gallery_snapshot(self.root).damaged,())
+
+    def test_startup_active_verification_is_cancellable_between_reads(self):
+        from shiftme.archive_preview import PreviewCancelled
+        from shiftme.core import Settings,save_settings
+        from shiftme.__main__ import startup_profile
+        save_settings(self.root,Settings(theme=self.ident))
+        calls=[]
+        def progress(label,done,total):
+            if label=="Comprobando colección activa":
+                calls.append(1)
+                if len(calls)==5:
+                    raise PreviewCancelled("cancelled")
+        before=(self.root/"settings.json").read_bytes()
+        with self.assertRaises(PreviewCancelled):
+            startup_profile(self.root,progress)
+        self.assertEqual((self.root/"settings.json").read_bytes(),before)
