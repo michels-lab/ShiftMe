@@ -7,7 +7,7 @@ from pathlib import Path
 from threading import Event,get_ident
 from time import monotonic,sleep
 from unittest.mock import patch
-from shiftme.backup_coordinator import BackupCoordinator
+from shiftme.backup_coordinator import BackupCoordinator,ProgressPresentation
 from shiftme.core import Settings,save_settings,load_settings
 
 def settle(lane,timeout=10):
@@ -18,6 +18,31 @@ def settle(lane,timeout=10):
             return result
         sleep(.01)
     raise AssertionError("Backup lane did not settle")
+
+class ProgressPresentationTests(unittest.TestCase):
+    def test_duplicate_progress_never_rewrites_ui(self):
+        now=[0.]
+        view=ProgressPresentation(clock=lambda:now[0])
+        self.assertEqual(view.offer("step 1"),"step 1")
+        for _ in range(100):
+            now[0]+=.04
+            self.assertIsNone(view.offer("step 1"))
+        self.assertEqual(view.offer("step 2"),"step 2")
+
+    def test_rapid_progress_coalesces_to_latest_sample_and_reset_is_immediate(self):
+        now=[0.]
+        view=ProgressPresentation(clock=lambda:now[0])
+        presented=[]
+        for i in range(100):
+            now[0]=i*.04
+            value=view.offer(str(i))
+            if value is not None:
+                presented.append(value)
+        self.assertLessEqual(len(presented),17)
+        self.assertGreaterEqual(int(presented[-1]),93)
+        view.reset()
+        self.assertEqual(view.offer("new generation"),"new generation")
+
 
 class BackupLane(unittest.TestCase):
     def test_coalesces_requests_and_reports_each_real_terminal_result(self):

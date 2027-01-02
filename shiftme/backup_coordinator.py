@@ -1,5 +1,6 @@
 """Coalescing automatic generation lane; the GUI owns intent and status."""
 from dataclasses import dataclass
+from time import monotonic
 from .archive_preview import PreviewJob
 
 @dataclass(frozen=True)
@@ -59,3 +60,29 @@ class BackupCoordinator:
         self.job=None
         success,value=result
         return Completion(self.started,success,value)
+
+
+class ProgressPresentation:
+    """Coalesce changing worker progress without delaying terminal results.
+
+    The worker is still polled at its normal cadence. Only Tk label updates
+    are bounded; repeated identical progress never invalidates its layout.
+    """
+    def __init__(self,*,clock=monotonic,interval=.25):
+        self.clock=clock
+        self.interval=interval
+        self.reset()
+
+    def reset(self):
+        self.last=None
+        self.at=None
+
+    def offer(self,text):
+        if text==self.last:
+            return None
+        now=self.clock()
+        if self.at is not None and 0<=now-self.at<self.interval:
+            return None
+        self.last=text
+        self.at=now
+        return text

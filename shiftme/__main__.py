@@ -38,7 +38,7 @@ from .update_install import prepare as prepare_update, handoff as handoff_update
 from .product_brand import tk_product_icon
 from .full_backup import export_library,import_library,inspect_library,_all_ids
 from .backup_verify import verify_backup,summary as backup_verification_summary
-from .backup_coordinator import BackupCoordinator
+from .backup_coordinator import BackupCoordinator,ProgressPresentation
 from .archive_preview import PreviewJob,PreviewCancelled,wait_preview
 from .archive_publish import notify
 from .collection_import import PartialCollectionImport
@@ -138,6 +138,7 @@ class App:
         self._archive_ready=False
         backup_root=self.root
         self._backup_lane=BackupCoordinator(lambda progress:create_generation(backup_root,progress=progress))
+        self._backup_progress=ProgressPresentation()
         self.window.protocol("WM_DELETE_WINDOW",self.quit)
         self.window.title("ShiftMe")
         initial_geometry(self.window,(1000,810),(650,650))
@@ -586,6 +587,7 @@ class App:
         if self._backup_lane.start():
             if self._warm_context is not None:
                 self._preview_job.cancel()
+            self._backup_progress.reset()
             self.backup_status.set("Datos guardados; verificando respaldo automático…")
             self._ensure_worker_poll()
 
@@ -600,7 +602,9 @@ class App:
         progress=self._backup_lane.progress()
         if progress is not None:
             label,done,total,_=progress
-            self.backup_status.set(f"Datos guardados; respaldo: {label} ({done}/{total})")
+            text=self._backup_progress.offer(f"Datos guardados; respaldo: {label} ({done}/{total})")
+            if text is not None and self.backup_status.get()!=text:
+                self.backup_status.set(text)
 
     def refresh_gallery(self,selected=None,*,snapshot=None):
         if snapshot is None:
@@ -1878,7 +1882,9 @@ class App:
         hours,mins=divmod(remaining,60)
         countdown=(f"{hours}h " if hours else "")+f"{mins}m"
         self.update_edit_state()
-        self.live.set("Ahora: "+LABELS[current]+" · Próximo: "+LABELS[next_phase]+" "+start+" ("+countdown+") · "+("Automático" if self.settings.automatic else "Pausado"))
+        text="Ahora: "+LABELS[current]+" · Próximo: "+LABELS[next_phase]+" "+start+" ("+countdown+") · "+("Automático" if self.settings.automatic else "Pausado")
+        if self.live.get()!=text:
+            self.live.set(text)
         if self.follow_current and self.preview_phase.get()!=LABELS[current]:
             self.preview_phase.set(LABELS[current])
             self.show_preview()
