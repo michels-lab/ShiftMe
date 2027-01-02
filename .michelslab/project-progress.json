@@ -8,7 +8,7 @@
   "verified_milestones": 5,
   "total_milestones": 10,
   "previous_progress_percent": 50,
-  "current_phase": "Windows v0.2.5 PR #94 exact predecessor passed 5/5 hosted workflows, but both actual splash captures were blank; corrected opaque first show, native repaint, dark progress and startup poll latency; preserve warm phase revision. Replacement exact native/installed render pending.",
+  "current_phase": "Windows v0.2.5 PR #94 exact predecessor passed 5/5 hosted workflows, but both actual splash captures were blank; corrected opaque first show, native repaint, dark progress and startup poll latency; preserve warm phase revision. Replacement exact native/installed render pending. Horizon built-in renderer now preserves exact BMP bytes with column geometry and palette reuse; 36 golden cases verified.",
   "source_merge_sha": "95883f6fae039de52c309860c4bd7cee7ee7de7d",
   "candidate_source_sha": "c8906ef83f35a2a940edafeb7a59090f79cbe944",
   "owner_acceptance": false,
@@ -1269,12 +1269,27 @@
       "pixel_parity": true
     },
     "local_focused_tests": {
-      "passed": 33,
+      "passed": 43,
       "skipped_native": 7
     },
     "replacement_status": "pending exact Windows CI",
     "latest_public_release": "v0.2.4",
     "progress_before": 50,
-    "progress_after": 50
+    "progress_after": 50,
+    "optimized_procedural_scene": {
+      "source_predecessor": "1ea74d65c63028c2e073ae3a5c1bfaec30694823",
+      "exact_bmp_digest_cases": 36,
+      "linux_median_ms": {
+        "960x540": {
+          "before": 235.743,
+          "after": 48.068
+        },
+        "3840x2160": {
+          "before": 3629.827,
+          "after": 534.842
+        }
+      },
+      "scope": "isolated procedural generation; not Windows user-device measurement"
+    }
   }
 }

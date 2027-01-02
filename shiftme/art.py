@@ -26,18 +26,22 @@ def scene(phase, w=960, h=540):
             if x <= c:
                 return b + (d - b) * (x - a) / (c - a)
         return points[-1][1]
-    silhouettes = [(height(x / max(w-1, 1), peaks1), height(x / max(w-1, 1), peaks2)) for x in range(w)]
     cx, cy = .70, {"midnight":.16, "dawn":.49, "day":.32, "noon":.12, "dusk":.50, "night":.23}[phase]
+    # Geometry depends on the column, not the row. Retain identical
+    # floating-point expressions and classification order so even boundary
+    # pixels and the full-resolution built-in wallpaper remain unchanged.
+    columns = [(height(x/max(w-1,1),peaks1), height(x/max(w-1,1),peaks2),
+                ((x/max(w-1,1)-cx)*w)**2) for x in range(w)]
+    far,near,orb = (bytes(reversed(color)) for color in (far,near,orb))
+    radius=(h*.075)**2
+    padding=b"\0"*(stride-w*3)
     for y in reversed(range(h)):
         fy = y / max(h-1, 1)
-        sky = tuple(int(a + (b-a)*fy) for a,b in zip(top,bottom))
-        row = bytearray()
-        for x, (a,b) in enumerate(silhouettes):
-            fx = x / max(w-1, 1)
-            color = near if fy >= b else far if fy >= a else orb if ((fx-cx)*w)**2+((fy-cy)*h)**2 < (h*.075)**2 else sky
-            row.extend(reversed(color))
-        row.extend(b"\0" * (stride-len(row)))
-        pixels.extend(row)
+        sky = bytes(reversed(tuple(int(a + (b-a)*fy) for a,b in zip(top,bottom))))
+        dy=((fy-cy)*h)**2
+        pixels.extend(b"".join(near if fy>=b else far if fy>=a else
+                               orb if dx+dy<radius else sky for a,b,dx in columns))
+        pixels.extend(padding)
     return struct.pack("<2sIHHI", b"BM", 54+len(pixels), 0, 0, 54) + struct.pack("<IiiHHIIiiII",40,w,h,1,24,0,len(pixels),0,0,0,0) + pixels
 
 def fit_dimensions(w,h,max_w,max_h,*,upscale=False):
