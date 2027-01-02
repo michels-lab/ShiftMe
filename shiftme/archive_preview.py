@@ -60,7 +60,7 @@ class PreviewJob:
         self._thread.join()
         return result
 
-def wait_hidden(parent,job,on_progress=None):
+def wait_hidden(parent,job,on_progress=None,*,poll_ms=100):
     """Run a tray-initiated operation without mapping a hidden parent.
 
     Tk's event loop still processes timers and tray messages. No grab or
@@ -69,7 +69,10 @@ def wait_hidden(parent,job,on_progress=None):
     import tkinter as tk
     done=tk.BooleanVar(master=parent,value=False)
     result=[]
+    pending=None
     def update():
+        nonlocal pending
+        pending=None
         terminal=job.poll()
         if terminal is not None:
             result.append(terminal)
@@ -77,12 +80,20 @@ def wait_hidden(parent,job,on_progress=None):
             return
         if on_progress is not None:
             on_progress(*job.snapshot())
-        parent.after(100,update)
+        pending=parent.after(poll_ms,update)
     job.start()
-    parent.after(100,update)
     try:
-        parent.wait_variable(done)
+        # Fast operations should not have to wait a fixed 100 ms per stage.
+        # Tk callbacks, progress and cancellation remain on the GUI thread.
+        update()
+        if not result:
+            parent.wait_variable(done)
     finally:
+        if pending is not None:
+            try:
+                parent.after_cancel(pending)
+            except tk.TclError:
+                pass
         if not result:
             job.cancel()
             job._thread.join()

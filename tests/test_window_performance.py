@@ -106,14 +106,43 @@ class RealWindowPerformance(unittest.TestCase):
         win=tk.Tk(); splash=None
         try:
             splash=StartupSplash(win); win.update()
-            for widget in (splash.studio,splash.mark,splash.status,splash.cancel_button):
+            for widget in (splash.identity,splash.status,splash.cancel_button):
                 self.assertTrue(widget.winfo_ismapped())
                 self.assertGreater(widget.winfo_width(),0)
                 self.assertGreater(widget.winfo_height(),0)
                 self.assertLessEqual(widget.winfo_rooty()+widget.winfo_height(),splash.window.winfo_rooty()+splash.window.winfo_height())
             self.assertEqual(win.state(),"withdrawn")
-            self.assertLessEqual(splash.studio.winfo_rootx()+splash.studio.winfo_width(),splash.mark.winfo_rootx())
-            self.assertEqual(len(splash.photos),2)
+            left=splash.identity.bbox(splash.mark)
+            right=splash.identity.bbox(splash.studio)
+            self.assertLess(left[2],right[0])
+            self.assertEqual(left[2]-left[0],right[2]-right[0])
+            self.assertEqual(left[1],right[1])
+            self.assertGreaterEqual(left[0],0)
+            self.assertLessEqual(right[2],splash.identity.winfo_width())
+            self.assertEqual(len(splash.photos),3)
+            self.assertAlmostEqual(float(splash.window.attributes("-alpha")),1.0)
+            splash.progress.set_value(40)
+            self.assertEqual(splash.progress.value,40)
+            self.assertAlmostEqual(splash.progress.coords(splash.progress.fill)[2],
+                                   splash.progress.winfo_width()*.4)
+            # A compact high-DPI splash must retain its cancel/progress row.
+            old_scale=float(win.tk.call("tk","scaling"))
+            try:
+                win.tk.call("tk","scaling",2.0)
+                splash.window.geometry("360x310")
+                splash.stage.set("Cancelando al terminar la lectura actual…")
+                win.update()
+                for control in (splash.status,splash.progress,splash.cancel_button):
+                    self.assertTrue(control.winfo_ismapped())
+                    self.assertLessEqual(control.winfo_rooty()+control.winfo_height(),
+                                         splash.window.winfo_rooty()+splash.window.winfo_height())
+                self.assertLessEqual(int(splash.status.cget("wraplength")),splash.identity.winfo_width()-44)
+                left=splash.identity.bbox(splash.mark)
+                right=splash.identity.bbox(splash.studio)
+                self.assertLess(left[2],right[0])
+                self.assertEqual(left[2]-left[0],right[2]-right[0])
+            finally:
+                win.tk.call("tk","scaling",old_scale)
             self.assertEqual(splash.run(lambda report:(report("Verificado",1,1),42)[1],"Comprobando perfil"),42)
             self.assertIsNone(splash.job)
             splash.close()
@@ -123,3 +152,95 @@ class RealWindowPerformance(unittest.TestCase):
             win.destroy()
             del splash,win
             gc.collect()
+
+
+    def test_startup_allocates_real_controls_and_frame_before_opacity(self):
+        import tkinter as tk
+        from shiftme.__main__ import App
+        from shiftme.splash import StartupSplash
+        from shiftme.wallpaper_engine import render_preview,MutationGate
+        from ui_wait import close,until
+        with tempfile.TemporaryDirectory() as tmp:
+            root=Path(tmp)
+            win=tk.Tk(); splash=None; app=None
+            try:
+                splash=StartupSplash(win)
+                app=App(win,root,adapter=lambda _:self.fail("Startup preview applied wallpaper"),
+                        start_timer=False,startup_preparing=True,initial_backup="Fixture")
+                request=app.prepare_startup_surface()
+                self.assertFalse(app._runtime_started)
+                self.assertFalse(app._preview_lifecycle.visible)
+                if os.name=="nt":
+                    self.assertAlmostEqual(float(win.attributes("-alpha")),0.0)
+                self.assertGreaterEqual(app.preview.winfo_width(),12)
+                self.assertGreaterEqual(app.preview.winfo_height(),12)
+                self.assertTrue(all(button.winfo_ismapped() for button in app.phase_buttons.values()))
+                frame=splash.run(lambda _:render_preview(root,request,MutationGate()),"Preparando vista")
+                app.reveal_startup_surface(request,frame)
+                splash.close()
+                self.assertAlmostEqual(float(win.attributes("-alpha")),1.0)
+                self.assertIsNotNone(app.preview.image)
+                self.assertEqual(app._preview_lifecycle.rendered.width,request.width)
+                self.assertFalse(app._runtime_started)
+                app.start_runtime()
+                until(win,lambda:app._preview_lifecycle.visible)
+                self.assertTrue(app._runtime_started)
+                self.assertFalse((root/"settings.json").exists())
+            finally:
+                if splash is not None:splash.close()
+                if app is not None:close(app)
+                else:win.destroy()
+                del app,splash,win
+                gc.collect()
+
+    def test_selected_collection_prepares_other_phases_on_idle_lane(self):
+        import tkinter as tk
+        from shiftme.__main__ import App
+        from shiftme.art import scene
+        from shiftme.core import PHASES,Settings,save_settings
+        from shiftme.library import create_theme
+        from shiftme.thumbnail_cache import preview_source
+        from ui_wait import close,until
+        with tempfile.TemporaryDirectory() as tmp:
+            root=Path(tmp)
+            ident=create_theme(root,"Six",{p:scene(p,64,36) for p in PHASES})
+            save_settings(root,Settings(theme=ident))
+            before=(root/"settings.json").read_bytes()
+            win=tk.Tk(); app=None
+            try:
+                app=App(win,root,adapter=lambda _:self.fail("Warmup applied wallpaper"),
+                        start_timer=False,initial_backup="Fixture")
+                until(win,lambda:app._warm_key is not None and not app._warm_remaining
+                      and app._warm_context is None and not app._preview_job.busy
+                      and app._preview_after is None,timeout=25)
+                theme,side,_=app._warm_key
+                self.assertEqual(theme,ident)
+                with patch("shiftme.thumbnail_cache.verified_file_preview_ppm",side_effect=AssertionError("cold read after warmup")):
+                    for phase in PHASES:
+                        preview_source(root,ident,phase,side=side)
+                # Re-selecting the current phase must reuse the displayed
+                # frame; switching phases must preserve the warmed revision.
+                from shiftme.core import PHASE_LABELS
+                from ui_wait import preview
+                current=next(p for p in PHASES if PHASE_LABELS[p]==app.preview_phase.get())
+                photo=app.photo
+                revision=app._preview_lifecycle.revision
+                app.select_phase(current)
+                self.assertIs(app.photo,photo)
+                self.assertFalse(app._preview_job.busy)
+                other=next(p for p in PHASES if p!=current)
+                app.select_phase(other)
+                preview(app)
+                self.assertEqual(app._preview_lifecycle.revision,revision)
+                self.assertEqual(app._warm_key[2],revision)
+                self.assertEqual(app._warm_remaining,[])
+                self.assertEqual((root/"settings.json").read_bytes(),before)
+                del photo
+                win.withdraw()
+                until(win,lambda:not app._preview_lifecycle.visible)
+                self.assertFalse(app._preview_job.busy)
+            finally:
+                if app is not None:close(app)
+                else:win.destroy()
+                del app,win
+                gc.collect()

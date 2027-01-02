@@ -7,13 +7,14 @@ from hashlib import sha256
 from io import BytesIO
 import re
 from PIL import Image
-from .art import preview_ppm
-from .core import atomic_bytes, bmp_info
+from .art import verified_file_preview_ppm
+from .core import PHASES, atomic_bytes, bmp_info
 from .library import theme_dir, manifest_metadata, verified_image
 from .render_cache import safe_generated_cache
 
 SIDE=1350
 HEIGHT=1350
+SMALL_SIDE=640
 KEEP=48
 MAX_BYTES=SIDE*HEIGHT*3+4096
 MAGIC=b"SMTH1"
@@ -25,7 +26,7 @@ def _stamp(path):
     st=path.stat()
     return st.st_dev,st.st_ino,st.st_size,st.st_mtime_ns,st.st_ctime_ns
 
-def _decode(path):
+def _decode(path,side=SIDE):
     if path.is_symlink() or not path.is_file():
         return None
     with path.open("rb") as handle:
@@ -40,7 +41,7 @@ def _decode(path):
         w,h,*_=bmp_info(data)
     except ValueError:
         return None
-    return data if w<=SIDE and h<=HEIGHT else None
+    return data if w<=side and h<=side else None
 
 def _prune(cache,current):
     try:
@@ -53,7 +54,9 @@ def _prune(cache,current):
     except (OSError,ValueError):
         pass
 
-def preview_source(root,theme,phase,check=lambda:None):
+def preview_source(root,theme,phase,check=lambda:None,*,side=SIDE):
+    if side not in (SMALL_SIDE,SIDE):
+        raise ValueError("Invalid preview cache tier")
     folder=theme_dir(root,theme)
     manifest=manifest_metadata(folder)
     source=folder/(phase+".bmp")
@@ -63,21 +66,19 @@ def preview_source(root,theme,phase,check=lambda:None):
     if phase not in manifest["images"]:
         raise ValueError("Invalid phase")
     stamp=_stamp(source)
-    key=sha256(repr((1,theme,phase,manifest["images"][phase]["bmp_sha256"],stamp)).encode()).hexdigest()
+    key=sha256(repr((2,theme,phase,side,manifest["images"][phase]["bmp_sha256"],stamp)).encode()).hexdigest()
     path=None
     try:
         cache=safe_generated_cache(root,"thumbnails")
         path=cache/(key+".thumb")
-        data=_decode(path)
+        data=_decode(path,side)
         if data is not None and _stamp(source)==stamp and manifest_metadata(folder)==manifest:
             check()
             return data
     except (OSError,ValueError):
         path=None
     check()
-    raw=verified_image(folder,manifest,phase,".bmp")
-    ppm=preview_ppm(raw,SIDE,HEIGHT)
-    del raw
+    ppm=verified_file_preview_ppm(source,manifest["images"][phase]["bmp_sha256"],side,side,check)
     with Image.open(BytesIO(ppm),formats=["PPM"]) as image:
         out=BytesIO()
         image.save(out,format="BMP")
@@ -94,3 +95,16 @@ def preview_source(root,theme,phase,check=lambda:None):
         except (OSError,ValueError):
             pass
     return data
+
+
+def warm_phase(root,theme,phase,check,*,side):
+    """Prepare only a modern custom phase; never activate or mutate a profile."""
+    check()
+    if theme=="horizon" or phase not in PHASES:
+        return False
+    folder=theme_dir(root,theme)
+    if manifest_metadata(folder)["schema"]!=2:
+        return False
+    preview_source(root,theme,phase,check,side=side)
+    check()
+    return True

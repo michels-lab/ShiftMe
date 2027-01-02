@@ -103,3 +103,41 @@ class WorkspacePixels(unittest.TestCase):
         self.assertTrue(stable_frame(damaged,damaged.copy()))
         self.assertFalse(stable_frame(image,Image.new("RGB",image.size,"#000000")))
         self.assertFalse(stable_frame(image,image.resize((680,710))))
+
+
+class SplashPixels(unittest.TestCase):
+    @staticmethod
+    def complete():
+        image=Image.new("RGB",(496,409),"#050816")
+        draw=ImageDraw.Draw(image)
+        # Stylized colored regions are a synthetic regression fixture, not
+        # purported real artwork or a replacement for runner screenshots.
+        for x in (145,339):
+            draw.ellipse((x-48,72,x+48,168),fill="#6284ed")
+            draw.polygon((x-25,155,x+4,87,x+29,155),fill="#e5ae42")
+            for i in range(12):
+                draw.rectangle((x-36+i*6,235,x-33+i*6,246),fill="#eff5ff")
+        for i in range(25):
+            draw.rectangle((170+i*6,331,173+i*6,339),fill="#eff5ff")
+        draw.rectangle((32,348,464,355),fill="#151f38")
+        return image
+
+    def test_splash_rejects_the_black_white_rectangles_regression(self):
+        image=Image.new("RGB",(496,409),"#050816")
+        draw=ImageDraw.Draw(image)
+        for rect in ((190,310,305,330),(25,337,467,357),(220,364,280,388)):
+            draw.rectangle(rect,fill="white")
+        self.assertIn("product-mark",workspace_painted(image,"splash"))
+
+    def test_independent_marks_captions_and_unpainted_controls(self):
+        image=self.complete()
+        self.assertIsNone(workspace_painted(image,"splash"))
+        for rect,reason in (((85,65,210,180),"product-mark"),
+                            ((270,65,410,180),"studio-mark"),
+                            ((75,220,240,265),"product-title"),
+                            ((138,310,350,344),"startup-status")):
+            damaged=image.copy()
+            ImageDraw.Draw(damaged).rectangle(rect,fill="#050816")
+            self.assertIn(reason,workspace_painted(damaged,"splash"))
+        ImageDraw.Draw(image).rectangle((25,350,470,378),fill="white")
+        self.assertIn("unpainted controls",workspace_painted(image,"splash"))

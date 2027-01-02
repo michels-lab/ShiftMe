@@ -1,6 +1,6 @@
 {
   "schema": "michels-lab-project-progress-v1",
-  "as_of": "2026-12-31",
+  "as_of": "2027-01-01",
   "repository": "michels-lab/ShiftMe",
   "state": "measured",
   "scope": "Initial finite Windows-first ShiftMe Windows/Android synchronized stable product route",
@@ -8,9 +8,9 @@
   "verified_milestones": 5,
   "total_milestones": 10,
   "previous_progress_percent": 50,
-  "current_phase": "Exact a18ad0c installed/portable visuals and native wallpaper/upgrade PASS; Windows source UI suite aborts with Tcl_AsyncDelete. Remove Canvas Python child ownership cycle and collect retired test interpreters on owning thread between tests; exact replacement pending.",
-  "source_merge_sha": "ef89281bc9f5542b6197cf9ecca55a24d2e6377b",
-  "candidate_source_sha": "a18ad0c4105eb709b471a53718e985c9f87f69fa",
+  "current_phase": "Windows v0.2.5 PR #94 exact predecessor passed 5/5 hosted workflows, but both actual splash captures were blank; corrected opaque first show, native repaint, dark progress and startup poll latency; preserve warm phase revision. Replacement exact native/installed render pending. Horizon built-in renderer now preserves exact BMP bytes with column geometry and palette reuse; 36 golden cases verified.",
+  "source_merge_sha": "95883f6fae039de52c309860c4bd7cee7ee7de7d",
+  "candidate_source_sha": "c8906ef83f35a2a940edafeb7a59090f79cbe944",
   "owner_acceptance": false,
   "milestones": [
     {
@@ -115,7 +115,7 @@
   ],
   "master_sync_status": "MASTER_SYNC_BLOCKED",
   "master_sync_reason": "Master receipt bb32abf8 hosted governance 53050531643 failed; central main remains 11986128.",
-  "next_action": "Verify replacement exact Windows source/native/upgrade/portable/Setup smoke evidence, inspect actual compact/wide images and native geometry, then integrate and publish without additional owner approval.",
+  "next_action": "Verify replacement exact PR workflows and actual installed/portable splash and first dashboard captures; integrate only after render and functional evidence pass. Reconcile master receipt.",
   "last_granada": {
     "date": "2026-12-12",
     "progress_before": 40,
@@ -1027,7 +1027,7 @@
     "reference": "https://github.com/michels-lab/ShiftMe/pull/43",
     "status": "Historical observations, superseded by current checkpoint; retained branch and handoff"
   },
-  "latest_public_release": "v0.2.3",
+  "latest_public_release": "v0.2.4",
   "granada_20261230_performance": {
     "parent": "aced614785ab37e5a1bcfe84c6767bc094521ed0",
     "issue": 91,
@@ -1223,5 +1223,73 @@
     "failure": "Tcl_AsyncDelete: async handler deleted by the wrong thread",
     "stable_release": "v0.2.3",
     "replacement": "pending"
+  },
+  "granada_20261231_thumbnails": {
+    "prior_pr": 93,
+    "prior_candidate": "0c869b1cddfe4fb60b6e68bff05cc181d07ce490",
+    "prior_merge": "95883f6fae039de52c309860c4bd7cee7ee7de7d",
+    "prior_runs": [
+      53082451410,
+      53082451543,
+      53082451451,
+      53082451532,
+      53082451391
+    ],
+    "prior_windows_tests": {
+      "total": 434,
+      "passed": 430,
+      "skipped": 4
+    },
+    "release_v024_job": 164303455218,
+    "candidate_checkpoint": "b451a1fafd0c3ebe3c9b7711d886a485e9f9b81e",
+    "exact_replacement": "pending",
+    "physical_owner_review": "pending post-release"
+  },
+  "granada_20270101_startup_convergence": {
+    "predecessor": "c8906ef83f35a2a940edafeb7a59090f79cbe944",
+    "runs": [
+      53094621844,
+      53094621853,
+      53094621905,
+      53094621858,
+      53094621882
+    ],
+    "actual_screenshot_artifacts": [
+      18382979860,
+      18383268223
+    ],
+    "verified_screenshot_hashes": 18,
+    "confirmed_defect": "Both actual splash screenshots were black with erased white controls and no official logos, despite green CI.",
+    "benchmark_artifact": 18382914571,
+    "benchmark": {
+      "scope": "synthetic 4K Windows preview only",
+      "original_median_ms": 58.581,
+      "cold_median_ms": 86.618,
+      "warm_median_ms": 4.005,
+      "pixel_parity": true
+    },
+    "local_focused_tests": {
+      "passed": 43,
+      "skipped_native": 7
+    },
+    "replacement_status": "pending exact Windows CI",
+    "latest_public_release": "v0.2.4",
+    "progress_before": 50,
+    "progress_after": 50,
+    "optimized_procedural_scene": {
+      "source_predecessor": "1ea74d65c63028c2e073ae3a5c1bfaec30694823",
+      "exact_bmp_digest_cases": 36,
+      "linux_median_ms": {
+        "960x540": {
+          "before": 235.743,
+          "after": 48.068
+        },
+        "3840x2160": {
+          "before": 3629.827,
+          "after": 534.842
+        }
+      },
+      "scope": "isolated procedural generation; not Windows user-device measurement"
+    }
   }
 }

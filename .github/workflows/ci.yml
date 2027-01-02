@@ -11,6 +11,8 @@ jobs:
     runs-on: ubuntu-latest
     steps:
       - uses: actions/checkout@v4
+        with:
+          ref: ${{ github.event.pull_request.head.sha || github.sha }}
       - uses: actions/setup-python@v5
         with:
           python-version: '3.12'
@@ -26,6 +28,8 @@ jobs:
       SHIFTME_UI_SMOKE: '1'
     steps:
       - uses: actions/checkout@v4
+        with:
+          ref: ${{ github.event.pull_request.head.sha || github.sha }}
       - uses: actions/setup-python@v5
         with:
           python-version: '3.12'
@@ -33,3 +37,11 @@ jobs:
           python -m pip install --only-binary=:all: -r requirements.txt
       - run: python -m tools.living_worlds_catalog_gate
       - run: python -m tools.windows_ui_suite
+      - name: Measure bounded thumbnail preparation on Windows
+        run: python -m tools.benchmark_thumbnail_cache --output thumbnail-benchmark.json
+      - uses: actions/upload-artifact@v4
+        with:
+          name: shiftme-thumbnail-benchmark
+          path: thumbnail-benchmark.json
+          if-no-files-found: error
+          retention-days: 14

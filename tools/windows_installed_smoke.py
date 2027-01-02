@@ -13,7 +13,7 @@ from shiftme.startup import Startup,command_for,registry_backend
 from tools.build_windows_setup import sha
 from tools.installed_inventory import verify_installed
 from tools.distribution_integrity import verify as verify_distribution
-from tools.windows_package_smoke import wait_window,capture,user,find_window,open_about,exercise_included_world,capture_navigation,position_home,observe_startup,exercise_window_restore
+from tools.windows_package_smoke import wait_window,capture,user,find_window,open_about,exercise_included_world,capture_navigation,position_home,observe_startup,exercise_window_restore,observe_dashboard_reveal,process_memory_snapshot
 from tools.windows_packaged_startup import exercise_startup
 from tools.windows_installed_resume import exercise_resume
 from tools.windows_profile_continuity import fingerprint
@@ -46,14 +46,17 @@ def launch(exe,env,out,stage,digest):
 
 def capture_installed_views(exe,env,out,digest,source):
     """Capture Home/Library/About from the SAME installed Setup at two viewports."""
+    started=time.perf_counter()
     process=subprocess.Popen([str(exe)],cwd=exe.parent,env=env)
     images=[]
     try:
         splash=observe_startup(process,out,"installed",digest)
         if splash:
             images.append(splash)
-        home=wait_window(process,"ShiftMe",45)
+        home,first_frame=observe_dashboard_reveal(process,out,"installed",digest,started)
         metrics=exercise_window_restore(home)
+        metrics["startup_first_observed"]=first_frame
+        metrics["memory_after_restore"]=process_memory_snapshot(process.pid)
         (out/"window-restore-metrics.json").write_text(json.dumps(metrics,indent=2)+"\n",encoding="utf-8")
         for viewport,w,h in (("compact",680,720),("wide",840,740)):
             position_home(home,w,h)

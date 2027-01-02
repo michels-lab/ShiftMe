@@ -15,7 +15,7 @@ Run deterministic tests:
 
 The default scene is generated locally. Import six JPEG, PNG or BMP images, give the collection a name, and select it from the gallery. Originals are retained byte-for-byte, normalized BMP is used for Windows, and the active theme and schedule can be exported to a new .shiftme file. Portable import disables automatic changes. Missing/corrupt settings recovery requires explicit selection of a valid previous generation. Automatic updates are opt-in; the app must remain running. Preferences and imported images live under LocalAppData/ShiftMe. No account, cloud storage or telemetry is implemented. Update discovery only makes an anonymous public GitHub request after manual action or explicit opt-in for automatic checks.
 
-This is source development with actual hosted Windows packaging and installed Setup QA, not a published stable release. Six-phase native wallpaper, startup/tray, recovery, approved Horizon identity, bilingual EULA and historical cross-version installed upgrade have been exercised in CI. Physical login/power/mixed monitors/removable media, production signing and complete redistribution review remain pending. Android and synchronization are deferred.
+Windows v0.2.4 is the latest verified official personal-use stable release; subsequent changes are source candidates until exact release gates pass. Six-phase native wallpaper, startup/tray, recovery, approved Horizon identity, bilingual EULA and historical cross-version installed upgrade have been exercised in CI. Physical login/power/mixed monitors/removable media, production signing and complete redistribution review remain pending. Android and synchronization are deferred.
 
 See docs/PROJECT_PROGRESS.md and PROJECT_LOG.md. Source visibility does not grant a license.
 
@@ -191,6 +191,10 @@ sharing, complete or selected backups, verification and maintenance. Switching p
 preserves unsaved settings and does not apply a wallpaper. Ctrl+G returns to the
 collection selector. Built-in collections remain bundled with the installer.
 
-### Windows responsiveness and startup (v0.2.4 candidate)
+### Windows responsiveness and startup (v0.2.4 stable)
 
-The dashboard retains the last verified preview during same-content window restoration or resize; hidden/non-Ambiente surfaces defer visual work while scheduling remains active. The real foreground startup shows verified Michel's Lab and ShiftMe branding with progress from the profile, backup and library workers (no cosmetic duration); background login remains hidden. Windows process DPI awareness is initialized before Tk. Actual mixed-monitor scaling and physical performance remain pending. The official stable remains v0.2.3 until candidate checks and publication complete.
+The dashboard retains the last verified preview during same-content window restoration or resize; hidden/non-Ambiente surfaces defer visual work while scheduling remains active. The real foreground startup shows verified Michel's Lab and ShiftMe branding with progress from the profile, backup and library workers (no cosmetic duration); background login remains hidden. Windows process DPI awareness is initialized before Tk. Actual mixed-monitor scaling and physical performance remain pending. The official publisher verified v0.2.4.
+
+### Windows startup and thumbnail preparation (v0.2.5 candidate)
+
+Official logos remain byte-for-byte unchanged and appear side by side in the separate startup splash. The dashboard prepares actual geometry and first preview before opaque reveal. Only the selected collection prepares the other phases, one idle worker operation at a time; manual preview, native wallpaper, archives and hidden state take priority. The disposable 640/1350 px cache is separate from originals and backups; cold large BMP previews hash and downsample bounded strips. Full-resolution wallpaper integrity and original persistence remain independent. Exact Windows CI, benchmark, initial observed foreground frame, integration and stable publication are pending.
