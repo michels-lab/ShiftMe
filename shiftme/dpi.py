@@ -105,7 +105,9 @@ def cloak_dashboard(window,hidden):
         if set_attr(_native_frame(window),13,ctypes.byref(value),ctypes.sizeof(value))!=0:
             return False
         state=native_presentation(window)
-        return state["cloaked"] is not None and bool(state["cloaked"]&1)==bool(hidden)
+        # A successful set is enough to require an explicit release even
+        # if a subsequent DWM query is temporarily unavailable.
+        return state["cloaked"] is None or bool(state["cloaked"]&1)==bool(hidden)
     except (OSError,AttributeError,ValueError):
         return False
 

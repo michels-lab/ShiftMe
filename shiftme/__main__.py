@@ -390,7 +390,10 @@ class App:
         self._startup_preparing=False
         if os.name=="nt":
             flush_compositor()
-            if self._startup_cloaked and not cloak_dashboard(self.window,False):
+            # Always release our own cloak, even if its earlier readback
+            # was unavailable. Never strand a successfully cloaked window.
+            revealed=cloak_dashboard(self.window,False)
+            if self._startup_cloaked and not revealed:
                 raise RuntimeError("No se pudo mostrar el escritorio de ShiftMe.")
             self._startup_cloaked=False
         else:
