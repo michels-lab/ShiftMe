@@ -386,8 +386,11 @@ internal sealed class Dashboard : Form
                 using var doc = JsonDocument.Parse(json);
                 var root = doc.RootElement;
                 string? phase = root.GetProperty("phase").GetString();
-                if (root.EnumerateObject().Count() != 3 || phase is not ("late_night" or "midnight" or "dawn" or "day" or "noon" or "afternoon" or "night"))
-                    throw new InvalidDataException("Invalid phase selection");
+                if (root.EnumerateObject().Count() != 3 || phase is not ("midnight" or "dawn" or "day" or "noon" or "dusk" or "night"))
+                {
+                    Reply(JsonSerializer.Serialize(new { id, ok = false, error = "Fase inválida." }));
+                    return;
+                }
                 using var picker = new OpenFileDialog { Title = "Elegir imagen para la fase",
                     Filter = "Imágenes (*.jpg;*.jpeg;*.png;*.bmp)|*.jpg;*.jpeg;*.png;*.bmp",
                     CheckFileExists = true, Multiselect = false, RestoreDirectory = true };
@@ -399,7 +402,10 @@ internal sealed class Dashboard : Form
                 if (closing) return;
                 json = JsonSerializer.Serialize(new { id, op = operation, phase, path = picker.FileName });
                 if (Encoding.UTF8.GetByteCount(json) > MaxRequest - 1)
-                    throw new InvalidDataException("Path too long");
+                {
+                    Reply(JsonSerializer.Serialize(new { id, ok = false, error = "Ruta demasiado larga." }));
+                    return;
+                }
             }
             // A confirmed collection write drains without an arbitrary UI timeout.
             if (operation == "draft_commit") recoveryCommit = true;
