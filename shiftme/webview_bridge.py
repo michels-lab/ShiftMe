@@ -61,7 +61,7 @@ class Bridge:
             probe=None
             if mode in ("fit_all","fill_all"):
                 from .monitor_wallpaper import MonitorAdapter,native_desktop
-                probe=MonitorAdapter(self.root,native_desktop()).monitors
+                probe=MonitorAdapter(self.root,native_desktop).monitors
             raw=render_preview(self.root,PreviewRequest(theme,phase,mode,None,height,probe,width),MutationGate())
             with Image.open(BytesIO(raw),formats=["PPM"]) as image:
                 if image.width>width or image.height>height:

@@ -32,6 +32,7 @@ internal sealed class Dashboard : Form
     private readonly string python, profile;
     private Process? worker;
     private bool busy, stopped, ready;
+    private int stateRequests, previewRequests, navigations;
 
     internal Dashboard(string python, string profile)
     {
@@ -64,6 +65,7 @@ internal sealed class Dashboard : Form
                 Path.Combine(AppContext.BaseDirectory, "frontend"), CoreWebView2HostResourceAccessKind.DenyCors);
             core.NavigationStarting += (_, e) => {
                 if (!String.Equals(e.Uri, Origin, StringComparison.Ordinal)) e.Cancel = true;
+                else navigations++;
             };
             core.FrameNavigationStarting += (_, e) => e.Cancel = true;
             core.NewWindowRequested += (_, e) => e.Handled = true;
@@ -128,6 +130,7 @@ internal sealed class Dashboard : Form
             return;
         }
         busy = true;
+        if (operation == "state") stateRequests++; else previewRequests++;
         try
         {
             await worker.StandardInput.WriteLineAsync(json);
@@ -169,6 +172,8 @@ internal sealed class Dashboard : Form
     {
         stopped = true;
         StopWorker();
+        File.WriteAllText(Path.Combine(profile, "webview-fixture-metrics.json"),
+            JsonSerializer.Serialize(new { ready, stateRequests, previewRequests, navigations }));
         web.Dispose();
         base.OnFormClosed(e);
     }

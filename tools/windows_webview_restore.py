@@ -1,0 +1,139 @@
+"""Actual WebView2 window restore, isolated profile, no production writes."""
+import argparse
+import ctypes
+from ctypes import wintypes
+import hashlib
+import json
+import os
+from pathlib import Path
+import subprocess
+import sys
+import tempfile
+import time
+from PIL import Image,ImageChops,ImageStat
+from shiftme.art import scene
+from shiftme.core import PHASES,Settings,save_settings
+from shiftme.library import create_theme
+from tools.windows_package_smoke import user,wait_window,activate,position_home,rect,screen_frame
+
+def sha(path):
+    return hashlib.sha256(path.read_bytes()).hexdigest()
+
+def permanent(root):
+    return {str(p.relative_to(root)):sha(p) for p in root.rglob("*")
+            if p.is_file() and (p.name=="settings.json" or p.suffix==".original")}
+
+def compare(reference,frame):
+    if reference.size!=frame.size:return 255.,True
+    w,h=reference.size
+    scores=[]; erased=False
+    for y in range(round(h*.08),round(h*.88),max(1,h//10)):
+        for x in range(round(w*.03),round(w*.94),max(1,w//10)):
+            tile=(x,y,min(w-3,x+w//10),min(h-3,y+h//10))
+            a,b=reference.crop(tile),frame.crop(tile)
+            scores.append(max(ImageStat.Stat(ImageChops.difference(a,b)).mean))
+            # A near-black rectangle where the expected browser surface has
+            # dark-but-nonblack chrome or imagery is independent of theme.
+            mx=ImageChops.lighter(b.getchannel(0),ImageChops.lighter(b.getchannel(1),b.getchannel(2)))
+            if mx.histogram()[0]+sum(mx.histogram()[1:6])>=.85*b.width*b.height and max(ImageStat.Stat(a).mean)>10:
+                erased=True
+    return max(scores),erased
+
+def capture_stable(hwnd):
+    box=rect(hwnd); before=screen_frame(box)
+    deadline=time.perf_counter()+5
+    while time.perf_counter()<deadline:
+        time.sleep(.1)
+        after=screen_frame(box)
+        error,erased=compare(before,after)
+        if error<=3 and not erased:return after
+        before=after
+    raise RuntimeError("Baseline did not settle")
+
+def test(exe,out,root):
+    ident=create_theme(root,"Seis fases",{p:scene(p,640,360) for p in PHASES})
+    save_settings(root,Settings(theme=ident))
+    before=permanent(root)
+    user.ShowWindow.argtypes=(wintypes.HWND,ctypes.c_int)
+    user.IsIconic.argtypes=(wintypes.HWND,)
+    user.IsIconic.restype=wintypes.BOOL
+    user.SetCursorPos.argtypes=(ctypes.c_int,ctypes.c_int)
+    user.GetForegroundWindow.restype=wintypes.HWND
+    user.PostMessageW.argtypes=(wintypes.HWND,wintypes.UINT,wintypes.WPARAM,wintypes.LPARAM)
+    process=subprocess.Popen([str(exe),"--fixture",sys.executable,str(root)])
+    rows=[]
+    try:
+        hwnd=wait_window(process,"ShiftMe — WebView2 listo",60)
+        position_home(hwnd,840,740)
+        activate(hwnd)
+        user.SetCursorPos(0,0)
+        reference=capture_stable(hwnd)
+        w,h=reference.size
+        if max(ImageStat.Stat(reference.crop((round(w*.3),round(h*.4),round(w*.7),round(h*.65)))).stddev)<6:
+            raise RuntimeError("Missing real preview pixels")
+        baseline=out/"webview2-home.png"
+        reference.save(baseline)
+        box=rect(hwnd)
+        for cycle,dwell in enumerate((.2,1.,3.,.2,1.),1):
+            user.ShowWindow(hwnd,6)
+            if not user.IsIconic(hwnd):raise RuntimeError("Minimize failed")
+            time.sleep(dwell)
+            began=time.perf_counter()
+            user.ShowWindow(hwnd,9)
+            first=None; complete=None; black=0; count=0
+            first_bad=None
+            while time.perf_counter()-began<5:
+                if user.GetForegroundWindow()!=hwnd or user.IsIconic(hwnd) or rect(hwnd)!=box:
+                    time.sleep(.02);continue
+                image=screen_frame(box)
+                ms=round((time.perf_counter()-began)*1000,2)
+                if user.GetForegroundWindow()!=hwnd or rect(hwnd)!=box:continue
+                if first is None:first=ms
+                count+=1
+                error,erased=compare(reference,image)
+                if erased:black+=1
+                if error<=5 and not erased:
+                    complete=ms
+                    path=out/f"webview2-restore-{cycle}.png"
+                    image.save(path);break
+                if first_bad is None:
+                    path=out/f"webview2-incomplete-{cycle}.png";image.save(path)
+                    first_bad={"path":path.name,"sha256":sha(path),"error":round(error,3)}
+                time.sleep(.02)
+            row={"cycle":cycle,"dwell_ms":round(dwell*1000),"first_capture_ms":first,
+                 "first_complete_ms":complete,"erased_frames":black,"observed_frames":count,
+                 "paint_gap_ms":round(complete-first,2) if complete is not None else None,
+                 "first_incomplete":first_bad}
+            rows.append(row)
+            print("WEBVIEW2_RESTORE",json.dumps(row),flush=True)
+        if not user.PostMessageW(hwnd,0x0010,0,0) or process.wait(timeout=25)!=0:
+            raise RuntimeError("Could not close candidate")
+        metrics=json.loads((root/"webview-fixture-metrics.json").read_text())
+        unchanged=before==permanent(root)
+        report={"source":subprocess.check_output(["git","rev-parse","HEAD"],text=True).strip(),
+                "host_sha256":sha(exe),"baseline_sha256":sha(baseline),"cycles":rows,
+                "bridge":metrics,"profile_unchanged":unchanged,
+                "scope":"internal WebView2 migration host; actual foreground Windows frames; not installer or physical acceptance"}
+        (out/"webview2-restore.json").write_text(json.dumps(report,indent=2),encoding="utf-8")
+        if metrics!={"ready":True,"stateRequests":1,"previewRequests":1,"navigations":1}:
+            raise RuntimeError("Dashboard reloaded or rendered again during restore")
+        if not unchanged:raise RuntimeError("Profile bytes changed")
+        if any(row["first_complete_ms"] is None or row["erased_frames"] or row["paint_gap_ms"]>500 for row in rows):
+            raise RuntimeError("WebView2 restore quality gate failed")
+        print("WEBVIEW2_RESTORE_GATE_PASS",json.dumps(metrics),flush=True)
+    finally:
+        if process.poll() is None:
+            process.kill();process.wait(timeout=10)
+
+def main():
+    if os.environ.get("GITHUB_ACTIONS")!="true" or os.environ.get("RUNNER_ENVIRONMENT")!="github-hosted":
+        raise SystemExit("Dedicated hosted Windows desktop required")
+    parser=argparse.ArgumentParser()
+    parser.add_argument("--exe",required=True,type=Path)
+    parser.add_argument("--out",required=True,type=Path)
+    args=parser.parse_args()
+    args.out.mkdir(parents=True,exist_ok=True)
+    with tempfile.TemporaryDirectory(prefix="shiftme-webview-fixture-") as tmp:
+        test(args.exe.resolve(),args.out.resolve(),Path(tmp))
+
+if __name__=="__main__":main()
