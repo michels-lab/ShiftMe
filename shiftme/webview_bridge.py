@@ -60,7 +60,8 @@ class Bridge:
             now=datetime.now()
             phase=self.settings.schedule.phase(now)
             next_phase,start,minutes=self.settings.schedule.next_transition(now)
-            return {"version":__version__,"settings":self.settings.encode(),
+            from .native_portability import included_catalog
+            return {"included":included_catalog(),"version":__version__,"settings":self.settings.encode(),
                     "phase":phase,"next_phase":next_phase,"next_time":start,
                     "next_minutes":minutes,"phases":list(PHASES),"labels":PHASE_LABELS,
                     "themes":list(self.themes.values()),"damaged_count":len(gallery.damaged),
@@ -115,7 +116,7 @@ class Bridge:
             self.themes={"horizon":{"id":"horizon","name":"Horizonte","phase_count":6}}
             self.themes.update({x.id:{"id":x.id,"name":x.name,"phase_count":x.phase_count} for x in gallery.themes})
             return {**result,"themes":list(self.themes.values()),"damaged_count":len(gallery.damaged)}
-        if op in ("collection_review","collection_commit","collection_cancel","collection_export","backup_export","backup_verify","backup_review","backup_restore"):
+        if op in ("collection_review","collection_commit","collection_cancel","collection_export","backup_export","backup_verify","backup_review","backup_restore","included_review"):
             if not isinstance(self.session,RuntimeProfileSession):
                 raise ValueError("Native portability unavailable")
             from .native_portability import NativePortability
@@ -123,9 +124,10 @@ class Bridge:
             fields={"collection_review":{"path"},"collection_commit":{"indices"},
                     "collection_cancel":set(),"collection_export":{"theme","path"},
                     "backup_export":{"path"},"backup_verify":{"path"},
-                    "backup_review":{"path"},"backup_restore":set()}[op]
+                    "backup_review":{"path"},"backup_restore":set(),"included_review":{"file"}}[op]
             if set(request)!={"id","op"}|fields:raise ValueError("Invalid portability operation")
             if op=="collection_review":return self.portability.inspect(request["path"])
+            if op=="included_review":return self.portability.included(request["file"])
             if op=="collection_cancel":return self.portability.cancel()
             if op=="collection_export":return self.portability.export(request["theme"],request["path"])
             if op=="backup_export":return self.portability.backup_export(request["path"])
