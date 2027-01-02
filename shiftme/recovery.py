@@ -5,6 +5,7 @@ import hashlib
 import json
 import os
 from .archive_publish import publish_new,new_destination,notify
+from .archive_envelope import preflight_zip, open_bounded_zip
 import uuid
 import zipfile
 import tempfile
@@ -142,7 +143,7 @@ def _export_selected_locked(root,settings,dest,progress,*,collection_only=False)
 
 def _verify_handle(handle):
     try:
-        with zipfile.ZipFile(handle) as z:
+        with open_bounded_zip(handle, 1+len(PHASES)) as z:
             infos=z.infolist()
             names=[x.filename for x in infos]
             allowed={"manifest.json"}|{p+".image" for p in PHASES}
@@ -193,6 +194,8 @@ def _read_exact(path,expected_digest=None):
     if path.is_symlink() or not path.is_file() or path.stat().st_size>LIMIT:
         raise ValueError("Unsafe or oversized selected bundle")
     with path.open("rb") as handle:
+        if expected_digest is None:
+            preflight_zip(handle, 1+len(PHASES))
         before=_digest_handle(handle)
         if expected_digest is not None and before!=expected_digest:
             raise ValueError("Respaldo cambió después de la vista previa")

@@ -12,6 +12,7 @@ from .library import (ID, originals, durable_original_items, create_theme, safe_
                       MAX_THEMES,MAX_TOTAL,MAX_MANIFEST,library_usage,ensure_capacity)
 from .locking import exclusive
 from .archive_publish import publish_new,new_destination,notify
+from .archive_envelope import preflight_zip, open_bounded_zip
 
 
 def content_identity(settings,rows):
@@ -166,11 +167,12 @@ def inspect_library(path, *, with_receipt=False, with_identity=False, progress=N
     if path.is_symlink() or not path.is_file() or path.stat().st_size>MAX_TOTAL+MAX_MANIFEST:
         raise ValueError("Unsafe or oversized snapshot")
     with path.open("rb") as handle:
+        preflight_zip(handle, 1+MAX_THEMES*len(PHASES))
         def notify(label,done,total):
             if progress is not None:
                 progress(label,done,total)
         before=archive_digest(handle,lambda done,total:notify("Comprobando archivo",done,total)) if progress is not None else archive_digest(handle)
-        with zipfile.ZipFile(handle) as z:
+        with open_bounded_zip(handle, 1+MAX_THEMES*len(PHASES)) as z:
             settings,rows=_metadata(z)
             total=max(1,sum(len(row["sha256"]) for row in rows))
             done=0
@@ -264,10 +266,12 @@ def stage_library(root,path,expected_digest=None,*,reuse_at_capacity=False,progr
     with tempfile.TemporaryDirectory(prefix=".library-import-",dir=root) as tmp:
         stage=Path(tmp)
         with path.open("rb") as handle:
+            if expected_digest is None:
+                preflight_zip(handle, 1+MAX_THEMES*len(PHASES))
             before=archive_digest(handle,lambda d,t:notify(progress,"Verificando respaldo confirmado",d,t)) if progress is not None else archive_digest(handle)
             if expected_digest is not None and before!=expected_digest:
                 raise ValueError("Snapshot changed after preview; reopen import")
-            with zipfile.ZipFile(handle) as z:
+            with open_bounded_zip(handle, 1+MAX_THEMES*len(PHASES)) as z:
                 settings,rows=_metadata(z)
                 sizes={row["id"]:sum(z.getinfo(row["id"]+"/"+p+".image").file_size for p in row["sha256"]) for row in rows}
                 reused={}
