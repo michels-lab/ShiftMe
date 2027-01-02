@@ -8,8 +8,8 @@ from pathlib import Path
 import re
 import uuid
 import zipfile
-from .core import atomic_bytes,load_settings,read_settings
-from .full_backup import (_all_ids,write_verified_library,_metadata,_images,archive_digest,
+from .core import atomic_bytes,load_settings,read_settings,phase_set
+from .full_backup import (_all_ids,write_verified_library,_metadata,_archive_image,_verify_archive_image_stream,archive_digest,
                           stage_library,promote_library,content_identity,verified_source_identity)
 from .locking import exclusive
 from .archive_publish import notify,publish_new
@@ -47,11 +47,15 @@ def inspect(path,*,decode=False,progress=None):
             settings,rows=_metadata(z)
             for index,row in enumerate(rows):
                 notify(progress,"Validando colecciones históricas",index,len(rows))
-                images=_images(z,row)
-                if decode:
-                    for image in images.values():
+                for phase in phase_set(row["sha256"],legacy=True):
+                    if decode:
                         notify(progress,"Decodificando originales históricos",index,len(rows))
+                        image=_archive_image(z,row,phase)
                         normalize(image)
+                        del image
+                    else:
+                        _verify_archive_image_stream(z,row,phase,
+                            (lambda:notify(progress,"Validando colecciones históricas",index,len(rows))) if progress is not None else None)
             # Semantic identity does not depend on ZIP timestamps.
             identity=content_identity(settings,rows)
         after=archive_digest(handle,lambda d,t:notify(progress,"Verificando generación",d,t)) if progress is not None else archive_digest(handle)

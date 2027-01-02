@@ -328,13 +328,27 @@ class App:
         self.window.title("ShiftMe — preparación")
         self.window.attributes("-alpha",0.0)
         self.window.deiconify()
-        self.window.update_idletasks()
-        if self._home_layout_after is not None:
-            self.window.after_cancel(self._home_layout_after)
-        self._apply_home_layout()
-        self.window.update_idletasks()
-        if not self.preview.winfo_ismapped() or min(self.preview.winfo_width(),self.preview.winfo_height())<12:
-            raise RuntimeError("No se pudo preparar la vista inicial.")
+        # Windows may deliver native Map/Configure after the initial idle
+        # flush. Wait only for real, allocated geometry, still at alpha=0.
+        # The normal fast path never waits or pumps arbitrary events.
+        from time import monotonic
+        deadline=monotonic()+2
+        while True:
+            self.window.update_idletasks()
+            if self._home_layout_after is not None:
+                self.window.after_cancel(self._home_layout_after)
+            self._apply_home_layout()
+            self.window.update_idletasks()
+            if (self.preview.winfo_ismapped() and
+                    min(self.preview.winfo_width(),self.preview.winfo_height())>=12 and
+                    all(button.winfo_ismapped() for button in self.phase_buttons.values())):
+                break
+            if monotonic()>=deadline:
+                raise RuntimeError("No se pudo preparar la vista inicial.")
+            self.window.update()
+            if self.closing or self._exit_pending:
+                raise PreviewCancelled("Inicio cancelado.")
+            self.window.after(10)
         self._preview_width=max(1,min(1350,self.preview.winfo_width()-4))
         self._preview_height=max(1,min(660,self.preview.winfo_height()-4))
         phase=next(k for k,v in LABELS.items() if v==self.preview_phase.get())
@@ -1929,7 +1943,8 @@ def startup_profile(root,progress=None):
         if damaged or any(item.settings!=Settings() or item.count>live_count for item in valid):
             raise ValueError("Faltan los ajustes principales; existen respaldos históricos. Recuperación requerida.")
     notify(progress,"Comprobando colección activa",0,1)
-    validate_theme(root,settings)
+    check=(lambda:notify(progress,"Comprobando colección activa",0,1)) if progress is not None else None
+    validate_theme(root,settings,check=check)
     notify(progress,"Perfil verificado",1,1)
     return settings
 

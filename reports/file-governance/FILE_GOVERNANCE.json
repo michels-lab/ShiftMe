@@ -1,30 +1,30 @@
 {
   "schema_version": 1,
   "audit_kind": "deterministic_full_tracked_tree",
-  "tracked_files_total": 354,
-  "classified_files_total": 349,
+  "tracked_files_total": 359,
+  "classified_files_total": 354,
   "docs_content_inspected": 14,
   "large_docs_skipped": 0,
   "excluded_reports": 5,
   "roles": {
     "agent": 10,
-    "asset": 119,
+    "asset": 120,
     "bitacora": 1,
     "build_script": 1,
     "config": 30,
     "document": 11,
     "index": 2,
-    "source": 93,
-    "test": 70,
+    "source": 95,
+    "test": 72,
     "text_metadata": 4,
     "workflow": 8
   },
   "finding_counts": {
-    "POTENTIAL_UNLOGGED_CHANGES": 2
+    "POTENTIAL_UNLOGGED_CHANGES": 1
   },
-  "finding_total": 2,
-  "inventory_fingerprint": "2ab720b8a1dd8484c8649947ecea3bd8763c409ece9263677cbce12b74f9b8aa",
-  "evidence_fingerprint": "2bd10a986c5a3a7a458f838436133d8dfc4c22da561a6ca1f78cb8a108765594",
+  "finding_total": 1,
+  "inventory_fingerprint": "2153ca636a16fa7984072a5177d135a8afc772f5c912693a690fc50eefcf3400",
+  "evidence_fingerprint": "fe33146bcf95890e2a62dd6fad7142d671a35fbbe2be09505488bc74f6f03b7d",
   "files": [
     {
       "path": ".gitattributes",
@@ -66,7 +66,7 @@
       "role": "workflow",
       "purpose": "GitHub Actions automation",
       "certainty": "rule",
-      "blob": "685e04675795d5ed7c6354d00777bdb4b12b4f88"
+      "blob": "892d06050b44d067fb50a1bcfb25be30a52f06c7"
     },
     {
       "path": ".github/workflows/file-governance-audit.yml",
@@ -171,7 +171,7 @@
       "role": "config",
       "purpose": "machine-readable configuration",
       "certainty": "rule",
-      "blob": "b37d962b48c0a44595b7ee6f0d62d43215e620d1"
+      "blob": "7e6e44970dee28ca90d4df8b40a788d552105f83"
     },
     {
       "path": ".michelslab/project.yml",
@@ -220,14 +220,14 @@
       "role": "bitacora",
       "purpose": "technical/audit change history",
       "certainty": "rule",
-      "blob": "8b0fb941d7f5503fdc97c4a28dd353f6d3677089"
+      "blob": "14cdfceb7fd455faa457df3f9c4433748b1040d1"
     },
     {
       "path": "README.md",
       "role": "index",
       "purpose": "navigation/onboarding",
       "certainty": "rule",
-      "blob": "cf54e032413033ebc09be16deffa785ab67076f8"
+      "blob": "57e6e80f7fddfe840d203edae49fabb8875a8361"
     },
     {
       "path": "artwork-source/arctic-aurora/personal-preview-2026-12-18/dawn.png",
@@ -1217,6 +1217,13 @@
       "blob": "7fd48093968b31ddacd3098f5b15d962de580652"
     },
     {
+      "path": "branding/michels-lab-mark.png",
+      "role": "asset",
+      "purpose": "visual/font asset",
+      "certainty": "rule",
+      "blob": "d92418d1525a47fe6c1a8374a622b9497697cf63"
+    },
+    {
       "path": "docs/ARCHITECTURE.md",
       "role": "document",
       "purpose": "manual/decision/report/historical note",
@@ -1263,7 +1270,7 @@
       "role": "document",
       "purpose": "manual/decision/report/historical note",
       "certainty": "inferred",
-      "blob": "b40a88f816fa6e77cf7053328465731de6914f65"
+      "blob": "34e3deaafe33bf30e907881cb1e4e362c0d3d7e8"
     },
     {
       "path": "docs/WINDOWS_PACKAGING.md",
@@ -1319,7 +1326,7 @@
       "role": "config",
       "purpose": "machine-readable configuration",
       "certainty": "rule",
-      "blob": "f16bd3e00ecba7d310b79cce4cd5f68b80b0988c"
+      "blob": "fdd98239ada2cde4307e0841ab8ce2ea8efb9100"
     },
     {
       "path": "packaging/windows/requirements-build.txt",
@@ -1340,14 +1347,14 @@
       "role": "source",
       "purpose": "code/test implementation",
       "certainty": "rule",
-      "blob": "b0474125a74eddf3ea74f2be155f76447c51b481"
+      "blob": "3c8a650e403869f84702832cac7e2e9f7ae5f024"
     },
     {
       "path": "shiftme/__main__.py",
       "role": "source",
       "purpose": "code/test implementation",
       "certainty": "rule",
-      "blob": "42bbd343ad2cbe9c2df836c7f1743fdc6d29e6c0"
+      "blob": "445a8546f760a7a652571403b1da5b053fe38689"
     },
     {
       "path": "shiftme/about.py",
@@ -1368,7 +1375,7 @@
       "role": "source",
       "purpose": "code/test implementation",
       "certainty": "rule",
-      "blob": "15f636a519c6768be0a5685e1e538aea6e6b9791"
+      "blob": "3958da93f28edb2e89af5430c12fd052cc903878"
     },
     {
       "path": "shiftme/archive_publish.py",
@@ -1382,7 +1389,7 @@
       "role": "source",
       "purpose": "code/test implementation",
       "certainty": "rule",
-      "blob": "294a6184904f687a8d59a99edc20f219800fd881"
+      "blob": "57d009ad4295aff7f531f20f82fd9635371cf465"
     },
     {
       "path": "shiftme/backup_coordinator.py",
@@ -1438,7 +1445,7 @@
       "role": "source",
       "purpose": "code/test implementation",
       "certainty": "rule",
-      "blob": "3dde14b9319851bea4f1e2664472de52aa23a37b"
+      "blob": "f5280b3d7181b4201e57fa2cdf2e6b0420e29281"
     },
     {
       "path": "shiftme/derived_repair.py",
@@ -1606,7 +1613,7 @@
       "role": "source",
       "purpose": "code/test implementation",
       "certainty": "rule",
-      "blob": "e1267ab8c2d77d06fa226b4113a802cd2e842add"
+      "blob": "e5b67f129c4b88c49ac2959e0b85c1910f98875d"
     },
     {
       "path": "shiftme/startup.py",
@@ -1614,6 +1621,13 @@
       "purpose": "code/test implementation",
       "certainty": "rule",
       "blob": "54ad0d05bf2735bca2712a631dda0ab0fbd0cade"
+    },
+    {
+      "path": "shiftme/startup_art.py",
+      "role": "source",
+      "purpose": "code/test implementation",
+      "certainty": "rule",
+      "blob": "349673883aa82eb0dbfdcdda98be503e91da5bb7"
     },
     {
       "path": "shiftme/theme_draft.py",
@@ -1634,7 +1648,7 @@
       "role": "source",
       "purpose": "code/test implementation",
       "certainty": "rule",
-      "blob": "fe24add116ecd3d3a8f845ca325f8e52ff75fc88"
+      "blob": "37d6b14f08ff7d1ecaab915070fe53128e503eb6"
     },
     {
       "path": "shiftme/tray.py",
@@ -1690,14 +1704,14 @@
       "role": "source",
       "purpose": "code/test implementation",
       "certainty": "rule",
-      "blob": "5225b57881734963195edcf6750c1dd4e9cbb64e"
+      "blob": "0346c8476003a379d46143e67089db734feabead"
     },
     {
       "path": "shiftme/window_geometry.py",
       "role": "source",
       "purpose": "code/test implementation",
       "certainty": "rule",
-      "blob": "6882ebb79a397d499f16a4b0ba345173fafd68c0"
+      "blob": "f3c1c238faeab2929846d3b423a2a4a1a493bc77"
     },
     {
       "path": "shiftme/windows.py",
@@ -1739,7 +1753,7 @@
       "role": "test",
       "purpose": "code/test implementation",
       "certainty": "rule",
-      "blob": "659c5ab6890d11ef0ed70d38b506f9e01f85276a"
+      "blob": "b850ecd85830e2b2d46d89e65ad684e4187d20f2"
     },
     {
       "path": "tests/test_archive_publish.py",
@@ -2029,6 +2043,13 @@
       "blob": "2e3b2885b5b06122d105fd260ec9d9e9d9fb0491"
     },
     {
+      "path": "tests/test_scene_parity.py",
+      "role": "test",
+      "purpose": "code/test implementation",
+      "certainty": "rule",
+      "blob": "dab747f1443121513ab67af2c1b6c9128bac1ee6"
+    },
+    {
       "path": "tests/test_scheduler_runtime.py",
       "role": "test",
       "purpose": "code/test implementation",
@@ -2057,6 +2078,13 @@
       "blob": "399d37e0657354ba3e272bab245d30d37f1c518a"
     },
     {
+      "path": "tests/test_startup_brand.py",
+      "role": "test",
+      "purpose": "code/test implementation",
+      "certainty": "rule",
+      "blob": "8a236192c9698032692a227d77f4be52865763e7"
+    },
+    {
       "path": "tests/test_startup_recovery.py",
       "role": "test",
       "purpose": "code/test implementation",
@@ -2068,7 +2096,7 @@
       "role": "test",
       "purpose": "code/test implementation",
       "certainty": "rule",
-      "blob": "90c2f080b858ff22c2709588906d7ceb34d965f5"
+      "blob": "9057a9bcd3765ee4962d402683e6265fdb28b228"
     },
     {
       "path": "tests/test_tray_recovery.py",
@@ -2145,7 +2173,7 @@
       "role": "test",
       "purpose": "code/test implementation",
       "certainty": "rule",
-      "blob": "ff94a0de1522d15fb977db5ca3df94bf29eb8354"
+      "blob": "9dcf882159368ab85e4fbcd249d0e6e2f42c67f3"
     },
     {
       "path": "tests/test_windows_candidate_bundle.py",
@@ -2180,7 +2208,7 @@
       "role": "test",
       "purpose": "code/test implementation",
       "certainty": "rule",
-      "blob": "93932bba4bfcb270dcfd81244f852813eb09bd3c"
+      "blob": "84713fb40d52459b3a60e3abac2c101afc6d73b9"
     },
     {
       "path": "tests/test_world_filter.py",
@@ -2202,6 +2230,13 @@
       "purpose": "code/test implementation",
       "certainty": "rule",
       "blob": "44c15b827a9ffc0426061ed115e61648d3576f7f"
+    },
+    {
+      "path": "tools/benchmark_thumbnail_cache.py",
+      "role": "source",
+      "purpose": "code/test implementation",
+      "certainty": "rule",
+      "blob": "94de8156fb6f136bffd1e5f0553c3167dc057938"
     },
     {
       "path": "tools/build_product_icon.py",
@@ -2334,7 +2369,7 @@
       "role": "source",
       "purpose": "code/test implementation",
       "certainty": "rule",
-      "blob": "7f0837397a209008f7c86a09424cdca28788252c"
+      "blob": "1ccdfea18047b52dca6f6896f94e97e7551ad330"
     },
     {
       "path": "tools/personal_worlds_bundle.py",
@@ -2404,14 +2439,14 @@
       "role": "source",
       "purpose": "code/test implementation",
       "certainty": "rule",
-      "blob": "1ffb316c0c3516ff35050c628beb92be7e5374d2"
+      "blob": "9f51f3d51ccaefd584bd27cc80088c2e52fcaf4f"
     },
     {
       "path": "tools/windows_package_smoke.py",
       "role": "source",
       "purpose": "code/test implementation",
       "certainty": "rule",
-      "blob": "ca4f6b276c71be8a98ac12368c68436230cbab1a"
+      "blob": "bbfa709b3195da4086d638a6bc1d65735c1f9f0e"
     },
     {
       "path": "tools/windows_packaged_startup.py",
@@ -2467,25 +2502,16 @@
       "role": "source",
       "purpose": "code/test implementation",
       "certainty": "rule",
-      "blob": "4cd876f84b58eb78afa0c9c15d514476192bfcd4"
+      "blob": "72bfd63a6d66e55fd0c705cb16a716d51ef3e977"
     }
   ],
   "findings": [
     {
-      "id": "eeb5d3c4efdd12ee",
-      "code": "POTENTIAL_UNLOGGED_CHANGES",
-      "severity": "review",
-      "path": "PROJECT_LOG.md",
-      "observation": "6 implementation/config paths changed since this log's last commit; examples: shiftme/__main__.py, shiftme/splash.py, shiftme/thumbnail_cache.py, shiftme/wallpaper_engine.py, tests/test_thumbnail_cache.py, tests/test_window_performance.py",
-      "recommendation": "Inspect diffs and reconcile only meaningful decisions/results in the canonical log",
-      "state": "REVIEW_REQUIRED"
-    },
-    {
-      "id": "72e255441f0b875a",
+      "id": "df9fabadb17e0c71",
       "code": "POTENTIAL_UNLOGGED_CHANGES",
       "severity": "review",
       "path": "docs/INFRASTRUCTURE_AUDIT.md",
-      "observation": "190 implementation/config paths changed since this log's last commit; examples: .gitattributes, .github/workflows/ci.yml, .github/workflows/living-worlds-intake-readback.yml, .github/workflows/windows-approved-setup.yml, .github/workflows/windows-cross-version-upgrade.yml, .github/workflows/windows-native-runtime.yml",
+      "observation": "194 implementation/config paths changed since this log's last commit; examples: .gitattributes, .github/workflows/ci.yml, .github/workflows/living-worlds-intake-readback.yml, .github/workflows/windows-approved-setup.yml, .github/workflows/windows-cross-version-upgrade.yml, .github/workflows/windows-native-runtime.yml",
       "recommendation": "Inspect diffs and reconcile only meaningful decisions/results in the canonical log",
       "state": "REVIEW_REQUIRED"
     }
