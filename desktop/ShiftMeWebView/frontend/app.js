@@ -184,7 +184,12 @@ async function initialize(){
   await pump();
   if(!rendered)throw Error("No se pudo preparar la vista inicial.");
   $("dashboard").hidden=false;$("startup").hidden=true;
-  await new Promise(resolve=>requestAnimationFrame(()=>requestAnimationFrame(resolve)));
+  // A minimized login must not depend on a renderer animation frame.
+  // The preview has already decoded; foreground restore is validated separately.
+  if(document.visibilityState==="visible"){
+   await Promise.race([new Promise(resolve=>requestAnimationFrame(()=>requestAnimationFrame(resolve))),
+    new Promise(resolve=>setTimeout(resolve,500))]);
+  }
   host.postMessage({id:++sequence,op:"ready"});
   if(state.runtime){void pollRuntime();setInterval(pollRuntime,750);}
  }catch(error){$("startup-status").textContent=error.message;}

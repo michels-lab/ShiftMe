@@ -278,6 +278,72 @@ def test_scheduler(exe,engine,out,root):
             process.kill();process.wait(timeout=10)
         set_wallpaper(previous)
 
+def test_production_entry(exe,engine,out,root):
+    """Real production arguments in a disposable per-user directory, no Setup."""
+    import shutil
+    from shiftme.locking import exclusive,BusyError
+    from tools.windows_package_smoke import find_window
+    local=root/"LocalAppData"
+    profile=local/"ShiftMe"
+    ident=create_theme(profile,"Perfil de producción",{p:scene(p,640,360) for p in PHASES})
+    save_settings(profile,Settings(theme=ident))
+    before=permanent(profile)
+    adjacent=exe.parent/"engine"
+    if adjacent.exists():raise RuntimeError("Expected a clean host publication")
+    shutil.copytree(engine.parent,adjacent)
+    env=dict(os.environ,LOCALAPPDATA=str(local))
+    process=subprocess.Popen([str(exe),"--background"],env=env)
+    children=[]
+    title="ShiftMe — WebView2 listo"
+    try:
+        deadline=time.monotonic()+75
+        while time.monotonic()<deadline:
+            if process.poll() is not None:raise RuntimeError("Production host exited")
+            hwnd=find_window(process.pid,title,visible=False)
+            if hwnd and not user.IsWindowVisible(hwnd):break
+            time.sleep(.1)
+        else:raise RuntimeError("Background host did not enter the native tray")
+        try:
+            with exclusive(profile/"app.lock"):pass
+        except BusyError:pass
+        else:raise RuntimeError("Production host did not own the shared profile lease")
+        duplicate=subprocess.Popen([str(exe),"--background"],env=env);children.append(duplicate)
+        if duplicate.wait(timeout=30)!=0 or user.IsWindowVisible(hwnd):
+            raise RuntimeError("Duplicate login did not exit quietly")
+        duplicate=subprocess.Popen([str(exe)],env=env);children.append(duplicate)
+        if duplicate.wait(timeout=30)!=0:raise RuntimeError("Foreground duplicate failed to signal owner")
+        restored=wait_window(process,title,30)
+        if restored!=hwnd:raise RuntimeError("Activation did not restore the original HWND")
+        activate(hwnd)
+        capture_stable(hwnd).save(out/"webview2-production-entry.png")
+        user.PostMessageW.argtypes=(wintypes.HWND,wintypes.UINT,wintypes.WPARAM,wintypes.LPARAM)
+        if not user.PostMessageW(hwnd,0x0010,0,0) or process.wait(timeout=75)!=0:
+            raise RuntimeError("Production host did not drain")
+        with exclusive(profile/"app.lock"):pass
+        if before!=permanent(profile) or (profile/"webview-fixture-metrics.json").exists():
+            raise RuntimeError("Production launch mutated paused profile or emitted fixture metrics")
+        # An invalid profile must fail before granting owner admission.
+        settings=profile/"settings.json"
+        settings.write_bytes(b"invalid")
+        failed=subprocess.run([str(adjacent/"ShiftMeEngine.exe"),"--production"],env=env,
+                              input=b"",capture_output=True,timeout=30)
+        if failed.returncode==0 or json.loads(failed.stdout)["admission"]!="error" or settings.read_bytes()!=b"invalid":
+            raise RuntimeError("Invalid profile was not rejected intact")
+        with exclusive(profile/"app.lock"):pass
+        report={"source":subprocess.check_output(["git","rev-parse","HEAD"],text=True).strip(),
+                "host_sha256":sha(exe),"engine_sha256":sha(adjacent/"ShiftMeEngine.exe"),
+                "background_hidden":True,"duplicate_background_quiet":True,
+                "foreground_restored_same_hwnd":True,"lease_released":True,
+                "paused_profile_unchanged":True,"invalid_profile_preserved":True,
+                "scope":"production entrypoint in isolated hosted LocalAppData; not installed Setup or physical login"}
+        (out/"webview2-production-entry.json").write_text(json.dumps(report,indent=2),encoding="utf-8")
+        print("WEBVIEW2_PRODUCTION_ENTRY_PASS",json.dumps(report),flush=True)
+    finally:
+        for child in children+[process]:
+            if child.poll() is None:
+                subprocess.run(["taskkill","/PID",str(child.pid),"/T","/F"],capture_output=True)
+                child.wait(timeout=10)
+
 def main():
     if os.environ.get("GITHUB_ACTIONS")!="true" or os.environ.get("RUNNER_ENVIRONMENT")!="github-hosted":
         raise SystemExit("Dedicated hosted Windows desktop required")
@@ -288,10 +354,11 @@ def main():
     mode=parser.add_mutually_exclusive_group()
     mode.add_argument("--mutations",action="store_true")
     mode.add_argument("--scheduler",action="store_true")
+    mode.add_argument("--production-entry",action="store_true")
     args=parser.parse_args()
     args.out.mkdir(parents=True,exist_ok=True)
     with tempfile.TemporaryDirectory(prefix="shiftme-webview-fixture-") as tmp:
-        operation=test_scheduler if args.scheduler else (test_mutations if args.mutations else test)
+        operation=test_production_entry if args.production_entry else (test_scheduler if args.scheduler else (test_mutations if args.mutations else test))
         operation(args.exe.resolve(),args.engine.resolve(),args.out.resolve(),Path(tmp))
 
 if __name__=="__main__":main()

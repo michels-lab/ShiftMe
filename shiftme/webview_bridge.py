@@ -1,8 +1,8 @@
 """Bounded JSON line interface to the existing engine; migration validation.
 
-Mutation operations require an explicitly enabled isolated test session.
-The scheduler is exposed only in the isolated mutation fixture; production
-startup and recovery are not exposed by this slice.
+Mutation operations require an owned native runtime session. Production
+uses only the canonical per-user profile; arbitrary paths remain read-only
+except for the existing isolated hosted fixture.
 Generated thumbnails may be written by the existing verified preview cache.
 The profile path is supplied by the native process, never by the web page.
 """
@@ -157,31 +157,85 @@ def serve(root,source,sink,*,session_factory=None,runtime=False,interval=.2):
         if isinstance(bridge.session,RuntimeProfileSession):
             bridge.session.close()
 
-def main():
+def native_session(root,settings):
+    from .windows import apply_wallpaper,primary_display_size,get_wallpaper
+    from .display import DisplayAdapter
+    from .monitor_wallpaper import MonitorAdapter,native_desktop
+    return RuntimeProfileSession(root,settings,
+                                 DisplayAdapter(root,apply_wallpaper,primary_display_size,readback=get_wallpaper),
+                                 MonitorAdapter(root,native_desktop))
+
+def production_hello(sink,state,**fields):
+    sink.write(json.dumps({"admission":state,**fields},ensure_ascii=True).encode("ascii")+b"\n")
+    sink.flush()
+
+def serve_production(source,sink,*,background=False):
+    """Hold the existing profile lease and Setup guard for the engine lifetime.
+
+    Only a local native owner chooses this mode; web requests cannot supply
+    a path or change admission. The existing activation event also works
+    across the old and new desktop frontends.
+    """
+    from contextlib import ExitStack
+    from .core import data_root
+    from .locking import BusyError
+    from .activation import activation_receiver,notify_existing,event_name
+    from .install_lifecycle import installer_presence
+    try:
+        root=data_root()
+        with ExitStack() as stack:
+            try:
+                stack.enter_context(exclusive(root/"app.lock"))
+            except BusyError:
+                if notify_existing(root,show=not background):
+                    production_hello(sink,"existing")
+                    return 0
+                raise
+            stack.enter_context(installer_presence())
+            stack.enter_context(activation_receiver(root))
+            # Validate the profile before granting the native host admission.
+            # Recovery remains explicit; never reset or silently resume.
+            startup_profile(root)
+            production_hello(sink,"owner",activation=event_name(root))
+            serve(root,source,sink,session_factory=native_session,runtime=True)
+            return 0
+    except (OSError,ValueError,RuntimeError,TypeError,KeyError):
+        # The pre-admission error is intentionally generic and path-free.
+        # If an admitted pipe has failed, a second hello is harmless: the
+        # native host rejects unexpected RPC framing and shuts down.
+        try:
+            production_hello(sink,"error")
+        except OSError:
+            pass
+        return 1
+
+def main(argv=None):
     parser=argparse.ArgumentParser()
-    parser.add_argument("--profile",required=True,type=Path)
+    mode=parser.add_mutually_exclusive_group(required=True)
+    mode.add_argument("--profile",type=Path)
+    mode.add_argument("--production",action="store_true")
+    parser.add_argument("--background",action="store_true")
     parser.add_argument("--exercise-mutations",action="store_true")
-    args=parser.parse_args()
+    args=parser.parse_args(argv)
+    if args.production:
+        if args.exercise_mutations or os.name!="nt":
+            parser.error("Production admission requires Windows and no fixture flags")
+        return serve_production(sys.stdin.buffer,sys.stdout.buffer,background=args.background)
+    if args.background:
+        parser.error("Background admission requires production")
     if not args.exercise_mutations:
         serve(args.profile,sys.stdin.buffer,sys.stdout.buffer)
-        return
-    # This capability is deliberately inaccessible from a normal user profile.
+        return 0
+    # Keep arbitrary-path mutation restricted to the dedicated hosted fixture.
     root=args.profile.resolve(strict=True)
     temp=Path(tempfile.gettempdir()).resolve()
     if (os.name!="nt" or os.environ.get("GITHUB_ACTIONS")!="true" or
             os.environ.get("RUNNER_ENVIRONMENT")!="github-hosted" or root.parent!=temp or
             not root.name.startswith("shiftme-webview-fixture-")):
         raise SystemExit("Mutation fixture requires a dedicated hosted temporary profile")
-    from .windows import apply_wallpaper,primary_display_size,get_wallpaper
-    from .display import DisplayAdapter
-    from .monitor_wallpaper import MonitorAdapter,native_desktop
-    def factory(root,settings):
-        return RuntimeProfileSession(root,settings,
-                              DisplayAdapter(root,apply_wallpaper,primary_display_size,readback=get_wallpaper),
-                              MonitorAdapter(root,native_desktop))
     with exclusive(root/"app.lock"):
-        serve(root,sys.stdin.buffer,sys.stdout.buffer,session_factory=factory,runtime=True)
+        serve(root,sys.stdin.buffer,sys.stdout.buffer,session_factory=native_session,runtime=True)
+    return 0
 
 if __name__=="__main__":
-    main()
-
+    raise SystemExit(main())

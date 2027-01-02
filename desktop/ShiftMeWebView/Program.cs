@@ -12,7 +12,24 @@ internal static class Program
     [STAThread]
     private static void Main(string[] args)
     {
-        // Internal fixture only, not an alternate edition or installable release.
+        // Production resolves only its adjacent engine and canonical user profile.
+        // Fixture flags retain their separate hosted admission.
+        bool background = args.Length == 1 && args[0] == "--background";
+        if (args.Length == 0 || background)
+        {
+            string? local = Environment.GetEnvironmentVariable("LOCALAPPDATA");
+            string enginePath = Path.Combine(AppContext.BaseDirectory, "engine", "ShiftMeEngine.exe");
+            if (String.IsNullOrWhiteSpace(local) || !Path.IsPathFullyQualified(local) || !File.Exists(enginePath))
+            {
+                Environment.ExitCode = 1;
+                return;
+            }
+            ApplicationConfiguration.Initialize();
+            using var productionWindow = new Dashboard(enginePath, Path.Combine(local, "ShiftMe"),
+                true, false, production: true, background: background);
+            Application.Run(productionWindow);
+            return;
+        }
         if (args.Length != 3 || args[0] is not ("--fixture" or "--fixture-mutations" or "--fixture-scheduler")) return;
         bool scheduler = args[0] == "--fixture-scheduler";
         bool mutations = scheduler || args[0] == "--fixture-mutations";
@@ -35,7 +52,10 @@ internal sealed class Dashboard : Form
     private readonly WebView2 web = new() { Dock = DockStyle.Fill,
         DefaultBackgroundColor = Color.FromArgb(7, 9, 20) };
     private readonly string engine, profile;
-    private readonly bool mutations, scheduler;
+    private readonly bool mutations, scheduler, production, background;
+    private EventWaitHandle? activationEvent;
+    private readonly System.Windows.Forms.Timer activationTimer = new() { Interval = 250 };
+    private bool activationRequested;
     private int resumeRequests, pauseRequests, nativeBatches, scheduledApplications;
     private bool nativeBusy, browserWaiting, sessionNotifications, trayPending;
     private NotifyIcon? tray;
@@ -63,12 +83,14 @@ internal sealed class Dashboard : Form
     private bool busy, stopped, ready;
     private int stateRequests, previewRequests, navigations, saveRequests, auditionRequests;
 
-    internal Dashboard(string engine, string profile, bool mutations, bool scheduler)
+    internal Dashboard(string engine, string profile, bool mutations, bool scheduler, bool production = false, bool background = false)
     {
         this.engine = engine;
         this.profile = profile;
         this.mutations = mutations;
         this.scheduler = scheduler;
+        this.production = production;
+        this.background = background;
         Text = "ShiftMe — WebView2 preparación";
         StartPosition = FormStartPosition.CenterScreen;
         MinimumSize = new Size(680, 620);
@@ -76,15 +98,48 @@ internal sealed class Dashboard : Form
         BackColor = Color.FromArgb(7, 9, 20);
         Controls.Add(web);
         nativeTimer.Tick += async (_, _) => await DispatchNativeAsync();
+        activationTimer.Tick += (_, _) => PollActivation();
+        if (background) WindowState = FormWindowState.Minimized;
         Shown += async (_, _) => await InitializeAsync();
+    }
+
+    private void PollActivation()
+    {
+        if (closing || activationEvent is null) return;
+        if (activationEvent.WaitOne(0))
+        {
+            activationRequested = true;
+            if (ready) RestoreFromTray();
+        }
     }
 
     private async Task InitializeAsync()
     {
         try
         {
+            if (production)
+            {
+                StartEngine();
+                string? hello = await worker!.StandardOutput.ReadLineAsync().WaitAsync(TimeSpan.FromSeconds(45));
+                if (closing) return;
+                if (hello is null || hello.Length > MaxRequest) throw new InvalidDataException();
+                using var doc = JsonDocument.Parse(hello);
+                var admission = doc.RootElement.GetProperty("admission").GetString();
+                if (admission == "existing")
+                {
+                    Close();
+                    return;
+                }
+                if (admission != "owner") throw new InvalidOperationException("Profile requires review");
+                string name = doc.RootElement.GetProperty("activation").GetString() ?? "";
+                const string prefix = @"Local\MichelLab.ShiftMe.Show.";
+                if (!name.StartsWith(prefix, StringComparison.Ordinal) || name.Length != prefix.Length + 64 ||
+                    !name[prefix.Length..].All(Uri.IsHexDigit)) throw new InvalidDataException();
+                activationEvent = EventWaitHandle.OpenExisting(name);
+                activationTimer.Start();
+            }
             var env = await CoreWebView2Environment.CreateAsync(
-                userDataFolder: Path.Combine(profile, "webview-fixture"));
+                userDataFolder: Path.Combine(profile, production ? "webview" : "webview-fixture"));
             environment = env;
             env.BrowserProcessExited += (_, _) => browserExited.TrySetResult();
             await web.EnsureCoreWebView2Async(env);
@@ -110,26 +165,50 @@ internal sealed class Dashboard : Form
                 ready = false;
                 Text = "ShiftMe — WebView2 error";
             };
-            var start = new ProcessStartInfo(engine) {
-                UseShellExecute = false, CreateNoWindow = true,
-                RedirectStandardInput = true, RedirectStandardOutput = true,
-                RedirectStandardError = true, StandardOutputEncoding = Encoding.UTF8,
-                StandardErrorEncoding = Encoding.UTF8,
-                WorkingDirectory = AppContext.BaseDirectory
-            };
-            start.ArgumentList.Add("--profile");
-            start.ArgumentList.Add(profile);
-            if (mutations) start.ArgumentList.Add("--exercise-mutations");
-            worker = Process.Start(start) ?? throw new InvalidOperationException("Engine unavailable");
-            worker.ErrorDataReceived += (_, _) => { };
-            worker.BeginErrorReadLine();
+            if (!production) StartEngine();
             if (mutations) sessionNotifications = WTSRegisterSessionNotification(Handle, 0);
             core.Navigate(Origin);
         }
         catch
         {
-            if (!stopped) Text = "ShiftMe — WebView2 error";
+            if (!stopped && !closing)
+            {
+                Text = "ShiftMe — WebView2 error";
+                if (production)
+                {
+                    StopWorker();
+                    RestoreFromTray();
+                    MessageBox.Show(this, "No se inició ShiftMe. Verifica el perfil o el entorno de ejecución. No se restablecieron tus datos.", "ShiftMe", MessageBoxButtons.OK, MessageBoxIcon.Error);
+                    Environment.ExitCode = 1;
+                    Close();
+                }
+            }
         }
+    }
+
+    private void StartEngine()
+    {
+        var start = new ProcessStartInfo(engine) {
+            UseShellExecute = false, CreateNoWindow = true,
+            RedirectStandardInput = true, RedirectStandardOutput = true,
+            RedirectStandardError = true, StandardOutputEncoding = Encoding.UTF8,
+            StandardErrorEncoding = Encoding.UTF8,
+            WorkingDirectory = AppContext.BaseDirectory
+        };
+        if (production)
+        {
+            start.ArgumentList.Add("--production");
+            if (background) start.ArgumentList.Add("--background");
+        }
+        else
+        {
+            start.ArgumentList.Add("--profile");
+            start.ArgumentList.Add(profile);
+            if (mutations) start.ArgumentList.Add("--exercise-mutations");
+        }
+        worker = Process.Start(start) ?? throw new InvalidOperationException("Engine unavailable");
+        worker.ErrorDataReceived += (_, _) => { };
+        worker.BeginErrorReadLine();
     }
 
     private async void Receive(object? sender, CoreWebView2WebMessageReceivedEventArgs e)
@@ -155,7 +234,12 @@ internal sealed class Dashboard : Form
                 ready = true;
                 Text = "ShiftMe — WebView2 listo";
                 if (mutations) InitializeTray();
-                if (scheduler) _ = ExerciseSchedulerUiAsync();
+                if (production)
+                {
+                    if (background && !activationRequested && tray is { Visible: true }) HideToTray();
+                    else RestoreFromTray();
+                }
+                else if (scheduler) _ = ExerciseSchedulerUiAsync();
                 else if (mutations) _ = ExerciseMutationUiAsync();
             }
             return;
@@ -555,6 +639,9 @@ internal sealed class Dashboard : Form
         if (closing) return;
         closing = true;
         nativeTimer.Stop();
+        activationTimer.Stop();
+        activationEvent?.Dispose();
+        activationEvent = null;
         nativeEvents.Clear();
         DisposeTray();
         if (sessionNotifications) WTSUnRegisterSessionNotification(Handle);
@@ -570,7 +657,7 @@ internal sealed class Dashboard : Form
             web.Dispose();
             if (environment is not null)
                 await browserExited.Task.WaitAsync(TimeSpan.FromSeconds(20));
-            File.WriteAllText(Path.Combine(profile, "webview-fixture-metrics.json"), scheduler
+            if (!production) File.WriteAllText(Path.Combine(profile, "webview-fixture-metrics.json"), scheduler
                 ? JsonSerializer.Serialize(new { ready, stateRequests, previewRequests, navigations, saveRequests, auditionRequests, resumeRequests, pauseRequests, scheduledPhase, nativeBatches, scheduledApplications, sessionNotifications, trayHidden, trayRestored, trayPauseRequests, trayPauseConfirmed })
                 : JsonSerializer.Serialize(new { ready, stateRequests, previewRequests, navigations, saveRequests, auditionRequests }));
         }
