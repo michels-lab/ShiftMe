@@ -365,7 +365,7 @@ internal sealed class Dashboard : Form
                 await Task.Delay(15);
             browserWaiting = false;
         }
-        if (closing || nativeBusy || trayPending || busy || worker is null || worker.HasExited || (operation is not ("state" or "preview") && !(mutations && operation is ("save" or "audition" or "status" or "pause" or "resume")) && !(production && operation == "startup_set")))
+        if (closing || nativeBusy || trayPending || busy || worker is null || worker.HasExited || (operation is not ("state" or "preview") && !(mutations && operation is ("save" or "audition" or "status" or "pause" or "resume")) && !(production && operation == "startup_set") && !(mutations && operation is ("draft_begin" or "draft_pick" or "draft_clear" or "draft_swap" or "draft_cancel" or "draft_commit"))))
         {
             Reply(JsonSerializer.Serialize(new { id, ok = false, error = "Solicitud no disponible." }));
             return;
@@ -381,9 +381,33 @@ internal sealed class Dashboard : Form
         }
         try
         {
+            if (operation == "draft_pick")
+            {
+                using var doc = JsonDocument.Parse(json);
+                var root = doc.RootElement;
+                string? phase = root.GetProperty("phase").GetString();
+                if (root.EnumerateObject().Count() != 3 || phase is not ("late_night" or "midnight" or "dawn" or "day" or "noon" or "afternoon" or "night"))
+                    throw new InvalidDataException("Invalid phase selection");
+                using var picker = new OpenFileDialog { Title = "Elegir imagen para la fase",
+                    Filter = "Imágenes (*.jpg;*.jpeg;*.png;*.bmp)|*.jpg;*.jpeg;*.png;*.bmp",
+                    CheckFileExists = true, Multiselect = false, RestoreDirectory = true };
+                if (picker.ShowDialog(this) != DialogResult.OK)
+                {
+                    Reply(JsonSerializer.Serialize(new { id, ok = true, data = new { cancelled = true } }));
+                    return;
+                }
+                if (closing) return;
+                json = JsonSerializer.Serialize(new { id, op = operation, phase, path = picker.FileName });
+                if (Encoding.UTF8.GetByteCount(json) > MaxRequest - 1)
+                    throw new InvalidDataException("Path too long");
+            }
+            // A confirmed collection write drains without an arbitrary UI timeout.
+            if (operation == "draft_commit") recoveryCommit = true;
             await worker.StandardInput.WriteLineAsync(json);
             await worker.StandardInput.FlushAsync();
-            string? response = await worker.StandardOutput.ReadLineAsync().WaitAsync(TimeSpan.FromSeconds(45));
+            string? response = operation == "draft_commit"
+                ? await worker.StandardOutput.ReadLineAsync()
+                : await worker.StandardOutput.ReadLineAsync().WaitAsync(TimeSpan.FromSeconds(45));
             if (response is null || response.Length > MaxResponse) throw new InvalidDataException();
             using var parsed = JsonDocument.Parse(response);
             if (parsed.RootElement.GetProperty("id").GetInt32() != id) throw new InvalidDataException();
@@ -394,7 +418,7 @@ internal sealed class Dashboard : Form
             StopWorker();
             Reply(JsonSerializer.Serialize(new { id, ok = false, error = "Motor no disponible. Reinicia la validación." }));
         }
-        finally { busy = false; }
+        finally { recoveryCommit = false; busy = false; }
     }
 
     protected override void WndProc(ref Message m)
