@@ -31,10 +31,11 @@ jobs:
       - run: python -m unittest discover -s tests -p test_personal_worlds.py -v
       - run: python -m unittest discover -s tests -p test_native_update_discovery.py -v
       - run: python -m unittest discover -s tests -p test_native_legacy_manifest.py -v
+      - run: python -m unittest discover -s tests -p test_published_baseline.py -v
       - run: python -m unittest discover -s tests -p test_startup_recovery.py -v
   windows:
     runs-on: windows-latest
-    timeout-minutes: 65
+    timeout-minutes: 80
     steps:
       - uses: actions/checkout@v4
       - uses: actions/setup-python@v5
@@ -55,6 +56,7 @@ jobs:
       - run: python -m unittest discover -s tests -p test_personal_worlds.py -v
       - run: python -m unittest discover -s tests -p test_native_update_discovery.py -v
       - run: python -m unittest discover -s tests -p test_native_legacy_manifest.py -v
+      - run: python -m unittest discover -s tests -p test_published_baseline.py -v
       - run: python -c "from shiftme.startup_art import startup_images; startup_images(160)"
       - name: Build standalone engine without Tk
         run: |
@@ -119,6 +121,29 @@ jobs:
           name: verified-native-internal-candidate
           path: verified-native-candidate/
           if-no-files-found: error
+          retention-days: 14
+      - name: Verify actual public stable v0.2.5 upgrade
+        shell: pwsh
+        env:
+          GH_TOKEN: ${{ github.token }}
+        run: |
+          New-Item -ItemType Directory -Path published-baseline -ErrorAction Stop | Out-Null
+          gh api repos/michels-lab/ShiftMe/releases/tags/v0.2.5 | Set-Content published-baseline/release.json -Encoding utf8
+          if ($LASTEXITCODE -ne 0) { exit $LASTEXITCODE }
+          python -m tools.published_baseline --metadata published-baseline/release.json
+          if ($LASTEXITCODE -ne 0) { exit $LASTEXITCODE }
+          gh release download v0.2.5 --repo michels-lab/ShiftMe --pattern 'ShiftMe-Setup-v0.2.5.exe' --dir published-baseline
+          if ($LASTEXITCODE -ne 0) { exit $LASTEXITCODE }
+          python -m tools.windows_native_upgrade --baseline stable-baseline --candidate dist/setup --published published-baseline --out native-published-upgrade-evidence
+          if ($LASTEXITCODE -ne 0) { exit $LASTEXITCODE }
+      - uses: actions/upload-artifact@v4
+        if: always()
+        with:
+          name: native-published-upgrade-evidence
+          path: |
+            published-baseline/release.json
+            native-published-upgrade-evidence/
+          if-no-files-found: warn
           retention-days: 14
       - uses: actions/upload-artifact@v4
         if: always()
