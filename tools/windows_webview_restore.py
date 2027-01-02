@@ -370,6 +370,32 @@ def test_production_entry(exe,engine,out,root):
         if load_settings(profile).automatic or any(after.get(k)!=v for k,v in originals_before.items()):
             raise RuntimeError("Recovery activated automation or lost originals")
         with exclusive(profile/"app.lock"):pass
+        # Exercise real packaged catalog using a separate disposable profile.
+        from shiftme.personal_worlds import receipt
+        from shiftme.library import originals
+        from hashlib import sha256
+        rows=receipt(Path.cwd()/"build"/"personal-worlds")
+        world=rows[0]
+        worlds_local=root/"worlds-LocalAppData"
+        worlds_profile=worlds_local/"ShiftMe"
+        worlds_profile.mkdir(parents=True)
+        initial=Settings()
+        save_settings(worlds_profile,initial)
+        commands=[{"id":1,"op":"state"},{"id":2,"op":"included_review","file":world["file"]},
+                  {"id":3,"op":"collection_commit","indices":[0]},{"id":4,"op":"state"}]
+        result=subprocess.run([str(engine),"--production"],env=dict(env,LOCALAPPDATA=str(worlds_local)),
+            input=b"".join(json.dumps(x).encode()+b"\\n" for x in commands),capture_output=True,timeout=180)
+        messages=[json.loads(line) for line in result.stdout.splitlines()]
+        if result.returncode or len(messages)!=5 or messages[0].get("admission")!="owner" or not all(x.get("ok") for x in messages[1:]):
+            raise RuntimeError("Packaged included world review failed")
+        catalog=messages[1]["data"]["included"]
+        if catalog["worlds"]!=[{"file":r["file"],"name":r["name"]} for r in rows] or catalog["status"]!="personal_preview_not_official":
+            raise RuntimeError("Packaged included catalog mismatch")
+        added=messages[3]["data"]["collections"][0]
+        name,images=originals(worlds_profile,added["id"])
+        if not added["added"] or name!=world["name"] or {p:sha256(v).hexdigest() for p,v in images.items()}!=world["phases"] or load_settings(worlds_profile)!=initial:
+            raise RuntimeError("Packaged world originals or inactive profile not preserved")
+        print("NATIVE_INCLUDED_WORLD_IMPORT_PASS",len(rows),flush=True)
         if bundle!=verify(exe.parent):raise RuntimeError("Production launch changed bundle contents")
         report={"source":subprocess.check_output(["git","rev-parse","HEAD"],text=True).strip(),
                 "host_sha256":sha(exe),"engine_sha256":sha(adjacent/"ShiftMeEngine.exe"),
@@ -378,6 +404,7 @@ def test_production_entry(exe,engine,out,root):
                 "foreground_restored_same_hwnd":True,"lease_released":True,
                 "paused_profile_unchanged":True,"invalid_profile_preserved":True,
                 "recovery_cancelled_intact":True,"explicit_packaged_recovery_paused":True,
+                "included_worlds":len(rows),"included_originals_verified":True,
                 "scope":"production entrypoint in isolated hosted LocalAppData; not installed Setup or physical login"}
         (out/"webview2-production-entry.json").write_text(json.dumps(report,indent=2),encoding="utf-8")
         print("WEBVIEW2_PRODUCTION_ENTRY_PASS",json.dumps(report),flush=True)
