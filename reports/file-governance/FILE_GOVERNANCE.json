@@ -23,8 +23,8 @@
     "POTENTIAL_UNLOGGED_CHANGES": 2
   },
   "finding_total": 2,
-  "inventory_fingerprint": "0bb07653c879f76d88e14eb63aea800836fc1b8944ee1e6179cd732e8d33c184",
-  "evidence_fingerprint": "414a4e005edb54396bb124682b1bf7ef16909be4bc344987c0539c46385a3914",
+  "inventory_fingerprint": "75ab7b1bee27859225e0da51e891562bcbd9cfdbf9d07c33979c32f37c6184be",
+  "evidence_fingerprint": "2851617187aa7ee938964412cec9eaac7542b7532872e8d2e42243a61708b294",
   "files": [
     {
       "path": ".gitattributes",
@@ -1354,7 +1354,7 @@
       "role": "source",
       "purpose": "code/test implementation",
       "certainty": "rule",
-      "blob": "28434ed2c9de8276a63d5bf8fce665371838aeca"
+      "blob": "d61909ca21a7173725d9f4fc0a132602d25a5384"
     },
     {
       "path": "shiftme/about.py",
@@ -1494,7 +1494,7 @@
       "role": "source",
       "purpose": "code/test implementation",
       "certainty": "rule",
-      "blob": "7a9dba3b73adc53eec0f8f9c229b4e420ed16b55"
+      "blob": "6df2d77e4244dbd41eec427d85408d61d13edf87"
     },
     {
       "path": "shiftme/install_lifecycle.py",
@@ -1648,7 +1648,7 @@
       "role": "source",
       "purpose": "code/test implementation",
       "certainty": "rule",
-      "blob": "37d6b14f08ff7d1ecaab915070fe53128e503eb6"
+      "blob": "c01e2f7980427de8d36ce50a97559e673da16fcc"
     },
     {
       "path": "shiftme/tray.py",
@@ -1767,7 +1767,7 @@
       "role": "test",
       "purpose": "code/test implementation",
       "certainty": "rule",
-      "blob": "387ad11361204527663c232cba3e5e1ef216ae13"
+      "blob": "1ff079451fcae146459cb128424f0376bcf4901e"
     },
     {
       "path": "tests/test_backup_streaming.py",
@@ -1851,7 +1851,7 @@
       "role": "test",
       "purpose": "code/test implementation",
       "certainty": "rule",
-      "blob": "ea82dba3b88511a3466111c289ea1c4456bf00d4"
+      "blob": "b6154ad26aec0a25420df0ba6ce538b9a99db2a3"
     },
     {
       "path": "tests/test_installed_inventory.py",
@@ -2110,7 +2110,7 @@
       "role": "test",
       "purpose": "code/test implementation",
       "certainty": "rule",
-      "blob": "9057a9bcd3765ee4962d402683e6265fdb28b228"
+      "blob": "37a6d98b2b58f97a459625f960b81a0831bb512d"
     },
     {
       "path": "tests/test_tray_recovery.py",
@@ -2453,14 +2453,14 @@
       "role": "source",
       "purpose": "code/test implementation",
       "certainty": "rule",
-      "blob": "9f51f3d51ccaefd584bd27cc80088c2e52fcaf4f"
+      "blob": "f366a5cac6a8e185279778fe328e8e0aa984ba5a"
     },
     {
       "path": "tools/windows_package_smoke.py",
       "role": "source",
       "purpose": "code/test implementation",
       "certainty": "rule",
-      "blob": "bbfa709b3195da4086d638a6bc1d65735c1f9f0e"
+      "blob": "ee409dc3f65cefb9349c7ae73e72132018bf588d"
     },
     {
       "path": "tools/windows_packaged_startup.py",
@@ -2521,11 +2521,11 @@
   ],
   "findings": [
     {
-      "id": "9cc285dff840b065",
+      "id": "9b12f2465bd0578e",
       "code": "POTENTIAL_UNLOGGED_CHANGES",
       "severity": "review",
       "path": "PROJECT_LOG.md",
-      "observation": "8 implementation/config paths changed since this log's last commit; examples: shiftme/__main__.py, shiftme/full_backup.py, shiftme/library.py, shiftme/recovery.py, shiftme/snapshots.py, tests/test_backup_streaming.py",
+      "observation": "15 implementation/config paths changed since this log's last commit; examples: shiftme/__main__.py, shiftme/full_backup.py, shiftme/home_surface.py, shiftme/library.py, shiftme/recovery.py, shiftme/snapshots.py",
       "recommendation": "Inspect diffs and reconcile only meaningful decisions/results in the canonical log",
       "state": "REVIEW_REQUIRED"
     },
