@@ -15,6 +15,7 @@ class HomeSurface(tk.Canvas):
                          highlightthickness=1,highlightbackground=BORDER,
                          highlightcolor=BORDER,borderwidth=0,takefocus=False)
         self._items={}
+        self._boxes={}
 
     def allocate(self,widget,box):
         # Canvas coordinates are relative to its drawable inset; the geometry
@@ -30,5 +31,14 @@ class HomeSurface(tk.Canvas):
             self._items[key]=self.create_window(x,y,anchor="nw",window=widget,
                                                    width=box.width,height=box.height)
         else:
-            self.coords(item,x,y)
-            self.itemconfigure(item,width=box.width,height=box.height)
+            previous=self._boxes.get(key)
+            if previous==box:
+                return False
+            # Changing a Canvas window item even with identical geometry
+            # invalidates its native child. Only submit actual deltas.
+            if previous is None or (previous.x,previous.y)!=(box.x,box.y):
+                self.coords(item,x,y)
+            if previous is None or (previous.width,previous.height)!=(box.width,box.height):
+                self.itemconfigure(item,width=box.width,height=box.height)
+        self._boxes[key]=box
+        return True

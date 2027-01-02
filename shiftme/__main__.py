@@ -68,6 +68,7 @@ class App:
         self.window,self.root=window,Path(root)
         self._startup_preparing=startup_preparing
         self._runtime_started=False
+        self._startup_backup_deferred=False
         self.settings=load_settings(self.root)
         if verified_settings is not None and self.settings!=verified_settings:
             raise ValueError("Los ajustes cambiaron durante el arranque; vuelve a abrir ShiftMe.")
@@ -279,7 +280,13 @@ class App:
         if initial_backup is not None:
             self.backup_status.set(initial_backup)
         elif (self.root/"settings.json").exists() or (self.root/"themes").exists():
-            self.backup_after_change()
+            if self._startup_preparing:
+                # The active profile and gallery were already verified. The
+                # optional automatic generation must not delay first paint.
+                self._startup_backup_deferred=True
+                self.backup_status.set("Respaldo automático: pendiente tras el inicio.")
+            else:
+                self.backup_after_change()
         else:
             self.backup_status.set("Respaldo automático: aún no hay datos personalizados.")
         if not self._startup_preparing:
@@ -289,7 +296,7 @@ class App:
 
     def start_runtime(self):
         """Start native/session work only once, after foreground presentation."""
-        if self._runtime_started:
+        if self._runtime_started or self._startup_preparing or self.closing or self._exit_pending:
             return
         self._runtime_started=True
         if self.tray is not None:
@@ -304,6 +311,9 @@ class App:
         if self.timer_enabled:
             self.tick()
         self._archive_ready=True
+        if self._startup_backup_deferred:
+            self._startup_backup_deferred=False
+            self.backup_after_change()
         if self.timer_enabled:
             self.updates.maybe_auto()
 
@@ -318,13 +328,27 @@ class App:
         self.window.title("ShiftMe — preparación")
         self.window.attributes("-alpha",0.0)
         self.window.deiconify()
-        self.window.update_idletasks()
-        if self._home_layout_after is not None:
-            self.window.after_cancel(self._home_layout_after)
-        self._apply_home_layout()
-        self.window.update_idletasks()
-        if not self.preview.winfo_ismapped() or min(self.preview.winfo_width(),self.preview.winfo_height())<12:
-            raise RuntimeError("No se pudo preparar la vista inicial.")
+        # Windows may deliver native Map/Configure after the initial idle
+        # flush. Wait only for real, allocated geometry, still at alpha=0.
+        # The normal fast path never waits or pumps arbitrary events.
+        from time import monotonic
+        deadline=monotonic()+2
+        while True:
+            self.window.update_idletasks()
+            if self._home_layout_after is not None:
+                self.window.after_cancel(self._home_layout_after)
+            self._apply_home_layout()
+            self.window.update_idletasks()
+            if (self.preview.winfo_ismapped() and
+                    min(self.preview.winfo_width(),self.preview.winfo_height())>=12 and
+                    all(button.winfo_ismapped() for button in self.phase_buttons.values())):
+                break
+            if monotonic()>=deadline:
+                raise RuntimeError("No se pudo preparar la vista inicial.")
+            self.window.update()
+            if self.closing or self._exit_pending:
+                raise PreviewCancelled("Inicio cancelado.")
+            self.window.after(10)
         self._preview_width=max(1,min(1350,self.preview.winfo_width()-4))
         self._preview_height=max(1,min(660,self.preview.winfo_height()-4))
         phase=next(k for k,v in LABELS.items() if v==self.preview_phase.get())
@@ -402,11 +426,14 @@ class App:
         try:
             dirty=self.proposed()!=self._saved_settings or self._schedule_migration
             text="Sin guardar" if dirty else "Guardado" if (self.root/"settings.json").exists() else "Predeterminado"
-            self.edit_label.configure(style="PhaseTitle.TLabel" if dirty else "CardMuted.TLabel")
+            style="PhaseTitle.TLabel" if dirty else "CardMuted.TLabel"
         except ERRORS:
             text="Revisa horario"
-            self.edit_label.configure(style="PhaseTitle.TLabel")
-        self.edit_state.set(text)
+            style="PhaseTitle.TLabel"
+        if self.edit_label.cget("style")!=style:
+            self.edit_label.configure(style=style)
+        if self.edit_state.get()!=text:
+            self.edit_state.set(text)
 
     def focus_gallery(self):
         self.show_page("home")
@@ -1042,11 +1069,13 @@ class App:
         geometry=home_geometry(*metrics)
         widgets={"heading":self.hero_title,"phase_title":self.preview_heading,"preview":self.preview,
                  "footer":self.hero_footer,"save":self.save_theme_button,"apply":self.apply_preview_button}
+        changed=False
         for name,w in widgets.items():
-            self.hero.allocate(w,geometry[name])
+            changed=self.hero.allocate(w,geometry[name]) or changed
         for w,box in zip(phases,geometry["phase_boxes"]):
-            self.hero.allocate(w,box)
-        self._schedule_native_repaint()
+            changed=self.hero.allocate(w,box) or changed
+        if changed:
+            self._schedule_native_repaint()
 
     def _schedule_native_repaint(self):
         if os.name!="nt" or self.closing or self._exit_pending:
@@ -1148,8 +1177,11 @@ class App:
             phase=next(k for k,v in LABELS.items() if v==self.preview_phase.get())
             mode=self.selected_display()
             for key,button in self.phase_buttons.items():
-                button.state(["selected" if key==phase else "!selected"])
-            self.follow_button.state(["selected" if self.follow_current else "!selected"])
+                selected=(key==phase)
+                if button.instate(["selected"])!=selected:
+                    button.state(["selected" if selected else "!selected"])
+            if self.follow_button.instate(["selected"])!=self.follow_current:
+                self.follow_button.state(["selected" if self.follow_current else "!selected"])
             if not lane.visible or self.window.state() in ("iconic","withdrawn") or self.page!="home":
                 return
             size=None if os.name=="nt" or mode in ALL_MODES else tuple(self.display.size())
@@ -2052,7 +2084,10 @@ def main(argv=None):
                 verified=startup_job(window,lambda p:startup_profile(root,p),"Verificando perfil recuperado")
                 if verified.automatic:
                     raise ValueError("La recuperación no confirmó la pausa de automatización.")
-            backup_state=startup_backup(surface,root)
+            # Keep existing synchronous backup behavior for unattended login
+            # and explicit recovery. Foreground startup starts the same
+            # coalescing backup lane only after the fully painted dashboard.
+            backup_state=None if splash is not None else startup_backup(surface,root)
             initial_gallery=startup_job(surface,lambda p:gallery_snapshot(root,p),"Verificando biblioteca")
             if splash is not None:
                 splash.stage.set("Preparando interfaz…")

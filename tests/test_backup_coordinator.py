@@ -101,3 +101,91 @@ class BackupUI(unittest.TestCase):
                 elif app is None: win.destroy()
                 del app,win
                 gc.collect()
+
+
+    def test_foreground_first_frame_precedes_slow_automatic_backup(self):
+        import tkinter as tk
+        from shiftme.__main__ import App,startup_profile
+        from shiftme.art import scene
+        from shiftme.core import PHASES
+        from shiftme.library import create_theme,gallery_snapshot
+        from shiftme.wallpaper_engine import render_preview,MutationGate
+        from shiftme.snapshots import create_generation,inventory
+        from ui_wait import close,until
+        with tempfile.TemporaryDirectory() as tmp:
+            root=Path(tmp); win=tk.Tk(); app=None
+            win.withdraw()
+            ident=create_theme(root,"Six",{p:scene(p,64,36) for p in PHASES})
+            save_settings(root,Settings(theme=ident))
+            verified=startup_profile(root)
+            gallery=gallery_snapshot(root)
+            entered=Event(); release=Event(); calls=[]
+            def slow(root,*,progress=None):
+                calls.append(get_ident())
+                entered.set()
+                if not release.wait(10):
+                    raise RuntimeError("fixture timeout")
+                return create_generation(root,progress=progress)
+            try:
+                with patch("shiftme.__main__.create_generation",side_effect=slow):
+                    app=App(win,root,adapter=lambda _:self.fail("No wallpaper mutation"),
+                            start_timer=False,startup_preparing=True,
+                            verified_settings=verified,initial_gallery=gallery)
+                    self.assertTrue(app._startup_backup_deferred)
+                    self.assertFalse(app._backup_lane.outstanding)
+                    request=app.prepare_startup_surface()
+                    app.start_runtime()
+                    self.assertFalse(app._runtime_started)
+                    self.assertFalse(entered.is_set())
+                    frame=render_preview(root,request,MutationGate())
+                    app.reveal_startup_surface(request,frame)
+                    self.assertFalse(entered.is_set())
+                    self.assertIsNotNone(app.photo)
+                    app.start_runtime()
+                    until(win,entered.is_set)
+                    app.start_runtime()
+                    self.assertEqual(len(calls),1)
+                    self.assertNotEqual(calls[0],get_ident())
+                    # Real UI stays usable while the generation is blocked.
+                    app.show_page("schedule")
+                    until(win,lambda:app.controls.winfo_ismapped())
+                    app.show_page("home")
+                    until(win,lambda:app.hero.winfo_ismapped())
+                    self.assertTrue(app._backup_lane.busy)
+                    app.quit()
+                    self.assertFalse(app.closing)
+                    release.set()
+                    until(win,lambda:app.closing,timeout=25)
+                valid,damaged=inventory(root)
+                self.assertEqual((len(valid),len(damaged)),(2,0))
+                self.assertTrue(all(g.settings==verified for g in valid))
+            finally:
+                release.set()
+                if app is not None and not app.closing:close(app)
+                elif app is None:win.destroy()
+                del app,win
+                gc.collect()
+
+    def test_cancel_before_reveal_never_starts_deferred_generation(self):
+        import tkinter as tk
+        from shiftme.__main__ import App
+        from shiftme.library import gallery_snapshot
+        from ui_wait import close
+        with tempfile.TemporaryDirectory() as tmp:
+            root=Path(tmp); win=tk.Tk(); app=None
+            win.withdraw()
+            save_settings(root,Settings())
+            try:
+                with patch("shiftme.__main__.create_generation",side_effect=AssertionError("early backup")) as backup:
+                    app=App(win,root,adapter=lambda _:self.fail("No wallpaper mutation"),
+                            start_timer=False,startup_preparing=True,
+                            verified_settings=Settings(),initial_gallery=gallery_snapshot(root))
+                    self.assertTrue(app._startup_backup_deferred)
+                    app.quit()
+                    self.assertTrue(app.closing)
+                    backup.assert_not_called()
+            finally:
+                if app is not None and not app.closing:close(app)
+                elif app is None:win.destroy()
+                del app,win
+                gc.collect()

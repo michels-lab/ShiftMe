@@ -54,7 +54,7 @@ def capture_installed_views(exe,env,out,digest,source):
         if splash:
             images.append(splash)
         home,first_frame=observe_dashboard_reveal(process,out,"installed",digest,started)
-        metrics=exercise_window_restore(home)
+        metrics=exercise_window_restore(home,out,"installed",digest)
         metrics["startup_first_observed"]=first_frame
         metrics["memory_after_restore"]=process_memory_snapshot(process.pid)
         (out/"window-restore-metrics.json").write_text(json.dumps(metrics,indent=2)+"\n",encoding="utf-8")
