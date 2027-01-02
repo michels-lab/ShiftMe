@@ -62,3 +62,16 @@ class BackupStreaming(unittest.TestCase):
         path.write_text(json.dumps(meta))
         with self.assertRaisesRegex(ValueError,"manifest changed"):
             list(items)
+
+
+    def test_automatic_generation_inventory_streams_or_decodes_one_at_a_time(self):
+        from shiftme.snapshots import create_generation,inventory
+        self.assertEqual(create_generation(self.root),(2,0))
+        with patch("shiftme.snapshots._archive_image",side_effect=AssertionError("full read")):
+            valid,damaged=inventory(self.root)
+            self.assertEqual((len(valid),len(damaged)),(2,0))
+        with patch("shiftme.snapshots._archive_image",wraps=__import__(
+                "shiftme.full_backup",fromlist=["_archive_image"])._archive_image) as read:
+            valid,damaged=inventory(self.root,decode=True)
+            self.assertEqual((len(valid),len(damaged)),(2,0))
+            self.assertEqual(read.call_count,12)
