@@ -6,6 +6,8 @@ Activation and backups still verify original full-resolution bytes independently
 from hashlib import sha256
 from io import BytesIO
 import re
+import os
+from threading import Lock
 from PIL import Image
 from .art import verified_file_preview_ppm
 from .core import PHASES, atomic_bytes, bmp_info
@@ -19,6 +21,7 @@ KEEP=48
 MAX_BYTES=SIDE*HEIGHT*3+4096
 MAGIC=b"SMTH1"
 NAME=re.compile(r"[0-9a-f]{64}\.thumb\Z")
+_CACHE_WRITE=Lock()
 
 def _stamp(path):
     if path.is_symlink() or not path.is_file():
@@ -29,13 +32,19 @@ def _stamp(path):
 def _decode(path,side=SIDE):
     if path.is_symlink() or not path.is_file():
         return None
+    prefix_size=len(MAGIC)+32
+    limit=min(MAX_BYTES,((side*3+3)&~3)*side+4096)
     with path.open("rb") as handle:
-        raw=handle.read(MAX_BYTES+len(MAGIC)+33)
-    if not raw.startswith(MAGIC) or len(raw)>MAX_BYTES+len(MAGIC)+32:
-        return None
-    digest=raw[len(MAGIC):len(MAGIC)+32]
-    data=raw[len(MAGIC)+32:]
-    if sha256(data).digest()!=digest:
+        # Reading with MAX_BYTES reserved the largest tier even for a tiny
+        # thumbnail. Read only the observed bounded payload, without a copy.
+        size=os.fstat(handle.fileno()).st_size
+        if not prefix_size+54<=size<=prefix_size+limit:
+            return None
+        prefix=handle.read(prefix_size)
+        if len(prefix)!=prefix_size or not prefix.startswith(MAGIC):
+            return None
+        data=handle.read(size-prefix_size+1)
+    if len(data)!=size-prefix_size or sha256(data).digest()!=prefix[len(MAGIC):]:
         return None
     try:
         w,h,*_=bmp_info(data)
@@ -43,16 +52,31 @@ def _decode(path,side=SIDE):
         return None
     return data if w<=side and h<=side else None
 
-def _prune(cache,current):
+def _reserve(cache,current):
+    """Make one bounded slot without deleting unrecognized or linked data.
+
+    If the namespace is full of damaged/unknown entries, decline persistence
+    and use the fresh in-memory preview rather than growing without limit.
+    Called under the single-process cache writer lock.
+    """
+    if not cache.exists():
+        return True
     try:
-        files=[p for p in cache.iterdir() if NAME.fullmatch(p.name)
-               and p!=current and not p.is_symlink() and p.is_file()]
-        for old in sorted(files,key=lambda p:p.stat().st_mtime_ns,reverse=True)[KEEP-1:]:
-            # This namespace is disposable; never touch unknown names or links.
-            if _decode(old) is not None:
-                old.unlink(missing_ok=True)
+        files=[p for p in cache.iterdir() if NAME.fullmatch(p.name) and p!=current]
+        needed=max(0,len(files)-(KEEP-1))
+        if not needed:
+            return True
+        candidates=[p for p in files if not p.is_symlink() and p.is_file()]
+        for old in sorted(candidates,key=lambda p:p.stat().st_mtime_ns):
+            if _decode(old) is None:
+                continue
+            old.unlink(missing_ok=True)
+            needed-=1
+            if not needed:
+                return True
+        return False
     except (OSError,ValueError):
-        pass
+        return False
 
 def preview_source(root,theme,phase,check=lambda:None,*,side=SIDE):
     if side not in (SMALL_SIDE,SIDE):
@@ -88,10 +112,10 @@ def preview_source(root,theme,phase,check=lambda:None,*,side=SIDE):
     check()
     if path is not None:
         try:
-            safe_generated_cache(root,"thumbnails")
-            if not path.is_symlink():
-                atomic_bytes(path,MAGIC+sha256(data).digest()+data)
-                _prune(path.parent,path)
+            with _CACHE_WRITE:
+                safe_generated_cache(root,"thumbnails")
+                if not path.is_symlink() and _reserve(path.parent,path):
+                    atomic_bytes(path,MAGIC+sha256(data).digest()+data)
         except (OSError,ValueError):
             pass
     return data

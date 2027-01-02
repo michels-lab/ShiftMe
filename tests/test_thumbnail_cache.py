@@ -80,3 +80,44 @@ class ThumbnailCacheTests(unittest.TestCase):
             with self.assertRaises(OperationCancelled):
                 verified_file_preview_ppm(path,digest,331,211,cancel)
             self.assertEqual(path.read_bytes(),raw)
+
+
+    def test_capacity_evicts_only_verified_entries(self):
+        with tempfile.TemporaryDirectory() as tmp:
+            root=Path(tmp)
+            ident=create_theme(root,"Six",{phase:scene(phase,64,36) for phase in PHASES})
+            with patch("shiftme.thumbnail_cache.KEEP",2):
+                for phase in PHASES:
+                    raw=preview_source(root,ident,phase,side=SMALL_SIDE)
+                    self.assertEqual(bmp_info(raw)[:2],(64,36))
+                    self.assertLessEqual(len(list((root/"generated"/"thumbnails").glob("*.thumb"))),2)
+                with patch("shiftme.thumbnail_cache.verified_file_preview_ppm",
+                           side_effect=AssertionError("latest thumbnail should be warm")):
+                    preview_source(root,ident,PHASES[-1],side=SMALL_SIDE)
+
+    def test_corrupt_slots_do_not_grow_cache_or_delete_unknown_bytes(self):
+        with tempfile.TemporaryDirectory() as tmp:
+            root=Path(tmp)
+            ident=create_theme(root,"Six",{phase:scene(phase,64,36) for phase in PHASES})
+            cache=root/"generated"/"thumbnails"
+            cache.mkdir(parents=True)
+            corrupt={cache/("0"*64+".thumb"):b"unknown bytes",
+                     cache/("1"*64+".thumb"):b"corrupt bytes"}
+            for path,data in corrupt.items():
+                path.write_bytes(data)
+            with patch("shiftme.thumbnail_cache.KEEP",2):
+                raw=preview_source(root,ident,"day",side=SMALL_SIDE)
+                self.assertEqual(bmp_info(raw)[:2],(64,36))
+            self.assertEqual({p:p.read_bytes() for p in cache.iterdir()},corrupt)
+
+    def test_oversized_cache_rebuilds_without_accepting_bad_payload(self):
+        from shiftme.thumbnail_cache import MAX_BYTES
+        with tempfile.TemporaryDirectory() as tmp:
+            root=Path(tmp)
+            ident=create_theme(root,"Six",{phase:scene(phase,64,36) for phase in PHASES})
+            first=preview_source(root,ident,"day",side=SMALL_SIDE)
+            path=next((root/"generated"/"thumbnails").glob("*.thumb"))
+            with path.open("ab") as handle:
+                handle.truncate(MAX_BYTES+1024)
+            self.assertEqual(preview_source(root,ident,"day",side=SMALL_SIDE),first)
+            self.assertLess(path.stat().st_size,MAX_BYTES)
