@@ -7,6 +7,7 @@ from pathlib import Path
 import tkinter as tk
 from tkinter import ttk, filedialog, messagebox
 from . import __version__
+from .profile_bootstrap import startup_profile
 from .core import (PHASES, PHASE_LABELS, Schedule, Settings, data_root,
                    load_settings, save_settings, minutes)
 from .windows import apply_wallpaper,primary_display_size,get_wallpaper
@@ -1938,25 +1939,6 @@ class App:
             self.about_dialog=About(self.window,on_close=self._about_closed)
         except ERRORS as exc:
             messagebox.showerror("Acerca de — no disponible",str(exc))
-
-def startup_profile(root,progress=None):
-    """Verify before the scheduler exists; never silently reset lost settings."""
-    root=Path(root)
-    notify(progress,"Comprobando preferencias",0,1)
-    settings=load_settings(root)
-    if not (root/"settings.json").exists():
-        # A library-only profile legitimately has default settings. Historical
-        # nondefault or unreadable generations instead require explicit recovery.
-        valid,damaged=inventory(root,progress=progress,decode=True)
-        live_count=len(_all_ids(root))
-        if damaged or any(item.settings!=Settings() or item.count>live_count for item in valid):
-            raise ValueError("Faltan los ajustes principales; existen respaldos históricos. Recuperación requerida.")
-    notify(progress,"Comprobando colección activa",0,1)
-    check=(lambda:notify(progress,"Comprobando colección activa",0,1)) if progress is not None else None
-    validate_theme(root,settings,check=check)
-    notify(progress,"Perfil verificado",1,1)
-    return settings
-
 
 def startup_job(window,operation,heading,*,cancellable=True):
     if isinstance(window,StartupSplash):
