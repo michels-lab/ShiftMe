@@ -31,7 +31,7 @@ MAX_REQUEST=4096
 MAX_RESPONSE=4*1024*1024
 
 class Bridge:
-    def __init__(self,root,*,session_factory=None,startup=None):
+    def __init__(self,root,*,session_factory=None,startup=None,updates=None):
         self.root=Path(root)
         self.settings=None
         self.themes={}
@@ -40,6 +40,7 @@ class Bridge:
         self.startup=startup
         self.editor=None
         self.portability=None
+        self.updates=updates
 
     def dispatch(self,request):
         if type(request) is not dict or type(request.get("id")) is not int or not 0<=request["id"]<2**31:
@@ -67,7 +68,8 @@ class Bridge:
                     "editable":self.session is not None and not self.settings.automatic,
                     "runtime":isinstance(self.session,RuntimeProfileSession),
                     "startup":self.startup_state(),
-                    "library_editor":isinstance(self.session,RuntimeProfileSession)}
+                    "library_editor":isinstance(self.session,RuntimeProfileSession),
+                    "updates":self.updates.initialize() if self.updates is not None else None}
         if op=="preview":
             if set(request)!={"id","op","theme","phase","mode","width","height"} or self.settings is None:
                 raise ValueError("Verify profile before preview")
@@ -134,6 +136,15 @@ class Bridge:
             self.themes={"horizon":{"id":"horizon","name":"Horizonte","phase_count":6}}
             self.themes.update({x.id:{"id":x.id,"name":x.name,"phase_count":x.phase_count} for x in gallery.themes})
             return {**result,"themes":list(self.themes.values()),"damaged_count":len(gallery.damaged)}
+        if op in ("update_start","update_status","update_consent"):
+            if self.updates is None or not isinstance(self.session,RuntimeProfileSession):
+                raise ValueError("Update discovery unavailable")
+            if op=="update_consent":
+                if set(request)!={"id","op","enabled"} or type(request["enabled"]) is not bool:
+                    raise ValueError("Explicit consent required")
+                return self.updates.consent(request["enabled"])
+            if set(request)!={"id","op"}:raise ValueError("Unexpected update arguments")
+            return self.updates.start() if op=="update_start" else self.updates.status()
         if op=="startup_set":
             if (set(request)!={"id","op","enabled"} or type(request["enabled"]) is not bool or
                     self.startup is None or not isinstance(self.session,RuntimeProfileSession)):
@@ -183,8 +194,8 @@ def _reply(bridge,line,sink):
     if len(data)>MAX_RESPONSE:raise ValueError("Response framing limit")
     sink.write(data);sink.flush()
 
-def serve(root,source,sink,*,session_factory=None,runtime=False,interval=.2,startup=None):
-    bridge=Bridge(root,session_factory=session_factory,startup=startup)
+def serve(root,source,sink,*,session_factory=None,runtime=False,interval=.2,startup=None,updates=None):
+    bridge=Bridge(root,session_factory=session_factory,startup=startup,updates=updates)
     if not runtime:
         while True:
             line=source.readline(MAX_REQUEST+1)
@@ -295,7 +306,8 @@ def serve_production(source,sink,*,background=False):
             if not admit_profile(root,source,sink):
                 return 0
             production_hello(sink,"owner",activation=event_name(root))
-            serve(root,source,sink,session_factory=native_session,runtime=True,startup=native_startup())
+            from .native_update_discovery import NativeUpdateDiscovery
+            serve(root,source,sink,session_factory=native_session,runtime=True,startup=native_startup(),updates=NativeUpdateDiscovery(root))
             return 0
     except (OSError,ValueError,RuntimeError,TypeError,KeyError):
         # The pre-admission error is intentionally generic and path-free.
