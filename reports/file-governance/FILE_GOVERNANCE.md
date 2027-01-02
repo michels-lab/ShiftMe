@@ -5,7 +5,7 @@ No file is auto-deleted or declared unused.
 
 ## Coverage
 
-Tracked: 361; classified: 356; readable documents: 14; above read cap: 0; findings: 2.
+Tracked: 362; classified: 357; readable documents: 14; above read cap: 0; findings: 2.
 
 ## File roles
 
@@ -19,14 +19,14 @@ Tracked: 361; classified: 356; readable documents: 14; above read cap: 0; findin
 | document | 11 |
 | index | 2 |
 | source | 95 |
-| test | 74 |
+| test | 75 |
 | text_metadata | 4 |
 | workflow | 8 |
 
 ## Findings (human review required)
 
-- **REVIEW / POTENTIAL_UNLOGGED_CHANGES** PROJECT_LOG.md: 15 implementation/config paths changed since this log's last commit; examples: shiftme/__main__.py, shiftme/full_backup.py, shiftme/home_surface.py, shiftme/library.py, shiftme/recovery.py, shiftme/snapshots.py. Next: Inspect diffs and reconcile only meaningful decisions/results in the canonical log (ID 9b12f2465bd0578e)
-- **REVIEW / POTENTIAL_UNLOGGED_CHANGES** docs/INFRASTRUCTURE_AUDIT.md: 196 implementation/config paths changed since this log's last commit; examples: .gitattributes, .github/workflows/ci.yml, .github/workflows/living-worlds-intake-readback.yml, .github/workflows/windows-approved-setup.yml, .github/workflows/windows-cross-version-upgrade.yml, .github/workflows/windows-native-runtime.yml. Next: Inspect diffs and reconcile only meaningful decisions/results in the canonical log (ID 0240593e30bc5764)
+- **REVIEW / POTENTIAL_UNLOGGED_CHANGES** PROJECT_LOG.md: 1 implementation/config paths changed since this log's last commit; examples: tests/test_wallpaper_engine.py. Next: Inspect diffs and reconcile only meaningful decisions/results in the canonical log (ID efc6266b434e1f5f)
+- **REVIEW / POTENTIAL_UNLOGGED_CHANGES** docs/INFRASTRUCTURE_AUDIT.md: 197 implementation/config paths changed since this log's last commit; examples: .gitattributes, .github/workflows/ci.yml, .github/workflows/living-worlds-intake-readback.yml, .github/workflows/windows-approved-setup.yml, .github/workflows/windows-cross-version-upgrade.yml, .github/workflows/windows-native-runtime.yml. Next: Inspect diffs and reconcile only meaningful decisions/results in the canonical log (ID 9f8aba21ecc9e579)
 
 Complete path → purpose/role/certainty list lives in FILE_GOVERNANCE.json. SUMMARY.json has counts only for master polling.
 A dated file, duplicate, or suspicious name is an **investigation candidate**, not unwanted material.
