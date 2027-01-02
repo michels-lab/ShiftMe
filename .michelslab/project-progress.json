@@ -8,9 +8,9 @@
   "verified_milestones": 5,
   "total_milestones": 10,
   "previous_progress_percent": 50,
-  "current_phase": "Windows first: stable v0.2.5 listed with official Setup and SHA-256 metadata; v0.2.6 #97 exact 2bf09c22 is blocked by installed render gate; WebView2 host migration 849c8ed7 has standalone hosted validation success, not installed acceptance. Independent shared wallpaper transaction integrity branch fixes stale scheduler completions, uncertain primary native mutation, protected cache retention and unsafe OS path probes.",
-  "source_merge_sha": "d16de1c9d63277cad8fb617dc2b1a9d446e7e337",
-  "candidate_source_sha": "2bf09c22edd28452818d54dc495076f77055dbd8",
+  "current_phase": "Windows 0.2.5 stable. #98 and #99 integrated after exact combined 5/5 Windows checks; native scheduler WebView2 dedicated PASS, About candidate pending. #97 installed render failure remains; production migration not complete.",
+  "source_merge_sha": "bbc8757e445fe9b4f66ff92e792f160a564b0432",
+  "candidate_source_sha": "9249029010cb2067c32c9ee9fc1d5cd0b7089099",
   "owner_acceptance": false,
   "milestones": [
     {
@@ -114,8 +114,8 @@
     }
   ],
   "master_sync_status": "MASTER_SYNC_BLOCKED",
-  "master_sync_reason": "Main Repo still reports v0.2.2; canonical receipt requires verification of exact current base and candidate. Not a product hold.",
-  "next_action": "Verify independent shared engine candidate exact CI; retain existing #97 and WebView2 work; resolve installed first-render gate and run exact Setup, publisher and release asset verification. Reconcile central receipt.",
+  "master_sync_reason": "New checkpoint central receipt not yet verified at this source commit; previous Standards #338 merged and verified. Reconcile new receipt on exact central main.",
+  "next_action": "Verify #99 merged source gates and About fixture; finish native host production lifecycle, editor/recovery/updater parity and exact installed release; Windows first.",
   "last_granada": {
     "date": "2026-12-12",
     "progress_before": 40,
@@ -754,7 +754,7 @@
       "Managed shared contract public-copy authorization unresolved"
     ]
   },
-  "master_sync_pr": 218,
+  "master_sync_pr": 338,
   "last_six_phase_integration": {
     "pr": 27,
     "sha": "973da76fe9767e9f7b08db54dd22ac5b6f150f32",
@@ -768,7 +768,7 @@
     ],
     "release_published": false
   },
-  "master_sync_commit": "ade3543be19c3161112671a38965da8b944c77a4",
+  "master_sync_commit": "6f19bec545b318038073e6602497c42e05aa1d78",
   "current_granada_candidate": {
     "pr": 89,
     "sha": "aced614785ab37e5a1bcfe84c6767bc094521ed0",
@@ -1025,7 +1025,7 @@
     "pr": 43,
     "sha": "cdd2c4689b4abf9ba600784e812a38e5639fb416",
     "reference": "https://github.com/michels-lab/ShiftMe/pull/43",
-    "status": "Historical observations, superseded by current checkpoint; retained branch and handoff"
+    "status": "Closed as superseded; exact original PR, branch, handoff, and machine-readable historical records retained."
   },
   "latest_public_release": "v0.2.5",
   "granada_20261230_performance": {
@@ -1306,5 +1306,48 @@
       "https://github.com/michels-lab/ShiftMe/actions/runs/53262943942",
       "https://github.com/michels-lab/ShiftMe/actions/runs/53266616260"
     ]
+  },
+  "granada_20270102_convergence": {
+    "progress_before": 50,
+    "progress_after": 50,
+    "merged": [
+      {
+        "pr": 98,
+        "candidate": "93893893786ddc9305c2543c919df27f265871b3",
+        "merge": "97932926e8582829f579e3a76be7eb12a40942d8",
+        "candidate_checks": "5/5 PASS",
+        "main_checks": "6/6 PASS"
+      },
+      {
+        "pr": 99,
+        "candidate": "9060b7776bdead10b5aef2ad0c9fa6414516ae4b",
+        "merge": "bbc8757e445fe9b4f66ff92e792f160a564b0432",
+        "candidate_checks": "5/5 PASS",
+        "main_checks": "native and File Steward PASS, remaining in progress at checkpoint",
+        "candidate_runs": [
+          53273352022,
+          53273352038,
+          53273352045,
+          53273352027,
+          53273352062
+        ]
+      }
+    ],
+    "webview": {
+      "scheduler_commit": "db17981180191b4ea90e982c68cf1f084ea56812",
+      "run": 53274036126,
+      "hosted_status": "PASS both jobs; actual automatic wallpaper, pause, backups and unchanged originals",
+      "about_candidate": "9249029010cb2067c32c9ee9fc1d5cd0b7089099",
+      "about_status": "pending exact CI",
+      "production_installable": false
+    },
+    "remaining": [
+      "#97 installed render",
+      "production host and native lifecycle parity",
+      "editor and art",
+      "new release exact QA"
+    ],
+    "owner_physical_acceptance": false,
+    "new_release_published": false
   }
 }
