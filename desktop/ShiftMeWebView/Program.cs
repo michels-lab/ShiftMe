@@ -1,4 +1,5 @@
 using System.Diagnostics;
+using System.Runtime.InteropServices;
 using System.Text;
 using System.Text.Json;
 using Microsoft.Web.WebView2.Core;
@@ -35,7 +36,17 @@ internal sealed class Dashboard : Form
         DefaultBackgroundColor = Color.FromArgb(7, 9, 20) };
     private readonly string engine, profile;
     private readonly bool mutations, scheduler;
-    private int resumeRequests, pauseRequests;
+    private int resumeRequests, pauseRequests, nativeBatches, scheduledApplications;
+    private bool nativeBusy, browserWaiting, sessionNotifications;
+    private readonly HashSet<string> nativeEvents = new();
+    private readonly System.Windows.Forms.Timer nativeTimer = new() { Interval = 250 };
+    private const int NativeRequestId = int.MaxValue;
+    [DllImport("wtsapi32.dll", SetLastError=true)]
+    private static extern bool WTSRegisterSessionNotification(IntPtr hwnd, int flags);
+    [DllImport("wtsapi32.dll", SetLastError=true)]
+    private static extern bool WTSUnRegisterSessionNotification(IntPtr hwnd);
+    [DllImport("user32.dll", SetLastError=true)]
+    private static extern bool PostMessage(IntPtr hwnd, uint msg, IntPtr wParam, IntPtr lParam);
     private string? scheduledPhase;
     private Process? worker;
     private CoreWebView2Environment? environment;
@@ -56,6 +67,7 @@ internal sealed class Dashboard : Form
         ClientSize = new Size(824, 680);
         BackColor = Color.FromArgb(7, 9, 20);
         Controls.Add(web);
+        nativeTimer.Tick += async (_, _) => await DispatchNativeAsync();
         Shown += async (_, _) => await InitializeAsync();
     }
 
@@ -103,6 +115,7 @@ internal sealed class Dashboard : Form
             worker = Process.Start(start) ?? throw new InvalidOperationException("Engine unavailable");
             worker.ErrorDataReceived += (_, _) => { };
             worker.BeginErrorReadLine();
+            if (mutations) sessionNotifications = WTSRegisterSessionNotification(Handle, 0);
             core.Navigate(Origin);
         }
         catch
@@ -124,7 +137,7 @@ internal sealed class Dashboard : Form
             var root = doc.RootElement;
             id = root.GetProperty("id").GetInt32();
             operation = root.GetProperty("op").GetString();
-            if (id < 0) return;
+            if (id < 0 || id == NativeRequestId) return;
         }
         catch (Exception) { return; }
         if (operation == "ready")
@@ -154,7 +167,17 @@ internal sealed class Dashboard : Form
             }
             return;
         }
-        if (busy || worker is null || worker.HasExited || (operation is not ("state" or "preview") && !(mutations && operation is ("save" or "audition" or "status" or "pause" or "resume"))))
+        if (nativeBusy)
+        {
+            browserWaiting = true;
+            // Browser commands retain their single-flight lane; a short native
+            // notification is not a reason to reject the user's operation.
+            var deadline = Stopwatch.StartNew();
+            while (nativeBusy && !closing && deadline.Elapsed < TimeSpan.FromSeconds(45))
+                await Task.Delay(15);
+            browserWaiting = false;
+        }
+        if (closing || nativeBusy || busy || worker is null || worker.HasExited || (operation is not ("state" or "preview") && !(mutations && operation is ("save" or "audition" or "status" or "pause" or "resume"))))
         {
             Reply(JsonSerializer.Serialize(new { id, ok = false, error = "Solicitud no disponible." }));
             return;
@@ -184,6 +207,56 @@ internal sealed class Dashboard : Form
             Reply(JsonSerializer.Serialize(new { id, ok = false, error = "Motor no disponible. Reinicia la validación." }));
         }
         finally { busy = false; }
+    }
+
+    protected override void WndProc(ref Message m)
+    {
+        string? evt = m.Msg switch {
+            0x007E => "display-change",
+            0x0218 when m.WParam.ToInt64() is 0x0007 or 0x0012 => "system-resume",
+            0x02B1 when m.WParam.ToInt64() == 0x0008 => "session-unlock",
+            _ => null
+        };
+        if (evt is not null && mutations && ready && !closing)
+        {
+            nativeEvents.Add(evt);
+            if (!nativeTimer.Enabled) nativeTimer.Start();
+        }
+        base.WndProc(ref m);
+    }
+
+    private async Task DispatchNativeAsync()
+    {
+        if (closing || stopped || nativeEvents.Count == 0) { nativeTimer.Stop(); return; }
+        if (busy || nativeBusy || browserWaiting) return;
+        if (worker is null || worker.HasExited) { nativeTimer.Stop(); return; }
+        nativeTimer.Stop();
+        string[] events = nativeEvents.OrderBy(x => x, StringComparer.Ordinal).ToArray();
+        nativeEvents.Clear();
+        nativeBusy = true;
+        try
+        {
+            string request = JsonSerializer.Serialize(new { id = NativeRequestId, op = "native_reconcile", events });
+            await worker.StandardInput.WriteLineAsync(request);
+            await worker.StandardInput.FlushAsync();
+            string? response = await worker.StandardOutput.ReadLineAsync().WaitAsync(TimeSpan.FromSeconds(45));
+            if (response is null || response.Length > MaxResponse) throw new InvalidDataException();
+            using var doc = JsonDocument.Parse(response);
+            if (doc.RootElement.GetProperty("id").GetInt32() != NativeRequestId ||
+                !doc.RootElement.GetProperty("ok").GetBoolean()) throw new InvalidDataException();
+            nativeBatches++;
+        }
+        catch
+        {
+            ready = false;
+            Text = "ShiftMe — WebView2 error de reconciliación";
+            StopWorker();
+        }
+        finally
+        {
+            nativeBusy = false;
+            if (!closing && nativeEvents.Count != 0) nativeTimer.Start();
+        }
     }
 
     private static void OpenContact(string? key)
@@ -245,6 +318,17 @@ internal sealed class Dashboard : Form
             await WaitForScriptAsync("Array.from(document.querySelectorAll('#times small')).length === 6 && Array.from(document.querySelectorAll('#times small')).every(x=>x.textContent === '4 h 00 min')");
             await core.ExecuteScriptAsync("document.querySelector('#automation-toggle').click();");
             await WaitForScriptAsync("document.querySelector('#automation-state').dataset.automatic === 'true' && document.querySelector('#automation-state').dataset.busy === 'false' && !!document.querySelector('#automation-state').dataset.phase");
+            // Exercise the real WinForms message route, not a renderer RPC.
+            // These are synthetic native notifications, not physical power or
+            // monitor events. One debounced batch must reapply while active.
+            var screen = Screen.PrimaryScreen?.Bounds ?? new Rectangle(0, 0, 1280, 720);
+            var resolution = new IntPtr((screen.Height << 16) | (screen.Width & 0xffff));
+            if (!PostMessage(Handle, 0x007E, new IntPtr(32), resolution) ||
+                !PostMessage(Handle, 0x0218, new IntPtr(0x0012), IntPtr.Zero) ||
+                !PostMessage(Handle, 0x02B1, new IntPtr(0x0008), IntPtr.Zero))
+                throw new InvalidOperationException("Native fixture messages unavailable");
+            await WaitForScriptAsync("Number(document.querySelector('#automation-state').dataset.applications)>=2 && Number(document.querySelector('#automation-state').dataset.reconciliations)>=1 && document.querySelector('#automation-state').dataset.busy === 'false'");
+            scheduledApplications = JsonSerializer.Deserialize<int>(await core.ExecuteScriptAsync("Number(document.querySelector('#automation-state').dataset.applications)"));
             scheduledPhase = JsonSerializer.Deserialize<string>(await core.ExecuteScriptAsync("document.querySelector('#automation-state').dataset.phase"));
             await core.ExecuteScriptAsync("document.querySelector('#automation-toggle').click()");
             await WaitForScriptAsync("document.querySelector('#automation-state').dataset.automatic === 'false' && document.querySelector('#automation-state').dataset.busy === 'false'");
@@ -321,20 +405,23 @@ internal sealed class Dashboard : Form
         e.Cancel = true;
         if (closing) return;
         closing = true;
+        nativeTimer.Stop();
+        nativeEvents.Clear();
+        if (sessionNotifications) WTSUnRegisterSessionNotification(Handle);
         Enabled = false;
         try
         {
             // No new RPC while draining the current engine call.
             var deadline = Stopwatch.StartNew();
-            while (busy && deadline.Elapsed < TimeSpan.FromSeconds(46))
+            while ((busy || nativeBusy) && deadline.Elapsed < TimeSpan.FromSeconds(46))
                 await Task.Delay(20);
-            if (busy) throw new TimeoutException("Engine did not drain");
+            if (busy || nativeBusy) throw new TimeoutException("Engine did not drain");
             await DrainWorkerAsync();
             web.Dispose();
             if (environment is not null)
                 await browserExited.Task.WaitAsync(TimeSpan.FromSeconds(20));
             File.WriteAllText(Path.Combine(profile, "webview-fixture-metrics.json"), scheduler
-                ? JsonSerializer.Serialize(new { ready, stateRequests, previewRequests, navigations, saveRequests, auditionRequests, resumeRequests, pauseRequests, scheduledPhase })
+                ? JsonSerializer.Serialize(new { ready, stateRequests, previewRequests, navigations, saveRequests, auditionRequests, resumeRequests, pauseRequests, scheduledPhase, nativeBatches, scheduledApplications, sessionNotifications })
                 : JsonSerializer.Serialize(new { ready, stateRequests, previewRequests, navigations, saveRequests, auditionRequests }));
         }
         catch

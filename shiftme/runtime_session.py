@@ -9,6 +9,7 @@ from time import monotonic, sleep
 from .desktop_runtime import DesktopRuntime
 from .desktop_session import ProfileSession
 from .snapshots import create_generation
+from .native_events import EVENTS
 
 
 class RuntimeProfileSession(ProfileSession):
@@ -18,6 +19,8 @@ class RuntimeProfileSession(ProfileSession):
         self.runtime = runtime_factory(root, settings, display, monitor,
                                        backup_requested=self._backup)
         self.last_result = "paused" if not settings.automatic else "waiting"
+        self.applied_count = 0
+        self.reconcile_count = 0
 
     def _backup(self):
         try:
@@ -29,6 +32,8 @@ class RuntimeProfileSession(ProfileSession):
     def _observe(self, result):
         self.settings = self.runtime.settings
         self.last_result = result.state
+        if result.state in ("applied", "reconciled"):
+            self.applied_count += 1
 
     def tick(self):
         self._observe(self.runtime.tick())
@@ -37,7 +42,19 @@ class RuntimeProfileSession(ProfileSession):
         last = self.runtime.scheduler.last
         return {"settings": self.settings.encode(), "state": self.last_result,
                 "busy": self.runtime.busy, "applied_phase": last[1] if last else None,
-                "backup": self.backup}
+                "backup": self.backup, "applications": self.applied_count,
+                "native_reconciliations": self.reconcile_count}
+
+    def native_reconcile(self, events):
+        if (type(events) is not list or not events or len(events)>len(EVENTS) or
+                any(type(e) is not str or e not in EVENTS for e in events) or
+                len(set(events))!=len(events)):
+            raise ValueError("Invalid native notification batch")
+        if self.settings.automatic:
+            self.reconcile_count += 1
+            self.runtime.native_reconcile()
+            self.last_result = "reconciling"
+        return self.status()
 
     def pause(self):
         self._observe(self.runtime.pause())

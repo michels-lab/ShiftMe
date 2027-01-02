@@ -101,7 +101,9 @@ function showRuntime(value){
  output.dataset.busy=String(value.busy);
  output.dataset.automatic=String(value.settings.automatic);
  output.dataset.result=value.state;
- const labels={applied:"Fondo confirmado por Windows",reconciled:"Fondo reconciliado",unchanged:"Horario activo",submitted:"Aplicando fondo automáticamente…",busy:"Operación nativa en curso…",retry:"Reintento programado",paused:"Horario pausado",resumed:"Horario activado",conflict:"Conflicto de escritorio: horario detenido","profile-conflict":"El perfil cambió fuera de esta sesión","paused-unpersisted":"Horario detenido; preferencias no confirmadas"};
+ output.dataset.applications=String(value.applications);
+ output.dataset.reconciliations=String(value.native_reconciliations);
+ const labels={applied:"Fondo confirmado por Windows",reconciled:"Fondo reconciliado",unchanged:"Horario activo",submitted:"Aplicando fondo automáticamente…",busy:"Operación nativa en curso…",retry:"Reintento programado",paused:"Horario pausado",resumed:"Horario activado",reconciling:"Reconciliando configuración de Windows…",conflict:"Conflicto de escritorio: horario detenido","profile-conflict":"El perfil cambió fuera de esta sesión","paused-unpersisted":"Horario detenido; preferencias no confirmadas"};
  output.textContent=labels[value.state]||value.state;
  if(value.backup.state==="pending")output.textContent+=" · Respaldo pendiente";
  $("automatic").textContent=value.settings.automatic?"Cambio automático configurado.":"Cambio automático desactivado.";

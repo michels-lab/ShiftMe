@@ -86,6 +86,36 @@ class RuntimeSessionTests(unittest.TestCase):
         self.assertTrue(self.writes.empty())
         self.assertFalse(load_settings(self.root).automatic)
 
+    def test_native_notification_batch_reapplies_only_when_automatic(self):
+        bridge=Bridge(self.root,session_factory=self.factory)
+        bridge.dispatch({"id":1,"op":"state"})
+        with self.assertRaises(ValueError):
+            bridge.dispatch({"id":2,"op":"native_reconcile","events":["unknown"]})
+        with self.assertRaises(ValueError):
+            bridge.dispatch({"id":3,"op":"native_reconcile","events":["display-change","display-change"]})
+        paused=bridge.dispatch({"id":4,"op":"native_reconcile","events":["display-change"]})
+        self.assertEqual(paused["native_reconciliations"],0)
+        bridge.dispatch({"id":5,"op":"resume"})
+        def settle(count):
+            deadline=monotonic()+3
+            while monotonic()<deadline:
+                bridge.session.tick()
+                status=bridge.dispatch({"id":6,"op":"status"})
+                if status["applications"]==count and not status["busy"]:return status
+                sleep(.01)
+            self.fail("Native application did not settle")
+        self.assertEqual(settle(1)["applied_phase"],"day")
+        self.assertEqual(self.writes.get(timeout=1),"day")
+        result=bridge.dispatch({"id":7,"op":"native_reconcile","events":["display-change","system-resume","session-unlock"]})
+        self.assertEqual(result["native_reconciliations"],1)
+        self.assertEqual(settle(2)["applied_phase"],"day")
+        self.assertEqual(self.writes.get(timeout=1),"day")
+        bridge.dispatch({"id":8,"op":"pause"})
+        bridge.dispatch({"id":9,"op":"native_reconcile","events":["session-unlock"]})
+        bridge.session.tick()
+        self.assertTrue(self.writes.empty())
+        bridge.session.close()
+
     def test_idle_transport_applies_clock_transition_without_ui_and_drains_eof(self):
         req_read, req_write = os.pipe()
         res_read, res_write = os.pipe()

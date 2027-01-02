@@ -87,6 +87,10 @@ class Bridge:
                 output=BytesIO()
                 image.save(output,format="PNG")
             return {"theme":theme,"phase":phase,"mode":mode,"png":base64.b64encode(output.getvalue()).decode("ascii")}
+        if op=="native_reconcile":
+            if set(request)!={"id","op","events"} or not isinstance(self.session,RuntimeProfileSession):
+                raise ValueError("Native runtime operation unavailable")
+            return self.session.native_reconcile(request["events"])
         if op in ("status","pause","resume"):
             if set(request)!={"id","op"} or not isinstance(self.session,RuntimeProfileSession):
                 raise ValueError("Runtime operation unavailable")

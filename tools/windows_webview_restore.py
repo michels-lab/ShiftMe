@@ -251,6 +251,8 @@ def test_scheduler(exe,engine,out,root):
         phase=metrics.get("scheduledPhase")
         if not metrics["ready"] or metrics["resumeRequests"]!=1 or metrics["pauseRequests"]!=1 or metrics["auditionRequests"]!=0 or phase not in PHASES:
             raise RuntimeError("Expected one automatic application, not a manual audition")
+        if metrics.get("nativeBatches",0)<1 or metrics.get("scheduledApplications",0)<2:
+            raise RuntimeError("Native notification did not trigger an independently confirmed reapplication")
         expected=root/"expected-scheduled.bmp"
         expected.write_bytes(activation_bitmap(root,ident,phase))
         if not wallpaper_matches(expected,get_wallpaper()):
@@ -264,7 +266,8 @@ def test_scheduler(exe,engine,out,root):
             dest.write_bytes(source.read_bytes())
             about.append({"width":width,"sha256":sha(dest)})
         report={"settings":settings.encode(),"backups":len(valid),"originals_unchanged":True,
-                "actual_scheduled_wallpaper_confirmed":True,"about":about,"bridge":metrics}
+                "actual_scheduled_wallpaper_confirmed":True,"about":about,"bridge":metrics,
+                "native_event_scope":"synthetic WinForms power/unlock/display messages; physical events not exercised"}
         (out/"webview2-scheduler.json").write_text(json.dumps(report,indent=2),encoding="utf-8")
         print("WEBVIEW2_SCHEDULER_PASS",json.dumps(report),flush=True)
     finally:
