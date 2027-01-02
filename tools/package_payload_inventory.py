@@ -101,10 +101,11 @@ def distribution_metadata(name):
         "license_classifiers":sorted(x for x in metadata.get_all("Classifier",[]) if x.startswith("License ::")),
         "notice_records":[str(x).replace("\\","/") for x in notice_records(d)]}
 
-def inventory(bundle):
+def inventory(bundle,*,exe_name="ShiftMe.exe"):
     from PIL import features
     bundle=Path(bundle)
-    exe=bundle/"ShiftMe.exe"
+    if exe_name not in ("ShiftMe.exe","ShiftMeEngine.exe"):raise ValueError("Unexpected package entrypoint")
+    exe=bundle/exe_name
     packages=md.packages_distributions()
     stdlib=sys.stdlib_module_names
     before=sha(exe)
