@@ -372,7 +372,60 @@ def observe_dashboard_reveal(process,out,viewport,artifact_digest,started,second
         time.sleep(.02)
     raise RuntimeError("Normal dashboard not observed")
 
-def exercise_window_restore(hwnd):
+def observe_restored_home(hwnd,began,out,viewport,artifact_digest,cycle,seconds=5):
+    """Observe actual restored content without forcing a repaint or focus.
+
+    Timing ends at the compositor capture, not at completion of the pixel
+    analysis or PNG save. No foreground evidence is distinct from a failure.
+    """
+    deadline=began+seconds
+    attempts=0
+    first_ms=None
+    last=None
+    reason=None
+    while time.perf_counter()<deadline:
+        if not user.IsWindow(hwnd):
+            raise RuntimeError("Candidate closed during restore observation")
+        if user.GetForegroundWindow()!=hwnd or user.IsIconic(hwnd):
+            time.sleep(.02)
+            continue
+        box=rect(hwnd)
+        if box[0]<0 or box[1]<0 or box[2]>user.GetSystemMetrics(0) or box[3]>user.GetSystemMetrics(1):
+            time.sleep(.02)
+            continue
+        image=screen_frame(box)
+        sampled=round((time.perf_counter()-began)*1000,2)
+        if user.GetForegroundWindow()!=hwnd or rect(hwnd)!=box:
+            continue
+        attempts+=1
+        if first_ms is None:
+            first_ms=sampled
+        w,h=image.size
+        central=image.crop((round(w*.30),round(h*.43),round(w*.70),round(h*.68)))
+        variance=max(ImageStat.Stat(central).stddev)
+        reason=workspace_painted(image,"home") or ("blank preview" if variance<6 else None)
+        last=image
+        if reason is None:
+            dest=out/f"restore-home-{viewport}-{cycle}.png"
+            image.save(dest)
+            return {"cycle":cycle,"status":"observed","first_capture_ms":first_ms,
+                    "first_complete_ms":sampled,"incomplete_frames":attempts-1,
+                    "path":dest.name,"sha256":sha(dest),
+                    "candidate_artifact_sha256":artifact_digest}
+        time.sleep(.02)
+    if last is None:
+        return {"cycle":cycle,"status":"foreground-not-observed",
+                "candidate_artifact_sha256":artifact_digest}
+    dest=out/f"unverified-restore-home-{viewport}-{cycle}.png"
+    last.save(dest)
+    metrics={"cycle":cycle,"status":"incomplete","first_capture_ms":first_ms,
+             "incomplete_frames":attempts,"reason":reason,"path":dest.name,
+             "sha256":sha(dest),"candidate_artifact_sha256":artifact_digest}
+    print("RESTORED_HOME",json.dumps(metrics),flush=True)
+    raise RuntimeError("Restored foreground Home never painted completely: "+str(reason))
+
+
+def exercise_window_restore(hwnd,out=None,viewport=None,artifact_digest=None):
     """Measure real minimize/restore transitions; not a physical latency claim."""
     user.ShowWindow.argtypes=(wintypes.HWND,ctypes.c_int)
     user.IsIconic.argtypes=(wintypes.HWND,)
@@ -387,10 +440,14 @@ def exercise_window_restore(hwnd):
     if awareness not in (1,2):
         raise RuntimeError("Candidate window is DPI-unaware")
     samples=[]
-    for _ in range(3):
+    painted=[]
+    for cycle in range(1,4):
         user.ShowWindow(hwnd,6)  # SW_MINIMIZE
         if not user.IsIconic(hwnd):
             raise RuntimeError("Native window did not minimize")
+        # Let the compositor present the minimized state before starting the
+        # restore measurement. This is a test delay, never an app delay.
+        time.sleep(.1)
         began=time.perf_counter()
         user.ShowWindow(hwnd,9)  # SW_RESTORE
         while user.IsIconic(hwnd) and time.perf_counter()-began<5:
@@ -398,6 +455,10 @@ def exercise_window_restore(hwnd):
         if user.IsIconic(hwnd) or not user.IsWindowVisible(hwnd):
             raise RuntimeError("Native window did not restore")
         samples.append(round((time.perf_counter()-began)*1000,2))
+        if out is not None:
+            row=observe_restored_home(hwnd,began,out,viewport,artifact_digest,cycle)
+            painted.append(row)
+            print("RESTORED_HOME",json.dumps(row),flush=True)
         time.sleep(.1)
     user.IsZoomed.argtypes=(wintypes.HWND,)
     user.IsZoomed.restype=wintypes.BOOL
@@ -409,8 +470,8 @@ def exercise_window_restore(hwnd):
     if user.IsZoomed(hwnd) or user.IsIconic(hwnd):
         raise RuntimeError("Native window did not return from maximize")
     return {"maximized_restored":True,"dpi_awareness":awareness,"window_dpi":user.GetDpiForWindow(hwnd),
-            "restore_window_state_ms":samples,
-            "scope":"native window state only; not first-paint or physical latency"}
+            "restore_window_state_ms":samples,"restore_foreground_frames":painted,
+            "scope":"native window state and first observed complete foreground frame; hosted fixture, not physical or first-pixel latency"}
 
 
 def capture_navigation(home,out,viewport,artifact_digest,home_shot):
@@ -730,7 +791,7 @@ def main():
             if splash:
                 evidence["screenshots"].append(splash)
             home,evidence["startup_first_observed"]=observe_dashboard_reveal(process,out,"portable",artifact_digest,started)
-            evidence["window_restore"]=exercise_window_restore(home)
+            evidence["window_restore"]=exercise_window_restore(home,out,"portable",artifact_digest)
             evidence["window_restore"]["memory_after_restore"]=process_memory_snapshot(process.pid)
             for viewport,w,h in (("compact",680,720),("wide",840,740)):
                 position_home(home,w,h)
