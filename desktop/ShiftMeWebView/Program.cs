@@ -16,11 +16,11 @@ internal static class Program
         bool mutations = args[0] == "--fixture-mutations";
         if (mutations && (Environment.GetEnvironmentVariable("GITHUB_ACTIONS") != "true" ||
             Environment.GetEnvironmentVariable("RUNNER_ENVIRONMENT") != "github-hosted")) return;
-        string python = Path.GetFullPath(args[1]);
+        string engine = Path.GetFullPath(args[1]);
         string profile = Path.GetFullPath(args[2]);
-        if (!File.Exists(python) || !Directory.Exists(profile)) return;
+        if (!File.Exists(engine) || Path.GetFileName(engine) != "ShiftMeEngine.exe" || !Directory.Exists(profile)) return;
         ApplicationConfiguration.Initialize();
-        using var window = new Dashboard(python, profile, mutations);
+        using var window = new Dashboard(engine, profile, mutations);
         Application.Run(window);
     }
 }
@@ -32,7 +32,7 @@ internal sealed class Dashboard : Form
     private const int MaxResponse = 4 * 1024 * 1024;
     private readonly WebView2 web = new() { Dock = DockStyle.Fill,
         DefaultBackgroundColor = Color.FromArgb(7, 9, 20) };
-    private readonly string python, profile;
+    private readonly string engine, profile;
     private readonly bool mutations;
     private Process? worker;
     private CoreWebView2Environment? environment;
@@ -41,9 +41,9 @@ internal sealed class Dashboard : Form
     private bool busy, stopped, ready;
     private int stateRequests, previewRequests, navigations, saveRequests, auditionRequests;
 
-    internal Dashboard(string python, string profile, bool mutations)
+    internal Dashboard(string engine, string profile, bool mutations)
     {
-        this.python = python;
+        this.engine = engine;
         this.profile = profile;
         this.mutations = mutations;
         Text = "ShiftMe — WebView2 preparación";
@@ -86,16 +86,13 @@ internal sealed class Dashboard : Form
                 ready = false;
                 Text = "ShiftMe — WebView2 error";
             };
-            var start = new ProcessStartInfo(python) {
+            var start = new ProcessStartInfo(engine) {
                 UseShellExecute = false, CreateNoWindow = true,
                 RedirectStandardInput = true, RedirectStandardOutput = true,
                 RedirectStandardError = true, StandardOutputEncoding = Encoding.UTF8,
                 StandardErrorEncoding = Encoding.UTF8,
-                WorkingDirectory = Environment.CurrentDirectory
+                WorkingDirectory = AppContext.BaseDirectory
             };
-            start.ArgumentList.Add("-u");
-            start.ArgumentList.Add("-m");
-            start.ArgumentList.Add("shiftme.webview_bridge");
             start.ArgumentList.Add("--profile");
             start.ArgumentList.Add(profile);
             if (mutations) start.ArgumentList.Add("--exercise-mutations");

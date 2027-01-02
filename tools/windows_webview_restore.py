@@ -90,7 +90,7 @@ def capture_stable(hwnd):
         before=after
     raise RuntimeError("Baseline did not settle")
 
-def test(exe,out,root):
+def test(exe,engine,out,root):
     ident=create_theme(root,"Seis fases",{p:scene(p,640,360) for p in PHASES})
     save_settings(root,Settings(theme=ident))
     before=permanent(root)
@@ -100,7 +100,7 @@ def test(exe,out,root):
     user.SetCursorPos.argtypes=(ctypes.c_int,ctypes.c_int)
     user.GetForegroundWindow.restype=wintypes.HWND
     user.PostMessageW.argtypes=(wintypes.HWND,wintypes.UINT,wintypes.WPARAM,wintypes.LPARAM)
-    process=subprocess.Popen([str(exe),"--fixture",sys.executable,str(root)])
+    process=subprocess.Popen([str(exe),"--fixture",str(engine),str(root)])
     rows=[]
     try:
         hwnd=wait_window(process,"ShiftMe — WebView2 listo",60)
@@ -153,7 +153,7 @@ def test(exe,out,root):
         metrics=json.loads((root/"webview-fixture-metrics.json").read_text())
         unchanged=before==permanent(root)
         report={"source":subprocess.check_output(["git","rev-parse","HEAD"],text=True).strip(),
-                "host_sha256":sha(exe),"baseline_sha256":sha(baseline),"cycles":rows,
+                "host_sha256":sha(exe),"engine_sha256":sha(engine),"baseline_sha256":sha(baseline),"cycles":rows,
                 "bridge":metrics,"profile_unchanged":unchanged,
                 "memory_before_restore":memory_before,"memory_after_restore":memory_after,
                 "scope":"internal WebView2 migration host; actual foreground Windows frames; not installer or physical acceptance"}
@@ -169,7 +169,7 @@ def test(exe,out,root):
         if process.poll() is None:
             process.kill();process.wait(timeout=10)
 
-def test_mutations(exe,out,root):
+def test_mutations(exe,engine,out,root):
     """Drive actual frontend handlers and verify disk, backup and OS state."""
     from shiftme.core import load_settings
     from shiftme.library import activation_bitmap
@@ -180,7 +180,7 @@ def test_mutations(exe,out,root):
     originals={k:v for k,v in permanent(root).items() if k.endswith(".original")}
     previous=get_wallpaper()
     user.PostMessageW.argtypes=(wintypes.HWND,wintypes.UINT,wintypes.WPARAM,wintypes.LPARAM)
-    process=subprocess.Popen([str(exe),"--fixture-mutations",sys.executable,str(root)])
+    process=subprocess.Popen([str(exe),"--fixture-mutations",str(engine),str(root)])
     try:
         hwnd=wait_window(process,"ShiftMe — WebView2 acciones verificadas",100)
         expected=root/"expected-night.bmp"
@@ -221,12 +221,13 @@ def main():
         raise SystemExit("Dedicated hosted Windows desktop required")
     parser=argparse.ArgumentParser()
     parser.add_argument("--exe",required=True,type=Path)
+    parser.add_argument("--engine",required=True,type=Path)
     parser.add_argument("--out",required=True,type=Path)
     parser.add_argument("--mutations",action="store_true")
     args=parser.parse_args()
     args.out.mkdir(parents=True,exist_ok=True)
     with tempfile.TemporaryDirectory(prefix="shiftme-webview-fixture-") as tmp:
         operation=test_mutations if args.mutations else test
-        operation(args.exe.resolve(),args.out.resolve(),Path(tmp))
+        operation(args.exe.resolve(),args.engine.resolve(),args.out.resolve(),Path(tmp))
 
 if __name__=="__main__":main()

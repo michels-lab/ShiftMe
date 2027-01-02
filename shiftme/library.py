@@ -12,7 +12,7 @@ import uuid
 from PIL import Image, ImageOps
 from .core import PHASES, LEGACY_PHASES, NEW_PHASES, phase_set, MAX_IMAGE, atomic_bytes, bmp_info, bmp_header_info, read_bmp, Settings
 from .archive_publish import notify
-from .archive_preview import PreviewCancelled
+from .archive_worker import PreviewCancelled
 
 MAX_THEMES = 64
 MAX_TOTAL = 1024*1024*1024

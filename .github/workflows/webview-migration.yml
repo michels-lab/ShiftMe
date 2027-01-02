@@ -33,9 +33,15 @@ jobs:
       - run: python -m unittest discover -s tests -p test_webview_bridge.py -v
       - run: python -m unittest discover -s tests -p test_desktop_runtime.py -v
       - run: python -c "from shiftme.startup_art import startup_images; startup_images(160)"
-      - run: dotnet build desktop/ShiftMeWebView/ShiftMeWebView.csproj -c Release -o webview-build
-      - run: python -m tools.windows_webview_restore --exe webview-build/ShiftMeWebView.exe --out webview-evidence
-      - run: python -m tools.windows_webview_restore --exe webview-build/ShiftMeWebView.exe --out webview-evidence --mutations
+      - name: Build standalone engine without Tk
+        run: |
+          python -m pip install -r packaging/windows/requirements-build.txt
+          if ($LASTEXITCODE -ne 0) { exit $LASTEXITCODE }
+          python -m tools.build_webview_engine
+      - name: Publish self-contained WinForms host
+        run: dotnet publish desktop/ShiftMeWebView/ShiftMeWebView.csproj -c Release -r win-x64 --self-contained true -o webview-build
+      - run: python -m tools.windows_webview_restore --exe webview-build/ShiftMeWebView.exe --engine dist/ShiftMeEngine/ShiftMeEngine.exe --out webview-evidence
+      - run: python -m tools.windows_webview_restore --exe webview-build/ShiftMeWebView.exe --engine dist/ShiftMeEngine/ShiftMeEngine.exe --out webview-evidence --mutations
       - uses: actions/upload-artifact@v4
         if: always()
         with:

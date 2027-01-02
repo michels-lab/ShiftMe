@@ -13,7 +13,7 @@ from .full_backup import (_all_ids,write_verified_library,_metadata,_archive_ima
                           stage_library,promote_library,content_identity,verified_source_identity)
 from .locking import exclusive
 from .archive_publish import notify,publish_new
-from .archive_preview import PreviewCancelled
+from .archive_worker import PreviewCancelled
 from .library import normalize
 from .recovery import receipt,bounded_settings_bytes,validate_theme
 

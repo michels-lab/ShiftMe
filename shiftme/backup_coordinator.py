@@ -1,7 +1,7 @@
 """Coalescing automatic generation lane; the GUI owns intent and status."""
 from dataclasses import dataclass
 from time import monotonic
-from .archive_preview import PreviewJob
+from .archive_worker import PreviewJob
 
 @dataclass(frozen=True)
 class Completion:

@@ -13,8 +13,8 @@
   </PropertyGroup>
   <ItemGroup>
     <PackageReference Include="Microsoft.Web.WebView2" Version="1.0.2792.45" />
-    <Content Include="frontend\**\*" CopyToOutputDirectory="PreserveNewest" />
-    <Content Include="..\..\branding\horizon.png" Link="frontend\branding\horizon.png" CopyToOutputDirectory="PreserveNewest" />
-    <Content Include="..\..\branding\michels-lab-mark.png" Link="frontend\branding\michels-lab-mark.png" CopyToOutputDirectory="PreserveNewest" />
+    <Content Include="frontend\**\*" CopyToOutputDirectory="PreserveNewest" CopyToPublishDirectory="PreserveNewest" />
+    <Content Include="..\..\branding\horizon.png" Link="frontend\branding\horizon.png" CopyToOutputDirectory="PreserveNewest" CopyToPublishDirectory="PreserveNewest" />
+    <Content Include="..\..\branding\michels-lab-mark.png" Link="frontend\branding\michels-lab-mark.png" CopyToOutputDirectory="PreserveNewest" CopyToPublishDirectory="PreserveNewest" />
   </ItemGroup>
 </Project>
