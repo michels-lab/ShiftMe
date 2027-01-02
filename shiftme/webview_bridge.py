@@ -31,12 +31,13 @@ MAX_REQUEST=4096
 MAX_RESPONSE=4*1024*1024
 
 class Bridge:
-    def __init__(self,root,*,session_factory=None):
+    def __init__(self,root,*,session_factory=None,startup=None):
         self.root=Path(root)
         self.settings=None
         self.themes={}
         self.session_factory=session_factory
         self.session=None
+        self.startup=startup
 
     def dispatch(self,request):
         if type(request) is not dict or type(request.get("id")) is not int or not 0<=request["id"]<2**31:
@@ -62,7 +63,8 @@ class Bridge:
                     "next_minutes":minutes,"phases":list(PHASES),"labels":PHASE_LABELS,
                     "themes":list(self.themes.values()),"damaged_count":len(gallery.damaged),
                     "editable":self.session is not None and not self.settings.automatic,
-                    "runtime":isinstance(self.session,RuntimeProfileSession)}
+                    "runtime":isinstance(self.session,RuntimeProfileSession),
+                    "startup":self.startup_state()}
         if op=="preview":
             if set(request)!={"id","op","theme","phase","mode","width","height"} or self.settings is None:
                 raise ValueError("Verify profile before preview")
@@ -87,6 +89,12 @@ class Bridge:
                 output=BytesIO()
                 image.save(output,format="PNG")
             return {"theme":theme,"phase":phase,"mode":mode,"png":base64.b64encode(output.getvalue()).decode("ascii")}
+        if op=="startup_set":
+            if (set(request)!={"id","op","enabled"} or type(request["enabled"]) is not bool or
+                    self.startup is None or not isinstance(self.session,RuntimeProfileSession)):
+                raise ValueError("Startup registration unavailable")
+            self.startup.set_enabled(request["enabled"])
+            return {"startup":self.startup.state()}
         if op=="native_reconcile":
             if set(request)!={"id","op","events"} or not isinstance(self.session,RuntimeProfileSession):
                 raise ValueError("Native runtime operation unavailable")
@@ -110,6 +118,11 @@ class Bridge:
             return self.session.audition(request["theme"],request["mode"],request["phase"])
         raise ValueError("Unsupported operation")
 
+    def startup_state(self):
+        if self.startup is None:return "unavailable"
+        try:return self.startup.state()
+        except (OSError,ValueError,RuntimeError):return "unavailable"
+
 def _reply(bridge,line,sink):
     if len(line)>MAX_REQUEST or not line.endswith(b"\n"):
         raise ValueError("Request framing limit")
@@ -125,8 +138,8 @@ def _reply(bridge,line,sink):
     if len(data)>MAX_RESPONSE:raise ValueError("Response framing limit")
     sink.write(data);sink.flush()
 
-def serve(root,source,sink,*,session_factory=None,runtime=False,interval=.2):
-    bridge=Bridge(root,session_factory=session_factory)
+def serve(root,source,sink,*,session_factory=None,runtime=False,interval=.2,startup=None):
+    bridge=Bridge(root,session_factory=session_factory,startup=startup)
     if not runtime:
         while True:
             line=source.readline(MAX_REQUEST+1)
@@ -169,6 +182,18 @@ def production_hello(sink,state,**fields):
     sink.write(json.dumps({"admission":state,**fields},ensure_ascii=True).encode("ascii")+b"\n")
     sink.flush()
 
+def native_startup():
+    """Only a bundled engine with its normal adjacent host owns Run registration."""
+    if os.name!="nt" or not getattr(sys,"frozen",False):
+        return None
+    exe=Path(sys.executable).resolve(strict=True)
+    if exe.name.casefold()!="shiftmeengine.exe" or exe.parent.name.casefold()!="engine":
+        return None
+    host=exe.parent.parent/"ShiftMe.exe"
+    if not host.is_file():return None
+    from .startup import Startup,command_for,registry_backend
+    return Startup(command_for(host),*registry_backend())
+
 def serve_production(source,sink,*,background=False):
     """Hold the existing profile lease and Setup guard for the engine lifetime.
 
@@ -197,7 +222,7 @@ def serve_production(source,sink,*,background=False):
             # Recovery remains explicit; never reset or silently resume.
             startup_profile(root)
             production_hello(sink,"owner",activation=event_name(root))
-            serve(root,source,sink,session_factory=native_session,runtime=True)
+            serve(root,source,sink,session_factory=native_session,runtime=True,startup=native_startup())
             return 0
     except (OSError,ValueError,RuntimeError,TypeError,KeyError):
         # The pre-admission error is intentionally generic and path-free.
@@ -214,9 +239,19 @@ def main(argv=None):
     mode=parser.add_mutually_exclusive_group(required=True)
     mode.add_argument("--profile",type=Path)
     mode.add_argument("--production",action="store_true")
+    mode.add_argument("--remove-owned-startup",action="store_true")
     parser.add_argument("--background",action="store_true")
     parser.add_argument("--exercise-mutations",action="store_true")
     args=parser.parse_args(argv)
+    if args.remove_owned_startup:
+        if args.background or args.exercise_mutations or os.name!="nt":
+            parser.error("Invalid startup cleanup mode")
+        from .install_lifecycle import remove_owned_startup
+        from .core import data_root
+        try:
+            remove_owned_startup(data_root(),native_startup())
+            return 0
+        except (OSError,ValueError,RuntimeError):return 1
     if args.production:
         if args.exercise_mutations or os.name!="nt":
             parser.error("Production admission requires Windows and no fixture flags")
