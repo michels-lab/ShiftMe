@@ -3,6 +3,7 @@ const $=id=>document.getElementById(id);
 const host=window.chrome.webview;
 let sequence=0,pending=null,state=null,phase=null,following=true,desired=0,running=false,rendered=null,actionBusy=false,runtimeState=null,polling=false;
 let rpcTail=Promise.resolve();
+let draft=null,draftBusy=false,portableReview=null,portableBusy=false;
 function request(op,args={}){
  const result=rpcTail.then(()=>new Promise((resolve,reject)=>{
   const id=++sequence;
@@ -21,13 +22,14 @@ function button(text,action){
  const b=document.createElement("button");b.textContent=text;b.type="button";b.addEventListener("click",action);return b;
 }
 function buttons(){
- const disabled=!state?.editable||running||actionBusy;
+ const disabled=!state?.editable||running||actionBusy||draftBusy||!!draft||portableBusy||!!portableReview;
  $("save").disabled=disabled;
  $("audition").disabled=disabled||!rendered;
  const toggle=$("automation-toggle");
  toggle.hidden=!state?.runtime;
  toggle.textContent=state?.settings.automatic?"Pausar":"Activar horario";
- toggle.disabled=!state?.runtime||actionBusy||(!state.settings.automatic&&(runtimeState?.busy||runtimeState?.state==="profile-conflict"));
+ toggle.disabled=!state?.runtime||actionBusy||draftBusy||!!draft||portableBusy||!!portableReview||(!state.settings.automatic&&(runtimeState?.busy||runtimeState?.state==="profile-conflict"));
+ draftButtons();portableButtons();
 }
 function selectPhase(value,follow=false){
  phase=value;following=follow;
@@ -71,7 +73,7 @@ function refreshLive(){
  if(following&&phase!==state.phase)selectPhase(state.phase,true);
 }
 async function action(op){
- if(!state?.editable||running||actionBusy)return;
+ if(!state?.editable||running||actionBusy||draftBusy||draft||portableBusy||portableReview)return;
  actionBusy=true;buttons();
  const before=desired;
  $("status").dataset.result="pending";
@@ -111,14 +113,14 @@ function showRuntime(value){
  refreshLive();buttons();
 }
 async function toggleAutomation(){
- if(!state?.runtime||actionBusy)return;
+ if(!state?.runtime||actionBusy||draftBusy||draft||portableBusy||portableReview)return;
  actionBusy=true;buttons();
  try{showRuntime(await request(state.settings.automatic?"pause":"resume"));}
  catch(error){$("status").textContent=error.message;}
  finally{actionBusy=false;buttons();void pump();}
 }
 async function pollRuntime(){
- if(!state?.runtime||polling||actionBusy||running)return;
+ if(!state?.runtime||polling||actionBusy||running||draftBusy||portableBusy)return;
  polling=true;
  try{showRuntime(await request("status"));}
  catch(error){$("automation-state").textContent=error.message;}
@@ -143,6 +145,105 @@ async function toggleStartup(){
   // An uncertain registry operation must be refreshed on the next launch.
   button.disabled=true;
  }
+}
+function populateGallery(selected){
+ $("theme").replaceChildren();$("collections").replaceChildren();
+  for(const theme of state.themes){
+   const option=document.createElement("option");option.value=theme.id;option.textContent=theme.name;option.disabled=theme.phase_count!==6;$("theme").append(option);
+   const b=button(theme.name+" · "+theme.phase_count+"/6",()=>{$("theme").value=theme.id;page("home");desired++;void pump();});b.disabled=theme.phase_count!==6;b.dataset.historical=String(theme.phase_count!==6);b.dataset.search=theme.name.toLocaleLowerCase();$("collections").append(b);
+  }
+ $("theme").value=selected;
+ $("health").textContent=state.damaged_count+" colecciones dañadas detectadas.";
+ filterLibrary();
+}
+function draftButtons(){
+ if(!state)return;
+ const allowed=state.library_editor&&state.editable&&!actionBusy&&!running&&!draftBusy&&!portableBusy&&!portableReview;
+ $("library-actions").hidden=!state.library_editor;
+ $("draft-new").disabled=!allowed||!!draft;
+ $("draft-duplicate").disabled=!allowed||!!draft||!$("theme").value;
+ $("draft-save").disabled=!allowed||!draft?.complete||!$("draft-name").value.trim();
+ $("draft-cancel").disabled=draftBusy;
+ $("draft-swap").disabled=!allowed||!draft;
+ for(const b of $("draft-images").querySelectorAll("button"))b.disabled=!allowed;
+}
+function drawDraft(value,initial=false){
+ draft=value;
+ $("draft-editor").hidden=false;
+ if(initial)$("draft-name").value=value.name;
+ $("draft-images").replaceChildren();
+ for(const item of value.images){
+  const row=document.createElement("div");row.className="draft-slot";
+  const title=document.createElement("strong");title.textContent=state.labels[item.phase];row.append(title);
+  if(item.png){
+   const img=document.createElement("img");img.src="data:image/png;base64,"+item.png;img.alt=state.labels[item.phase];row.append(img);
+   const info=document.createElement("small");info.textContent=item.label+" · "+item.dimensions.join(" × ");row.append(info);
+  }else{const empty=document.createElement("small");empty.textContent="Sin imagen";row.append(empty);}
+  row.append(button("Elegir imagen",()=>void draftAction("draft_pick",{phase:item.phase})));
+  if(item.png)row.append(button("Quitar",()=>void draftAction("draft_clear",{phase:item.phase})));
+  $("draft-images").append(row);
+ }
+ $("draft-status").textContent=value.complete?"Seis fases verificadas. Guardar no cambia tu fondo activo.":"Completa las seis fases.";
+ draftButtons();
+}
+async function draftAction(op,args={}){
+ if(draftBusy||actionBusy||(!state?.editable&&op!=="draft_cancel"))return;
+ draftBusy=true;buttons();
+ try{
+  const result=await request(op,args);
+  if(op==="draft_cancel"){
+   draft=null;$("draft-editor").hidden=true;
+  }else if(op==="draft_commit"){
+   const selected=$("theme").value;
+   state.themes=result.themes;state.damaged_count=result.damaged_count;
+   draft=null;$("draft-editor").hidden=true;populateGallery(selected);
+   $("status").textContent="Colección guardada sin activarla: "+result.name+(result.backup.state==="pending"?" · Respaldo pendiente.":"");
+  }else if(!result.cancelled){drawDraft(result,op==="draft_begin");}
+ }catch(error){$("draft-status").textContent=error.message;$("status").textContent=error.message;}
+ finally{draftBusy=false;buttons();}
+}
+function portableButtons(){
+ if(!state)return;
+ $("portable-actions").hidden=!state.library_editor;
+ const allow=state.library_editor&&state.editable&&!running&&!actionBusy&&!draftBusy&&!draft&&!portableBusy;
+ for(const id of ["collection-import","collection-export","backup-export","backup-verify"])$(id).disabled=!allow||!!portableReview;
+ $("collection-export").disabled||=$("theme").value==="horizon"||!$("theme").value;
+ $("portable-confirm").disabled=!allow||!portableReview||!$("portable-rows").querySelector("input:checked");
+ $("portable-cancel").disabled=portableBusy;
+ for(const c of $("portable-rows").querySelectorAll("input"))c.disabled=!allow;
+}
+function showPortableReview(result){
+ portableReview=result.collections;
+ $("portable-review").hidden=false;
+ $("portable-rows").replaceChildren();
+ for(const row of portableReview){
+  const label=document.createElement("label"), check=document.createElement("input");
+  check.type="checkbox";check.checked=true;check.value=String(row.id);
+  check.addEventListener("change",portableButtons);
+  label.append(check,document.createTextNode(row.name+" · "+row.source));
+  const detail=document.createElement("small");
+  detail.textContent=row.phases.map(p=>state.labels[p.phase]+": "+p.dimensions.join(" × ")).join(" · ");
+  const block=document.createElement("div");block.append(label,detail);$("portable-rows").append(block);
+ }
+}
+function clearPortableReview(){portableReview=null;$("portable-review").hidden=true;$("portable-rows").replaceChildren();}
+async function portableAction(op,args={}){
+ if(portableBusy||draftBusy||draft||actionBusy||(!state?.editable&&op!=="collection_cancel"))return;
+ portableBusy=true;buttons();
+ $("portable-status").textContent="Verificando archivos y originales…";
+ try{
+  const result=await request(op,args);
+  if(op==="collection_cancel"){clearPortableReview();$("portable-status").textContent="Revisión cancelada.";}
+  else if(result.cancelled){$("portable-status").textContent="Selección cancelada.";}
+  else if(op==="collection_review"){showPortableReview(result);$("portable-status").textContent="Selecciona las colecciones que deseas agregar. No se cambiará el fondo activo.";}
+  else if(op==="collection_commit"){
+   const selected=$("theme").value;state.themes=result.themes;state.damaged_count=result.damaged_count;
+   clearPortableReview();populateGallery(selected);
+   $("portable-status").textContent=result.collections.length+" colecciones verificadas; "+result.collections.filter(c=>c.added).length+" nuevas."+(result.backup.state==="pending"?" Respaldo pendiente.":"");
+  }else if(result.exported){$("portable-status").textContent="Archivo verificado y guardado: "+result.name;}
+  else if(result.verified){$("portable-status").textContent="Respaldo válido: "+result.collections.length+" colecciones · SHA-256 "+result.sha256;}
+ }catch(error){if(op==="collection_commit")clearPortableReview();$("portable-status").textContent=error.message;}
+ finally{portableBusy=false;buttons();}
 }
 function filterLibrary(){
  const q=$("library-search").value.trim().toLocaleLowerCase();
@@ -177,10 +278,7 @@ async function initialize(){
   $("live").textContent="Ahora: "+state.labels[state.phase]+" · Próximo: "+state.labels[state.next_phase]+" "+state.next_time+" · "+(saved.automatic?"Automático configurado":"Pausado");
   $("automatic").textContent=saved.automatic?"Cambio automático configurado en el perfil.":"Cambio automático desactivado.";
   $("health").textContent=state.damaged_count+" colecciones dañadas detectadas.";
-  for(const theme of state.themes){
-   const option=document.createElement("option");option.value=theme.id;option.textContent=theme.name;option.disabled=theme.phase_count!==6;$("theme").append(option);
-   const b=button(theme.name+" · "+theme.phase_count+"/6",()=>{$("theme").value=theme.id;page("home");desired++;void pump();});b.disabled=theme.phase_count!==6;b.dataset.historical=String(theme.phase_count!==6);b.dataset.search=theme.name.toLocaleLowerCase();$("collections").append(b);
-  }
+  populateGallery(saved.theme);
   $("theme").value=saved.theme;$("mode").value=saved.display_mode;
   state.phases.forEach((p,i)=>{
    const b=button(state.labels[p],()=>selectPhase(p));b.dataset.phase=p;$("phases").append(b);
@@ -198,6 +296,22 @@ async function initialize(){
   $("automation-toggle").addEventListener("click",()=>void toggleAutomation());
   showStartup(state.startup);
   $("startup-toggle").addEventListener("click",()=>void toggleStartup());
+  $("collection-import").addEventListener("click",()=>void portableAction("collection_review"));
+  $("collection-export").addEventListener("click",()=>void portableAction("collection_export",{theme:$("theme").value}));
+  $("backup-export").addEventListener("click",()=>void portableAction("backup_export"));
+  $("backup-verify").addEventListener("click",()=>void portableAction("backup_verify"));
+  $("portable-confirm").addEventListener("click",()=>void portableAction("collection_commit",{indices:[...$("portable-rows").querySelectorAll("input:checked")].map(c=>Number(c.value))}));
+  $("portable-cancel").addEventListener("click",()=>void portableAction("collection_cancel"));
+  $("draft-new").addEventListener("click",()=>void draftAction("draft_begin",{source:null}));
+  $("draft-duplicate").addEventListener("click",()=>void draftAction("draft_begin",{source:$("theme").value}));
+  $("draft-name").addEventListener("input",draftButtons);
+  $("draft-save").addEventListener("click",()=>void draftAction("draft_commit",{name:$("draft-name").value}));
+  $("draft-cancel").addEventListener("click",()=>void draftAction("draft_cancel"));
+  $("draft-swap").addEventListener("click",()=>void draftAction("draft_swap",{first:$("draft-first").value,second:$("draft-second").value}));
+  for(const p of state.phases){
+   for(const id of ["draft-first","draft-second"]){const o=document.createElement("option");o.value=p;o.textContent=state.labels[p];$(id).append(o);}
+  }
+  $("draft-second").selectedIndex=1;
   $("library-search").addEventListener("input",filterLibrary);
   $("historical").addEventListener("change",filterLibrary);
   filterLibrary();updateTimeline();
