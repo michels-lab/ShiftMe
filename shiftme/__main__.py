@@ -426,11 +426,14 @@ class App:
         try:
             dirty=self.proposed()!=self._saved_settings or self._schedule_migration
             text="Sin guardar" if dirty else "Guardado" if (self.root/"settings.json").exists() else "Predeterminado"
-            self.edit_label.configure(style="PhaseTitle.TLabel" if dirty else "CardMuted.TLabel")
+            style="PhaseTitle.TLabel" if dirty else "CardMuted.TLabel"
         except ERRORS:
             text="Revisa horario"
-            self.edit_label.configure(style="PhaseTitle.TLabel")
-        self.edit_state.set(text)
+            style="PhaseTitle.TLabel"
+        if self.edit_label.cget("style")!=style:
+            self.edit_label.configure(style=style)
+        if self.edit_state.get()!=text:
+            self.edit_state.set(text)
 
     def focus_gallery(self):
         self.show_page("home")
@@ -1066,11 +1069,13 @@ class App:
         geometry=home_geometry(*metrics)
         widgets={"heading":self.hero_title,"phase_title":self.preview_heading,"preview":self.preview,
                  "footer":self.hero_footer,"save":self.save_theme_button,"apply":self.apply_preview_button}
+        changed=False
         for name,w in widgets.items():
-            self.hero.allocate(w,geometry[name])
+            changed=self.hero.allocate(w,geometry[name]) or changed
         for w,box in zip(phases,geometry["phase_boxes"]):
-            self.hero.allocate(w,box)
-        self._schedule_native_repaint()
+            changed=self.hero.allocate(w,box) or changed
+        if changed:
+            self._schedule_native_repaint()
 
     def _schedule_native_repaint(self):
         if os.name!="nt" or self.closing or self._exit_pending:
@@ -1172,8 +1177,11 @@ class App:
             phase=next(k for k,v in LABELS.items() if v==self.preview_phase.get())
             mode=self.selected_display()
             for key,button in self.phase_buttons.items():
-                button.state(["selected" if key==phase else "!selected"])
-            self.follow_button.state(["selected" if self.follow_current else "!selected"])
+                selected=(key==phase)
+                if button.instate(["selected"])!=selected:
+                    button.state(["selected" if selected else "!selected"])
+            if self.follow_button.instate(["selected"])!=self.follow_current:
+                self.follow_button.state(["selected" if self.follow_current else "!selected"])
             if not lane.visible or self.window.state() in ("iconic","withdrawn") or self.page!="home":
                 return
             size=None if os.name=="nt" or mode in ALL_MODES else tuple(self.display.size())

@@ -31,6 +31,7 @@ class HomeGeometryTests(unittest.TestCase):
     def test_canvas_reallocates_same_native_items_without_recreating_widgets(self):
         surface=Mock()
         surface._items={}
+        surface._boxes={}
         surface.create_window.side_effect=[11,12]
         widget,other=Mock(),Mock()
         compact=self.layout(636,381)
@@ -39,10 +40,11 @@ class HomeGeometryTests(unittest.TestCase):
             HomeSurface.allocate(surface,widget,layout["preview"])
             HomeSurface.allocate(surface,other,layout["apply"])
         self.assertEqual(surface.create_window.call_count,2)
-        self.assertEqual(surface.coords.call_count,4)
-        self.assertEqual(surface.itemconfigure.call_count,4)
+        # Two preview resizes and two apply-button moves, not four of each.
+        self.assertEqual(surface.coords.call_count,2)
+        self.assertEqual(surface.itemconfigure.call_count,2)
         self.assertEqual(surface.coords.call_args.args,(12,compact["apply"].x-1,compact["apply"].y-1))
-        self.assertEqual(surface.itemconfigure.call_args.kwargs,{"width":compact["apply"].width,"height":compact["apply"].height})
+        self.assertEqual(surface.itemconfigure.call_args.kwargs,{"width":compact["preview"].width,"height":compact["preview"].height})
 
     def test_canvas_index_does_not_own_tk_child_or_form_parent_cycle(self):
         import weakref
@@ -57,6 +59,7 @@ class HomeGeometryTests(unittest.TestCase):
         class Surface:
             def __init__(self):
                 self._items={}
+                self._boxes={}
 
             def create_window(self,*args,**kwargs):
                 return 1
@@ -69,3 +72,17 @@ class HomeGeometryTests(unittest.TestCase):
         del widget
         # No explicit GC: the index must never retain a Python child.
         self.assertIsNone(ref())
+
+    def test_unchanged_canvas_layout_does_not_invalidate_native_children(self):
+        surface=Mock()
+        surface._items={}
+        surface._boxes={}
+        surface.create_window.return_value=17
+        widget=Mock()
+        box=self.layout(636,381)["preview"]
+        self.assertTrue(HomeSurface.allocate(surface,widget,box))
+        for _ in range(20):
+            self.assertFalse(HomeSurface.allocate(surface,widget,box))
+        surface.create_window.assert_called_once()
+        surface.coords.assert_not_called()
+        surface.itemconfigure.assert_not_called()

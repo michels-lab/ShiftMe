@@ -383,6 +383,8 @@ def observe_restored_home(hwnd,began,out,viewport,artifact_digest,cycle,seconds=
     first_ms=None
     last=None
     reason=None
+    incomplete_reasons={}
+    first_incomplete=None
     while time.perf_counter()<deadline:
         if not user.IsWindow(hwnd):
             raise RuntimeError("Candidate closed during restore observation")
@@ -410,8 +412,17 @@ def observe_restored_home(hwnd,began,out,viewport,artifact_digest,cycle,seconds=
             image.save(dest)
             return {"cycle":cycle,"status":"observed","first_capture_ms":first_ms,
                     "first_complete_ms":sampled,"incomplete_frames":attempts-1,
+                    "incomplete_reasons":incomplete_reasons,"first_incomplete":first_incomplete,
                     "path":dest.name,"sha256":sha(dest),
                     "candidate_artifact_sha256":artifact_digest}
+        incomplete_reasons[reason]=incomplete_reasons.get(reason,0)+1
+        if first_incomplete is None:
+            # Preserve the first failing real frame rather than just a later
+            # successful capture. This is a disposable hosted test profile.
+            first_path=out/f"first-incomplete-restore-{viewport}-{cycle}.png"
+            image.save(first_path)
+            first_incomplete={"path":first_path.name,"sha256":sha(first_path),
+                              "ms":sampled,"reason":reason}
         time.sleep(.02)
     if last is None:
         return {"cycle":cycle,"status":"foreground-not-observed",
@@ -419,7 +430,8 @@ def observe_restored_home(hwnd,began,out,viewport,artifact_digest,cycle,seconds=
     dest=out/f"unverified-restore-home-{viewport}-{cycle}.png"
     last.save(dest)
     metrics={"cycle":cycle,"status":"incomplete","first_capture_ms":first_ms,
-             "incomplete_frames":attempts,"reason":reason,"path":dest.name,
+             "incomplete_frames":attempts,"reason":reason,
+             "incomplete_reasons":incomplete_reasons,"first_incomplete":first_incomplete,"path":dest.name,
              "sha256":sha(dest),"candidate_artifact_sha256":artifact_digest}
     print("RESTORED_HOME",json.dumps(metrics),flush=True)
     raise RuntimeError("Restored foreground Home never painted completely: "+str(reason))
