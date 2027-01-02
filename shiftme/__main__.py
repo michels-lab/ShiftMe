@@ -68,6 +68,7 @@ class App:
         self.window,self.root=window,Path(root)
         self._startup_preparing=startup_preparing
         self._runtime_started=False
+        self._startup_backup_deferred=False
         self.settings=load_settings(self.root)
         if verified_settings is not None and self.settings!=verified_settings:
             raise ValueError("Los ajustes cambiaron durante el arranque; vuelve a abrir ShiftMe.")
@@ -279,7 +280,13 @@ class App:
         if initial_backup is not None:
             self.backup_status.set(initial_backup)
         elif (self.root/"settings.json").exists() or (self.root/"themes").exists():
-            self.backup_after_change()
+            if self._startup_preparing:
+                # The active profile and gallery were already verified. The
+                # optional automatic generation must not delay first paint.
+                self._startup_backup_deferred=True
+                self.backup_status.set("Respaldo automático: pendiente tras el inicio.")
+            else:
+                self.backup_after_change()
         else:
             self.backup_status.set("Respaldo automático: aún no hay datos personalizados.")
         if not self._startup_preparing:
@@ -289,7 +296,7 @@ class App:
 
     def start_runtime(self):
         """Start native/session work only once, after foreground presentation."""
-        if self._runtime_started:
+        if self._runtime_started or self._startup_preparing or self.closing or self._exit_pending:
             return
         self._runtime_started=True
         if self.tray is not None:
@@ -304,6 +311,9 @@ class App:
         if self.timer_enabled:
             self.tick()
         self._archive_ready=True
+        if self._startup_backup_deferred:
+            self._startup_backup_deferred=False
+            self.backup_after_change()
         if self.timer_enabled:
             self.updates.maybe_auto()
 
@@ -2051,7 +2061,10 @@ def main(argv=None):
                 verified=startup_job(window,lambda p:startup_profile(root,p),"Verificando perfil recuperado")
                 if verified.automatic:
                     raise ValueError("La recuperación no confirmó la pausa de automatización.")
-            backup_state=startup_backup(surface,root)
+            # Keep existing synchronous backup behavior for unattended login
+            # and explicit recovery. Foreground startup starts the same
+            # coalescing backup lane only after the fully painted dashboard.
+            backup_state=None if splash is not None else startup_backup(surface,root)
             initial_gallery=startup_job(surface,lambda p:gallery_snapshot(root,p),"Verificando biblioteca")
             if splash is not None:
                 splash.stage.set("Preparando interfaz…")
