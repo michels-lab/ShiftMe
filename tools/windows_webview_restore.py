@@ -336,11 +336,39 @@ def test_production_entry(exe,engine,out,root):
             raise RuntimeError("Production launch mutated paused profile or emitted fixture metrics")
         # An invalid profile must fail before granting owner admission.
         settings=profile/"settings.json"
+        saved_bytes=settings.read_bytes()
         settings.write_bytes(b"invalid")
         failed=subprocess.run([str(adjacent/"ShiftMeEngine.exe"),"--production"],env=env,
                               input=b"",capture_output=True,timeout=30)
-        if failed.returncode==0 or json.loads(failed.stdout)["admission"]!="error" or settings.read_bytes()!=b"invalid":
+        messages=[json.loads(line) for line in failed.stdout.splitlines()]
+        if (failed.returncode==0 or not messages or messages[-1]["admission"]!="error" or
+                any(m["admission"]=="owner" for m in messages) or settings.read_bytes()!=b"invalid"):
             raise RuntimeError("Invalid profile was not rejected intact")
+        with exclusive(profile/"app.lock"):pass
+        # Actual packaged engine, explicit recovery wire protocol. The native
+        # confirmation dialog itself still needs interactive UI acceptance.
+        from shiftme.snapshots import create_generation
+        from shiftme.native_recovery import NativeRecovery
+        from shiftme.core import load_settings
+        settings.write_bytes(saved_bytes)
+        create_generation(profile)
+        settings.unlink()
+        originals_before={k:v for k,v in permanent(profile).items() if k.endswith(".original")}
+        cancelled=subprocess.run([str(adjacent/"ShiftMeEngine.exe"),"--production"],env=env,
+                                 input=b'{"op":"cancel"}\n',capture_output=True,timeout=45)
+        messages=[json.loads(line) for line in cancelled.stdout.splitlines()]
+        if cancelled.returncode or [m["admission"] for m in messages]!=["reviewing","recovery","cancelled"] or settings.exists():
+            raise RuntimeError("Recovery cancellation changed the profile")
+        choice=next(row["id"] for row in NativeRecovery(profile).inspect() if row["kind"]=="library")
+        request=json.dumps({"op":"recover","id":choice}).encode()+b"\n"
+        recovered=subprocess.run([str(adjacent/"ShiftMeEngine.exe"),"--production"],env=env,
+                                 input=request,capture_output=True,timeout=60)
+        messages=[json.loads(line) for line in recovered.stdout.splitlines()]
+        if recovered.returncode or [m["admission"] for m in messages]!=["reviewing","recovery","owner"]:
+            raise RuntimeError("Explicit packaged recovery failed")
+        after=permanent(profile)
+        if load_settings(profile).automatic or any(after.get(k)!=v for k,v in originals_before.items()):
+            raise RuntimeError("Recovery activated automation or lost originals")
         with exclusive(profile/"app.lock"):pass
         if bundle!=verify(exe.parent):raise RuntimeError("Production launch changed bundle contents")
         report={"source":subprocess.check_output(["git","rev-parse","HEAD"],text=True).strip(),
@@ -349,6 +377,7 @@ def test_production_entry(exe,engine,out,root):
                 "background_hidden":True,"duplicate_background_quiet":True,
                 "foreground_restored_same_hwnd":True,"lease_released":True,
                 "paused_profile_unchanged":True,"invalid_profile_preserved":True,
+                "recovery_cancelled_intact":True,"explicit_packaged_recovery_paused":True,
                 "scope":"production entrypoint in isolated hosted LocalAppData; not installed Setup or physical login"}
         (out/"webview2-production-entry.json").write_text(json.dumps(report,indent=2),encoding="utf-8")
         print("WEBVIEW2_PRODUCTION_ENTRY_PASS",json.dumps(report),flush=True)

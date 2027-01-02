@@ -194,6 +194,34 @@ def native_startup():
     from .startup import Startup,command_for,registry_backend
     return Startup(command_for(host),*registry_backend())
 
+def admit_profile(root,source,sink):
+    """A damaged profile can only continue after a reviewed explicit choice."""
+    try:
+        startup_profile(root)
+        return True
+    except (OSError,ValueError,RuntimeError,KeyError,TypeError):
+        pass
+    from .native_recovery import NativeRecovery
+    production_hello(sink,"reviewing")
+    review=NativeRecovery(root)
+    choices=review.inspect()
+    if not choices:
+        raise ValueError("No verified recovery choice")
+    production_hello(sink,"recovery",choices=choices)
+    line=source.readline(MAX_REQUEST+1)
+    if not line:
+        return False
+    if len(line)>MAX_REQUEST or not line.endswith(b"\n"):
+        raise ValueError("Invalid recovery framing")
+    request=json.loads(line)
+    if request=={"op":"cancel"}:
+        production_hello(sink,"cancelled")
+        return False
+    if type(request) is not dict or set(request)!={"op","id"} or request["op"]!="recover":
+        raise ValueError("Invalid recovery confirmation")
+    review.confirm(request["id"])
+    return True
+
 def serve_production(source,sink,*,background=False):
     """Hold the existing profile lease and Setup guard for the engine lifetime.
 
@@ -218,9 +246,9 @@ def serve_production(source,sink,*,background=False):
                 raise
             stack.enter_context(installer_presence())
             stack.enter_context(activation_receiver(root))
-            # Validate the profile before granting the native host admission.
-            # Recovery remains explicit; never reset or silently resume.
-            startup_profile(root)
+            # Validate or explicitly recover before creating any scheduler.
+            if not admit_profile(root,source,sink):
+                return 0
             production_hello(sink,"owner",activation=event_name(root))
             serve(root,source,sink,session_factory=native_session,runtime=True,startup=native_startup())
             return 0

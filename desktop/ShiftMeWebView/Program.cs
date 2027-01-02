@@ -74,7 +74,7 @@ internal sealed class Dashboard : Form
     private readonly bool mutations, scheduler, production, background;
     private EventWaitHandle? activationEvent;
     private readonly System.Windows.Forms.Timer activationTimer = new() { Interval = 250 };
-    private bool activationRequested;
+    private bool activationRequested, recoveryCommit;
     private int resumeRequests, pauseRequests, nativeBatches, scheduledApplications;
     private bool nativeBusy, browserWaiting, sessionNotifications, trayPending;
     private NotifyIcon? tray;
@@ -139,18 +139,13 @@ internal sealed class Dashboard : Form
             if (production)
             {
                 StartEngine();
-                string? hello = await worker!.StandardOutput.ReadLineAsync().WaitAsync(TimeSpan.FromSeconds(45));
+                string? name = await AdmitProductionAsync();
                 if (closing) return;
-                if (hello is null || hello.Length > MaxRequest) throw new InvalidDataException();
-                using var doc = JsonDocument.Parse(hello);
-                var admission = doc.RootElement.GetProperty("admission").GetString();
-                if (admission == "existing")
+                if (name is null)
                 {
                     Close();
                     return;
                 }
-                if (admission != "owner") throw new InvalidOperationException("Profile requires review");
-                string name = doc.RootElement.GetProperty("activation").GetString() ?? "";
                 const string prefix = @"Local\MichelLab.ShiftMe.Show.";
                 if (!name.StartsWith(prefix, StringComparison.Ordinal) || name.Length != prefix.Length + 64 ||
                     !name[prefix.Length..].All(Uri.IsHexDigit)) throw new InvalidDataException();
@@ -203,6 +198,87 @@ internal sealed class Dashboard : Form
                 }
             }
         }
+    }
+
+    private async Task<string?> AdmitProductionAsync()
+    {
+        var process = worker ?? throw new InvalidOperationException("Engine unavailable");
+        string? line = await process.StandardOutput.ReadLineAsync().WaitAsync(TimeSpan.FromSeconds(45));
+        if (closing) return null;
+        if (line is null || line.Length > MaxResponse) throw new InvalidDataException();
+        using var first = JsonDocument.Parse(line);
+        string? admission = first.RootElement.GetProperty("admission").GetString();
+        if (admission == "reviewing")
+        {
+            Text = "ShiftMe — comprobando recuperación";
+            RestoreFromTray();
+            // Read-only discovery may scan large verified archives. Closing the
+            // form is still allowed; no mutation has been confirmed.
+            line = await process.StandardOutput.ReadLineAsync();
+            if (closing) return null;
+            if (line is null || line.Length > MaxResponse) throw new InvalidDataException();
+            using var review = JsonDocument.Parse(line);
+            if (review.RootElement.GetProperty("admission").GetString() != "recovery")
+                throw new InvalidOperationException("No verified recovery");
+            var choices = review.RootElement.GetProperty("choices");
+            if (choices.ValueKind != JsonValueKind.Array || choices.GetArrayLength() > 35)
+                throw new InvalidDataException();
+            int? chosen = null;
+            foreach (var item in choices.EnumerateArray())
+            {
+                int id = item.GetProperty("id").GetInt32();
+                string kind = item.GetProperty("kind").GetString() ?? "";
+                string label = item.GetProperty("label").GetString() ?? "";
+                string theme = item.GetProperty("theme").GetString() ?? "";
+                string times = String.Join(", ", item.GetProperty("times").EnumerateArray().Select(x => x.GetString()));
+                int count = item.GetProperty("count").GetInt32();
+                string description = kind switch {
+                    "repair" => $"Reparar {count} imágenes derivadas de la colección activa.",
+                    "settings" => "Restaurar preferencias históricas verificadas.",
+                    "library" => $"Restaurar generación verificada de {count} colecciones.",
+                    _ => throw new InvalidDataException()
+                };
+                var answer = MessageBox.Show(this,
+                    $"{description}\n{label}\nTema: {theme}\nHorarios: {times}\n\nSe conservarán los originales y la automatización quedará pausada. ¿Confirmar esta opción?",
+                    "ShiftMe — Recuperación explícita", MessageBoxButtons.YesNoCancel,
+                    MessageBoxIcon.Question, MessageBoxDefaultButton.Button2);
+                if (answer == DialogResult.Cancel) break;
+                if (answer == DialogResult.Yes) { chosen = id; break; }
+            }
+            if (closing) return null;
+            if (chosen is null)
+            {
+                await process.StandardInput.WriteLineAsync(JsonSerializer.Serialize(new { op = "cancel" }));
+                await process.StandardInput.FlushAsync();
+                string? acknowledgement = await process.StandardOutput.ReadLineAsync().WaitAsync(TimeSpan.FromSeconds(15));
+                if (acknowledgement is null) throw new InvalidDataException();
+                using var cancelled = JsonDocument.Parse(acknowledgement);
+                if (cancelled.RootElement.GetProperty("admission").GetString() != "cancelled")
+                    throw new InvalidDataException();
+                return null;
+            }
+            // Confirmed writes are noncancellable. Never kill the owner because
+            // a large, already-authorized restoration takes longer than a UI RPC.
+            recoveryCommit = true;
+            Text = "ShiftMe — restaurando perfil confirmado";
+            try
+            {
+                await process.StandardInput.WriteLineAsync(JsonSerializer.Serialize(new { op = "recover", id = chosen.Value }));
+                await process.StandardInput.FlushAsync();
+                line = await process.StandardOutput.ReadLineAsync();
+            }
+            finally { recoveryCommit = false; }
+            if (line is null || line.Length > MaxResponse) throw new InvalidDataException();
+            using var result = JsonDocument.Parse(line);
+            if (result.RootElement.GetProperty("admission").GetString() != "owner")
+                throw new InvalidOperationException("Recovery did not complete");
+            activationRequested = true;
+            return result.RootElement.GetProperty("activation").GetString();
+        }
+        if (admission == "existing") return null;
+        if (admission != "owner") throw new InvalidOperationException("Profile requires review");
+        return first.RootElement.GetProperty("activation").GetString()
+            ?? throw new InvalidDataException();
     }
 
     private void StartEngine()
@@ -655,6 +731,7 @@ internal sealed class Dashboard : Form
     {
         if (stopped) { base.OnFormClosing(e); return; }
         e.Cancel = true;
+        if (recoveryCommit) return;
         if (closing) return;
         closing = true;
         nativeTimer.Stop();
