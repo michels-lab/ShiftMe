@@ -162,6 +162,36 @@ class PersonalWorldsTests(unittest.TestCase):
             if app is not None:close_app(app)
             else:win.destroy()
 
+    def test_native_catalog_review_cancel_and_exact_commit(self):
+        from unittest.mock import patch
+        from shiftme.native_portability import NativePortability,included_catalog
+        from shiftme.runtime_session import RuntimeProfileSession
+        build(self.repo,self.output)
+        root=Path(self.tmp.name)/"native-profile"
+        root.mkdir()
+        initial=Settings()
+        save_settings(root,initial)
+        session=RuntimeProfileSession(root,initial,None)
+        self.addCleanup(session.close)
+        port=NativePortability(session)
+        with patch("shiftme.native_portability.included_root",return_value=self.output),patch("shiftme.personal_worlds.included_root",return_value=self.output):
+            catalog=included_catalog()
+            self.assertEqual(catalog["status"],STATUS)
+            self.assertEqual(catalog["worlds"],[{"file":"test-world.shiftme","name":"Test World"}])
+            with self.assertRaises(ValueError):port.included("../other.shiftme")
+            review=port.included("test-world.shiftme")
+            self.assertEqual(len(review["collections"][0]["phases"]),6)
+            self.assertFalse((root/"themes").exists())
+            port.cancel()
+            with self.assertRaises(ValueError):port.commit([0])
+            port.included("test-world.shiftme")
+            result=port.commit([0])
+            ident=result["collections"][0]["id"]
+            self.assertEqual(originals(root,ident),("Test World",self.images))
+            self.assertEqual(load_settings(root),initial)
+            port.included("test-world.shiftme")
+            self.assertFalse(port.commit([0])["collections"][0]["added"])
+
     def test_package_tampering_extra_file_and_wrong_receipt_fail_closed(self):
         build(self.repo, self.output)
         bundle = Path(self.tmp.name) / "dist"
