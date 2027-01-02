@@ -1,7 +1,7 @@
 name: Windows WebView2 migration validation
 on:
   push:
-    branches: ['granada/webview2-ui-migration', 'granada/webview2-native-tray']
+    branches: ['granada/webview2-ui-migration', 'granada/webview2-native-tray', 'granada/webview2-production-entry']
   pull_request:
     branches: [main, 'granada/webview2-ui-migration']
     paths:
@@ -53,6 +53,7 @@ jobs:
       - run: python -m tools.windows_webview_restore --exe webview-build/ShiftMeWebView.exe --engine dist/ShiftMeEngine/ShiftMeEngine.exe --out webview-evidence
       - run: python -m tools.windows_webview_restore --exe webview-build/ShiftMeWebView.exe --engine dist/ShiftMeEngine/ShiftMeEngine.exe --out webview-evidence --mutations
       - run: python -m tools.windows_webview_restore --exe webview-build/ShiftMeWebView.exe --engine dist/ShiftMeEngine/ShiftMeEngine.exe --out webview-evidence --scheduler
+      - run: python -m tools.windows_webview_restore --exe webview-build/ShiftMeWebView.exe --engine dist/ShiftMeEngine/ShiftMeEngine.exe --out webview-evidence --production-entry
       - uses: actions/upload-artifact@v4
         if: always()
         with:
