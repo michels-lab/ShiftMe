@@ -5,7 +5,7 @@ import time
 from pathlib import Path
 from PIL import Image,ImageChops
 from .core import MAX_IMAGE
-from .desktop_guard import DesktopConflict
+from .desktop_guard import DesktopConflict, local_wallpaper_path
 
 READBACK_SECONDS=5
 READBACK_INTERVAL=.1
@@ -34,11 +34,8 @@ def wallpaper_matches(expected,observed):
     expected=Path(expected)
     # Reject remote/device namespaces before any filesystem call, including
     # samefile. An OS-returned UNC path can block on network resolution.
-    spelling=str(observed).replace("/","\\")
-    if spelling.startswith("\\\\"):
-        local_extended=spelling.startswith("\\\\?\\") and len(spelling)>6 and spelling[4].isalpha() and spelling[5:7]==":\\"
-        if not local_extended:
-            return False
+    if not local_wallpaper_path(observed):
+        return False
     candidate=Path(observed)
     try:
         if os.path.samefile(expected,candidate):
