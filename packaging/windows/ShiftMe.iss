@@ -106,7 +106,7 @@ begin
   if Split = 0 then RaiseException('Invalid historical inventory entry.');
   RelativeName := Copy(Line, 1, Split - 1);
   Digest := Copy(Line, Split + 1, Length(Line));
-  if (Length(Digest) <> 64) or
+  if ((Length(Digest) <> 64) and ((Length(Digest) <> 129) or (Copy(Digest, 65, 1) <> '|'))) or
      ((Pos('_internal\', RelativeName) <> 1) and
       (Pos('third-party-notices\', RelativeName) <> 1)) or
      (Pos('..', RelativeName) <> 0) or (Pos(':', RelativeName) <> 0) then
@@ -118,6 +118,16 @@ begin
     RaiseException('Migration quarantine overlaps user profile.');
   RequirePlainPath(SourceName);
   RequirePlainPath(TargetName);
+end;
+
+function MatchesLegacyDigest(Name, Digests: String): Boolean;
+var
+  Actual: String;
+begin
+  Actual := GetSHA256OfFile(Name);
+  Result := CompareText(Actual, Copy(Digests, 1, 64)) = 0;
+  if (not Result) and (Length(Digests) = 129) then
+    Result := CompareText(Actual, Copy(Digests, 66, 64)) = 0;
 end;
 
 procedure VerifyLegacy;
@@ -132,10 +142,10 @@ begin
     if DirExists(SourceName) or DirExists(TargetName) then
       RaiseException('Unexpected directory at historical file path.');
     if FileExists(SourceName) then
-      if CompareText(GetSHA256OfFile(SourceName), Digest) <> 0 then
+      if not MatchesLegacyDigest(SourceName, Digest) then
         RaiseException('Historical file changed; migration stopped: ' + SourceName);
     if FileExists(TargetName) then
-      if (CompareText(GetSHA256OfFile(TargetName), Digest) <> 0) or FileExists(SourceName) then
+      if (not MatchesLegacyDigest(TargetName, Digest)) or FileExists(SourceName) then
         RaiseException('Existing quarantine conflict: ' + TargetName);
   end;
 end;
@@ -157,7 +167,7 @@ begin
         RaiseException('Cannot create migration quarantine.');
       RequirePlainPath(TargetName);
       if FileExists(TargetName) or
-         (CompareText(GetSHA256OfFile(SourceName), Digest) <> 0) then
+         (not MatchesLegacyDigest(SourceName, Digest)) then
         RaiseException('Historical inventory changed during migration.');
       if not RenameFile(SourceName, TargetName) then
         RaiseException('Cannot quarantine historical file: ' + SourceName);

@@ -101,17 +101,33 @@ jobs:
           $iscc = Join-Path ${env:ProgramFiles(x86)} 'Inno Setup 6\ISCC.exe'
           python -m tools.build_windows_setup --iscc $iscc --source 33a2ee9a042b1e13b772e30258ec7aac182448da
           if ($LASTEXITCODE -ne 0) { exit $LASTEXITCODE }
+      - name: Capture actual public stable v0.2.5 installed inventory
+        shell: pwsh
+        env:
+          GH_TOKEN: ${{ github.token }}
+        run: |
+          New-Item -ItemType Directory -Path published-baseline -ErrorAction Stop | Out-Null
+          gh api repos/michels-lab/ShiftMe/releases/tags/v0.2.5 | Set-Content published-baseline/release.json -Encoding utf8
+          if ($LASTEXITCODE -ne 0) { exit $LASTEXITCODE }
+          python -m tools.published_baseline --metadata published-baseline/release.json
+          if ($LASTEXITCODE -ne 0) { exit $LASTEXITCODE }
+          gh release download v0.2.5 --repo michels-lab/ShiftMe --pattern 'ShiftMe-Setup-v0.2.5.exe' --dir published-baseline
+          if ($LASTEXITCODE -ne 0) { exit $LASTEXITCODE }
+          python -m tools.published_baseline --capture published-baseline --rebuild-receipt stable-baseline/dist/setup/setup-build.json --out published-inventory
+          if ($LASTEXITCODE -ne 0) { exit $LASTEXITCODE }
       - name: Build internal native Setup with approved license
         shell: pwsh
         run: |
           python -m tools.build_product_icon
           if ($LASTEXITCODE -ne 0) { exit $LASTEXITCODE }
           $iscc = Join-Path ${env:ProgramFiles(x86)} 'Inno Setup 6\ISCC.exe'
-          python -m tools.build_native_internal_setup --bundle native-bundle --iscc $iscc --source (git rev-parse HEAD) --legacy-receipt stable-baseline/dist/setup/setup-build.json
+          python -m tools.build_native_internal_setup --bundle native-bundle --iscc $iscc --source (git rev-parse HEAD) --legacy-receipt stable-baseline/dist/setup/setup-build.json --published-receipt published-inventory/published-installed.json --published-directory published-baseline
           if ($LASTEXITCODE -ne 0) { exit $LASTEXITCODE }
       - run: python -m tools.windows_native_installed_smoke --setup dist/setup/ShiftMe-Setup.exe --manifest dist/setup/native-setup-build.json --out native-installed-evidence
       - name: Verify real v0.2.5 to native in-place upgrade
         run: python -m tools.windows_native_upgrade --baseline stable-baseline --candidate dist/setup --out native-upgrade-evidence
+      - name: Verify actual public stable v0.2.5 upgrade
+        run: python -m tools.windows_native_upgrade --baseline stable-baseline --candidate dist/setup --published published-baseline --published-receipt published-inventory/published-installed.json --out native-published-upgrade-evidence
       - name: Retain the exact tested internal candidate
         if: success()
         shell: pwsh
@@ -131,26 +147,13 @@ jobs:
           path: verified-native-candidate/
           if-no-files-found: error
           retention-days: 14
-      - name: Verify actual public stable v0.2.5 upgrade
-        shell: pwsh
-        env:
-          GH_TOKEN: ${{ github.token }}
-        run: |
-          New-Item -ItemType Directory -Path published-baseline -ErrorAction Stop | Out-Null
-          gh api repos/michels-lab/ShiftMe/releases/tags/v0.2.5 | Set-Content published-baseline/release.json -Encoding utf8
-          if ($LASTEXITCODE -ne 0) { exit $LASTEXITCODE }
-          python -m tools.published_baseline --metadata published-baseline/release.json
-          if ($LASTEXITCODE -ne 0) { exit $LASTEXITCODE }
-          gh release download v0.2.5 --repo michels-lab/ShiftMe --pattern 'ShiftMe-Setup-v0.2.5.exe' --dir published-baseline
-          if ($LASTEXITCODE -ne 0) { exit $LASTEXITCODE }
-          python -m tools.windows_native_upgrade --baseline stable-baseline --candidate dist/setup --published published-baseline --out native-published-upgrade-evidence
-          if ($LASTEXITCODE -ne 0) { exit $LASTEXITCODE }
       - uses: actions/upload-artifact@v4
         if: always()
         with:
           name: native-published-upgrade-evidence
           path: |
             published-baseline/release.json
+            published-inventory/
             native-published-upgrade-evidence/
           if-no-files-found: warn
           retention-days: 14

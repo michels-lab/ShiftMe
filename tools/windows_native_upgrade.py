@@ -20,7 +20,7 @@ from tools.installed_inventory import scan,manifest_map,verify_installed,INNO
 from tools.windows_native_installed_smoke import launch,run
 from tools.windows_webview_restore import permanent
 from tools.native_legacy_manifest import obsolete
-from tools.published_baseline import checked_published
+from tools.published_baseline import load_receipt
 
 BASELINE="33a2ee9a042b1e13b772e30258ec7aac182448da"
 
@@ -48,6 +48,7 @@ def main():
     parser.add_argument("--baseline",type=Path,required=True)
     parser.add_argument("--candidate",type=Path,required=True)
     parser.add_argument("--published",type=Path,help="Exact GitHub release metadata and official v0.2.5 binary")
+    parser.add_argument("--published-receipt",type=Path)
     parser.add_argument("--out",type=Path,required=True)
     args=parser.parse_args()
     if os.name!="nt" or os.environ.get("GITHUB_ACTIONS")!="true" or os.environ.get("RUNNER_ENVIRONMENT")!="github-hosted":
@@ -60,15 +61,21 @@ def main():
     new,new_meta=checked(args.candidate.resolve(strict=True),"native-setup-build.json","shiftme-native-internal-setup-v1",source)
     if old_meta["version"]!="0.2.5" or tuple(map(int,new_meta["version"].split(".")))<=(0,2,5):
         raise ValueError("Expected newer native version")
-    retirement=obsolete(old_meta,new_meta["bundle"])
+    rebuild_receipt=baseline/"dist/setup/setup-build.json"
     binding=new_meta.get("legacy_migration")
-    if not binding or binding["source"]!=BASELINE or binding["setup_sha256"]!=sha(old) or binding["receipt_sha256"]!=sha(baseline/"dist/setup/setup-build.json") or binding["count"]!=len(retirement):
+    if not binding or binding["source"]!=BASELINE or binding["setup_sha256"]!=sha(old) or binding["receipt_sha256"]!=sha(baseline/"dist/setup/setup-build.json") or binding["count"]!=len(obsolete(old_meta,new_meta["bundle"])):
         raise ValueError("Candidate does not bind the installed historical baseline")
     published=None
     if args.published is not None:
-        old,published=checked_published(args.published.resolve(strict=True))
+        if args.published_receipt is None:raise ValueError("Published installed receipt required")
+        old,old_meta=load_receipt(args.published_receipt,rebuild_receipt,args.published)
+        published=old_meta["published"]
+        if binding.get("published")!={"setup_sha256":sha(old),"receipt_sha256":sha(args.published_receipt)}:
+            raise ValueError("Candidate does not bind exact published installed inventory")
+    elif args.published_receipt is not None:raise ValueError("Published asset directory required")
+    retirement=obsolete(old_meta,new_meta["bundle"])
     out=args.out.resolve();out.mkdir(parents=True,exist_ok=False)
-    evidence={"scope":"published stable v0.2.5 asset checked against reconstructed installed receipt" if published else "stable v0.2.5 source rebuild; not published asset",
+    evidence={"scope":"published stable v0.2.5 asset checked against independently captured installed receipt" if published else "stable v0.2.5 source rebuild; not published asset",
               "published":published,
               "baseline":BASELINE,"candidate":source,"old_setup_sha256":sha(old),"new_setup_sha256":sha(new),"checks":{}}
     with tempfile.TemporaryDirectory(prefix="shiftme-native-upgrade-") as tmp:

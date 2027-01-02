@@ -16,7 +16,7 @@ from tools.build_windows_setup import (ROOT,approved_licenses,verify_source,
 from tools.installed_inventory import scan,STATIC,INNO
 from tools.stage_webview_bundle import verify
 
-def build(bundle,iscc,source,legacy_receipt=None):
+def build(bundle,iscc,source,legacy_receipt=None,*,published_receipt=None,published_directory=None):
     if os.name!="nt":raise ValueError("Windows compiler required")
     if os.environ.get("GITHUB_ACTIONS")!="true" or os.environ.get("RUNNER_ENVIRONMENT")!="github-hosted":
         raise ValueError("Internal hosted Setup acceptance only")
@@ -39,8 +39,10 @@ def build(bundle,iscc,source,legacy_receipt=None):
     if legacy_receipt is not None:
         output.parent.mkdir(parents=True,exist_ok=True)
         legacy_list=output.parent/"legacy-v025.txt"
-        migration=write_list(legacy_receipt,manifest,legacy_list)
+        migration=write_list(legacy_receipt,manifest,legacy_list,published_receipt=published_receipt,published_directory=published_directory)
         cmd.insert(-1,"/DLegacyList="+str(legacy_list))
+    if (published_receipt or published_directory) and legacy_receipt is None:
+        raise ValueError("Published migration requires source rebuild receipt")
     result=subprocess.run(cmd,cwd=ROOT,stdout=subprocess.PIPE,stderr=subprocess.STDOUT,text=True,errors="replace")
     print(result.stdout,flush=True)
     result.check_returncode()
@@ -66,7 +68,9 @@ def main():
     parser.add_argument("--iscc",type=Path,required=True)
     parser.add_argument("--source",required=True)
     parser.add_argument("--legacy-receipt",type=Path)
+    parser.add_argument("--published-receipt",type=Path)
+    parser.add_argument("--published-directory",type=Path)
     args=parser.parse_args()
-    build(args.bundle,args.iscc,args.source,args.legacy_receipt)
+    build(args.bundle,args.iscc,args.source,args.legacy_receipt,published_receipt=args.published_receipt,published_directory=args.published_directory)
 
 if __name__=="__main__":main()

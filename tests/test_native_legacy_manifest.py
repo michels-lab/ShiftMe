@@ -46,3 +46,16 @@ class LegacyManifestTests(unittest.TestCase):
             with self.assertRaises(FileExistsError):write_list(receipt,self.new,dest)
             setup.write_bytes(b"different")
             with self.assertRaises(ValueError):write_list(receipt,self.new,root/"new.txt")
+
+    def test_distinct_published_hashes_are_bounded_to_exact_paths(self):
+        from tools.native_legacy_manifest import retirement_variants
+        from tools.published_baseline import SCHEMA
+        official={**self.old,"schema":SCHEMA,"bundle":[
+            row("ShiftMe.exe",b"published"),row("_internal/tcl.dll",b"published runtime"),
+            row("_internal/shared.dll"),row("third-party-notices/old.txt")]}
+        result=dict(retirement_variants(self.old,official,self.new))
+        self.assertEqual(result["_internal/tcl.dll"],sorted([
+            row("x")["sha256"],row("x",b"published runtime")["sha256"]]))
+        self.assertEqual(result["third-party-notices/old.txt"],[row("x")["sha256"]])
+        with self.assertRaisesRegex(ValueError,"path sets"):
+            retirement_variants(self.old,{**official,"bundle":official["bundle"][:-1]},self.new)
