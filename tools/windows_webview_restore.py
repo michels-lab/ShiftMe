@@ -216,6 +216,54 @@ def test_mutations(exe,engine,out,root):
         # selection captured before the explicit fixture audition.
         set_wallpaper(previous)
 
+def test_scheduler(exe,engine,out,root):
+    """Resume through the real UI, wait for verified automatic native write,
+    pause through the UI, then independently verify wallpaper and backups."""
+    from datetime import datetime
+    from shiftme.core import Schedule,load_settings
+    from shiftme.library import activation_bitmap
+    from shiftme.snapshots import inventory
+    from shiftme.windows import get_wallpaper,set_wallpaper,wallpaper_matches
+    ident=create_theme(root,"Horario fixture",{p:scene(p,640,360) for p in PHASES})
+    now=datetime.now()
+    points=sorted((now.hour*60+now.minute+120+i*240)%1440 for i in range(6))
+    schedule=Schedule(tuple(f"{v//60:02}:{v%60:02}" for v in points))
+    save_settings(root,Settings(schedule=schedule,theme=ident))
+    originals={k:v for k,v in permanent(root).items() if k.endswith(".original")}
+    previous=get_wallpaper()
+    user.PostMessageW.argtypes=(wintypes.HWND,wintypes.UINT,wintypes.WPARAM,wintypes.LPARAM)
+    process=subprocess.Popen([str(exe),"--fixture-scheduler",str(engine),str(root)])
+    try:
+        hwnd=wait_window(process,"ShiftMe — WebView2 programación verificada",100)
+        settings=load_settings(root)
+        if settings.automatic or settings.theme!=ident or settings.schedule!=schedule:
+            raise RuntimeError("Scheduler stop was not durably confirmed")
+        valid,damaged=inventory(root,decode=True)
+        if len(valid)!=2 or damaged or valid[0].settings!=settings or not valid[1].settings.automatic:
+            raise RuntimeError("Scheduler profile generations did not preserve both transitions")
+        if {k:v for k,v in permanent(root).items() if k.endswith(".original")}!=originals:
+            raise RuntimeError("Original image bytes changed")
+        activate(hwnd)
+        capture_stable(hwnd).save(out/"webview2-scheduler-paused.png")
+        if not user.PostMessageW(hwnd,0x0010,0,0) or process.wait(timeout=75)!=0:
+            raise RuntimeError("Could not drain scheduler host")
+        metrics=json.loads((root/"webview-fixture-metrics.json").read_text())
+        phase=metrics.get("scheduledPhase")
+        if not metrics["ready"] or metrics["resumeRequests"]!=1 or metrics["pauseRequests"]!=1 or metrics["auditionRequests"]!=0 or phase not in PHASES:
+            raise RuntimeError("Expected one automatic application, not a manual audition")
+        expected=root/"expected-scheduled.bmp"
+        expected.write_bytes(activation_bitmap(root,ident,phase))
+        if not wallpaper_matches(expected,get_wallpaper()):
+            raise RuntimeError("Windows did not retain the verified scheduled wallpaper")
+        report={"settings":settings.encode(),"backups":len(valid),"originals_unchanged":True,
+                "actual_scheduled_wallpaper_confirmed":True,"bridge":metrics}
+        (out/"webview2-scheduler.json").write_text(json.dumps(report,indent=2),encoding="utf-8")
+        print("WEBVIEW2_SCHEDULER_PASS",json.dumps(report),flush=True)
+    finally:
+        if process.poll() is None:
+            process.kill();process.wait(timeout=10)
+        set_wallpaper(previous)
+
 def main():
     if os.environ.get("GITHUB_ACTIONS")!="true" or os.environ.get("RUNNER_ENVIRONMENT")!="github-hosted":
         raise SystemExit("Dedicated hosted Windows desktop required")
@@ -223,11 +271,14 @@ def main():
     parser.add_argument("--exe",required=True,type=Path)
     parser.add_argument("--engine",required=True,type=Path)
     parser.add_argument("--out",required=True,type=Path)
-    parser.add_argument("--mutations",action="store_true")
+    mode=parser.add_mutually_exclusive_group()
+    mode.add_argument("--mutations",action="store_true")
+    mode.add_argument("--scheduler",action="store_true")
     args=parser.parse_args()
     args.out.mkdir(parents=True,exist_ok=True)
     with tempfile.TemporaryDirectory(prefix="shiftme-webview-fixture-") as tmp:
-        operation=test_mutations if args.mutations else test
+        operation=test_scheduler if args.scheduler else (test_mutations if args.mutations else test)
         operation(args.exe.resolve(),args.engine.resolve(),args.out.resolve(),Path(tmp))
 
 if __name__=="__main__":main()
+

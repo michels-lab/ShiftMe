@@ -12,15 +12,16 @@ internal static class Program
     private static void Main(string[] args)
     {
         // Internal fixture only, not an alternate edition or installable release.
-        if (args.Length != 3 || args[0] is not ("--fixture" or "--fixture-mutations")) return;
-        bool mutations = args[0] == "--fixture-mutations";
+        if (args.Length != 3 || args[0] is not ("--fixture" or "--fixture-mutations" or "--fixture-scheduler")) return;
+        bool scheduler = args[0] == "--fixture-scheduler";
+        bool mutations = scheduler || args[0] == "--fixture-mutations";
         if (mutations && (Environment.GetEnvironmentVariable("GITHUB_ACTIONS") != "true" ||
             Environment.GetEnvironmentVariable("RUNNER_ENVIRONMENT") != "github-hosted")) return;
         string engine = Path.GetFullPath(args[1]);
         string profile = Path.GetFullPath(args[2]);
         if (!File.Exists(engine) || Path.GetFileName(engine) != "ShiftMeEngine.exe" || !Directory.Exists(profile)) return;
         ApplicationConfiguration.Initialize();
-        using var window = new Dashboard(engine, profile, mutations);
+        using var window = new Dashboard(engine, profile, mutations, scheduler);
         Application.Run(window);
     }
 }
@@ -33,7 +34,9 @@ internal sealed class Dashboard : Form
     private readonly WebView2 web = new() { Dock = DockStyle.Fill,
         DefaultBackgroundColor = Color.FromArgb(7, 9, 20) };
     private readonly string engine, profile;
-    private readonly bool mutations;
+    private readonly bool mutations, scheduler;
+    private int resumeRequests, pauseRequests;
+    private string? scheduledPhase;
     private Process? worker;
     private CoreWebView2Environment? environment;
     private readonly TaskCompletionSource browserExited = new(TaskCreationOptions.RunContinuationsAsynchronously);
@@ -41,11 +44,12 @@ internal sealed class Dashboard : Form
     private bool busy, stopped, ready;
     private int stateRequests, previewRequests, navigations, saveRequests, auditionRequests;
 
-    internal Dashboard(string engine, string profile, bool mutations)
+    internal Dashboard(string engine, string profile, bool mutations, bool scheduler)
     {
         this.engine = engine;
         this.profile = profile;
         this.mutations = mutations;
+        this.scheduler = scheduler;
         Text = "ShiftMe — WebView2 preparación";
         StartPosition = FormStartPosition.CenterScreen;
         MinimumSize = new Size(680, 620);
@@ -129,11 +133,12 @@ internal sealed class Dashboard : Form
             {
                 ready = true;
                 Text = "ShiftMe — WebView2 listo";
-                if (mutations) _ = ExerciseMutationUiAsync();
+                if (scheduler) _ = ExerciseSchedulerUiAsync();
+                else if (mutations) _ = ExerciseMutationUiAsync();
             }
             return;
         }
-        if (busy || worker is null || worker.HasExited || (operation is not ("state" or "preview") && !(mutations && operation is ("save" or "audition"))))
+        if (busy || worker is null || worker.HasExited || (operation is not ("state" or "preview") && !(mutations && operation is ("save" or "audition" or "status" or "pause" or "resume"))))
         {
             Reply(JsonSerializer.Serialize(new { id, ok = false, error = "Solicitud no disponible." }));
             return;
@@ -144,6 +149,8 @@ internal sealed class Dashboard : Form
             case "preview": previewRequests++; break;
             case "save": saveRequests++; break;
             case "audition": auditionRequests++; break;
+            case "resume": resumeRequests++; break;
+            case "pause": pauseRequests++; break;
         }
         try
         {
@@ -181,6 +188,27 @@ internal sealed class Dashboard : Form
         catch { if (!closing) Text = "ShiftMe — WebView2 error de acciones"; }
     }
 
+    private async Task ExerciseSchedulerUiAsync()
+    {
+        try
+        {
+            var core = web.CoreWebView2;
+            await core.ExecuteScriptAsync("document.querySelector('[data-page=library]').click(); const q=document.querySelector('#library-search'); q.value='Horario fixture'; q.dispatchEvent(new Event('input'));");
+            await WaitForScriptAsync("document.querySelectorAll('#collections button:not([hidden])').length === 1");
+            await core.ExecuteScriptAsync("document.querySelector('#library-search').value='no-result-fixture'; document.querySelector('#library-search').dispatchEvent(new Event('input'));");
+            await WaitForScriptAsync("document.querySelectorAll('#collections button:not([hidden])').length === 0");
+            await core.ExecuteScriptAsync("document.querySelector('#library-search').value=''; document.querySelector('#library-search').dispatchEvent(new Event('input')); document.querySelector('[data-page=schedule]').click()");
+            await WaitForScriptAsync("Array.from(document.querySelectorAll('#times small')).length === 6 && Array.from(document.querySelectorAll('#times small')).every(x=>x.textContent === '4 h 00 min')");
+            await core.ExecuteScriptAsync("document.querySelector('#automation-toggle').click();");
+            await WaitForScriptAsync("document.querySelector('#automation-state').dataset.automatic === 'true' && document.querySelector('#automation-state').dataset.busy === 'false' && !!document.querySelector('#automation-state').dataset.phase");
+            scheduledPhase = JsonSerializer.Deserialize<string>(await core.ExecuteScriptAsync("document.querySelector('#automation-state').dataset.phase"));
+            await core.ExecuteScriptAsync("document.querySelector('#automation-toggle').click()");
+            await WaitForScriptAsync("document.querySelector('#automation-state').dataset.automatic === 'false' && document.querySelector('#automation-state').dataset.busy === 'false'");
+            Text = "ShiftMe — WebView2 programación verificada";
+        }
+        catch { if (!closing) Text = "ShiftMe — WebView2 error de programación"; }
+    }
+
     private async Task WaitForScriptAsync(string predicate)
     {
         var watch = Stopwatch.StartNew();
@@ -211,6 +239,24 @@ internal sealed class Dashboard : Form
         finally { worker.Dispose(); worker = null; }
     }
 
+    private async Task DrainWorkerAsync()
+    {
+        if (worker is null) return;
+        var process = worker;
+        try
+        {
+            process.StandardInput.Close();
+            await process.WaitForExitAsync().WaitAsync(TimeSpan.FromSeconds(45));
+            if (process.ExitCode != 0) throw new InvalidOperationException("Engine shutdown failed");
+        }
+        catch
+        {
+            if (!process.HasExited) process.Kill(entireProcessTree: true);
+            throw;
+        }
+        finally { process.Dispose(); worker = null; }
+    }
+
     protected override async void OnFormClosing(FormClosingEventArgs e)
     {
         if (stopped) { base.OnFormClosing(e); return; }
@@ -225,12 +271,13 @@ internal sealed class Dashboard : Form
             while (busy && deadline.Elapsed < TimeSpan.FromSeconds(46))
                 await Task.Delay(20);
             if (busy) throw new TimeoutException("Engine did not drain");
-            StopWorker();
+            await DrainWorkerAsync();
             web.Dispose();
             if (environment is not null)
                 await browserExited.Task.WaitAsync(TimeSpan.FromSeconds(20));
-            File.WriteAllText(Path.Combine(profile, "webview-fixture-metrics.json"),
-                JsonSerializer.Serialize(new { ready, stateRequests, previewRequests, navigations, saveRequests, auditionRequests }));
+            File.WriteAllText(Path.Combine(profile, "webview-fixture-metrics.json"), scheduler
+                ? JsonSerializer.Serialize(new { ready, stateRequests, previewRequests, navigations, saveRequests, auditionRequests, resumeRequests, pauseRequests, scheduledPhase })
+                : JsonSerializer.Serialize(new { ready, stateRequests, previewRequests, navigations, saveRequests, auditionRequests }));
         }
         catch
         {
@@ -243,3 +290,4 @@ internal sealed class Dashboard : Form
         }
     }
 }
+

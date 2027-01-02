@@ -1,14 +1,16 @@
 "use strict";
 const $=id=>document.getElementById(id);
 const host=window.chrome.webview;
-let sequence=0,pending=null,state=null,phase=null,following=true,desired=0,running=false,rendered=null,actionBusy=false;
+let sequence=0,pending=null,state=null,phase=null,following=true,desired=0,running=false,rendered=null,actionBusy=false,runtimeState=null,polling=false;
+let rpcTail=Promise.resolve();
 function request(op,args={}){
- if(pending)throw Error("Solicitud en curso");
- const id=++sequence;
- return new Promise((resolve,reject)=>{
+ const result=rpcTail.then(()=>new Promise((resolve,reject)=>{
+  const id=++sequence;
   pending={id,resolve,reject};
   host.postMessage({id,op,...args});
- });
+ }));
+ rpcTail=result.catch(()=>{});
+ return result;
 }
 host.addEventListener("message",({data})=>{
  if(!pending||data.id!==pending.id)return;
@@ -22,6 +24,10 @@ function buttons(){
  const disabled=!state?.editable||running||actionBusy;
  $("save").disabled=disabled;
  $("audition").disabled=disabled||!rendered;
+ const toggle=$("automation-toggle");
+ toggle.hidden=!state?.runtime;
+ toggle.textContent=state?.settings.automatic?"Pausar":"Activar horario";
+ toggle.disabled=!state?.runtime||actionBusy||(!state.settings.automatic&&(runtimeState?.busy||runtimeState?.state==="profile-conflict"));
 }
 function selectPhase(value,follow=false){
  phase=value;following=follow;
@@ -62,6 +68,7 @@ function refreshLive(){
  let next=(active+1)%keys.length;
  state.phase=keys[active];state.next_phase=keys[next];state.next_time=state.settings.times[next];
  $("live").textContent="Ahora: "+state.labels[state.phase]+" · Próximo: "+state.labels[state.next_phase]+" "+state.next_time+" · "+(state.settings.automatic?"Automático configurado":"Pausado");
+ if(following&&phase!==state.phase)selectPhase(state.phase,true);
 }
 async function action(op){
  if(!state?.editable||running||actionBusy)return;
@@ -86,6 +93,55 @@ async function action(op){
  }catch(error){$("status").textContent=error.message;$("status").dataset.result="error";}
  finally{actionBusy=false;buttons();if(desired!==before)void pump();}
 }
+function showRuntime(value){
+ runtimeState=value;state.settings=value.settings;
+ state.editable=!value.settings.automatic&&!value.busy&&value.state!=="profile-conflict";
+ const output=$("automation-state");
+ output.dataset.phase=value.applied_phase||"";
+ output.dataset.busy=String(value.busy);
+ output.dataset.automatic=String(value.settings.automatic);
+ output.dataset.result=value.state;
+ const labels={applied:"Fondo confirmado por Windows",reconciled:"Fondo reconciliado",unchanged:"Horario activo",submitted:"Aplicando fondo automáticamente…",busy:"Operación nativa en curso…",retry:"Reintento programado",paused:"Horario pausado",resumed:"Horario activado",conflict:"Conflicto de escritorio: horario detenido","profile-conflict":"El perfil cambió fuera de esta sesión","paused-unpersisted":"Horario detenido; preferencias no confirmadas"};
+ output.textContent=labels[value.state]||value.state;
+ if(value.backup.state==="pending")output.textContent+=" · Respaldo pendiente";
+ $("automatic").textContent=value.settings.automatic?"Cambio automático configurado.":"Cambio automático desactivado.";
+ for(const p of state.phases)$("time-"+p).disabled=!state.editable;
+ refreshLive();buttons();
+}
+async function toggleAutomation(){
+ if(!state?.runtime||actionBusy)return;
+ actionBusy=true;buttons();
+ try{showRuntime(await request(state.settings.automatic?"pause":"resume"));}
+ catch(error){$("status").textContent=error.message;}
+ finally{actionBusy=false;buttons();void pump();}
+}
+async function pollRuntime(){
+ if(!state?.runtime||polling||actionBusy||running)return;
+ polling=true;
+ try{showRuntime(await request("status"));}
+ catch(error){$("automation-state").textContent=error.message;}
+ finally{polling=false;}
+}
+function filterLibrary(){
+ const q=$("library-search").value.trim().toLocaleLowerCase();
+ const historical=$("historical").checked;
+ let shown=0;
+ for(const b of $("collections").children){
+  b.hidden=(!historical&&b.dataset.historical==="true")||!b.dataset.search.includes(q);
+  if(!b.hidden)shown++;
+ }
+ $("library-count").textContent=shown+(shown===1?" colección":" colecciones");
+}
+function updateTimeline(){
+ const values=state.phases.map(p=>$("time-"+p).value);
+ const minutes=values.map(t=>/^\d{2}:\d{2}$/.test(t)?Number(t.slice(0,2))*60+Number(t.slice(3)):NaN);
+ const valid=minutes.every((v,i)=>Number.isFinite(v)&&(i===0||v>minutes[i-1]));
+ for(let i=0;i<state.phases.length;i++){
+  const end=i+1<minutes.length?minutes[i+1]:minutes[0]+1440;
+  const delta=end-minutes[i];
+  $("duration-"+state.phases[i]).textContent=valid?Math.floor(delta/60)+" h "+String(delta%60).padStart(2,"0")+" min":"—";
+ }
+}
 function page(name){
  for(const x of ["home","schedule","library"])$(x).hidden=x!==name;
  for(const b of document.querySelectorAll("nav button"))b.setAttribute("aria-pressed",String(b.dataset.page===name));
@@ -101,18 +157,22 @@ async function initialize(){
   $("health").textContent=state.damaged_count+" colecciones dañadas detectadas.";
   for(const theme of state.themes){
    const option=document.createElement("option");option.value=theme.id;option.textContent=theme.name;option.disabled=theme.phase_count!==6;$("theme").append(option);
-   const b=button(theme.name+" · "+theme.phase_count+"/6",()=>{$("theme").value=theme.id;page("home");desired++;void pump();});b.disabled=theme.phase_count!==6;$("collections").append(b);
+   const b=button(theme.name+" · "+theme.phase_count+"/6",()=>{$("theme").value=theme.id;page("home");desired++;void pump();});b.disabled=theme.phase_count!==6;b.dataset.historical=String(theme.phase_count!==6);b.dataset.search=theme.name.toLocaleLowerCase();$("collections").append(b);
   }
   $("theme").value=saved.theme;$("mode").value=saved.display_mode;
   state.phases.forEach((p,i)=>{
    const b=button(state.labels[p],()=>selectPhase(p));b.dataset.phase=p;$("phases").append(b);
-   const row=document.createElement("label");row.textContent=state.labels[p];const input=document.createElement("input");input.type="time";input.id="time-"+p;input.value=saved.times[i];input.disabled=!state.editable;row.append(input);$("times").append(row);
+   const row=document.createElement("label");row.textContent=state.labels[p];const input=document.createElement("input");input.type="time";input.id="time-"+p;input.value=saved.times[i];input.disabled=!state.editable;row.append(input);const duration=document.createElement("small");duration.id="duration-"+p;row.append(duration);input.addEventListener("input",updateTimeline);$("times").append(row);
   });
   const now=button("Ahora",()=>selectPhase(state.phase,true));now.dataset.phase="now";$("phases").append(now);
   for(const b of document.querySelectorAll("nav button"))b.addEventListener("click",()=>page(b.dataset.page));
   for(const id of ["theme","mode"])$(id).addEventListener("change",()=>{desired++;void pump();});
   $("save").addEventListener("click",()=>void action("save"));
   $("audition").addEventListener("click",()=>void action("audition"));
+  $("automation-toggle").addEventListener("click",()=>void toggleAutomation());
+  $("library-search").addEventListener("input",filterLibrary);
+  $("historical").addEventListener("change",filterLibrary);
+  filterLibrary();updateTimeline();
   phase=state.phase;$("phase-label").textContent=state.labels[phase];now.setAttribute("aria-pressed","true");
   desired++;
   await pump();
@@ -120,6 +180,8 @@ async function initialize(){
   $("dashboard").hidden=false;$("startup").hidden=true;
   await new Promise(resolve=>requestAnimationFrame(()=>requestAnimationFrame(resolve)));
   host.postMessage({id:++sequence,op:"ready"});
+  if(state.runtime){void pollRuntime();setInterval(pollRuntime,750);}
  }catch(error){$("startup-status").textContent=error.message;}
 }
 void initialize();
+

@@ -2,6 +2,13 @@ name: Windows WebView2 migration validation
 on:
   push:
     branches: ['granada/webview2-ui-migration']
+  pull_request:
+    branches: [main]
+    paths:
+      - 'desktop/ShiftMeWebView/**'
+      - 'shiftme/webview_bridge.py'
+      - 'shiftme/runtime_session.py'
+      - '.github/workflows/webview-migration.yml'
 permissions:
   contents: read
 jobs:
@@ -16,6 +23,7 @@ jobs:
           python -m pip install --only-binary=:all: -r requirements.txt
       - run: python -m unittest discover -s tests -p test_webview_bridge.py -v
       - run: python -m unittest discover -s tests -p test_desktop_runtime.py -v
+      - run: python -m unittest discover -s tests -p test_webview_runtime_session.py -v
       - run: python -m unittest discover -s tests -p test_startup_recovery.py -v
   windows:
     runs-on: windows-latest
@@ -32,6 +40,7 @@ jobs:
           python -m pip install --only-binary=:all: -r requirements.txt
       - run: python -m unittest discover -s tests -p test_webview_bridge.py -v
       - run: python -m unittest discover -s tests -p test_desktop_runtime.py -v
+      - run: python -m unittest discover -s tests -p test_webview_runtime_session.py -v
       - run: python -c "from shiftme.startup_art import startup_images; startup_images(160)"
       - name: Build standalone engine without Tk
         run: |
@@ -42,6 +51,7 @@ jobs:
         run: dotnet publish desktop/ShiftMeWebView/ShiftMeWebView.csproj -c Release -r win-x64 --self-contained true -o webview-build
       - run: python -m tools.windows_webview_restore --exe webview-build/ShiftMeWebView.exe --engine dist/ShiftMeEngine/ShiftMeEngine.exe --out webview-evidence
       - run: python -m tools.windows_webview_restore --exe webview-build/ShiftMeWebView.exe --engine dist/ShiftMeEngine/ShiftMeEngine.exe --out webview-evidence --mutations
+      - run: python -m tools.windows_webview_restore --exe webview-build/ShiftMeWebView.exe --engine dist/ShiftMeEngine/ShiftMeEngine.exe --out webview-evidence --scheduler
       - uses: actions/upload-artifact@v4
         if: always()
         with:
@@ -49,3 +59,4 @@ jobs:
           path: webview-evidence/
           if-no-files-found: warn
           retention-days: 14
+

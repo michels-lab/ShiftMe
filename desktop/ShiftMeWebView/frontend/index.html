@@ -12,7 +12,8 @@
 <div class="card selection"><label>Colección <select id="theme"></select></label><label>Adaptación <select id="mode"><option value="system">Windows</option><option value="fit">Ajustar</option><option value="fill">Rellenar</option><option value="fit_all">Ajustar todas</option><option value="fill_all">Rellenar todas</option></select></label></div>
 <div class="card hero"><div class="hero-heading"><h2>Vista del escritorio</h2><strong id="phase-label"></strong></div><div class="well"><img id="preview" alt="Vista de escritorio"></div><div id="phases" class="phases"></div><div class="hero-heading"><p class="muted">Vista independiente del horario.</p><button id="audition" disabled>Aplicar vista</button></div></div>
 </section>
-<section id="schedule" class="workspace" hidden><div class="card"><h2>Ritmo del día</h2><div id="times"></div><p id="automatic"></p><button id="save" disabled>Guardar preferencias</button></div></section>
-<section id="library" class="workspace" hidden><div class="card"><h2>Biblioteca</h2><div id="collections"></div><p id="health"></p></div></section>
+<section id="schedule" class="workspace" hidden><div class="card"><h2>Ritmo del día</h2><div id="times"></div><p id="automatic"></p><button id="automation-toggle" hidden>Activar horario</button><p id="automation-state" role="status"></p><button id="save" disabled>Guardar preferencias</button></div></section>
+<section id="library" class="workspace" hidden><div class="card"><h2>Biblioteca</h2><label>Buscar colección <input id="library-search" type="search"></label><label><input id="historical" type="checkbox" checked> Mostrar históricas</label><p id="library-count"></p><div id="collections"></div><p id="health"></p></div></section>
 <footer><span id="status" role="status"></span><small>Validación interna de migración · perfil aislado.</small></footer>
 </main></body></html>
+

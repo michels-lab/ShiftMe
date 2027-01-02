@@ -110,6 +110,34 @@ class DisplayAdapter:
             if dest.is_symlink() or file_stamp(dest)!=identity:
                 raise DesktopConflict("Prepared image changed before application")
             preparation.retain()
-            self.adapter(dest)
-        prune_after_success(cache,dest,CACHE_KEEP)
+            try:
+                self.adapter(dest)
+            except DesktopConflict:
+                raise
+            except OSError as exc:
+                # Native setters may report an error after a mutation. Only
+                # retry if the exact pre-operation selection still survives.
+                if self.readback is not None:
+                    try:
+                        unchanged=self.snapshot()==baseline
+                    except OSError:
+                        unchanged=False
+                    if not unchanged:
+                        raise DesktopConflict("Wallpaper setter failed; desktop state is uncertain") from exc
+                raise
+        previous=baseline[0] if baseline else None
+        if self.readback is None:
+            prune_after_success(cache,dest,CACHE_KEEP)
+        else:
+            # Capture the post-apply identity and abort cleanup if the user or
+            # Windows changes it. Protect the previous image even if it is old.
+            try:
+                observed=self.snapshot()
+                if observed==baseline:
+                    return dest
+                protected=(previous, observed[0])
+                prune_after_success(cache,dest,CACHE_KEEP,
+                    protected=protected, validate=lambda:self.snapshot()==observed)
+            except OSError:
+                pass
         return dest

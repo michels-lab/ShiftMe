@@ -35,6 +35,7 @@ class RuntimeScheduler:
         self.sample=None
         self.target=None
         self._last=None
+        self._pending=None
         self._clear_retry()
 
     @property
@@ -54,6 +55,7 @@ class RuntimeScheduler:
         self.error=""
 
     def reset(self):
+        self._pending=None
         self.blocked=False
         self.last=None
         self.target=None
@@ -83,11 +85,13 @@ class RuntimeScheduler:
             wall_elapsed=(now-previous[0]).total_seconds()
             gap=elapsed<0 or elapsed>=GAP_SECONDS or abs(wall_elapsed-elapsed)>=CLOCK_JUMP_SECONDS
         if key!=self.target:
+            self._pending=None
             if self.target is not None and key[2]!=self.target[2]:
                 self.last=None
             self.target=key
             self._clear_retry()
         if gap:
+            self._pending=None
             self.last=None
             if clock<previous[1]:
                 self._clear_retry()
@@ -95,12 +99,16 @@ class RuntimeScheduler:
             return TickResult("retry",math.ceil(self.deadline-clock),self.error)
         if self.last==key[:2]:
             return TickResult("unchanged")
-        return TickPlan(settings,phase,gap)
+        self._pending=TickPlan(settings,phase,gap)
+        return self._pending
 
     def settle(self,plan,error=None):
         key=(plan.settings.theme,plan.phase,plan.settings.display_mode)
-        if self.target!=key:
+        # Accept only the current issued object once, even if pause/resume
+        # or an A → B → A sequence returned to the same wallpaper key.
+        if plan is not self._pending or self.target!=key:
             return TickResult("stale")
+        self._pending=None
         if isinstance(error,CONFLICTS):
             self.reset()
             self.blocked=True
