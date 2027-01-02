@@ -1,8 +1,8 @@
 {
   "schema_version": 1,
   "audit_kind": "deterministic_full_tracked_tree",
-  "tracked_files_total": 359,
-  "classified_files_total": 354,
+  "tracked_files_total": 361,
+  "classified_files_total": 356,
   "docs_content_inspected": 14,
   "large_docs_skipped": 0,
   "excluded_reports": 5,
@@ -15,16 +15,16 @@
     "document": 11,
     "index": 2,
     "source": 95,
-    "test": 72,
+    "test": 74,
     "text_metadata": 4,
     "workflow": 8
   },
   "finding_counts": {
-    "POTENTIAL_UNLOGGED_CHANGES": 1
+    "POTENTIAL_UNLOGGED_CHANGES": 2
   },
-  "finding_total": 1,
-  "inventory_fingerprint": "2153ca636a16fa7984072a5177d135a8afc772f5c912693a690fc50eefcf3400",
-  "evidence_fingerprint": "fe33146bcf95890e2a62dd6fad7142d671a35fbbe2be09505488bc74f6f03b7d",
+  "finding_total": 2,
+  "inventory_fingerprint": "0bb07653c879f76d88e14eb63aea800836fc1b8944ee1e6179cd732e8d33c184",
+  "evidence_fingerprint": "414a4e005edb54396bb124682b1bf7ef16909be4bc344987c0539c46385a3914",
   "files": [
     {
       "path": ".gitattributes",
@@ -1354,7 +1354,7 @@
       "role": "source",
       "purpose": "code/test implementation",
       "certainty": "rule",
-      "blob": "445a8546f760a7a652571403b1da5b053fe38689"
+      "blob": "28434ed2c9de8276a63d5bf8fce665371838aeca"
     },
     {
       "path": "shiftme/about.py",
@@ -1480,7 +1480,7 @@
       "role": "source",
       "purpose": "code/test implementation",
       "certainty": "rule",
-      "blob": "b454baff53b5042b93b1597629b7e8f8c1ecc49b"
+      "blob": "237def2433cab76b888e8fd2c6b74fd0e50f4a3d"
     },
     {
       "path": "shiftme/home_geometry.py",
@@ -1515,7 +1515,7 @@
       "role": "source",
       "purpose": "code/test implementation",
       "certainty": "rule",
-      "blob": "66f52db36e1d22e1cc805d9ddbeb4d43a34998ca"
+      "blob": "c11fa3f2d8da286921d2e27e73fa58b2ba181f6a"
     },
     {
       "path": "shiftme/locking.py",
@@ -1578,7 +1578,7 @@
       "role": "source",
       "purpose": "code/test implementation",
       "certainty": "rule",
-      "blob": "80a04727c82293fe0577a6806a05647ce4c905b3"
+      "blob": "357396adb8f2ff470716d4d151174d0895a82d87"
     },
     {
       "path": "shiftme/render_cache.py",
@@ -1606,7 +1606,7 @@
       "role": "source",
       "purpose": "code/test implementation",
       "certainty": "rule",
-      "blob": "3d3a675190868c05fe1611c2034b9a19a76e3340"
+      "blob": "96db8c2c6f8ee82ec6bc0d795e431fe3c2c8344c"
     },
     {
       "path": "shiftme/splash.py",
@@ -1768,6 +1768,13 @@
       "purpose": "code/test implementation",
       "certainty": "rule",
       "blob": "387ad11361204527663c232cba3e5e1ef216ae13"
+    },
+    {
+      "path": "tests/test_backup_streaming.py",
+      "role": "test",
+      "purpose": "code/test implementation",
+      "certainty": "rule",
+      "blob": "6ed24ffa0d90aa071bd867e8f45dced78dd3df05"
     },
     {
       "path": "tests/test_backup_verify.py",
@@ -2092,6 +2099,13 @@
       "blob": "81952c323142a0b54e2b1f46becb47bbd2165237"
     },
     {
+      "path": "tests/test_stream_collection_verification.py",
+      "role": "test",
+      "purpose": "code/test implementation",
+      "certainty": "rule",
+      "blob": "d03f0c159f1ef551719fa8fd3f289293e68b490c"
+    },
+    {
       "path": "tests/test_thumbnail_cache.py",
       "role": "test",
       "purpose": "code/test implementation",
@@ -2145,7 +2159,7 @@
       "role": "test",
       "purpose": "code/test implementation",
       "certainty": "rule",
-      "blob": "4563bea7928cb3fb61a612b33f680f3aabc273a0"
+      "blob": "e04c6356b56f9f07703ba2cd41a6ec3a373b1e1a"
     },
     {
       "path": "tests/test_visual_theme_skin.py",
@@ -2507,11 +2521,20 @@
   ],
   "findings": [
     {
-      "id": "df9fabadb17e0c71",
+      "id": "9cc285dff840b065",
+      "code": "POTENTIAL_UNLOGGED_CHANGES",
+      "severity": "review",
+      "path": "PROJECT_LOG.md",
+      "observation": "8 implementation/config paths changed since this log's last commit; examples: shiftme/__main__.py, shiftme/full_backup.py, shiftme/library.py, shiftme/recovery.py, shiftme/snapshots.py, tests/test_backup_streaming.py",
+      "recommendation": "Inspect diffs and reconcile only meaningful decisions/results in the canonical log",
+      "state": "REVIEW_REQUIRED"
+    },
+    {
+      "id": "0240593e30bc5764",
       "code": "POTENTIAL_UNLOGGED_CHANGES",
       "severity": "review",
       "path": "docs/INFRASTRUCTURE_AUDIT.md",
-      "observation": "194 implementation/config paths changed since this log's last commit; examples: .gitattributes, .github/workflows/ci.yml, .github/workflows/living-worlds-intake-readback.yml, .github/workflows/windows-approved-setup.yml, .github/workflows/windows-cross-version-upgrade.yml, .github/workflows/windows-native-runtime.yml",
+      "observation": "196 implementation/config paths changed since this log's last commit; examples: .gitattributes, .github/workflows/ci.yml, .github/workflows/living-worlds-intake-readback.yml, .github/workflows/windows-approved-setup.yml, .github/workflows/windows-cross-version-upgrade.yml, .github/workflows/windows-native-runtime.yml",
       "recommendation": "Inspect diffs and reconcile only meaningful decisions/results in the canonical log",
       "state": "REVIEW_REQUIRED"
     }
