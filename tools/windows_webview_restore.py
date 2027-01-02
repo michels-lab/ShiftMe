@@ -109,6 +109,15 @@ def test(exe,engine,out,root,*,cycles=5):
         position_home(hwnd,840,740)
         activate(hwnd)
         user.SetCursorPos(0,0)
+        user.GetDpiForWindow.argtypes=(wintypes.HWND,)
+        user.GetDpiForWindow.restype=wintypes.UINT
+        user.GetWindowDpiAwarenessContext.argtypes=(wintypes.HWND,)
+        user.GetWindowDpiAwarenessContext.restype=ctypes.c_void_p
+        user.AreDpiAwarenessContextsEqual.argtypes=(ctypes.c_void_p,ctypes.c_void_p)
+        user.AreDpiAwarenessContextsEqual.restype=wintypes.BOOL
+        native_dpi=user.GetDpiForWindow(hwnd)
+        per_monitor_v2=bool(user.AreDpiAwarenessContextsEqual(user.GetWindowDpiAwarenessContext(hwnd),ctypes.c_void_p(-4)))
+        if not native_dpi or not per_monitor_v2:raise RuntimeError("Host is not per-monitor DPI aware v2")
         reference=capture_stable(hwnd)
         w,h=reference.size
         if max(ImageStat.Stat(reference.crop((round(w*.3),round(h*.4),round(w*.7),round(h*.65)))).stddev)<6:
@@ -159,6 +168,15 @@ def test(exe,engine,out,root,*,cycles=5):
         if not user.PostMessageW(hwnd,0x0010,0,0) or process.wait(timeout=75)!=0:
             raise RuntimeError("Could not close candidate")
         metrics=json.loads((root/"webview-fixture-metrics.json").read_text())
+        display=json.loads((root/"webview-fixture-display.json").read_text())
+        g=display["geometry"]
+        if (display["splashPaints"]<1 or display["splashDismissals"]!=1 or display["dpi"]!=native_dpi or
+            display["zoom"]!=1 or abs(g["dpr"]-native_dpi/96)>0.02 or
+            abs(g["width"]*g["dpr"]-display["width"])>6 or abs(g["height"]*g["dpr"]-display["height"])>6):
+            raise RuntimeError("Native splash or device-pixel geometry mismatch")
+        display.update({"per_monitor_v2":per_monitor_v2,"native_dpi":native_dpi,"scope":"actual hosted monitor DPI; no synthetic or physical multi-monitor claim"})
+        (out/"webview2-display.json").write_text(json.dumps(display,indent=2),encoding="utf-8")
+        print("WEBVIEW2_NATIVE_DISPLAY_PASS",json.dumps(display),flush=True)
         unchanged=before==permanent(root)
         report={"source":subprocess.check_output(["git","rev-parse","HEAD"],text=True).strip(),
                 "host_sha256":sha(exe),"engine_sha256":sha(engine),"baseline_sha256":sha(baseline),"cycles":rows,
@@ -172,7 +190,7 @@ def test(exe,engine,out,root,*,cycles=5):
         if any(row["first_complete_ms"] is None or row["erased_frames"] or row["paint_gap_ms"]>500 for row in rows):
             raise RuntimeError("WebView2 restore quality gate failed")
         if cycles>=50 and (len(latency)!=cycles or latency_stats["max_ms"]>500):
-            raise RuntimeError("50-cycle total restore latency target failed")
+            raise RuntimeError(f"{cycles}-cycle total restore latency target failed")
         print("WEBVIEW2_LATENCY",json.dumps(latency_stats),flush=True)
         print("WEBVIEW2_MEMORY",json.dumps({"before":memory_before,"after":memory_after}),flush=True)
         print("WEBVIEW2_RESTORE_GATE_PASS",json.dumps(metrics),flush=True)
@@ -431,7 +449,7 @@ def main():
     with tempfile.TemporaryDirectory(prefix="shiftme-webview-fixture-") as tmp:
         operation=test_production_entry if args.production_entry else (test_scheduler if args.scheduler else (test_mutations if args.mutations else test))
         if args.stress:
-            test(args.exe.resolve(),args.engine.resolve(),args.out.resolve(),Path(tmp),cycles=50)
+            test(args.exe.resolve(),args.engine.resolve(),args.out.resolve(),Path(tmp),cycles=100)
         else:
             operation(args.exe.resolve(),args.engine.resolve(),args.out.resolve(),Path(tmp))
 
