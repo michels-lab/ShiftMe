@@ -1,21 +1,19 @@
-"""Single-owner scheduling and profile actions for the isolated native host.
-
-All commands and ticks are serialized by the bridge owner. Wallpaper writes
-remain in the native transaction worker. This does not enable a production
-profile or bypass the existing native host's fixture-only admission.
-"""
-from time import monotonic, sleep
+"""Single-owner native scheduling with a separate coalescing backup lane."""
+from time import sleep
 
 from .desktop_runtime import DesktopRuntime
 from .desktop_session import ProfileSession
 from .snapshots import create_generation
 from .native_events import EVENTS
+from .backup_coordinator import BackupCoordinator
 
 
 class RuntimeProfileSession(ProfileSession):
-    def __init__(self, root, settings, display, monitor=None, *, runtime_factory=DesktopRuntime):
+    def __init__(self, root, settings, display, monitor=None, *, runtime_factory=DesktopRuntime, backup_operation=None):
         super().__init__(root, settings, display, monitor)
         self.backup = {"state": "unchanged"}
+        operation=backup_operation or (lambda progress:create_generation(self.root,progress=progress))
+        self.backups=BackupCoordinator(operation)
         self.runtime = runtime_factory(root, settings, display, monitor,
                                        backup_requested=self._backup)
         self.last_result = "paused" if not settings.automatic else "waiting"
@@ -23,11 +21,33 @@ class RuntimeProfileSession(ProfileSession):
         self.reconcile_count = 0
 
     def _backup(self):
-        try:
-            count, damaged = create_generation(self.root)
-            self.backup = {"state": "verified", "count": count, "damaged": damaged}
-        except (OSError, ValueError, RuntimeError, KeyError, TypeError):
-            self.backup = {"state": "pending"}
+        """Schedule the latest durable profile, without blocking native RPC."""
+        self.backups.request()
+        self.backup={"state":"pending"}
+        self.backups.start()
+
+    def _poll_backup(self):
+        completion=self.backups.poll()
+        if completion is not None and completion.revision==self.backups.requested:
+            if completion.success:
+                count,damaged=completion.value
+                self.backup={"state":"verified","count":count,"damaged":damaged}
+            else:
+                self.backup={"state":"pending","failed":True}
+        self.backups.start()
+
+    def drain_backups(self):
+        """Drain requested writes without releasing the owning profile lease."""
+        while self.backups.outstanding:
+            self._poll_backup()
+            if self.backups.outstanding:sleep(.025)
+
+    def require_recovery_generation(self):
+        """Explicit restore is a destructive-preference boundary, not a timer."""
+        self._backup()
+        self.drain_backups()
+        if self.backup["state"]!="verified" or self.backup.get("count",0)<1:
+            raise ValueError("Cannot verify the pre-restore generation")
 
     def _observe(self, result):
         self.settings = self.runtime.settings
@@ -37,8 +57,10 @@ class RuntimeProfileSession(ProfileSession):
 
     def tick(self):
         self._observe(self.runtime.tick())
+        self._poll_backup()
 
     def status(self):
+        self._poll_backup()
         last = self.runtime.scheduler.last
         return {"settings": self.settings.encode(), "state": self.last_result,
                 "busy": self.runtime.busy, "applied_phase": last[1] if last else None,
@@ -72,11 +94,11 @@ class RuntimeProfileSession(ProfileSession):
 
     def save(self, theme, mode, times):
         self._require_settled_pause()
-        result = super().save(theme, mode, times)
+        changed = self.persist(theme, mode, times)
         self.runtime.settings = self.runtime.persisted = self.settings
         self.runtime.invalidate()
-        self.backup = result["backup"]
-        return result
+        if changed:self._backup()
+        return {"settings":self.settings.encode(),"backup":self.backup}
 
     def audition(self, theme, mode, phase):
         self._require_settled_pause()
@@ -86,12 +108,9 @@ class RuntimeProfileSession(ProfileSession):
         """Cancel work before mutation and drain a started transaction.
         Never persist a pause just because the host closes normally."""
         self.runtime.begin_close()
-        deadline = monotonic() + 40
         while self.runtime.busy:
             outcome = self.runtime.poll()
-            if outcome is not None:
-                self._observe(outcome)
-            elif monotonic() >= deadline:
-                raise TimeoutError("Native transaction did not drain")
-            else:
-                sleep(.025)
+            if outcome is not None:self._observe(outcome)
+            else:sleep(.025)
+            self._poll_backup()
+        self.drain_backups()

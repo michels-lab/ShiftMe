@@ -19,7 +19,7 @@ import os
 import tempfile
 from PIL import Image
 from . import __version__
-from .core import PHASES,PHASE_LABELS,Settings
+from .core import PHASES,PHASE_LABELS,DEFAULT_TIMES,Settings,Schedule
 from .library import gallery_snapshot
 from .profile_bootstrap import startup_profile
 from .wallpaper_engine import PreviewRequest,MutationGate,render_preview,OperationCancelled
@@ -65,6 +65,8 @@ class Bridge:
             return {"included":included_catalog(),"version":__version__,"settings":self.settings.encode(),
                     "phase":phase,"next_phase":next_phase,"next_time":start,
                     "next_minutes":minutes,"phases":list(PHASES),"labels":PHASE_LABELS,
+                    "schedule_presets":{"default":list(Schedule(DEFAULT_TIMES).times),
+                                        "uniform":list(Schedule(("00:00","04:00","08:00","12:00","16:00","20:00")).times)},
                     "themes":list(self.themes.values()),"damaged_count":len(gallery.damaged),
                     "editable":self.session is not None and not self.settings.automatic,
                     "runtime":isinstance(self.session,RuntimeProfileSession),
@@ -95,20 +97,22 @@ class Bridge:
                 output=BytesIO()
                 image.save(output,format="PNG")
             return {"theme":theme,"phase":phase,"mode":mode,"png":base64.b64encode(output.getvalue()).decode("ascii")}
-        if op in ("draft_begin","draft_pick","draft_clear","draft_swap","draft_cancel","draft_commit"):
+        if op in ("draft_begin","draft_pick","draft_clear","draft_swap","draft_batch","draft_undo","draft_cancel","draft_commit"):
             if not isinstance(self.session,RuntimeProfileSession):
                 raise ValueError("Native editor unavailable")
             from .native_draft import NativeDraft
             if self.editor is None:self.editor=NativeDraft(self.session)
             fields={"draft_begin":{"source"},"draft_pick":{"phase","path"},
                     "draft_clear":{"phase"},"draft_swap":{"first","second"},
-                    "draft_cancel":set(),"draft_commit":{"name"}}[op]
+                    "draft_batch":{"assignment"},"draft_undo":set(),"draft_cancel":set(),"draft_commit":{"name"}}[op]
             if set(request)!={"id","op"}|fields:raise ValueError("Invalid draft operation")
             if op=="draft_begin":
                 source=request["source"]
                 if source is not None and source not in self.themes:raise ValueError("Unknown collection")
                 return self.editor.begin(source)
             if op=="draft_pick":return self.editor.pick(request["phase"],request["path"])
+            if op=="draft_batch":return self.editor.batch(request["assignment"])
+            if op=="draft_undo":return self.editor.undo()
             if op=="draft_clear":return self.editor.clear(request["phase"])
             if op=="draft_swap":return self.editor.swap(request["first"],request["second"])
             if op=="draft_cancel":return self.editor.cancel()

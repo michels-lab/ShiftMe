@@ -410,7 +410,7 @@ internal sealed class Dashboard : Form
                 await Task.Delay(15);
             browserWaiting = false;
         }
-        if (closing || nativeBusy || trayPending || busy || worker is null || worker.HasExited || (operation is not ("state" or "preview") && !(mutations && operation is ("save" or "audition" or "status" or "pause" or "resume")) && !(production && operation is ("startup_set" or "update_start" or "update_status" or "update_consent")) && !(mutations && operation is ("draft_begin" or "draft_pick" or "draft_clear" or "draft_swap" or "draft_cancel" or "draft_commit" or "collection_review" or "collection_commit" or "collection_cancel" or "collection_export" or "backup_export" or "backup_verify" or "backup_review" or "backup_restore" or "included_review"))))
+        if (closing || nativeBusy || trayPending || busy || worker is null || worker.HasExited || (operation is not ("state" or "preview") && !(mutations && operation is ("save" or "audition" or "status" or "pause" or "resume")) && !(production && operation is ("startup_set" or "update_start" or "update_status" or "update_consent")) && !(mutations && operation is ("draft_begin" or "draft_pick" or "draft_clear" or "draft_swap" or "draft_batch" or "draft_undo" or "draft_cancel" or "draft_commit" or "collection_review" or "collection_commit" or "collection_cancel" or "collection_export" or "backup_export" or "backup_verify" or "backup_review" or "backup_restore" or "included_review"))))
         {
             Reply(JsonSerializer.Serialize(new { id, ok = false, error = "Solicitud no disponible." }));
             return;
@@ -452,6 +452,25 @@ internal sealed class Dashboard : Form
                     return;
                 }
             }
+            if (operation == "draft_batch")
+            {
+                using var doc = JsonDocument.Parse(json);
+                if (doc.RootElement.EnumerateObject().Count() != 2)
+                    throw new InvalidDataException("Unexpected batch arguments");
+                var assignment = NativeBatchAssignment.Choose(this);
+                if (assignment is null)
+                {
+                    Reply(JsonSerializer.Serialize(new { id, ok = true, data = new { cancelled = true } }));
+                    return;
+                }
+                if (closing) return;
+                json = JsonSerializer.Serialize(new { id, op = operation, assignment });
+                if (Encoding.UTF8.GetByteCount(json) > MaxRequest - 1)
+                {
+                    Reply(JsonSerializer.Serialize(new { id, ok = false, error = "Las rutas seleccionadas son demasiado largas." }));
+                    return;
+                }
+            }
             if (operation is "collection_review" or "collection_export" or "backup_export" or "backup_verify" or "backup_review")
             {
                 using var doc = JsonDocument.Parse(json);
@@ -487,7 +506,7 @@ internal sealed class Dashboard : Form
             }
             // Archive operations may take longer than a preview RPC. Keep the
             // serialized owner alive until it acknowledges the exact operation.
-            bool archiveOperation = operation is "draft_commit" or "collection_review" or "collection_commit" or "collection_export" or "backup_export" or "backup_verify" or "backup_review" or "backup_restore" or "included_review";
+            bool archiveOperation = operation is "draft_batch" or "draft_commit" or "collection_review" or "collection_commit" or "collection_export" or "backup_export" or "backup_verify" or "backup_review" or "backup_restore" or "included_review";
             if (archiveOperation) recoveryCommit = true;
             await worker.StandardInput.WriteLineAsync(json);
             await worker.StandardInput.FlushAsync();
@@ -722,6 +741,7 @@ internal sealed class Dashboard : Form
             await WaitForScriptAsync("!document.querySelector('#audition').disabled && document.querySelector('#preview').dataset.phase === 'night'");
             await core.ExecuteScriptAsync("document.querySelector('#audition').click()");
             await WaitForScriptAsync("document.querySelector('#status').dataset.result === 'applied'");
+            await WaitForScriptAsync("document.querySelector('#automation-state').dataset.backup === 'verified'");
             Text = "ShiftMe — WebView2 acciones verificadas";
         }
         catch { if (!closing) Text = "ShiftMe — WebView2 error de acciones"; }
@@ -739,12 +759,21 @@ internal sealed class Dashboard : Form
             await WaitForScriptAsync("document.querySelectorAll('#collections button:not([hidden])').length === 0");
             await core.ExecuteScriptAsync("document.querySelector('#library-search').value=''; document.querySelector('#library-search').dispatchEvent(new Event('input')); document.querySelector('#draft-duplicate').click()");
             await WaitForScriptAsync("!document.querySelector('#draft-editor').hidden && document.querySelectorAll('#draft-images img').length === 6 && !document.querySelector('#draft-save').disabled");
+            await core.ExecuteScriptAsync("document.querySelector('#draft-images .draft-slot button:last-child').click()");
+            await WaitForScriptAsync("document.querySelectorAll('#draft-images img').length === 5 && !document.querySelector('#draft-undo').disabled");
+            await core.ExecuteScriptAsync("document.querySelector('#draft-undo').click()");
+            await WaitForScriptAsync("document.querySelectorAll('#draft-images img').length === 6 && document.querySelector('#draft-undo').disabled");
             await core.ExecuteScriptAsync("document.querySelector('#draft-cancel').click()");
             await WaitForScriptAsync("document.querySelector('#draft-editor').hidden && !document.querySelector('#draft-duplicate').disabled");
             await core.ExecuteScriptAsync("document.querySelector('[data-page=schedule]').click()");
             await WaitForScriptAsync("Array.from(document.querySelectorAll('#times small')).length === 6 && Array.from(document.querySelectorAll('#times small')).every(x=>x.textContent === '4 h 00 min')");
+            await core.ExecuteScriptAsync("document.querySelector('#preset-default').click()");
+            await WaitForScriptAsync("document.querySelector('#time-dawn').value==='06:00' && document.querySelector('#automation-toggle').disabled && [...document.querySelectorAll('#timeline .timeline-segment')].reduce((n,e)=>n+Number(e.dataset.minutes),0)===1440");
+            await core.ExecuteScriptAsync("document.querySelector('#preset-reset').click()");
+            await WaitForScriptAsync("!document.querySelector('#automation-toggle').disabled && Array.from(document.querySelectorAll('#times small')).every(x=>x.textContent === '4 h 00 min')");
             await core.ExecuteScriptAsync("document.querySelector('#automation-toggle').click();");
             await WaitForScriptAsync("document.querySelector('#automation-state').dataset.automatic === 'true' && document.querySelector('#automation-state').dataset.busy === 'false' && !!document.querySelector('#automation-state').dataset.phase");
+            await WaitForScriptAsync("document.querySelector('#automation-state').dataset.backup === 'verified'");
             // Exercise the real WinForms message route, not a renderer RPC.
             // These are synthetic native notifications, not physical power or
             // monitor events. One debounced batch must reapply while active.
@@ -774,6 +803,7 @@ internal sealed class Dashboard : Form
             if (!Visible || trayRestored != 1 || navigations != priorNavigations || previewRequests != priorPreviews)
                 throw new InvalidOperationException("Tray restore recreated the dashboard");
             await WaitForScriptAsync("document.querySelector('#automation-state').dataset.automatic === 'false' && document.querySelector('#automation-state').dataset.busy === 'false'");
+            await WaitForScriptAsync("document.querySelector('#automation-state').dataset.backup === 'verified'");
             Text = "ShiftMe — WebView2 programación verificada";
         }
         catch { if (!closing) Text = "ShiftMe — WebView2 error de programación"; }
@@ -830,7 +860,8 @@ internal sealed class Dashboard : Form
         try
         {
             process.StandardInput.Close();
-            await process.WaitForExitAsync().WaitAsync(TimeSpan.FromSeconds(45));
+            if (production) await process.WaitForExitAsync();
+            else await process.WaitForExitAsync().WaitAsync(TimeSpan.FromSeconds(45));
             if (process.ExitCode != 0) throw new InvalidOperationException("Engine shutdown failed");
         }
         catch
