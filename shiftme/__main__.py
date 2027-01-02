@@ -52,7 +52,7 @@ from .preview_lifecycle import PreviewLifecycle,PreviewKey
 from .preview_surface import PreviewSurface
 from .home_geometry import home_geometry
 from .home_surface import HomeSurface
-from .dpi import enable_dpi_awareness,invalidate_window_tree
+from .dpi import enable_dpi_awareness,invalidate_window_tree,cloak_dashboard,flush_compositor
 from .splash import StartupSplash
 from .recovery import export_collection
 from .collection_export import export_collection_lot
@@ -67,6 +67,8 @@ class App:
     def __init__(self,window,root,adapter=apply_wallpaper,start_timer=True,*,tray=None,startup=None,background=False,activation=None,initial_backup=None,verified_settings=None,monitor_backend=None,initial_gallery=None,startup_preparing=False):
         self.window,self.root=window,Path(root)
         self._startup_preparing=startup_preparing
+        self._startup_cloaked=False
+        self._painting=False
         self._runtime_started=False
         self._startup_backup_deferred=False
         self.settings=load_settings(self.root)
@@ -326,10 +328,20 @@ class App:
         if not self._startup_preparing:
             raise RuntimeError("La interfaz ya está preparada.")
         self.window.title("ShiftMe — preparación")
-        self.window.attributes("-alpha",0.0)
+        if os.name=="nt":
+            self.window.update_idletasks()
+            # Do not switch the real dashboard to a layered window. The
+            # splash is independent, and the dashboard is still composed.
+            self._startup_cloaked=cloak_dashboard(self.window,True)
+        else:
+            self.window.attributes("-alpha",0.0)
         self.window.deiconify()
+        if os.name=="nt":
+            # Tk can create its native wrapper on first Map. Rebind the
+            # cloak to the actual wrapper without using alpha transparency.
+            self._startup_cloaked=cloak_dashboard(self.window,True)
         # Windows may deliver native Map/Configure after the initial idle
-        # flush. Wait only for real, allocated geometry, still at alpha=0.
+        # flush. Wait only for real allocated geometry, while cloaked if supported.
         # The normal fast path never waits or pumps arbitrary events.
         from time import monotonic
         deadline=monotonic()+2
@@ -376,9 +388,16 @@ class App:
         self._repaint_visible_window()
         self.window.update_idletasks()
         self._startup_preparing=False
-        self.window.attributes("-alpha",1.0)
+        if os.name=="nt":
+            flush_compositor()
+            if self._startup_cloaked and not cloak_dashboard(self.window,False):
+                raise RuntimeError("No se pudo mostrar el escritorio de ShiftMe.")
+            self._startup_cloaked=False
+        else:
+            self.window.attributes("-alpha",1.0)
         self.window.title("ShiftMe")
         self.window.lift()
+        self._repaint_visible_window()
         self.window.update_idletasks()
         self._schedule_preview_visibility()
 
@@ -1077,29 +1096,40 @@ class App:
         if changed:
             self._schedule_native_repaint()
 
-    def _schedule_native_repaint(self):
-        if os.name!="nt" or self.closing or self._exit_pending:
+    def _schedule_native_repaint(self,*,immediate=False):
+        if os.name!="nt" or self.closing or self._exit_pending or self._painting:
             return
         if self._repaint_after is not None:
+            if not immediate:
+                return
             self.window.after_cancel(self._repaint_after)
-        # Coalesce a resize burst, allow grid/pack to settle, then repaint once.
-        self._repaint_after=self.window.after(60,self._repaint_visible_window)
+        # Restore must not wait for a trailing resize debounce. One idle
+        # paint runs after the native Map/Configure geometry settles.
+        self._repaint_after=(self.window.after_idle(self._repaint_visible_window) if immediate
+                             else self.window.after(60,self._repaint_visible_window))
 
     def _repaint_visible_window(self):
         self._repaint_after=None
-        if not self.closing and not self._exit_pending and self.window.state() not in ("iconic","withdrawn"):
-            invalidate_window_tree(self.window.winfo_id())
-            # Tk/ttk can retain its own pending display state independently of
-            # native HWND invalidation. Request an exposure on each mapped
-            # widget, through the normal Tk event queue, without remapping.
+        if (self.closing or self._exit_pending or self._painting or
+                self.window.state() in ("iconic","withdrawn")):
+            return
+        self._painting=True
+        try:
+            # Queue Tk display work first, then paint native HWNDs without
+            # clearing all child backgrounds to black before their paint.
             pending=[self.window]
             while pending:
                 widget=pending.pop()
                 if not widget.winfo_ismapped():
                     continue
-                widget.event_generate("<Expose>",when="tail")
+                widget.event_generate("<Expose>",when="now")
                 pending.extend(child for child in widget.winfo_children()
                                if child.winfo_toplevel()==self.window)
+            self.window.update_idletasks()
+            invalidate_window_tree(self.window.winfo_id(),erase=False)
+            self.window.update_idletasks()
+        finally:
+            self._painting=False
 
     def _schedule_preview_visibility(self):
         if self.closing or self._exit_pending or self._preview_visibility_after is not None:
@@ -1110,7 +1140,7 @@ class App:
         if event.widget in (self.window,self.preview):
             self._schedule_preview_visibility()
             if event.widget is self.window and self.window.state() not in ("iconic","withdrawn"):
-                self._schedule_native_repaint()
+                self._schedule_native_repaint(immediate=True)
 
     def _sync_preview_visibility(self):
         self._preview_visibility_after=None
@@ -1354,6 +1384,7 @@ class App:
     def show(self):
         self.window.deiconify()
         self.window.lift()
+        self._schedule_native_repaint(immediate=True)
 
     def poll_tray(self):
         if self.closing: return
@@ -2139,7 +2170,10 @@ def main(argv=None):
             if window is None:
                 window=tk.Tk()
             window.withdraw()
-            window.attributes("-alpha",1.0)
+            if os.name=="nt":
+                cloak_dashboard(window,False)
+            else:
+                window.attributes("-alpha",1.0)
             messagebox.showerror("ShiftMe — inicio","No se iniciaron cambios automáticos.\n"+str(exc),parent=window)
             window.destroy()
         except tk.TclError:

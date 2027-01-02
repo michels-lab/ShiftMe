@@ -154,7 +154,7 @@ class RealWindowPerformance(unittest.TestCase):
             gc.collect()
 
 
-    def test_startup_allocates_real_controls_and_frame_before_opacity(self):
+    def test_startup_allocates_real_controls_and_frame_before_reveal(self):
         import tkinter as tk
         from shiftme.__main__ import App
         from shiftme.splash import StartupSplash
@@ -171,6 +171,14 @@ class RealWindowPerformance(unittest.TestCase):
                 self.assertFalse(app._runtime_started)
                 self.assertFalse(app._preview_lifecycle.visible)
                 if os.name=="nt":
+                    from shiftme.dpi import native_presentation
+                    state=native_presentation(win)
+                    self.assertFalse(state["layered"])
+                    self.assertAlmostEqual(float(win.attributes("-alpha")),1.0)
+                    self.assertTrue(app._startup_cloaked,"Native Windows cloak unavailable")
+                    self.assertTrue(state["cloaked"]&1)
+                    self.assertFalse(native_presentation(splash.window)["cloaked"])
+                else:
                     self.assertAlmostEqual(float(win.attributes("-alpha")),0.0)
                 self.assertGreaterEqual(app.preview.winfo_width(),12)
                 self.assertGreaterEqual(app.preview.winfo_height(),12)
@@ -179,6 +187,10 @@ class RealWindowPerformance(unittest.TestCase):
                 app.reveal_startup_surface(request,frame)
                 splash.close()
                 self.assertAlmostEqual(float(win.attributes("-alpha")),1.0)
+                if os.name=="nt":
+                    state=native_presentation(win)
+                    self.assertFalse(state["layered"])
+                    self.assertEqual(state["cloaked"],0)
                 self.assertIsNotNone(app.preview.image)
                 self.assertEqual(app._preview_lifecycle.rendered.width,request.width)
                 self.assertFalse(app._runtime_started)
