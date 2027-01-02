@@ -8,9 +8,9 @@
   "verified_milestones": 5,
   "total_milestones": 10,
   "previous_progress_percent": 50,
-  "current_phase": "Windows first: stable v0.2.5 listed with official Setup and SHA-256 metadata; v0.2.6 #97 exact 2bf09c22 is blocked by installed render gate; WebView2 host migration 849c8ed7 has standalone hosted validation success, not installed acceptance. Independent shared wallpaper transaction integrity branch fixes stale scheduler completions, uncertain primary native mutation, protected cache retention and unsafe OS path probes.",
-  "source_merge_sha": "d16de1c9d63277cad8fb617dc2b1a9d446e7e337",
-  "candidate_source_sha": "2bf09c22edd28452818d54dc495076f77055dbd8",
+  "current_phase": "Windows v0.2.5 stable; #113 exact hosted public upgrade PASS, merged in native migration branch d60314bb; responsive backup/editor #114 and notice packaging/wizard #115 pending exact CI.",
+  "source_merge_sha": "bbc8757e445fe9b4f66ff92e792f160a564b0432",
+  "candidate_source_sha": "d60314bbef99aaab669e14c241451a17cc9ecab3",
   "owner_acceptance": false,
   "milestones": [
     {
@@ -114,8 +114,8 @@
     }
   ],
   "master_sync_status": "MASTER_SYNC_BLOCKED",
-  "master_sync_reason": "Main Repo still reports v0.2.2; canonical receipt requires verification of exact current base and candidate. Not a product hold.",
-  "next_action": "Verify independent shared engine candidate exact CI; retain existing #97 and WebView2 work; resolve installed first-render gate and run exact Setup, publisher and release asset verification. Reconcile central receipt.",
+  "master_sync_reason": "Current native convergence receipt not yet committed to master main; canonical connector receipt preparation pending.",
+  "next_action": "Complete exact native candidate and integrated CI, installed visual matrix and publisher route, then main and stable release gates; physical owner review remains separate. Windows first.",
   "last_granada": {
     "date": "2026-12-12",
     "progress_before": 40,
@@ -754,7 +754,7 @@
       "Managed shared contract public-copy authorization unresolved"
     ]
   },
-  "master_sync_pr": 218,
+  "master_sync_pr": 338,
   "last_six_phase_integration": {
     "pr": 27,
     "sha": "973da76fe9767e9f7b08db54dd22ac5b6f150f32",
@@ -768,7 +768,7 @@
     ],
     "release_published": false
   },
-  "master_sync_commit": "ade3543be19c3161112671a38965da8b944c77a4",
+  "master_sync_commit": "6f19bec545b318038073e6602497c42e05aa1d78",
   "current_granada_candidate": {
     "pr": 89,
     "sha": "aced614785ab37e5a1bcfe84c6767bc094521ed0",
@@ -1025,7 +1025,7 @@
     "pr": 43,
     "sha": "cdd2c4689b4abf9ba600784e812a38e5639fb416",
     "reference": "https://github.com/michels-lab/ShiftMe/pull/43",
-    "status": "Historical observations, superseded by current checkpoint; retained branch and handoff"
+    "status": "Closed as superseded; exact original PR, branch, handoff, and machine-readable historical records retained."
   },
   "latest_public_release": "v0.2.5",
   "granada_20261230_performance": {
@@ -1306,5 +1306,107 @@
       "https://github.com/michels-lab/ShiftMe/actions/runs/53262943942",
       "https://github.com/michels-lab/ShiftMe/actions/runs/53266616260"
     ]
+  },
+  "granada_20270102_convergence": {
+    "progress_before": 50,
+    "progress_after": 50,
+    "merged": [
+      {
+        "pr": 98,
+        "candidate": "93893893786ddc9305c2543c919df27f265871b3",
+        "merge": "97932926e8582829f579e3a76be7eb12a40942d8",
+        "candidate_checks": "5/5 PASS",
+        "main_checks": "6/6 PASS"
+      },
+      {
+        "pr": 99,
+        "candidate": "9060b7776bdead10b5aef2ad0c9fa6414516ae4b",
+        "merge": "bbc8757e445fe9b4f66ff92e792f160a564b0432",
+        "candidate_checks": "5/5 PASS",
+        "main_checks": "6/6 PASS",
+        "candidate_runs": [
+          53273352022,
+          53273352038,
+          53273352045,
+          53273352027,
+          53273352062
+        ],
+        "main_runs": [
+          53274442808,
+          53274442835,
+          53274442870,
+          53274442827,
+          53274442834,
+          53274442862
+        ]
+      }
+    ],
+    "webview": {
+      "scheduler_commit": "db17981180191b4ea90e982c68cf1f084ea56812",
+      "run": 53274036126,
+      "hosted_status": "PASS both jobs; actual automatic wallpaper, pause, backups and unchanged originals",
+      "about_candidate": "9249029010cb2067c32c9ee9fc1d5cd0b7089099",
+      "about_status": "PASS both dedicated jobs, actual two size captures",
+      "production_installable": false,
+      "about_run": 53274555993,
+      "native_candidate": "d24d9763b14e9a391e8ba6901fdf8baa7ae6d250",
+      "native_run": 53275184882,
+      "native_status": "PASS synthetic host event batch, two verified automatic native applications, WTS registration true; no physical events",
+      "focused_local": {
+        "total": 81,
+        "passed": 77,
+        "skipped": 4
+      }
+    },
+    "remaining": [
+      "#97 installed render",
+      "production host and native lifecycle parity",
+      "editor and art",
+      "new release exact QA"
+    ],
+    "owner_physical_acceptance": false,
+    "new_release_published": false
+  },
+  "granada_20270102_native_finalization": {
+    "progress_before": 50,
+    "progress_after": 50,
+    "integrated_migration": {
+      "pr": 113,
+      "head": "a6bed275af27577e14ebb00a1ef206f89b3089fd",
+      "merge": "d60314bbef99aaab669e14c241451a17cc9ecab3",
+      "push": 53305870604,
+      "pr_run": 53305873946,
+      "status": "both 2/2 PASS",
+      "post_merge_run": 53308385453,
+      "post_merge_status": "in progress",
+      "public_upgrade": true,
+      "published_inventory": 1038,
+      "different_from_rebuild": 25,
+      "latency_ms": {
+        "median": 57.42,
+        "p95": 75.92,
+        "max": 89.31,
+        "cycles": 100,
+        "erased_frames": 0
+      }
+    },
+    "candidates": [
+      {
+        "pr": 114,
+        "sha": "1da1cbd5ed8f629e49e4fbc2929044ec59cb2f57",
+        "run": 53308975427,
+        "local_pass": 27,
+        "status": "pending"
+      },
+      {
+        "pr": 115,
+        "sha": "363da364bb757142e2b691057eb974325d28c36c",
+        "run": 53309470875,
+        "local_pass": 7,
+        "status": "pending"
+      }
+    ],
+    "new_release": false,
+    "physical_acceptance": false
   }
 }
