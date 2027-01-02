@@ -57,3 +57,55 @@ class WebViewBridgeTests(unittest.TestCase):
     def test_bounded_framing(self):
         with self.assertRaises(ValueError):
             serve(self.root,BytesIO(b"x"*(MAX_REQUEST+1)),BytesIO())
+
+
+    def test_session_save_and_audition_use_existing_transactions(self):
+        from shiftme.desktop_session import ProfileSession
+        from shiftme.display import DisplayAdapter
+        from shiftme.core import load_settings
+        from shiftme.snapshots import inventory
+        from shiftme.library import activation_bitmap
+        applied=[]
+        ident=create_theme(self.root,"Fixture",{p:scene(p,96,54) for p in PHASES})
+        def factory(root,settings):
+            return ProfileSession(root,settings,DisplayAdapter(root,lambda p:applied.append(p.read_bytes()),lambda:(96,54)))
+        bridge=Bridge(self.root,session_factory=factory)
+        self.assertTrue(bridge.dispatch({"id":1,"op":"state"})["editable"])
+        result=bridge.dispatch({"id":2,"op":"save","theme":ident,"mode":"system",
+                                "times":["00:00","05:00","09:00","12:00","17:00","20:00"]})
+        self.assertEqual(result["backup"],{"state":"verified","count":2,"damaged":0})
+        self.assertEqual(load_settings(self.root).theme,ident)
+        self.assertEqual(load_settings(self.root).schedule.times[1],"05:00")
+        self.assertEqual(len(inventory(self.root)[0]),2)
+        before=(self.root/"settings.json").read_bytes()
+        result=bridge.dispatch({"id":3,"op":"audition","theme":ident,"mode":"system","phase":"night"})
+        self.assertEqual(result,{"phase":"night","confirmed":True})
+        self.assertEqual(applied,[activation_bitmap(self.root,ident,"night")])
+        self.assertEqual((self.root/"settings.json").read_bytes(),before)
+
+    def test_stale_and_automatic_profile_cannot_apply(self):
+        from shiftme.desktop_session import ProfileSession
+        from shiftme.display import DisplayAdapter
+        from dataclasses import replace
+        def factory(root,settings):
+            return ProfileSession(root,settings,DisplayAdapter(root,lambda _:self.fail("Unexpected desktop mutation"),lambda:(96,54)))
+        save_settings(self.root,Settings())
+        bridge=Bridge(self.root,session_factory=factory)
+        bridge.dispatch({"id":1,"op":"state"})
+        save_settings(self.root,replace(Settings(),automatic=True))
+        with self.assertRaises(ValueError):
+            bridge.dispatch({"id":2,"op":"audition","theme":"horizon","mode":"system","phase":"night"})
+        self.assertFalse(bridge.dispatch({"id":3,"op":"state"})["editable"])
+        with self.assertRaises(ValueError):
+            bridge.dispatch({"id":4,"op":"save","theme":"horizon","mode":"system","times":list(Settings().schedule.times)})
+
+    def test_backup_failure_does_not_misreport_committed_settings(self):
+        from unittest.mock import patch
+        from shiftme.desktop_session import ProfileSession
+        from shiftme.core import load_settings
+        bridge=Bridge(self.root,session_factory=lambda root,settings:ProfileSession(root,settings,None))
+        bridge.dispatch({"id":1,"op":"state"})
+        with patch("shiftme.desktop_session.create_generation",side_effect=OSError("fixture")):
+            result=bridge.dispatch({"id":2,"op":"save","theme":"horizon","mode":"fit","times":list(Settings().schedule.times)})
+        self.assertEqual(result["backup"],{"state":"pending"})
+        self.assertEqual(load_settings(self.root).display_mode,"fit")
