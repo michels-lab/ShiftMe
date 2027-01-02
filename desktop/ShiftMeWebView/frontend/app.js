@@ -3,7 +3,7 @@ const $=id=>document.getElementById(id);
 const host=window.chrome.webview;
 let sequence=0,pending=null,state=null,phase=null,following=true,desired=0,running=false,rendered=null,actionBusy=false,runtimeState=null,polling=false;
 let rpcTail=Promise.resolve();
-let draft=null,draftBusy=false,portableReview=null,portableBusy=false;
+let draft=null,draftBusy=false,portableReview=null,portableBusy=false,portableKind=null;
 function request(op,args={}){
  const result=rpcTail.then(()=>new Promise((resolve,reject)=>{
   const id=++sequence;
@@ -206,14 +206,15 @@ function portableButtons(){
  if(!state)return;
  $("portable-actions").hidden=!state.library_editor;
  const allow=state.library_editor&&state.editable&&!running&&!actionBusy&&!draftBusy&&!draft&&!portableBusy;
- for(const id of ["collection-import","collection-export","backup-export","backup-verify"])$(id).disabled=!allow||!!portableReview;
+ for(const id of ["collection-import","collection-export","backup-export","backup-verify","backup-restore"])$(id).disabled=!allow||!!portableReview;
  $("collection-export").disabled||=$("theme").value==="horizon"||!$("theme").value;
- $("portable-confirm").disabled=!allow||!portableReview||!$("portable-rows").querySelector("input:checked");
+ $("portable-confirm").disabled=!allow||!portableReview||(portableKind==="collection"&&!$("portable-rows").querySelector("input:checked"));
  $("portable-cancel").disabled=portableBusy;
  for(const c of $("portable-rows").querySelectorAll("input"))c.disabled=!allow;
 }
 function showPortableReview(result){
- portableReview=result.collections;
+ portableReview=result.collections;portableKind="collection";
+ $("portable-confirm").textContent="Importar seleccionadas";
  $("portable-review").hidden=false;
  $("portable-rows").replaceChildren();
  for(const row of portableReview){
@@ -226,7 +227,20 @@ function showPortableReview(result){
   const block=document.createElement("div");block.append(label,detail);$("portable-rows").append(block);
  }
 }
-function clearPortableReview(){portableReview=null;$("portable-review").hidden=true;$("portable-rows").replaceChildren();}
+function clearPortableReview(){portableReview=null;portableKind=null;$("portable-review").hidden=true;$("portable-rows").replaceChildren();}
+function showBackupReview(result){
+ portableReview=result;portableKind="backup";
+ $("portable-review").hidden=false;
+ $("portable-confirm").textContent="Confirmar restauración pausada";
+ $("portable-rows").replaceChildren();
+ const notice=document.createElement("p");
+ notice.textContent="Se agregarán las colecciones sin borrar las existentes. Las preferencias y el horario se restaurarán; el cambio automático seguirá pausado. Se verificará un respaldo previo.";
+ $("portable-rows").append(notice);
+ const detail=document.createElement("p");
+ detail.textContent=result.name+" · "+result.collections.length+" colecciones · "+result.settings.times.join(" · ")+" · SHA-256 "+result.sha256;
+ $("portable-rows").append(detail);
+ for(const name of result.collections){const p=document.createElement("small");p.textContent=name;$("portable-rows").append(p);}
+}
 async function portableAction(op,args={}){
  if(portableBusy||draftBusy||draft||actionBusy||(!state?.editable&&op!=="collection_cancel"))return;
  portableBusy=true;buttons();
@@ -240,10 +254,20 @@ async function portableAction(op,args={}){
    const selected=$("theme").value;state.themes=result.themes;state.damaged_count=result.damaged_count;
    clearPortableReview();populateGallery(selected);
    $("portable-status").textContent=result.collections.length+" colecciones verificadas; "+result.collections.filter(c=>c.added).length+" nuevas."+(result.backup.state==="pending"?" Respaldo pendiente.":"");
+  }else if(op==="backup_review"){
+   showBackupReview(result);$("portable-status").textContent="Revisa el respaldo antes de confirmar. No se ha cambiado tu perfil.";
+  }else if(op==="backup_restore"){
+   clearPortableReview();state.themes=result.themes;state.damaged_count=result.damaged_count;
+   state.settings=result.settings;populateGallery(result.settings.theme);
+   $("mode").value=result.settings.display_mode;
+   state.phases.forEach((p,i)=>$("time-"+p).value=result.settings.times[i]);
+   updateTimeline();showRuntime(await request("status"));
+   $("portable-status").textContent="Respaldo restaurado: "+result.count+" colecciones agregadas. Horario pausado.";
+   desired++; 
   }else if(result.exported){$("portable-status").textContent="Archivo verificado y guardado: "+result.name;}
   else if(result.verified){$("portable-status").textContent="Respaldo válido: "+result.collections.length+" colecciones · SHA-256 "+result.sha256;}
- }catch(error){if(op==="collection_commit")clearPortableReview();$("portable-status").textContent=error.message;}
- finally{portableBusy=false;buttons();}
+ }catch(error){if(op==="collection_commit"||op==="backup_restore")clearPortableReview();$("portable-status").textContent=error.message;}
+ finally{portableBusy=false;buttons();if(op==="backup_restore")void pump();}
 }
 function filterLibrary(){
  const q=$("library-search").value.trim().toLocaleLowerCase();
@@ -300,7 +324,11 @@ async function initialize(){
   $("collection-export").addEventListener("click",()=>void portableAction("collection_export",{theme:$("theme").value}));
   $("backup-export").addEventListener("click",()=>void portableAction("backup_export"));
   $("backup-verify").addEventListener("click",()=>void portableAction("backup_verify"));
-  $("portable-confirm").addEventListener("click",()=>void portableAction("collection_commit",{indices:[...$("portable-rows").querySelectorAll("input:checked")].map(c=>Number(c.value))}));
+  $("backup-restore").addEventListener("click",()=>void portableAction("backup_review"));
+  $("portable-confirm").addEventListener("click",()=>{
+   if(portableKind==="backup")void portableAction("backup_restore");
+   else if(portableKind==="collection")void portableAction("collection_commit",{indices:[...$("portable-rows").querySelectorAll("input:checked")].map(c=>Number(c.value))});
+  });
   $("portable-cancel").addEventListener("click",()=>void portableAction("collection_cancel"));
   $("draft-new").addEventListener("click",()=>void draftAction("draft_begin",{source:null}));
   $("draft-duplicate").addEventListener("click",()=>void draftAction("draft_begin",{source:$("theme").value}));
