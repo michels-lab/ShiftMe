@@ -8,6 +8,7 @@ from .core import load_settings
 from .collection_transport import inspect_selection,add_selection
 from .recovery import export_collection
 from .full_backup import export_library,inspect_library,import_library
+from .personal_worlds import included_root,receipt,inspect_included_one
 
 class NativePortability:
     def __init__(self,session):
@@ -33,6 +34,15 @@ class NativePortability:
         self.cancel()
         expected=self.paused()
         review=inspect_selection([self.path(value)])
+        return self._review(review,expected)
+
+    def included(self,filename):
+        self.cancel()
+        expected=self.paused()
+        if type(filename) is not str:raise ValueError("Invalid included world")
+        return self._review(inspect_included_one(filename),expected)
+
+    def _review(self,review,expected):
         if self.paused()!=expected:raise ValueError("Profile changed during review")
         self.review,self.expected=review,expected
         return {"collections":[{"id":i,"name":p.name,"source":review.labels[i],
@@ -106,3 +116,10 @@ class NativePortability:
         self.session._backup()
         return {"restored":True,"count":count,"settings":restored.encode(),
                 "backup":self.session.backup}
+
+def included_catalog():
+    """Bounded catalog metadata only; no profile writes or artwork decoding."""
+    try:
+        return {"status":"personal_preview_not_official","worlds":[{"file":row["file"],"name":row["name"]} for row in receipt(included_root())]}
+    except (OSError,ValueError,TypeError,KeyError):
+        return {"status":"unavailable","worlds":[]}
