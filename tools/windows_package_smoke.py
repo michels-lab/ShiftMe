@@ -15,6 +15,7 @@ from PIL import Image, ImageChops, ImageGrab, ImageStat
 from tools.windows_profile_continuity import exercise_profile,fingerprint
 from tools.windows_packaged_startup import exercise_startup
 from tools.workspace_pixels import workspace_painted,stable_frame
+from shiftme.dpi import native_presentation_hwnd
 
 if os.name != "nt":
     raise SystemExit("Windows host required")
@@ -352,12 +353,15 @@ def observe_dashboard_reveal(process,out,viewport,artifact_digest,started,second
                          "launch_to_observation_ms":round((time.perf_counter()-started)*1000,2),
                          "preview_region_stddev":round(variance,2),
                          "memory":process_memory_snapshot(process.pid),
+                         "presentation":native_presentation_hwnd(home),
                          "scope":"first observed foreground compositor frame; synthetic hosted fixture"}
                 (out/("first-observed-home-"+viewport+".json")).write_text(
                     json.dumps(metrics,indent=2)+"\n",encoding="utf-8")
                 print("FIRST_OBSERVED_DASHBOARD",json.dumps(metrics),flush=True)
                 # The hosted fixture has a real nonuniform Horizon/custom
                 # scene; an empty central well is not a successful first frame.
+                if metrics["presentation"]["layered"] or metrics["presentation"]["cloaked"]:
+                    raise RuntimeError("Dashboard exposed in unexpected native presentation mode")
                 if variance<6:
                     raise RuntimeError("First observed dashboard preview is blank")
                 reason=workspace_painted(image,"home")
@@ -413,6 +417,7 @@ def observe_restored_home(hwnd,began,out,viewport,artifact_digest,cycle,seconds=
             return {"cycle":cycle,"status":"observed","first_capture_ms":first_ms,
                     "first_complete_ms":sampled,"incomplete_frames":attempts-1,
                     "incomplete_reasons":incomplete_reasons,"first_incomplete":first_incomplete,
+                    "presentation":native_presentation_hwnd(hwnd),
                     "path":dest.name,"sha256":sha(dest),
                     "candidate_artifact_sha256":artifact_digest}
         incomplete_reasons[reason]=incomplete_reasons.get(reason,0)+1

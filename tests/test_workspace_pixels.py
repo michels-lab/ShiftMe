@@ -1,7 +1,7 @@
 """Reject empty, stale and partially painted workspace capture fixtures."""
 import unittest
 from PIL import Image,ImageDraw
-from tools.workspace_pixels import stable_frame,workspace_painted
+from tools.workspace_pixels import stable_frame,workspace_painted,black_control_region
 
 
 def composed(surface):
@@ -40,6 +40,26 @@ class WorkspacePixels(unittest.TestCase):
             damaged=image.copy()
             ImageDraw.Draw(damaged).rectangle(box,fill="#10172a")
             self.assertIn(name,workspace_painted(damaged,"about"))
+
+    def test_erased_header_rejected_even_if_preview_and_footer_are_valid(self):
+        for name,region in (
+            ("product-header",(.025,.065,.235,.14)),
+            ("header-actions",(.56,.065,.95,.13)),
+            ("primary-navigation",(.025,.15,.32,.20)),
+        ):
+            with self.subTest(name=name):
+                image=composed("home")
+                draw=ImageDraw.Draw(image)
+                # Simulate the actual black native child rectangle pattern.
+                draw.rectangle(tuple(round(a*b) for a,b in zip(region,(*image.size,*image.size))),
+                               fill=(1,2,3))
+                self.assertIn(name,black_control_region(image))
+                self.assertIn("erased native controls",workspace_painted(image,"home"))
+
+    def test_dark_wallpaper_does_not_trigger_native_header_defect(self):
+        image=composed("home")
+        ImageDraw.Draw(image).rectangle((50,310,770,500),fill=(0,0,0))
+        self.assertIsNone(black_control_region(image))
 
     def test_distinct_painted_surfaces(self):
         for surface in ("home","schedule","library"):

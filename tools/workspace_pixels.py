@@ -97,12 +97,39 @@ def splash_painted(image):
     return None
 
 
+def black_control_region(image):
+    """Detect erased HWND-sized rectangles independently of wallpaper color.
+
+    Only fixed header/control zones are checked, never the artwork well.
+    The owner's capture contained multiple near-zero RGB blocks even while
+    footer text was valid. ShiftMe's intentional dark chrome is not black.
+    """
+    w,h=image.size
+    if min(w,h)<300:
+        return None
+    for name,region in (
+        ("product-header",(.025,.065,.235,.14)),
+        ("header-actions",(.56,.065,.95,.13)),
+        ("primary-navigation",(.025,.15,.32,.20)),
+    ):
+        tile=image.crop(tuple(round(a*b) for a,b in zip(region,(w,h,w,h)))).convert("RGB")
+        r,g,b=tile.split()
+        maximum=ImageChops.lighter(r,ImageChops.lighter(g,b))
+        near_black=maximum.point(lambda n:255 if n<=5 else 0)
+        if near_black.histogram()[255]>=tile.width*tile.height*.75:
+            return "erased native controls: "+name
+    return None
+
+
 def workspace_painted(image,surface):
     """Return reason on an implausibly empty region, otherwise None."""
     if surface=="about":
         return about_painted(image)
     if surface=="splash":
         return splash_painted(image)
+    erased=black_control_region(image)
+    if erased:
+        return surface+":"+erased
     width,height=image.size
     def at(x0,y0,x1,y1):
         return (x0/width,y0/height,x1/width,y1/height)

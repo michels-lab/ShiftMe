@@ -66,8 +66,13 @@ def native_presentation(window):
     """Return actual Windows cloak and layered style for runtime regression."""
     if os.name!="nt":
         return None
+    return native_presentation_hwnd(_native_frame(window))
+
+def native_presentation_hwnd(hwnd):
+    """Read the real native style of an existing top-level HWND."""
+    if os.name!="nt":
+        return None
     from ctypes import wintypes
-    hwnd=_native_frame(window)
     user=ctypes.WinDLL("user32",use_last_error=True)
     getstyle=user.GetWindowLongW
     getstyle.argtypes=(wintypes.HWND,ctypes.c_int)
