@@ -20,6 +20,7 @@ from tools.installed_inventory import scan,manifest_map,verify_installed,INNO
 from tools.windows_native_installed_smoke import launch,run
 from tools.windows_webview_restore import permanent
 from tools.native_legacy_manifest import obsolete
+from tools.published_baseline import checked_published
 
 BASELINE="33a2ee9a042b1e13b772e30258ec7aac182448da"
 
@@ -46,6 +47,7 @@ def main():
     parser=argparse.ArgumentParser()
     parser.add_argument("--baseline",type=Path,required=True)
     parser.add_argument("--candidate",type=Path,required=True)
+    parser.add_argument("--published",type=Path,help="Exact GitHub release metadata and official v0.2.5 binary")
     parser.add_argument("--out",type=Path,required=True)
     args=parser.parse_args()
     if os.name!="nt" or os.environ.get("GITHUB_ACTIONS")!="true" or os.environ.get("RUNNER_ENVIRONMENT")!="github-hosted":
@@ -62,8 +64,12 @@ def main():
     binding=new_meta.get("legacy_migration")
     if not binding or binding["source"]!=BASELINE or binding["setup_sha256"]!=sha(old) or binding["receipt_sha256"]!=sha(baseline/"dist/setup/setup-build.json") or binding["count"]!=len(retirement):
         raise ValueError("Candidate does not bind the installed historical baseline")
+    published=None
+    if args.published is not None:
+        old,published=checked_published(args.published.resolve(strict=True))
     out=args.out.resolve();out.mkdir(parents=True,exist_ok=False)
-    evidence={"scope":"stable v0.2.5 source rebuild; not published asset",
+    evidence={"scope":"published stable v0.2.5 asset checked against reconstructed installed receipt" if published else "stable v0.2.5 source rebuild; not published asset",
+              "published":published,
               "baseline":BASELINE,"candidate":source,"old_setup_sha256":sha(old),"new_setup_sha256":sha(new),"checks":{}}
     with tempfile.TemporaryDirectory(prefix="shiftme-native-upgrade-") as tmp:
         stage=Path(tmp);local=stage/"LocalAppData";root=local/"ShiftMe"
@@ -137,6 +143,6 @@ def main():
         finally:
             if startup is not None and startup.state()=="on":startup.set_enabled(False)
             (out/"native-upgrade.json").write_text(json.dumps(evidence,indent=2)+"\n",encoding="utf-8")
-    print("NATIVE_HISTORICAL_UPGRADE_PASS",flush=True)
+    print("NATIVE_PUBLISHED_UPGRADE_PASS" if published else "NATIVE_HISTORICAL_UPGRADE_PASS",flush=True)
 
 if __name__=="__main__":main()
