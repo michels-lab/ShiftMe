@@ -1919,7 +1919,8 @@ def startup_profile(root,progress=None):
         if damaged or any(item.settings!=Settings() or item.count>live_count for item in valid):
             raise ValueError("Faltan los ajustes principales; existen respaldos históricos. Recuperación requerida.")
     notify(progress,"Comprobando colección activa",0,1)
-    validate_theme(root,settings)
+    check=(lambda:notify(progress,"Comprobando colección activa",0,1)) if progress is not None else None
+    validate_theme(root,settings,check=check)
     notify(progress,"Perfil verificado",1,1)
     return settings
 

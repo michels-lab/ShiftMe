@@ -23,16 +23,27 @@ class BitmapHandoff(unittest.TestCase):
         with tempfile.TemporaryDirectory() as tmp:
             root=Path(tmp); ident,images,_=self.fixture(root)
             calls=[]
+            full_reads=[]
             read=library.read_bounded
+            stream=library.verify_image_stream
             def changed(path,*args,**kwargs):
-                calls.append(Path(path).name)
-                if Path(path).name=="night.bmp" and calls.count("night.bmp")>1:
+                name=Path(path).name
+                calls.append(name)
+                full_reads.append(name)
+                if name=="night.bmp" and calls.count("night.bmp")>1:
                     return images["day"]
                 return read(path,*args,**kwargs)
-            with patch.object(library,"read_bounded",side_effect=changed):
+            def streamed(folder,obj,phase,suffix,check=None):
+                calls.append(phase+suffix)
+                return stream(folder,obj,phase,suffix,check)
+            with patch.object(library,"read_bounded",side_effect=changed), patch.object(
+                    library,"verify_image_stream",side_effect=streamed):
                 self.assertEqual(activation_bitmap(root,ident,"night"),images["night"])
             self.assertEqual(calls.count("night.bmp"),1)
             self.assertEqual(len(calls),14)  # one full pass plus final manifest recheck
+            self.assertCountEqual(calls,["manifest.json"]*2+
+                                  [p+s for p in PHASES for s in (".bmp",".original")])
+            self.assertEqual(full_reads,["manifest.json","night.bmp","manifest.json"])
             (root/"themes"/ident/"day.original").write_bytes(b"broken")
             with self.assertRaises(ValueError):
                 activation_bitmap(root,ident,"night")

@@ -7,7 +7,7 @@ import tempfile
 from contextlib import contextmanager
 import zipfile
 from .core import PHASES, LEGACY_PHASES, phase_set, MAX_IMAGE, Settings, load_settings, _save_settings
-from .library import (ID, originals, durable_originals, create_theme, safe_name, digest, normalize,
+from .library import (ID, originals, durable_original_items, create_theme, safe_name, digest, normalize,
                       CapacityError,
                       MAX_THEMES,MAX_TOTAL,MAX_MANIFEST,library_usage,ensure_capacity)
 from .locking import exclusive
@@ -23,7 +23,7 @@ def content_identity(settings,rows):
 def verified_source_identity(root,settings,*,progress=None):
     """Read and decode every original; never trust manifest hashes alone.
 
-    Bounded to a collection at a time. Caller either holds settings.lock
+    Bounded to one original at a time. Caller either holds settings.lock
     or validates an optimistic profile snapshot before publication. This
     path does not create a temporary archive or mutate the profile.
     """
@@ -34,11 +34,15 @@ def verified_source_identity(root,settings,*,progress=None):
     total=0
     for index,ident in enumerate(ids):
         notify(progress,"Verificando originales locales",index,len(ids))
-        name,images=durable_originals(root,ident)
-        total+=sum(len(data) for data in images.values())
-        if total>MAX_TOTAL-MAX_MANIFEST:
-            raise ValueError("Library exceeds portable snapshot byte limit")
-        rows.append({"id":ident,"name":name,"sha256":{p:digest(data) for p,data in images.items()}})
+        name,items=durable_original_items(root,ident)
+        hashes={}
+        for phase,data in items:
+            total+=len(data)
+            if total>MAX_TOTAL-MAX_MANIFEST:
+                raise ValueError("Library exceeds portable snapshot byte limit")
+            hashes[phase]=digest(data)
+            del data
+        rows.append({"id":ident,"name":name,"sha256":hashes})
     if _all_ids(root)!=ids or load_settings(root)!=settings:
         raise ValueError("Library or settings changed during verification; retry")
     notify(progress,"Originales locales verificados",len(ids),len(ids))
@@ -105,14 +109,35 @@ def _metadata(z):
         raise ValueError("Missing or unexpected snapshot entries")
     return settings,rows
 
+def _archive_image(z,row,phase):
+    data=z.read(row["id"]+"/"+phase+".image")
+    if digest(data)!=row["sha256"][phase]:
+        raise ValueError("Collection image digest mismatch")
+    return data
+
 def _images(z,row):
-    result={}
-    for phase in phase_set(row["sha256"],legacy=True):
-        data=z.read(row["id"]+"/"+phase+".image")
-        if digest(data)!=row["sha256"][phase]:
-            raise ValueError("Collection image digest mismatch")
-        result[phase]=data
-    return result
+    return {phase:_archive_image(z,row,phase)
+            for phase in phase_set(row["sha256"],legacy=True)}
+
+def _verify_archive_image_stream(z,row,phase,check=None):
+    """For integrity-only inspection, verify the ZIP CRC and SHA in blocks."""
+    name=row["id"]+"/"+phase+".image"
+    expected=z.getinfo(name).file_size
+    size=0
+    sha=hashlib.sha256()
+    with z.open(name) as handle:
+        while True:
+            if check is not None:
+                check()
+            chunk=handle.read(1024*1024)
+            if not chunk:
+                break
+            size+=len(chunk)
+            if size>expected or size>MAX_IMAGE:
+                raise ValueError("Collection image size mismatch")
+            sha.update(chunk)
+    if size!=expected or sha.hexdigest()!=row["sha256"][phase]:
+        raise ValueError("Collection image digest mismatch")
 
 def archive_digest(handle,on_progress=None):
     size=0
@@ -151,11 +176,15 @@ def inspect_library(path, *, with_receipt=False, with_identity=False, progress=N
             done=0
             notify("Validando imágenes",done,total)
             for row in rows:
-                images=_images(z,row)
-                for image in images.values():
+                for phase in phase_set(row["sha256"],legacy=True):
                     notify("Validando imágenes",done,total)
                     if with_receipt:
+                        image=_archive_image(z,row,phase)
                         normalize(image)
+                        del image
+                    else:
+                        _verify_archive_image_stream(z,row,phase,
+                            lambda:notify("Validando imágenes",done,total) if progress is not None else None)
                     done+=1
                     notify("Validando imágenes",done,total)
         after=archive_digest(handle,lambda done,total:notify("Verificando que el archivo no cambió",done,total)) if progress is not None else archive_digest(handle)
@@ -201,13 +230,16 @@ def write_verified_library(root,expected,dest,*,progress=None):
                 notify(progress,"Escribiendo colecciones",index,len(ids))
                 # Validate every original, even when a regenerable BMP is damaged.
                 # A missing/corrupt original still blocks publication.
-                name,images=durable_originals(root,ident)
-                total+=sum(len(data) for data in images.values())
-                if total>MAX_TOTAL-MAX_MANIFEST:
-                    raise ValueError("Library exceeds portable snapshot byte limit")
-                rows.append({"id":ident,"name":name,"sha256":{p:digest(data) for p,data in images.items()}})
-                for phase,data in images.items():
+                name,items=durable_original_items(root,ident)
+                hashes={}
+                for phase,data in items:
+                    total+=len(data)
+                    if total>MAX_TOTAL-MAX_MANIFEST:
+                        raise ValueError("Library exceeds portable snapshot byte limit")
+                    hashes[phase]=digest(data)
                     z.writestr(ident+"/"+phase+".image",data)
+                    del data
+                rows.append({"id":ident,"name":name,"sha256":hashes})
             notify(progress,"Escribiendo colecciones",len(ids),len(ids))
             header={"schema":2,"product":"ShiftMe","kind":"full-library","settings":expected.encode(),"themes":rows}
             z.writestr("manifest.json",json.dumps(header,ensure_ascii=False))

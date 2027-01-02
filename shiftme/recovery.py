@@ -42,9 +42,9 @@ def receipt(root):
             out[name]=None
     return out
 
-def validate_theme(root,settings):
+def validate_theme(root,settings,*,check=None):
     if settings.theme!="horizon":
-        manifest(theme_dir(root,settings.theme))
+        manifest(theme_dir(root,settings.theme),check=check)
 
 def candidates(root,*,progress=None):
     result=[]
