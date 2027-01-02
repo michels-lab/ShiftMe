@@ -7,13 +7,14 @@ from pathlib import Path
 from .core import load_settings
 from .collection_transport import inspect_selection,add_selection
 from .recovery import export_collection
-from .full_backup import export_library,inspect_library
+from .full_backup import export_library,inspect_library,import_library
 
 class NativePortability:
     def __init__(self,session):
         self.session=session
         self.review=None
         self.expected=None
+        self.restore_review=None
 
     def paused(self):
         self.session._require_settled_pause()
@@ -40,7 +41,7 @@ class NativePortability:
                 for i,p in enumerate(review.previews)]}
 
     def cancel(self):
-        self.review=self.expected=None
+        self.review=self.expected=self.restore_review=None
         return {"cancelled":True}
 
     def commit(self,indices):
@@ -72,3 +73,36 @@ class NativePortability:
         path=self.path(value)
         settings,names,digest=inspect_library(path,with_receipt=True)
         return {"verified":True,"name":path.name,"collections":list(names),"sha256":digest}
+
+    def backup_review(self,value):
+        self.cancel()
+        expected=self.paused()
+        path=self.path(value)
+        settings,names,digest=inspect_library(path,with_receipt=True)
+        if self.paused()!=expected:raise ValueError("Profile changed during review")
+        self.restore_review=(path,digest,expected)
+        return {"verified":True,"name":path.name,"collections":list(names),
+                "sha256":digest,"settings":settings.encode(),"restores_paused":True}
+
+    def backup_restore(self):
+        expected=self.paused()
+        review=self.restore_review
+        self.cancel()
+        if review is None or review[2]!=expected:
+            raise ValueError("Review the exact backup again")
+        path,digest,_=review
+        # Never overwrite current preferences without a recoverable pre-import
+        # generation. The original verified archive is checked again by import.
+        if inspect_library(path,with_receipt=True)[2]!=digest:
+            raise ValueError("Backup changed after review")
+        self.session._backup()
+        if self.session.backup["state"]!="verified":
+            raise ValueError("Cannot verify the pre-restore generation")
+        restored,count=import_library(self.session.root,path,expected,expected_digest=digest)
+        self.session.settings=restored
+        self.session.runtime.settings=self.session.runtime.persisted=restored
+        self.session.runtime.invalidate()
+        self.session.last_result="paused"
+        self.session._backup()
+        return {"restored":True,"count":count,"settings":restored.encode(),
+                "backup":self.session.backup}
