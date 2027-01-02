@@ -4,6 +4,8 @@ import ctypes
 from ctypes import wintypes
 import hashlib
 import json
+import math
+import statistics
 import os
 from pathlib import Path
 import subprocess
@@ -90,7 +92,7 @@ def capture_stable(hwnd):
         before=after
     raise RuntimeError("Baseline did not settle")
 
-def test(exe,engine,out,root):
+def test(exe,engine,out,root,*,cycles=5):
     ident=create_theme(root,"Seis fases",{p:scene(p,640,360) for p in PHASES})
     save_settings(root,Settings(theme=ident))
     before=permanent(root)
@@ -115,7 +117,8 @@ def test(exe,engine,out,root):
         reference.save(baseline)
         box=rect(hwnd)
         memory_before=process_tree_memory(process.pid)
-        for cycle,dwell in enumerate((.2,1.,3.,.2,1.),1):
+        dwell_sequence=(.2,1.,3.,.2,1.) if cycles==5 else tuple((.2,.3,1.,.2,.5,.2,1.,.3,.2,3.)[i%10] for i in range(cycles))
+        for cycle,dwell in enumerate(dwell_sequence,1):
             user.ShowWindow(hwnd,6)
             if not user.IsIconic(hwnd):raise RuntimeError("Minimize failed")
             time.sleep(dwell)
@@ -148,13 +151,18 @@ def test(exe,engine,out,root):
             rows.append(row)
             print("WEBVIEW2_RESTORE",json.dumps(row),flush=True)
         memory_after=process_tree_memory(process.pid)
+        latency=sorted(row['first_complete_ms'] for row in rows if row['first_complete_ms'] is not None)
+        latency_stats={"count":len(latency),"median_ms":round(statistics.median(latency),2) if latency else None,
+                       "p95_ms":latency[math.ceil(.95*len(latency))-1] if latency else None,
+                       "max_ms":max(latency) if latency else None,
+                       "erased_frames":sum(row['erased_frames'] for row in rows)}
         if not user.PostMessageW(hwnd,0x0010,0,0) or process.wait(timeout=75)!=0:
             raise RuntimeError("Could not close candidate")
         metrics=json.loads((root/"webview-fixture-metrics.json").read_text())
         unchanged=before==permanent(root)
         report={"source":subprocess.check_output(["git","rev-parse","HEAD"],text=True).strip(),
                 "host_sha256":sha(exe),"engine_sha256":sha(engine),"baseline_sha256":sha(baseline),"cycles":rows,
-                "bridge":metrics,"profile_unchanged":unchanged,
+                "bridge":metrics,"profile_unchanged":unchanged,"latency":latency_stats,
                 "memory_before_restore":memory_before,"memory_after_restore":memory_after,
                 "scope":"internal WebView2 migration host; actual foreground Windows frames; not installer or physical acceptance"}
         (out/"webview2-restore.json").write_text(json.dumps(report,indent=2),encoding="utf-8")
@@ -163,6 +171,9 @@ def test(exe,engine,out,root):
         if not unchanged:raise RuntimeError("Profile bytes changed")
         if any(row["first_complete_ms"] is None or row["erased_frames"] or row["paint_gap_ms"]>500 for row in rows):
             raise RuntimeError("WebView2 restore quality gate failed")
+        if cycles>=50 and (len(latency)!=cycles or latency_stats["max_ms"]>500):
+            raise RuntimeError("50-cycle total restore latency target failed")
+        print("WEBVIEW2_LATENCY",json.dumps(latency_stats),flush=True)
         print("WEBVIEW2_MEMORY",json.dumps({"before":memory_before,"after":memory_after}),flush=True)
         print("WEBVIEW2_RESTORE_GATE_PASS",json.dumps(metrics),flush=True)
     finally:
@@ -358,11 +369,15 @@ def main():
     mode.add_argument("--mutations",action="store_true")
     mode.add_argument("--scheduler",action="store_true")
     mode.add_argument("--production-entry",action="store_true")
+    mode.add_argument("--stress",action="store_true")
     args=parser.parse_args()
     args.out.mkdir(parents=True,exist_ok=True)
     with tempfile.TemporaryDirectory(prefix="shiftme-webview-fixture-") as tmp:
         operation=test_production_entry if args.production_entry else (test_scheduler if args.scheduler else (test_mutations if args.mutations else test))
-        operation(args.exe.resolve(),args.engine.resolve(),args.out.resolve(),Path(tmp))
+        if args.stress:
+            test(args.exe.resolve(),args.engine.resolve(),args.out.resolve(),Path(tmp),cycles=50)
+        else:
+            operation(args.exe.resolve(),args.engine.resolve(),args.out.resolve(),Path(tmp))
 
 if __name__=="__main__":main()
 
