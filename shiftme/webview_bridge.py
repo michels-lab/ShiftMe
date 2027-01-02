@@ -38,6 +38,7 @@ class Bridge:
         self.session_factory=session_factory
         self.session=None
         self.startup=startup
+        self.editor=None
 
     def dispatch(self,request):
         if type(request) is not dict or type(request.get("id")) is not int or not 0<=request["id"]<2**31:
@@ -64,7 +65,8 @@ class Bridge:
                     "themes":list(self.themes.values()),"damaged_count":len(gallery.damaged),
                     "editable":self.session is not None and not self.settings.automatic,
                     "runtime":isinstance(self.session,RuntimeProfileSession),
-                    "startup":self.startup_state()}
+                    "startup":self.startup_state(),
+                    "library_editor":isinstance(self.session,RuntimeProfileSession)}
         if op=="preview":
             if set(request)!={"id","op","theme","phase","mode","width","height"} or self.settings is None:
                 raise ValueError("Verify profile before preview")
@@ -89,6 +91,29 @@ class Bridge:
                 output=BytesIO()
                 image.save(output,format="PNG")
             return {"theme":theme,"phase":phase,"mode":mode,"png":base64.b64encode(output.getvalue()).decode("ascii")}
+        if op in ("draft_begin","draft_pick","draft_clear","draft_swap","draft_cancel","draft_commit"):
+            if not isinstance(self.session,RuntimeProfileSession):
+                raise ValueError("Native editor unavailable")
+            from .native_draft import NativeDraft
+            if self.editor is None:self.editor=NativeDraft(self.session)
+            fields={"draft_begin":{"source"},"draft_pick":{"phase","path"},
+                    "draft_clear":{"phase"},"draft_swap":{"first","second"},
+                    "draft_cancel":set(),"draft_commit":{"name"}}[op]
+            if set(request)!={"id","op"}|fields:raise ValueError("Invalid draft operation")
+            if op=="draft_begin":
+                source=request["source"]
+                if source is not None and source not in self.themes:raise ValueError("Unknown collection")
+                return self.editor.begin(source)
+            if op=="draft_pick":return self.editor.pick(request["phase"],request["path"])
+            if op=="draft_clear":return self.editor.clear(request["phase"])
+            if op=="draft_swap":return self.editor.swap(request["first"],request["second"])
+            if op=="draft_cancel":return self.editor.cancel()
+            result=self.editor.commit(request["name"])
+            # New collections remain inactive; return a refreshed gallery only.
+            gallery=gallery_snapshot(self.root)
+            self.themes={"horizon":{"id":"horizon","name":"Horizonte","phase_count":6}}
+            self.themes.update({x.id:{"id":x.id,"name":x.name,"phase_count":x.phase_count} for x in gallery.themes})
+            return {**result,"themes":list(self.themes.values()),"damaged_count":len(gallery.damaged)}
         if op=="startup_set":
             if (set(request)!={"id","op","enabled"} or type(request["enabled"]) is not bool or
                     self.startup is None or not isinstance(self.session,RuntimeProfileSession)):
