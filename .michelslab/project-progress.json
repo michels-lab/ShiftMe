@@ -1,6 +1,6 @@
 {
   "schema": "michels-lab-project-progress-v1",
-  "as_of": "2027-01-01",
+  "as_of": "2027-01-02",
   "repository": "michels-lab/ShiftMe",
   "state": "measured",
   "scope": "Initial finite Windows-first ShiftMe Windows/Android synchronized stable product route",
@@ -8,9 +8,9 @@
   "verified_milestones": 5,
   "total_milestones": 10,
   "previous_progress_percent": 50,
-  "current_phase": "Windows v0.2.5 PR #94 exact predecessor passed 5/5 hosted workflows, but both actual splash captures were blank; corrected opaque first show, native repaint, dark progress and startup poll latency; preserve warm phase revision. Replacement exact native/installed render pending. Horizon built-in renderer now preserves exact BMP bytes with column geometry and palette reuse; 36 golden cases verified.",
-  "source_merge_sha": "95883f6fae039de52c309860c4bd7cee7ee7de7d",
-  "candidate_source_sha": "c8906ef83f35a2a940edafeb7a59090f79cbe944",
+  "current_phase": "Windows first: stable v0.2.5 listed with official Setup and SHA-256 metadata; v0.2.6 #97 exact 2bf09c22 is blocked by installed render gate; WebView2 host migration 849c8ed7 has standalone hosted validation success, not installed acceptance. Independent shared wallpaper transaction integrity branch fixes stale scheduler completions, uncertain primary native mutation, protected cache retention and unsafe OS path probes.",
+  "source_merge_sha": "d16de1c9d63277cad8fb617dc2b1a9d446e7e337",
+  "candidate_source_sha": "2bf09c22edd28452818d54dc495076f77055dbd8",
   "owner_acceptance": false,
   "milestones": [
     {
@@ -114,8 +114,8 @@
     }
   ],
   "master_sync_status": "MASTER_SYNC_BLOCKED",
-  "master_sync_reason": "Master receipt bb32abf8 hosted governance 53050531643 failed; central main remains 11986128.",
-  "next_action": "Verify replacement exact PR workflows and actual installed/portable splash and first dashboard captures; integrate only after render and functional evidence pass. Reconcile master receipt.",
+  "master_sync_reason": "Main Repo still reports v0.2.2; canonical receipt requires verification of exact current base and candidate. Not a product hold.",
+  "next_action": "Verify independent shared engine candidate exact CI; retain existing #97 and WebView2 work; resolve installed first-render gate and run exact Setup, publisher and release asset verification. Reconcile central receipt.",
   "last_granada": {
     "date": "2026-12-12",
     "progress_before": 40,
@@ -1027,7 +1027,7 @@
     "reference": "https://github.com/michels-lab/ShiftMe/pull/43",
     "status": "Historical observations, superseded by current checkpoint; retained branch and handoff"
   },
-  "latest_public_release": "v0.2.4",
+  "latest_public_release": "v0.2.5",
   "granada_20261230_performance": {
     "parent": "aced614785ab37e5a1bcfe84c6767bc094521ed0",
     "issue": 91,
@@ -1291,5 +1291,20 @@
       },
       "scope": "isolated procedural generation; not Windows user-device measurement"
     }
+  },
+  "granada_20270102_shared_engine": {
+    "branch": "granada/shared-desktop-transaction-integrity-20270102",
+    "base": "d5f39873659ea22e7bd106d806630561978837ec",
+    "status": "source changes and focused tests; exact hosted gates pending",
+    "tests": {
+      "passed": 54,
+      "skipped": 5
+    },
+    "evidence": [
+      "https://github.com/michels-lab/ShiftMe/releases/tag/v0.2.5",
+      "https://github.com/michels-lab/ShiftMe/actions/runs/53259970149",
+      "https://github.com/michels-lab/ShiftMe/actions/runs/53262943942",
+      "https://github.com/michels-lab/ShiftMe/actions/runs/53266616260"
+    ]
   }
 }

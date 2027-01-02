@@ -6,6 +6,7 @@ import re
 import tempfile
 from .core import read_bmp,bmp_info
 from .archive_publish import publish_new
+from .desktop_guard import local_wallpaper_path
 
 MANAGED_NAME=re.compile(r"[0-9a-f]{64}\.bmp\Z")
 
@@ -40,19 +41,40 @@ def verified_target(cache,data,preparation,*,limit):
         raise ValueError("Generated cache integrity mismatch; existing bytes preserved")
     return path
 
-def prune_after_success(cache,current,keep):
-    """Only prune old files whose content proves their generated identity."""
+def prune_after_success(cache,current,keep,*,protected=(),validate=None):
+    """Retain current/previous OS-backed images and prune only verified files.
+
+    A readback failure or external selection change stops cleanup, not the
+    already confirmed wallpaper operation. Unknown bytes are never removed.
+    """
     try:
-        candidates=sorted((p for p in managed_files(cache) if p!=current),
+        paths=[Path(value) for value in protected if local_wallpaper_path(value)]
+        def reserved(candidate):
+            if candidate==current:
+                return True
+            for path in paths:
+                try:
+                    if os.path.samefile(candidate,path):
+                        return True
+                except OSError:
+                    continue
+            return False
+        candidates=sorted((p for p in managed_files(cache) if not reserved(p)),
                           key=lambda p:p.stat().st_mtime_ns,reverse=True)
-        for old in candidates[keep-1:]:
+        # Reserved files may exceed the normal retention target; their
+        # lifetime is controlled by Windows, not the cache quota.
+        reserved_count=len(managed_files(cache))-len(candidates)
+        for old in candidates[max(0,keep-reserved_count):]:
             try:
                 if sha256(read_bmp(old)).hexdigest()+".bmp"==old.name:
+                    if validate is not None and not validate():
+                        break
                     old.unlink()
             except (OSError,ValueError):
-                pass
+                break
     except OSError:
         pass
+
 
 class CachePreparation:
     """Preserve preexisting and possibly active files, including failed writes.

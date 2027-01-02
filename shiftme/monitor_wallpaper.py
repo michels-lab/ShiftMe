@@ -5,7 +5,7 @@ from hashlib import sha256
 from pathlib import Path
 import os
 import re
-from .desktop_guard import DesktopConflict, PreparationConflict, file_stamp
+from .desktop_guard import DesktopConflict, PreparationConflict, file_stamp, local_wallpaper_path
 from .core import read_bmp
 from .display import render, bounded_size
 from .render_cache import CachePreparation,verified_target
@@ -41,7 +41,7 @@ def canonical_path(value):
     return os.path.normcase(str(Path(value).resolve(strict=True)))
 
 def same_path(a,b):
-    if not a or not b:
+    if not local_wallpaper_path(a) or not local_wallpaper_path(b):
         return False
     try:
         return os.path.samefile(a,b)
@@ -64,7 +64,7 @@ def restorable(backend,rows):
     if position not in (2,3,4):
         raise ValueError("Choose Stretch, Fit or Fill in Windows wallpaper settings before using per-monitor mode")
     previous={m.device:backend.wallpaper(m.device) for m in rows}
-    if any(not isinstance(v,str) or not v or not Path(v).is_file() for v in previous.values()):
+    if any(not isinstance(v,str) or not local_wallpaper_path(v) or not Path(v).is_file() for v in previous.values()):
         raise ValueError("Previous wallpaper is not restorable; no monitor was changed")
     return previous,position
 
@@ -145,7 +145,7 @@ class MonitorAdapter:
                 reason="not-static"
             elif position not in (2,3,4):
                 reason="unsupported-position"
-            elif any(not isinstance(v,str) or not v or not Path(v).is_file()
+            elif any(not isinstance(v,str) or not local_wallpaper_path(v) or not Path(v).is_file()
                      for v in (desktop.wallpaper(m.device) for m in rows)):
                 reason="not-restorable"
             else:
