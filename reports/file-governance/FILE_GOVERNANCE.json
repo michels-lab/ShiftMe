@@ -20,11 +20,11 @@
     "workflow": 8
   },
   "finding_counts": {
-    "POTENTIAL_UNLOGGED_CHANGES": 2
+    "POTENTIAL_UNLOGGED_CHANGES": 1
   },
-  "finding_total": 2,
-  "inventory_fingerprint": "ff784aa6dbbc75843d9f88132bb22e0b2c40acea8382b376c61a69f330382cab",
-  "evidence_fingerprint": "2355dff046b8a634066fc9fddd8bc2d01ec6b159adf0166573fd5043c2c6cacc",
+  "finding_total": 1,
+  "inventory_fingerprint": "31333acec7ed50d5358254084396717b98ea7d8ba98e78ad48565b1d11cb71b0",
+  "evidence_fingerprint": "76202c641713fa44d21c40965b54d4495f217e49ed0d80b7de779e5cfb3965d6",
   "files": [
     {
       "path": ".gitattributes",
@@ -171,7 +171,7 @@
       "role": "config",
       "purpose": "machine-readable configuration",
       "certainty": "rule",
-      "blob": "151901d59b45eb7226cea167e1ef27ae3047efbd"
+      "blob": "05d3235dd3f3f55d65a18b147c62eb47e7d570ea"
     },
     {
       "path": ".michelslab/project.yml",
@@ -220,7 +220,7 @@
       "role": "bitacora",
       "purpose": "technical/audit change history",
       "certainty": "rule",
-      "blob": "286082283112cd66fc408049da66f01f29c1e682"
+      "blob": "fafff614fc10400d21ba38e2aaf3a19267652fd4"
     },
     {
       "path": "README.md",
@@ -1270,7 +1270,7 @@
       "role": "document",
       "purpose": "manual/decision/report/historical note",
       "certainty": "inferred",
-      "blob": "ef4c7a087ff3c4bc6c9c0d13f808ff556fbe0f19"
+      "blob": "3efafaed14319c24e66807aebdaa0f5a197a1a08"
     },
     {
       "path": "docs/WINDOWS_PACKAGING.md",
@@ -2541,15 +2541,6 @@
     }
   ],
   "findings": [
-    {
-      "id": "de9c090ecbba962c",
-      "code": "POTENTIAL_UNLOGGED_CHANGES",
-      "severity": "review",
-      "path": "PROJECT_LOG.md",
-      "observation": "6 implementation/config paths changed since this log's last commit; examples: shiftme/archive_envelope.py, shiftme/collection_transport.py, shiftme/full_backup.py, shiftme/recovery.py, tests/test_archive_envelope.py, tests/test_wallpaper_engine.py",
-      "recommendation": "Inspect diffs and reconcile only meaningful decisions/results in the canonical log",
-      "state": "REVIEW_REQUIRED"
-    },
     {
       "id": "fe208161cd80238c",
       "code": "POTENTIAL_UNLOGGED_CHANGES",
