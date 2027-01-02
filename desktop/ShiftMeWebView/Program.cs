@@ -365,7 +365,7 @@ internal sealed class Dashboard : Form
                 await Task.Delay(15);
             browserWaiting = false;
         }
-        if (closing || nativeBusy || trayPending || busy || worker is null || worker.HasExited || (operation is not ("state" or "preview") && !(mutations && operation is ("save" or "audition" or "status" or "pause" or "resume")) && !(production && operation == "startup_set")))
+        if (closing || nativeBusy || trayPending || busy || worker is null || worker.HasExited || (operation is not ("state" or "preview") && !(mutations && operation is ("save" or "audition" or "status" or "pause" or "resume")) && !(production && operation == "startup_set") && !(mutations && operation is ("draft_begin" or "draft_pick" or "draft_clear" or "draft_swap" or "draft_cancel" or "draft_commit"))))
         {
             Reply(JsonSerializer.Serialize(new { id, ok = false, error = "Solicitud no disponible." }));
             return;
@@ -381,9 +381,39 @@ internal sealed class Dashboard : Form
         }
         try
         {
+            if (operation == "draft_pick")
+            {
+                using var doc = JsonDocument.Parse(json);
+                var root = doc.RootElement;
+                string? phase = root.GetProperty("phase").GetString();
+                if (root.EnumerateObject().Count() != 3 || phase is not ("midnight" or "dawn" or "day" or "noon" or "dusk" or "night"))
+                {
+                    Reply(JsonSerializer.Serialize(new { id, ok = false, error = "Fase inválida." }));
+                    return;
+                }
+                using var picker = new OpenFileDialog { Title = "Elegir imagen para la fase",
+                    Filter = "Imágenes (*.jpg;*.jpeg;*.png;*.bmp)|*.jpg;*.jpeg;*.png;*.bmp",
+                    CheckFileExists = true, Multiselect = false, RestoreDirectory = true };
+                if (picker.ShowDialog(this) != DialogResult.OK)
+                {
+                    Reply(JsonSerializer.Serialize(new { id, ok = true, data = new { cancelled = true } }));
+                    return;
+                }
+                if (closing) return;
+                json = JsonSerializer.Serialize(new { id, op = operation, phase, path = picker.FileName });
+                if (Encoding.UTF8.GetByteCount(json) > MaxRequest - 1)
+                {
+                    Reply(JsonSerializer.Serialize(new { id, ok = false, error = "Ruta demasiado larga." }));
+                    return;
+                }
+            }
+            // A confirmed collection write drains without an arbitrary UI timeout.
+            if (operation == "draft_commit") recoveryCommit = true;
             await worker.StandardInput.WriteLineAsync(json);
             await worker.StandardInput.FlushAsync();
-            string? response = await worker.StandardOutput.ReadLineAsync().WaitAsync(TimeSpan.FromSeconds(45));
+            string? response = operation == "draft_commit"
+                ? await worker.StandardOutput.ReadLineAsync()
+                : await worker.StandardOutput.ReadLineAsync().WaitAsync(TimeSpan.FromSeconds(45));
             if (response is null || response.Length > MaxResponse) throw new InvalidDataException();
             using var parsed = JsonDocument.Parse(response);
             if (parsed.RootElement.GetProperty("id").GetInt32() != id) throw new InvalidDataException();
@@ -394,7 +424,7 @@ internal sealed class Dashboard : Form
             StopWorker();
             Reply(JsonSerializer.Serialize(new { id, ok = false, error = "Motor no disponible. Reinicia la validación." }));
         }
-        finally { busy = false; }
+        finally { recoveryCommit = false; busy = false; }
     }
 
     protected override void WndProc(ref Message m)
@@ -627,7 +657,11 @@ internal sealed class Dashboard : Form
             await WaitForScriptAsync("document.querySelectorAll('#collections button:not([hidden])').length === 1");
             await core.ExecuteScriptAsync("document.querySelector('#library-search').value='no-result-fixture'; document.querySelector('#library-search').dispatchEvent(new Event('input'));");
             await WaitForScriptAsync("document.querySelectorAll('#collections button:not([hidden])').length === 0");
-            await core.ExecuteScriptAsync("document.querySelector('#library-search').value=''; document.querySelector('#library-search').dispatchEvent(new Event('input')); document.querySelector('[data-page=schedule]').click()");
+            await core.ExecuteScriptAsync("document.querySelector('#library-search').value=''; document.querySelector('#library-search').dispatchEvent(new Event('input')); document.querySelector('#draft-duplicate').click()");
+            await WaitForScriptAsync("!document.querySelector('#draft-editor').hidden && document.querySelectorAll('#draft-images img').length === 6 && !document.querySelector('#draft-save').disabled");
+            await core.ExecuteScriptAsync("document.querySelector('#draft-cancel').click()");
+            await WaitForScriptAsync("document.querySelector('#draft-editor').hidden && !document.querySelector('#draft-duplicate').disabled");
+            await core.ExecuteScriptAsync("document.querySelector('[data-page=schedule]').click()");
             await WaitForScriptAsync("Array.from(document.querySelectorAll('#times small')).length === 6 && Array.from(document.querySelectorAll('#times small')).every(x=>x.textContent === '4 h 00 min')");
             await core.ExecuteScriptAsync("document.querySelector('#automation-toggle').click();");
             await WaitForScriptAsync("document.querySelector('#automation-state').dataset.automatic === 'true' && document.querySelector('#automation-state').dataset.busy === 'false' && !!document.querySelector('#automation-state').dataset.phase");
