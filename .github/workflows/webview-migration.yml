@@ -47,6 +47,7 @@ jobs:
           python -m pip install -r packaging/windows/requirements-build.txt
           if ($LASTEXITCODE -ne 0) { exit $LASTEXITCODE }
           python -m tools.build_webview_engine
+      - run: python -m tools.build_webview_brand
       - name: Publish self-contained WinForms host
         run: dotnet publish desktop/ShiftMeWebView/ShiftMeWebView.csproj -c Release -r win-x64 --self-contained true -o webview-build
       - run: python -m tools.windows_webview_restore --exe webview-build/ShiftMeWebView.exe --engine dist/ShiftMeEngine/ShiftMeEngine.exe --out webview-evidence

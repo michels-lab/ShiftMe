@@ -143,8 +143,8 @@ function updateTimeline(){
  }
 }
 function page(name){
- for(const x of ["home","schedule","library"])$(x).hidden=x!==name;
- for(const b of document.querySelectorAll("nav button"))b.setAttribute("aria-pressed",String(b.dataset.page===name));
+ for(const x of ["home","schedule","library","about"])$(x).hidden=x!==name;
+ for(const b of document.querySelectorAll("button[data-page]"))b.setAttribute("aria-pressed",String(b.dataset.page===name));
 }
 async function initialize(){
  try{
@@ -165,7 +165,11 @@ async function initialize(){
    const row=document.createElement("label");row.textContent=state.labels[p];const input=document.createElement("input");input.type="time";input.id="time-"+p;input.value=saved.times[i];input.disabled=!state.editable;row.append(input);const duration=document.createElement("small");duration.id="duration-"+p;row.append(duration);input.addEventListener("input",updateTimeline);$("times").append(row);
   });
   const now=button("Ahora",()=>selectPhase(state.phase,true));now.dataset.phase="now";$("phases").append(now);
-  for(const b of document.querySelectorAll("nav button"))b.addEventListener("click",()=>page(b.dataset.page));
+  for(const b of document.querySelectorAll("button[data-page]"))b.addEventListener("click",()=>page(b.dataset.page));
+  for(const b of document.querySelectorAll("[data-contact]"))b.addEventListener("click",async()=>{
+   try{await request("contact",{network:b.dataset.contact});}
+   catch(error){$("status").textContent=error.message;}
+  });
   for(const id of ["theme","mode"])$(id).addEventListener("change",()=>{desired++;void pump();});
   $("save").addEventListener("click",()=>void action("save"));
   $("audition").addEventListener("click",()=>void action("audition"));

@@ -255,8 +255,16 @@ def test_scheduler(exe,engine,out,root):
         expected.write_bytes(activation_bitmap(root,ident,phase))
         if not wallpaper_matches(expected,get_wallpaper()):
             raise RuntimeError("Windows did not retain the verified scheduled wallpaper")
+        about=[]
+        for width in (824,680):
+            source=root/f"webview-fixture-about-{width}.png"
+            with Image.open(source) as image:
+                image.verify()
+            dest=out/f"webview2-about-{width}.png"
+            dest.write_bytes(source.read_bytes())
+            about.append({"width":width,"sha256":sha(dest)})
         report={"settings":settings.encode(),"backups":len(valid),"originals_unchanged":True,
-                "actual_scheduled_wallpaper_confirmed":True,"bridge":metrics}
+                "actual_scheduled_wallpaper_confirmed":True,"about":about,"bridge":metrics}
         (out/"webview2-scheduler.json").write_text(json.dumps(report,indent=2),encoding="utf-8")
         print("WEBVIEW2_SCHEDULER_PASS",json.dumps(report),flush=True)
     finally:

@@ -138,6 +138,22 @@ internal sealed class Dashboard : Form
             }
             return;
         }
+        if (operation == "contact")
+        {
+            try
+            {
+                using var doc = JsonDocument.Parse(json);
+                var root = doc.RootElement;
+                if (root.EnumerateObject().Count() != 3) throw new InvalidDataException();
+                OpenContact(root.GetProperty("network").GetString());
+                Reply(JsonSerializer.Serialize(new { id, ok = true, data = new { opened = true } }));
+            }
+            catch
+            {
+                Reply(JsonSerializer.Serialize(new { id, ok = false, error = "No se pudo abrir el perfil oficial." }));
+            }
+            return;
+        }
         if (busy || worker is null || worker.HasExited || (operation is not ("state" or "preview") && !(mutations && operation is ("save" or "audition" or "status" or "pause" or "resume"))))
         {
             Reply(JsonSerializer.Serialize(new { id, ok = false, error = "Solicitud no disponible." }));
@@ -170,6 +186,33 @@ internal sealed class Dashboard : Form
         finally { busy = false; }
     }
 
+    private static void OpenContact(string? key)
+    {
+        string? host = key switch {
+            "instagram" => "www.instagram.com", "facebook" => "www.facebook.com",
+            "linkedin" => "www.linkedin.com", "github" => "github.com", _ => null
+        };
+        if (host is null && key != "email") throw new InvalidDataException();
+        using var data = JsonDocument.Parse(File.ReadAllText(Path.Combine(AppContext.BaseDirectory,
+            "frontend", "branding", "developer-profile.json")));
+        string target = data.RootElement.GetProperty(key!).GetString() ?? throw new InvalidDataException();
+        if (key == "email")
+        {
+            if (target.IndexOfAny(new[] {'?', '#', '\r', '\n', ':'}) >= 0 ||
+                !System.Net.Mail.MailAddress.TryCreate(target, out var address) ||
+                address.Address != target) throw new InvalidDataException();
+            target = "mailto:" + target;
+        }
+        else
+        {
+            if (!Uri.TryCreate(target, UriKind.Absolute, out var uri) || uri.Scheme != Uri.UriSchemeHttps ||
+                uri.Host != host || !uri.IsDefaultPort || uri.UserInfo.Length != 0 ||
+                uri.Query.Length != 0 || uri.Fragment.Length != 0) throw new InvalidDataException();
+        }
+        if (Process.Start(new ProcessStartInfo(target) { UseShellExecute = true }) is null)
+            throw new InvalidOperationException("Contact unavailable");
+    }
+
     // Internal CI exercise: dispatch fixed DOM interactions through the
     // actual frontend handlers. No generic script/RPC from external callers.
     private async Task ExerciseMutationUiAsync()
@@ -193,6 +236,7 @@ internal sealed class Dashboard : Form
         try
         {
             var core = web.CoreWebView2;
+            await CaptureAboutAsync(core);
             await core.ExecuteScriptAsync("document.querySelector('[data-page=library]').click(); const q=document.querySelector('#library-search'); q.value='Horario fixture'; q.dispatchEvent(new Event('input'));");
             await WaitForScriptAsync("document.querySelectorAll('#collections button:not([hidden])').length === 1");
             await core.ExecuteScriptAsync("document.querySelector('#library-search').value='no-result-fixture'; document.querySelector('#library-search').dispatchEvent(new Event('input'));");
@@ -207,6 +251,20 @@ internal sealed class Dashboard : Form
             Text = "ShiftMe — WebView2 programación verificada";
         }
         catch { if (!closing) Text = "ShiftMe — WebView2 error de programación"; }
+    }
+
+    private async Task CaptureAboutAsync(CoreWebView2 core)
+    {
+        await core.ExecuteScriptAsync("document.querySelector('#about-action').click()");
+        foreach (var size in new[] { new Size(824, 680), new Size(680, 620) })
+        {
+            ClientSize = size;
+            await WaitForScriptAsync($"Math.abs(innerWidth*devicePixelRatio-{web.ClientSize.Width}) <= 6 && Math.abs(innerHeight*devicePixelRatio-{web.ClientSize.Height}) <= 6");
+            await WaitForScriptAsync("(() => {const region=document.querySelector('#about').getBoundingClientRect();const nodes=[document.querySelector('#about-action'),...document.querySelectorAll('#about .about-product img,#about .about-pair img,#about .about-pair strong,#about .about-pair small,#contacts button,#contacts img')];return nodes.length===18 && nodes.every(e=>{const r=e.getBoundingClientRect();const inside=e.id==='about-action'||(r.top>=region.top&&r.bottom<=region.bottom);return inside&&r.width>0&&r.height>0&&r.left>=0&&r.top>=0&&r.right<=innerWidth&&r.bottom<=innerHeight&&(!(e instanceof HTMLImageElement)||e.naturalWidth>0)&&(!(e instanceof HTMLButtonElement)||e.scrollWidth<=e.clientWidth+1);});})()");
+            using var file = File.Create(Path.Combine(profile, $"webview-fixture-about-{size.Width}.png"));
+            await core.CapturePreviewAsync(CoreWebView2CapturePreviewImageFormat.Png, file);
+        }
+        ClientSize = new Size(824, 680);
     }
 
     private async Task WaitForScriptAsync(string predicate)

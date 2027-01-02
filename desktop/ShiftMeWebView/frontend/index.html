@@ -5,7 +5,7 @@
 <body>
 <section id="startup" aria-live="polite"><div class="marks"><img src="branding/horizon.png" alt="ShiftMe"><img src="branding/michels-lab-mark.png" alt="Michel's Lab"></div><h1>ShiftMe</h1><p id="startup-status">Verificando perfil y biblioteca…</p></section>
 <main id="dashboard" hidden>
-<header><div class="identity"><img src="branding/horizon.png" alt=""><div><h1>ShiftMe</h1><small>Michel's Lab</small></div></div><span id="version"></span></header>
+<header><div class="identity"><img src="branding/horizon.png" alt=""><div><h1>ShiftMe</h1><small>Michel's Lab</small></div></div><div class="header-actions"><span id="version"></span><button id="about-action" data-page="about" aria-pressed="false">Acerca de</button></div></header>
 <nav aria-label="Espacios"><button data-page="home" aria-pressed="true">Ambiente</button><button data-page="schedule" aria-pressed="false">Programación</button><button data-page="library" aria-pressed="false">Biblioteca</button></nav>
 <p id="live" class="muted"></p>
 <section id="home" class="workspace">
@@ -14,6 +14,13 @@
 </section>
 <section id="schedule" class="workspace" hidden><div class="card"><h2>Ritmo del día</h2><div id="times"></div><p id="automatic"></p><button id="automation-toggle" hidden>Activar horario</button><p id="automation-state" role="status"></p><button id="save" disabled>Guardar preferencias</button></div></section>
 <section id="library" class="workspace" hidden><div class="card"><h2>Biblioteca</h2><label>Buscar colección <input id="library-search" type="search"></label><label><input id="historical" type="checkbox" checked> Mostrar históricas</label><p id="library-count"></p><div id="collections"></div><p id="health"></p></div></section>
+<section id="about" class="workspace" hidden>
+<div class="card about-card"><div class="about-product"><img src="branding/horizon.png" alt=""><div><h2>ShiftMe</h2><p>Fondos que cambian con tu día.</p><small>Your day. Your atmosphere.</small></div></div>
+<div class="about-pair"><div><img class="portrait" src="branding/michel_duarte_avatar.jpg" alt="Michel Duarte"><strong>Michel Duarte</strong><small>Desarrollador</small></div><div><img class="studio" src="branding/michels-lab-lockup.png" alt="Michel’s Lab"><strong>Michel’s Lab</strong><small>TOOLS WITH IDENTITY.</small></div></div>
+<div id="contacts" class="contacts" aria-label="Perfiles oficiales">
+<button data-contact="instagram"><img src="branding/instagram.png" alt="">Instagram</button><button data-contact="facebook"><img src="branding/facebook.png" alt="">Facebook</button><button data-contact="linkedin"><img src="branding/linkedin.png" alt="">LinkedIn</button><button data-contact="github"><img src="branding/github.png" alt="">GitHub</button><button data-contact="email"><img src="branding/email.png" alt="">Email</button>
+</div><p class="muted">© 2026 Michel Duarte / Michel’s Lab. All rights reserved.</p></div>
+</section>
 <footer><span id="status" role="status"></span><small>Validación interna de migración · perfil aislado.</small></footer>
 </main></body></html>
 
