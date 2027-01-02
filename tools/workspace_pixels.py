@@ -60,10 +60,49 @@ def about_painted(image):
     return None
 
 
+def splash_painted(image):
+    """Require the *two* branded marks, separate captions and progress text.
+
+    Global variance accepted a real black startup with unpainted white HWND
+    rectangles. Bright saturated pixels cannot come from the dark gradient,
+    plain text, or those white placeholder rectangles.
+    """
+    w,h=image.size
+    def patch(region):
+        return image.crop(tuple(round(a*b) for a,b in zip(region,(w,h,w,h)))).convert("RGB")
+    for name,region in (("product-mark",(.11,.13,.49,.54)),
+                        ("studio-mark",(.51,.13,.89,.54))):
+        tile=patch(region)
+        r,g,b=tile.split()
+        maximum=ImageChops.lighter(r,ImageChops.lighter(g,b))
+        minimum=ImageChops.darker(r,ImageChops.darker(g,b))
+        mask=ImageChops.darker(maximum.point(lambda n:255 if n>=140 else 0),
+                              ImageChops.subtract(maximum,minimum).point(lambda n:255 if n>=40 else 0))
+        if mask.histogram()[255]<max(30,tile.width*tile.height*.012):
+            return "splash:missing "+name
+    for name,region,minimum in (
+        ("product-title",(.08,.45,.49,.74),35),
+        ("studio-title",(.51,.45,.93,.74),35),
+        ("startup-status",(.08,.71,.92,.90),30),
+    ):
+        if ink_rows(image,region)[1]<minimum:
+            return "splash:missing "+name
+    # Unpainted native child windows were nearly solid white, not the dark
+    # progress/status area. This is independent of logo and text evidence.
+    bottom=patch((.06,.72,.94,.96))
+    r,g,b=bottom.split()
+    white=ImageChops.darker(r,ImageChops.darker(g,b)).point(lambda n:255 if n>=245 else 0)
+    if white.histogram()[255]>bottom.width*bottom.height*.10:
+        return "splash:unpainted controls"
+    return None
+
+
 def workspace_painted(image,surface):
     """Return reason on an implausibly empty region, otherwise None."""
     if surface=="about":
         return about_painted(image)
+    if surface=="splash":
+        return splash_painted(image)
     width,height=image.size
     def at(x0,y0,x1,y1):
         return (x0/width,y0/height,x1/width,y1/height)

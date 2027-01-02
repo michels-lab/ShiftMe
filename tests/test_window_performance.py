@@ -120,6 +120,11 @@ class RealWindowPerformance(unittest.TestCase):
             self.assertGreaterEqual(left[0],0)
             self.assertLessEqual(right[2],splash.identity.winfo_width())
             self.assertEqual(len(splash.photos),3)
+            self.assertAlmostEqual(float(splash.window.attributes("-alpha")),1.0)
+            splash.progress.set_value(40)
+            self.assertEqual(splash.progress.value,40)
+            self.assertAlmostEqual(splash.progress.coords(splash.progress.fill)[2],
+                                   splash.progress.winfo_width()*.4)
             # A compact high-DPI splash must retain its cancel/progress row.
             old_scale=float(win.tk.call("tk","scaling"))
             try:
@@ -213,7 +218,24 @@ class RealWindowPerformance(unittest.TestCase):
                 with patch("shiftme.thumbnail_cache.verified_file_preview_ppm",side_effect=AssertionError("cold read after warmup")):
                     for phase in PHASES:
                         preview_source(root,ident,phase,side=side)
+                # Re-selecting the current phase must reuse the displayed
+                # frame; switching phases must preserve the warmed revision.
+                from shiftme.core import PHASE_LABELS
+                from ui_wait import preview
+                current=next(p for p in PHASES if PHASE_LABELS[p]==app.preview_phase.get())
+                photo=app.photo
+                revision=app._preview_lifecycle.revision
+                app.select_phase(current)
+                self.assertIs(app.photo,photo)
+                self.assertFalse(app._preview_job.busy)
+                other=next(p for p in PHASES if p!=current)
+                app.select_phase(other)
+                preview(app)
+                self.assertEqual(app._preview_lifecycle.revision,revision)
+                self.assertEqual(app._warm_key[2],revision)
+                self.assertEqual(app._warm_remaining,[])
                 self.assertEqual((root/"settings.json").read_bytes(),before)
+                del photo
                 win.withdraw()
                 until(win,lambda:not app._preview_lifecycle.visible)
                 self.assertFalse(app._preview_job.busy)

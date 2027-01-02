@@ -260,29 +260,35 @@ def observe_startup(process,out,viewport,artifact_digest,seconds=45):
     """
     from shiftme.splash import TITLE
     end=time.monotonic()+seconds
+    invalid=None
     while time.monotonic()<end:
         if process.poll() is not None:
             raise RuntimeError("Candidate exited during startup")
         hwnd=find_window(process.pid,TITLE)
-        if hwnd:
+        if hwnd and user.GetForegroundWindow()==hwnd:
             try:
                 box=rect(hwnd)
-                shot=ImageGrab.grab(bbox=box).convert("RGB")
-                if (title(hwnd)==TITLE and shot.width>=250 and shot.height>=100
-                        and max(ImageStat.Stat(shot).stddev)>=8):
-                    dest=out/("splash-"+viewport+".png")
-                    shot.save(dest)
-                    return {"surface":"splash","viewport":viewport,"path":dest.name,
-                            "sha256":sha(dest),"width":shot.width,"height":shot.height,
-                            "capture_method":"running-desktop-app","platform":"desktop",
-                            "candidate_artifact_sha256":artifact_digest}
+                shot=screen_frame(box)
+                if title(hwnd)==TITLE and user.GetForegroundWindow()==hwnd:
+                    reason=workspace_painted(shot,"splash")
+                    if reason is None:
+                        dest=out/("splash-"+viewport+".png")
+                        shot.save(dest)
+                        return {"surface":"splash","viewport":viewport,"path":dest.name,
+                                "sha256":sha(dest),"width":shot.width,"height":shot.height,
+                                "capture_method":"running-desktop-app","platform":"desktop",
+                                "candidate_artifact_sha256":artifact_digest}
+                    invalid=reason
+                    shot.save(out/("unverified-splash-"+viewport+".png"))
             except (OSError,RuntimeError):
                 pass
         if find_window(process.pid,"ShiftMe"):
-            print("SPLASH_CAPTURE_MISSED: normal startup already finished",flush=True)
+            if invalid is not None:
+                raise RuntimeError("Observed splash never rendered its identity: "+invalid)
+            print("SPLASH_CAPTURE_MISSED: normal startup completed before foreground capture",flush=True)
             return None
         time.sleep(.02)
-    raise RuntimeError("Startup did not reach dashboard or visible splash")
+    raise RuntimeError("Startup did not reach dashboard or complete visible splash: "+str(invalid))
 
 
 
@@ -354,6 +360,9 @@ def observe_dashboard_reveal(process,out,viewport,artifact_digest,started,second
                 # scene; an empty central well is not a successful first frame.
                 if variance<6:
                     raise RuntimeError("First observed dashboard preview is blank")
+                reason=workspace_painted(image,"home")
+                if reason is not None:
+                    raise RuntimeError("First observed dashboard has incomplete controls: "+reason)
                 return home,metrics
             if time.monotonic()>=foreground_deadline:
                 metrics={"status":"foreground-not-observed","viewport":viewport,

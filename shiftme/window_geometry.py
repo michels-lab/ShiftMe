@@ -39,3 +39,4 @@ def initial_geometry(window,preferred,minimum):
     # Tk negative positioning means offset from far edge; primary work area
     # uses nonnegative coordinates. Keep fallback placement in that space.
     window.geometry(f"{w}x{h}+{max(0,x)}+{max(0,y)}")
+    return w,h

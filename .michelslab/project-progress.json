@@ -1,6 +1,6 @@
 {
   "schema": "michels-lab-project-progress-v1",
-  "as_of": "2026-12-31",
+  "as_of": "2027-01-01",
   "repository": "michels-lab/ShiftMe",
   "state": "measured",
   "scope": "Initial finite Windows-first ShiftMe Windows/Android synchronized stable product route",
@@ -8,9 +8,9 @@
   "verified_milestones": 5,
   "total_milestones": 10,
   "previous_progress_percent": 50,
-  "current_phase": "Windows v0.2.4 published and prior #93 startup/cache integrated after 5/5 candidate CI; v0.2.5 candidate adds actual first-frame allocation, six-phase prewarming, streaming thumbnail reduction and measured Windows evidence. Exact CI/release pending.",
+  "current_phase": "Windows v0.2.5 PR #94 exact predecessor passed 5/5 hosted workflows, but both actual splash captures were blank; corrected opaque first show, native repaint, dark progress and startup poll latency; preserve warm phase revision. Replacement exact native/installed render pending.",
   "source_merge_sha": "95883f6fae039de52c309860c4bd7cee7ee7de7d",
-  "candidate_source_sha": "b451a1fafd0c3ebe3c9b7711d886a485e9f9b81e",
+  "candidate_source_sha": "c8906ef83f35a2a940edafeb7a59090f79cbe944",
   "owner_acceptance": false,
   "milestones": [
     {
@@ -115,7 +115,7 @@
   ],
   "master_sync_status": "MASTER_SYNC_BLOCKED",
   "master_sync_reason": "Master receipt bb32abf8 hosted governance 53050531643 failed; central main remains 11986128.",
-  "next_action": "Verify exact v0.2.5 candidate Windows gates, benchmark and rendered first observed frame; integrate and publish when all required automated gates pass. Reconcile master without blocking safe product work.",
+  "next_action": "Verify replacement exact PR workflows and actual installed/portable splash and first dashboard captures; integrate only after render and functional evidence pass. Reconcile master receipt.",
   "last_granada": {
     "date": "2026-12-12",
     "progress_before": 40,
@@ -1244,5 +1244,37 @@
     "candidate_checkpoint": "b451a1fafd0c3ebe3c9b7711d886a485e9f9b81e",
     "exact_replacement": "pending",
     "physical_owner_review": "pending post-release"
+  },
+  "granada_20270101_startup_convergence": {
+    "predecessor": "c8906ef83f35a2a940edafeb7a59090f79cbe944",
+    "runs": [
+      53094621844,
+      53094621853,
+      53094621905,
+      53094621858,
+      53094621882
+    ],
+    "actual_screenshot_artifacts": [
+      18382979860,
+      18383268223
+    ],
+    "verified_screenshot_hashes": 18,
+    "confirmed_defect": "Both actual splash screenshots were black with erased white controls and no official logos, despite green CI.",
+    "benchmark_artifact": 18382914571,
+    "benchmark": {
+      "scope": "synthetic 4K Windows preview only",
+      "original_median_ms": 58.581,
+      "cold_median_ms": 86.618,
+      "warm_median_ms": 4.005,
+      "pixel_parity": true
+    },
+    "local_focused_tests": {
+      "passed": 33,
+      "skipped_native": 7
+    },
+    "replacement_status": "pending exact Windows CI",
+    "latest_public_release": "v0.2.4",
+    "progress_before": 50,
+    "progress_after": 50
   }
 }

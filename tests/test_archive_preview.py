@@ -3,7 +3,8 @@ import time
 import unittest
 from pathlib import Path
 from threading import Event
-from shiftme.archive_preview import PreviewJob,PreviewCancelled
+from shiftme.archive_preview import PreviewJob,PreviewCancelled,wait_hidden
+from unittest.mock import Mock,patch
 from shiftme.full_backup import export_library,inspect_library
 from shiftme.core import PHASES,Settings,save_settings
 from shiftme.library import create_theme
@@ -92,3 +93,29 @@ class ArchivePreviewTests(unittest.TestCase):
         self.assertFalse(job.cancelling)
         release.set()
         self.assertEqual(self.wait(job),(True,"published"))
+
+
+    def test_hidden_completed_worker_needs_no_timer_or_event_wait(self):
+        parent=Mock()
+        job=Mock()
+        job.poll.return_value=(True,42)
+        job.cancelling=False
+        with patch("tkinter.BooleanVar"):
+            self.assertEqual(wait_hidden(parent,job,poll_ms=25),42)
+        parent.after.assert_not_called()
+        parent.wait_variable.assert_not_called()
+
+    def test_hidden_worker_polls_at_requested_interval_and_settles(self):
+        parent=Mock()
+        job=Mock()
+        job.poll.side_effect=[None,(True,"done")]
+        job.snapshot.return_value=("working",1,2,0.)
+        job.cancelling=False
+        calls=[]
+        def wait(_):
+            parent.after.call_args.args[1]()
+        parent.wait_variable.side_effect=wait
+        with patch("tkinter.BooleanVar"):
+            self.assertEqual(wait_hidden(parent,job,lambda *p:calls.append(p),poll_ms=25),"done")
+        self.assertEqual(parent.after.call_args.args[0],25)
+        self.assertEqual(calls,[("working",1,2,0.)])

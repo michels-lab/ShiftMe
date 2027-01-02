@@ -962,7 +962,9 @@ class App:
     def select_phase(self,phase):
         self.follow_current=False
         self.preview_phase.set(LABELS[phase])
-        self.show_preview(force=True)
+        # Selection changes the preview key, not the collection revision.
+        # Preserve the already-warmed phase plan and reuse a selected frame.
+        self.show_preview()
 
     def follow_phase(self):
         self.follow_current=True
