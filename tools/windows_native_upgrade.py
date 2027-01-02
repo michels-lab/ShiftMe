@@ -19,6 +19,7 @@ from tools.build_windows_setup import sha
 from tools.installed_inventory import scan,manifest_map,verify_installed,INNO
 from tools.windows_native_installed_smoke import launch,run
 from tools.windows_webview_restore import permanent
+from tools.native_legacy_manifest import obsolete
 
 BASELINE="33a2ee9a042b1e13b772e30258ec7aac182448da"
 
@@ -57,16 +58,23 @@ def main():
     new,new_meta=checked(args.candidate.resolve(strict=True),"native-setup-build.json","shiftme-native-internal-setup-v1",source)
     if old_meta["version"]!="0.2.5" or tuple(map(int,new_meta["version"].split(".")))<=(0,2,5):
         raise ValueError("Expected newer native version")
+    retirement=obsolete(old_meta,new_meta["bundle"])
+    binding=new_meta.get("legacy_migration")
+    if not binding or binding["source"]!=BASELINE or binding["setup_sha256"]!=sha(old) or binding["receipt_sha256"]!=sha(baseline/"dist/setup/setup-build.json") or binding["count"]!=len(retirement):
+        raise ValueError("Candidate does not bind the installed historical baseline")
     out=args.out.resolve();out.mkdir(parents=True,exist_ok=False)
     evidence={"scope":"stable v0.2.5 source rebuild; not published asset",
               "baseline":BASELINE,"candidate":source,"old_setup_sha256":sha(old),"new_setup_sha256":sha(new),"checks":{}}
     with tempfile.TemporaryDirectory(prefix="shiftme-native-upgrade-") as tmp:
         stage=Path(tmp);local=stage/"LocalAppData";root=local/"ShiftMe"
         install=stage/"Installed ShiftMe";exe=install/"ShiftMe.exe"
+        quarantine=install.with_name(install.name+".legacy-v025")
         env={**os.environ,"LOCALAPPDATA":str(local)}
         expected=None;startup=None
+        def setup_command(path,label):
+            return [str(path),"/VERYSILENT","/SUPPRESSMSGBOXES","/NORESTART","/SP-","/TASKS=",f"/DIR={install}",f"/LOG={out/(label+'.log')}"]
         def setup_run(path,label):
-            run([path,"/VERYSILENT","/SUPPRESSMSGBOXES","/NORESTART","/SP-","/TASKS=",f"/DIR={install}",f"/LOG={out/(label+'.log')}"],env)
+            run(setup_command(path,label),env)
         try:
             setup_run(old,"stable-install")
             evidence["checks"]["baseline_tree"]=verify_installed(install,old_meta["bundle"],old_meta["installed_static"])
@@ -77,7 +85,31 @@ def main():
             startup=Startup(command_for(exe),*registry_backend())
             if startup.state()!="off":raise RuntimeError("Existing startup entry")
             startup.set_enabled(True)
+            # A changed known legacy file must block installation before
+            # anything is moved or the previous executable is overwritten.
+            changed=install/retirement[0]["path"]
+            original=changed.read_bytes()
+            changed.write_bytes(original+b"fixture modification")
+            changed_tree=scan(install)
+            try:
+                rejected=subprocess.run(setup_command(new,"modified-legacy-rejected"),env=env,timeout=180)
+                if rejected.returncode==0 or scan(install)!=changed_tree or quarantine.exists():
+                    raise RuntimeError("Modified legacy file did not fail closed")
+                evidence["checks"]["modified_legacy_rejected_without_changes"]=True
+            finally:
+                changed.write_bytes(original)
+            # Unowned bytes in the old namespace are never moved or deleted.
+            foreign=install/"_internal"/"owner-fixture-not-in-manifest.txt"
+            if foreign.exists():raise RuntimeError("Fixture collision")
+            foreign.write_bytes(b"unowned owner fixture")
             setup_run(new,"native-upgrade")
+            if foreign.read_bytes()!=b"unowned owner fixture":
+                raise RuntimeError("Unowned file changed during migration")
+            evidence["checks"]["unowned_file_preserved"]=True
+            foreign.unlink() # only remove the test's own sentinel, not installer residue
+            if scan(quarantine)!=sorted(retirement,key=lambda r:r["path"]):
+                raise RuntimeError("Quarantine did not retain every exact obsolete file")
+            evidence["checks"]["quarantined_exact_files"]=len(retirement)
             if startup.state()!="on" or permanent(root)!=before or load_settings(root)!=expected:
                 raise RuntimeError("Upgrade changed startup consent or permanent profile")
             evidence["checks"]["profile_startup_preserved"]=True
@@ -89,11 +121,18 @@ def main():
             evidence["checks"]["native_launch"]=launch(exe,env,out,"upgraded")
             if permanent(root)!=before:raise RuntimeError("Upgrade launch changed profile")
             evidence["checks"]["exact_tree"]=verify_installed(install,new_meta["bundle"],new_meta["installed_static"])
+            setup_run(new,"native-reinstall-after-migration")
+            verify_installed(install,new_meta["bundle"],new_meta["installed_static"])
+            if scan(quarantine)!=sorted(retirement,key=lambda r:r["path"]):
+                raise RuntimeError("Retry changed historical quarantine")
+            evidence["checks"]["idempotent_reinstall"]=True
             run([install/"unins000.exe","/VERYSILENT","/SUPPRESSMSGBOXES","/NORESTART"],env)
             deadline=time.monotonic()+30
             while exe.exists() and time.monotonic()<deadline:time.sleep(.2)
             if exe.exists() or startup.state()!="off" or permanent(root)!=before:
                 raise RuntimeError("Upgrade uninstall changed profile or startup")
+            if scan(quarantine)!=sorted(retirement,key=lambda r:r["path"]):
+                raise RuntimeError("Uninstall changed historical quarantine")
             evidence["checks"]["uninstall_preserved"]=True
         finally:
             if startup is not None and startup.state()=="on":startup.set_enabled(False)
