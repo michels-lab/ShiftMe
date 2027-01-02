@@ -248,6 +248,9 @@ def test_scheduler(exe,engine,out,root):
         if not user.PostMessageW(hwnd,0x0010,0,0) or process.wait(timeout=75)!=0:
             raise RuntimeError("Could not drain scheduler host")
         metrics=json.loads((root/"webview-fixture-metrics.json").read_text())
+        if (metrics.get("trayHidden")!=1 or metrics.get("trayRestored")!=1 or
+                metrics.get("trayPauseRequests")!=1 or metrics.get("trayPauseConfirmed") is not True):
+            raise RuntimeError("Native tray hide/pause/restore did not complete")
         phase=metrics.get("scheduledPhase")
         if not metrics["ready"] or metrics["resumeRequests"]!=1 or metrics["pauseRequests"]!=1 or metrics["auditionRequests"]!=0 or phase not in PHASES:
             raise RuntimeError("Expected one automatic application, not a manual audition")
