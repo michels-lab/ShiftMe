@@ -91,6 +91,19 @@ class WorkspacePixels(unittest.TestCase):
         ImageDraw.Draw(im).rectangle((660,302,839,509),fill="#070914")
         self.assertIn("card does not span",workspace_painted(im,"home"))
 
+    def test_small_right_phase_caption_keeps_independent_ink_gate(self):
+        image=composed("home")
+        draw=ImageDraw.Draw(image)
+        # Retain the other phase controls; replace only the independent
+        # right-side label with the sparse ink pattern seen in the actual
+        # fully painted 1016x695 Windows portable/installed screenshot.
+        draw.rectangle((714,547,815,596),fill="#10172a")
+        for y,n in ((557,6),(560,3),(561,4),(563,4)):
+            draw.rectangle((748,y,748+n-1,y),fill="#eef4ff")
+        self.assertIsNone(workspace_painted(image,"home"))
+        draw.rectangle((714,547,815,596),fill="#10172a")
+        self.assertIn("right-phase-control",workspace_painted(image,"home"))
+
     def test_wide_home_old_gallery_button_and_right_controls_fail(self):
         image=composed("home")
         ImageDraw.Draw(image).rectangle((530,195,600,202),fill="#eef4ff")
