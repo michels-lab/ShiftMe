@@ -384,7 +384,7 @@ def test_production_entry(exe,engine,out,root):
         commands=[{"id":1,"op":"state"},{"id":2,"op":"included_review","file":world["file"]},
                   {"id":3,"op":"collection_commit","indices":[0]},{"id":4,"op":"state"}]
         result=subprocess.run([str(engine),"--production"],env=dict(env,LOCALAPPDATA=str(worlds_local)),
-            input=b"".join(json.dumps(x).encode()+b"\\n" for x in commands),capture_output=True,timeout=180)
+            input=b"".join(json.dumps(x).encode()+b"\n" for x in commands),capture_output=True,timeout=180)
         messages=[json.loads(line) for line in result.stdout.splitlines()]
         if result.returncode or len(messages)!=5 or messages[0].get("admission")!="owner" or not all(x.get("ok") for x in messages[1:]):
             raise RuntimeError("Packaged included world review failed")
