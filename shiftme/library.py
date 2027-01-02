@@ -427,3 +427,25 @@ def durable_originals(root,ident):
     # manifest; legacy data is verified and captured without reopening files.
     obj,images=verify_collection(folder,retain_originals=True)
     return obj["name"],images
+
+
+def durable_original_items(root,ident):
+    """Yield one verified original at a time for backup/identity writers.
+
+    The selected manifest is captured once; independent originals are
+    decoded exactly as in durable_originals. Legacy BMPs remain exact.
+    The caller must exhaust the iterator before publishing any archive.
+    """
+    folder=theme_dir(root,ident)
+    obj=manifest_metadata(folder)
+    phases=PHASES if obj["schema"]==2 else LEGACY_PHASES
+    def items():
+        for phase in phases:
+            data=verified_image(folder,obj,phase,".bmp" if obj["schema"]==0 else ".original")
+            if obj["schema"]!=0:
+                normalize(data)
+            yield phase,data
+            del data
+        if manifest_metadata(folder)!=obj:
+            raise ValueError("Collection manifest changed during verification")
+    return obj["name"],items()
