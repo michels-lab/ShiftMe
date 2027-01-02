@@ -61,3 +61,36 @@ class NativePortabilityTests(unittest.TestCase):
         with self.assertRaises((OSError,ValueError)):self.port.backup_export(str(backup))
         self.assertEqual(backup.read_bytes(),original)
         self.assertEqual(load_settings(self.root).theme,self.ident)
+
+    def test_full_restore_requires_review_preserves_originals_and_stays_paused(self):
+        archive=self.dir/"restorable.shiftmelibrary"
+        self.port.backup_export(str(archive))
+        self.session.save(self.ident,"fill",["00:00","05:00","08:00","12:00","18:00","22:00"])
+        before=load_settings(self.root)
+        with self.assertRaises(ValueError):self.port.backup_restore()
+        review=self.port.backup_review(str(archive))
+        self.assertTrue(review["restores_paused"])
+        self.assertEqual(load_settings(self.root),before)
+        self.port.cancel()
+        with self.assertRaises(ValueError):self.port.backup_restore()
+        self.port.backup_review(str(archive))
+        result=self.port.backup_restore()
+        settings=load_settings(self.root)
+        self.assertTrue(result["restored"])
+        self.assertFalse(settings.automatic)
+        self.assertEqual(self.session.status()["settings"],settings.encode())
+        self.assertEqual(settings.schedule.times,tuple(review["settings"]["times"]))
+        self.assertEqual(originals(self.root,self.ident)[1],self.images)
+        self.assertEqual(originals(self.root,settings.theme)[1],self.images)
+        with self.assertRaises(ValueError):self.port.backup_restore()
+
+    def test_restore_rejects_archive_changed_after_review(self):
+        archive=self.dir/"changed.shiftmelibrary"
+        self.port.backup_export(str(archive))
+        self.port.backup_review(str(archive))
+        expected=load_settings(self.root)
+        gallery=gallery_snapshot(self.root)
+        with archive.open("ab") as stream:stream.write(b"changed")
+        with self.assertRaises((ValueError,OSError)):self.port.backup_restore()
+        self.assertEqual(load_settings(self.root),expected)
+        self.assertEqual(gallery_snapshot(self.root),gallery)
