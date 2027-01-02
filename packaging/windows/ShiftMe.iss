@@ -131,11 +131,12 @@ begin
     LegacyEntry(I, SourceName, TargetName, Digest);
     if DirExists(SourceName) or DirExists(TargetName) then
       RaiseException('Unexpected directory at historical file path.');
-    if FileExists(SourceName) and (CompareText(GetSHA256OfFile(SourceName), Digest) <> 0) then
-      RaiseException('Historical file changed; migration stopped: ' + SourceName);
-    if FileExists(TargetName) and
-       ((CompareText(GetSHA256OfFile(TargetName), Digest) <> 0) or FileExists(SourceName)) then
-      RaiseException('Existing quarantine conflict: ' + TargetName);
+    if FileExists(SourceName) then
+      if CompareText(GetSHA256OfFile(SourceName), Digest) <> 0 then
+        RaiseException('Historical file changed; migration stopped: ' + SourceName);
+    if FileExists(TargetName) then
+      if (CompareText(GetSHA256OfFile(TargetName), Digest) <> 0) or FileExists(SourceName) then
+        RaiseException('Existing quarantine conflict: ' + TargetName);
   end;
 end;
 
