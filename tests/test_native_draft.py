@@ -61,8 +61,12 @@ class NativeDraftTests(unittest.TestCase):
         self.assertEqual(self.editor.view(),before)
         from dataclasses import replace
         save_settings(self.root,replace(self.session.settings,display_mode="fit"))
+        gallery_before=gallery_snapshot(self.root)
+        files_before={p:p.read_bytes() for p in self.root.rglob("*") if p.is_file()}
         with self.assertRaises(ValueError):self.editor.commit("Stale")
-        self.assertEqual(len(gallery_snapshot(self.root).themes),1)
+        self.assertEqual(gallery_snapshot(self.root),gallery_before)
+        self.assertEqual({p:p.read_bytes() for p in self.root.rglob("*") if p.is_file()},files_before)
+        self.assertEqual(originals(self.root,self.ident)[1],self.images)
 
     def test_bridge_readonly_rejects_editor_and_commit_refreshes_gallery(self):
         readonly=Bridge(self.root)
