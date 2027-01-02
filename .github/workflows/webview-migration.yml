@@ -101,6 +101,25 @@ jobs:
       - run: python -m tools.windows_native_installed_smoke --setup dist/setup/ShiftMe-Setup.exe --manifest dist/setup/native-setup-build.json --out native-installed-evidence
       - name: Verify real v0.2.5 to native in-place upgrade
         run: python -m tools.windows_native_upgrade --baseline stable-baseline --candidate dist/setup --out native-upgrade-evidence
+      - name: Retain the exact tested internal candidate
+        if: success()
+        shell: pwsh
+        run: |
+          $candidate = 'dist/setup/ShiftMe-Setup.exe'
+          $receipt = Get-Content 'dist/setup/native-setup-build.json' -Raw | ConvertFrom-Json
+          $digest = (Get-FileHash $candidate -Algorithm SHA256).Hash.ToLowerInvariant()
+          if ($receipt.scope -ne 'HOSTED_INTERNAL_ONLY_NOT_FOR_PUBLICATION' -or $digest -ne $receipt.setup_sha256 -or $receipt.source_commit -ne (git rev-parse HEAD)) { throw 'Candidate receipt mismatch' }
+          New-Item -ItemType Directory -Path verified-native-candidate -ErrorAction Stop | Out-Null
+          Copy-Item $candidate "verified-native-candidate/ShiftMe-Setup-v$($receipt.version)-internal.exe"
+          Copy-Item dist/setup/native-setup-build.json verified-native-candidate/
+          "$digest  ShiftMe-Setup-v$($receipt.version)-internal.exe" | Set-Content verified-native-candidate/SHA256SUMS.txt -Encoding ascii
+      - uses: actions/upload-artifact@v4
+        if: success()
+        with:
+          name: verified-native-internal-candidate
+          path: verified-native-candidate/
+          if-no-files-found: error
+          retention-days: 14
       - uses: actions/upload-artifact@v4
         if: always()
         with:
