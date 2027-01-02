@@ -1,0 +1,18 @@
+<!doctype html>
+<html lang="es"><head><meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1">
+<meta http-equiv="Content-Security-Policy" content="default-src 'none'; script-src 'self'; style-src 'self'; img-src 'self' data:; connect-src 'none'; object-src 'none'; base-uri 'none'; form-action 'none'">
+<title>ShiftMe</title><link rel="stylesheet" href="style.css"><script defer src="app.js"></script></head>
+<body>
+<section id="startup" aria-live="polite"><div class="marks"><img src="branding/horizon.png" alt="ShiftMe"><img src="branding/michels-lab-mark.png" alt="Michel's Lab"></div><h1>ShiftMe</h1><p id="startup-status">Verificando perfil y biblioteca…</p></section>
+<main id="dashboard" hidden>
+<header><div class="identity"><img src="branding/horizon.png" alt=""><div><h1>ShiftMe</h1><small>Michel's Lab</small></div></div><span id="version"></span></header>
+<nav aria-label="Espacios"><button data-page="home" aria-pressed="true">Ambiente</button><button data-page="schedule" aria-pressed="false">Programación</button><button data-page="library" aria-pressed="false">Biblioteca</button></nav>
+<p id="live" class="muted"></p>
+<section id="home" class="workspace">
+<div class="card selection"><label>Colección <select id="theme"></select></label><label>Adaptación <select id="mode"><option value="system">Windows</option><option value="fit">Ajustar</option><option value="fill">Rellenar</option><option value="fit_all">Ajustar todas</option><option value="fill_all">Rellenar todas</option></select></label></div>
+<div class="card hero"><div class="hero-heading"><h2>Vista del escritorio</h2><strong id="phase-label"></strong></div><div class="well"><img id="preview" alt="Vista de escritorio"></div><div id="phases" class="phases"></div><p class="muted">Vista independiente del horario.</p></div>
+</section>
+<section id="schedule" class="workspace" hidden><div class="card"><h2>Ritmo del día</h2><div id="times"></div><p id="automatic"></p></div></section>
+<section id="library" class="workspace" hidden><div class="card"><h2>Biblioteca</h2><div id="collections"></div><p id="health"></p></div></section>
+<footer><span id="status" role="status"></span><small>Validación de migración · sin cambios en preferencias ni fondos.</small></footer>
+</main></body></html>

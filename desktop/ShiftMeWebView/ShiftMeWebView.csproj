@@ -1,0 +1,20 @@
+<Project Sdk="Microsoft.NET.Sdk">
+  <PropertyGroup>
+    <OutputType>WinExe</OutputType>
+    <TargetFramework>net8.0-windows</TargetFramework>
+    <UseWindowsForms>true</UseWindowsForms>
+    <Nullable>enable</Nullable>
+    <ImplicitUsings>enable</ImplicitUsings>
+    <AssemblyName>ShiftMeWebView</AssemblyName>
+    <RootNamespace>ShiftMeWebView</RootNamespace>
+    <Company>Michel's Lab</Company>
+    <Product>ShiftMe</Product>
+    <ApplicationHighDpiMode>PerMonitorV2</ApplicationHighDpiMode>
+  </PropertyGroup>
+  <ItemGroup>
+    <PackageReference Include="Microsoft.Web.WebView2" Version="1.0.2792.45" />
+    <Content Include="frontend\**\*" CopyToOutputDirectory="PreserveNewest" />
+    <Content Include="..\..\branding\horizon.png" Link="frontend\branding\horizon.png" CopyToOutputDirectory="PreserveNewest" />
+    <Content Include="..\..\branding\michels-lab-mark.png" Link="frontend\branding\michels-lab-mark.png" CopyToOutputDirectory="PreserveNewest" />
+  </ItemGroup>
+</Project>
