@@ -8,9 +8,9 @@
   "verified_milestones": 5,
   "total_milestones": 10,
   "previous_progress_percent": 50,
-  "current_phase": "Windows v0.2.5 stable; #98 and #99 integrated and 6/6 post-merge PASS each. Latest WebView2 native scheduler, canonical About and synthetic OS message routing PASS in hosted Windows/bridge; internal migration only. #97 installed render remains blocked.",
+  "current_phase": "Windows v0.2.5 stable; #113 exact hosted public upgrade PASS, merged in native migration branch d60314bb; responsive backup/editor #114 and notice packaging/wizard #115 pending exact CI.",
   "source_merge_sha": "bbc8757e445fe9b4f66ff92e792f160a564b0432",
-  "candidate_source_sha": "d24d9763b14e9a391e8ba6901fdf8baa7ae6d250",
+  "candidate_source_sha": "d60314bbef99aaab669e14c241451a17cc9ecab3",
   "owner_acceptance": false,
   "milestones": [
     {
@@ -114,8 +114,8 @@
     }
   ],
   "master_sync_status": "MASTER_SYNC_BLOCKED",
-  "master_sync_reason": "New checkpoint central receipt not yet verified at this source commit; previous Standards #338 merged and verified. Reconcile new receipt on exact central main.",
-  "next_action": "Complete production native host admission, responsive backup lane, tray/startup/updates/legal/recovery/editor parity and actual installed release; native physical events after release. Windows first.",
+  "master_sync_reason": "Current native convergence receipt not yet committed to master main; canonical connector receipt preparation pending.",
+  "next_action": "Complete exact native candidate and integrated CI, installed visual matrix and publisher route, then main and stable release gates; physical owner review remains separate. Windows first.",
   "last_granada": {
     "date": "2026-12-12",
     "progress_before": 40,
@@ -1366,5 +1366,47 @@
     ],
     "owner_physical_acceptance": false,
     "new_release_published": false
+  },
+  "granada_20270102_native_finalization": {
+    "progress_before": 50,
+    "progress_after": 50,
+    "integrated_migration": {
+      "pr": 113,
+      "head": "a6bed275af27577e14ebb00a1ef206f89b3089fd",
+      "merge": "d60314bbef99aaab669e14c241451a17cc9ecab3",
+      "push": 53305870604,
+      "pr_run": 53305873946,
+      "status": "both 2/2 PASS",
+      "post_merge_run": 53308385453,
+      "post_merge_status": "in progress",
+      "public_upgrade": true,
+      "published_inventory": 1038,
+      "different_from_rebuild": 25,
+      "latency_ms": {
+        "median": 57.42,
+        "p95": 75.92,
+        "max": 89.31,
+        "cycles": 100,
+        "erased_frames": 0
+      }
+    },
+    "candidates": [
+      {
+        "pr": 114,
+        "sha": "1da1cbd5ed8f629e49e4fbc2929044ec59cb2f57",
+        "run": 53308975427,
+        "local_pass": 27,
+        "status": "pending"
+      },
+      {
+        "pr": 115,
+        "sha": "363da364bb757142e2b691057eb974325d28c36c",
+        "run": 53309470875,
+        "local_pass": 7,
+        "status": "pending"
+      }
+    ],
+    "new_release": false,
+    "physical_acceptance": false
   }
 }
