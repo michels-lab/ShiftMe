@@ -365,7 +365,7 @@ internal sealed class Dashboard : Form
                 await Task.Delay(15);
             browserWaiting = false;
         }
-        if (closing || nativeBusy || trayPending || busy || worker is null || worker.HasExited || (operation is not ("state" or "preview") && !(mutations && operation is ("save" or "audition" or "status" or "pause" or "resume")) && !(production && operation == "startup_set") && !(mutations && operation is ("draft_begin" or "draft_pick" or "draft_clear" or "draft_swap" or "draft_cancel" or "draft_commit" or "collection_review" or "collection_commit" or "collection_cancel" or "collection_export" or "backup_export" or "backup_verify" or "backup_review" or "backup_restore"))))
+        if (closing || nativeBusy || trayPending || busy || worker is null || worker.HasExited || (operation is not ("state" or "preview") && !(mutations && operation is ("save" or "audition" or "status" or "pause" or "resume")) && !(production && operation == "startup_set") && !(mutations && operation is ("draft_begin" or "draft_pick" or "draft_clear" or "draft_swap" or "draft_cancel" or "draft_commit" or "collection_review" or "collection_commit" or "collection_cancel" or "collection_export" or "backup_export" or "backup_verify" or "backup_review" or "backup_restore" or "included_review"))))
         {
             Reply(JsonSerializer.Serialize(new { id, ok = false, error = "Solicitud no disponible." }));
             return;
@@ -442,7 +442,7 @@ internal sealed class Dashboard : Form
             }
             // Archive operations may take longer than a preview RPC. Keep the
             // serialized owner alive until it acknowledges the exact operation.
-            bool archiveOperation = operation is "draft_commit" or "collection_review" or "collection_commit" or "collection_export" or "backup_export" or "backup_verify" or "backup_review" or "backup_restore";
+            bool archiveOperation = operation is "draft_commit" or "collection_review" or "collection_commit" or "collection_export" or "backup_export" or "backup_verify" or "backup_review" or "backup_restore" or "included_review";
             if (archiveOperation) recoveryCommit = true;
             await worker.StandardInput.WriteLineAsync(json);
             await worker.StandardInput.FlushAsync();
