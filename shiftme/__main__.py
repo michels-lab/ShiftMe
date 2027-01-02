@@ -211,9 +211,8 @@ class App:
         self.workspace.rowconfigure(0,weight=1)
         self.hero=HomeSurface(self.workspace)
         self.hero.grid(row=0,column=0,sticky="nsew",pady=(0,8))
-        # Explicit allocation from the card's current client size. Tk's
-        # nested grid sizing could retain a prior maximized width on restore;
-        # the image and controls no longer negotiate the card's geometry.
+        # Explicit placement in an ordinary opaque frame. Geometry follows
+        # the current client size; image pixels never negotiate child sizes.
         self.follow_current=True
         self.preview_phase=tk.StringVar(value=LABELS[self.settings.schedule.phase(datetime.now())])
         self._phase_layout_trace=self.preview_phase.trace_add("write",lambda *_:self._schedule_home_layout())
@@ -318,10 +317,10 @@ class App:
             self.updates.maybe_auto()
 
     def prepare_startup_surface(self):
-        """Allocate actual mapped controls with the dashboard fully transparent.
+        """Allocate ordinary mapped controls before revealing the dashboard.
 
-        A withdrawn Canvas does not allocate its native window items. Keep the
-        independent splash visible until the real geometry and preview exist.
+        Keep the independent splash visible until the real geometry and
+        preview exist. Windows uses an opaque native top-level.
         """
         if not self._startup_preparing:
             raise RuntimeError("La interfaz ya está preparada.")
@@ -380,7 +379,6 @@ class App:
             self.preview.display(self.photo)
             lane.rendered=PreviewKey(request.theme,request.phase,request.mode,request.size,
                                      request.width,request.height,lane.revision)
-        self.window.update_idletasks()
         self.window.update_idletasks()
         self._startup_preparing=False
         if os.name=="nt":

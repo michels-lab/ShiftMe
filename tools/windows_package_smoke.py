@@ -458,13 +458,16 @@ def exercise_window_restore(hwnd,out=None,viewport=None,artifact_digest=None):
         raise RuntimeError("Candidate window is DPI-unaware")
     samples=[]
     painted=[]
-    for cycle in range(1,4):
+    defects=[]
+    # Include a short minimize, a settled minimize and a longer suspension.
+    # A passing later frame does not excuse erased controls on the first one.
+    for cycle,dwell in enumerate((.2,1.0,3.0),1):
         user.ShowWindow(hwnd,6)  # SW_MINIMIZE
         if not user.IsIconic(hwnd):
             raise RuntimeError("Native window did not minimize")
         # Let the compositor present the minimized state before starting the
         # restore measurement. This is a test delay, never an app delay.
-        time.sleep(.1)
+        time.sleep(dwell)
         began=time.perf_counter()
         user.ShowWindow(hwnd,9)  # SW_RESTORE
         while user.IsIconic(hwnd) and time.perf_counter()-began<5:
@@ -474,9 +477,27 @@ def exercise_window_restore(hwnd,out=None,viewport=None,artifact_digest=None):
         samples.append(round((time.perf_counter()-began)*1000,2))
         if out is not None:
             row=observe_restored_home(hwnd,began,out,viewport,artifact_digest,cycle)
+            row["minimized_dwell_ms"]=round(dwell*1000)
+            if row["status"]!="observed":
+                defects.append(f"cycle {cycle}: foreground evidence unavailable")
+            else:
+                erased=sum(count for reason,count in row["incomplete_reasons"].items()
+                           if "erased native controls" in reason)
+                paint_gap=round(row["first_complete_ms"]-row["first_capture_ms"],2)
+                row["erased_control_frames"]=erased
+                row["paint_gap_ms"]=paint_gap
+                row["paint_budget_ms"]=500
+                if erased:
+                    defects.append(f"cycle {cycle}: {erased} erased-control frames")
+                if paint_gap>500:
+                    defects.append(f"cycle {cycle}: {paint_gap} ms incomplete after first foreground capture")
             painted.append(row)
             print("RESTORED_HOME",json.dumps(row),flush=True)
         time.sleep(.1)
+    if defects:
+        # Preserve all cycles in the job log and screenshots, then block
+        # release instead of accepting eventual repaint within five seconds.
+        raise RuntimeError("RESTORE_QUALITY_GATE_FAILED: "+"; ".join(defects))
     user.IsZoomed.argtypes=(wintypes.HWND,)
     user.IsZoomed.restype=wintypes.BOOL
     user.ShowWindow(hwnd,3)  # SW_MAXIMIZE

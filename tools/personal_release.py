@@ -147,8 +147,10 @@ def stage(source,out):
 Nueva versión estable de Windows para uso personal. Los logos oficiales de
 Michel’s Lab y ShiftMe se muestran lado a lado durante el inicio. La interfaz
 prepara su geometría y primera vista con una ventana nativa opaca, sin
-transición de transparencia en Windows. Se evita borrar los controles al
-restaurar; los controles sin cambios no se reasignan. La colección
+transición de transparencia en Windows. Ambiente utiliza controles ordinarios
+sobre un contenedor opaco, no ventanas incrustadas en un Canvas. La pintura
+queda a cargo de Tk/Windows; restaurar conserva la última vista reducida.
+La colección
 seleccionada prepara las demás fases en segundo plano, una por tarea y con
 prioridad para la interacción. Vistas reducidas persistentes, lectura por
 franjas de BMP grandes y reutilización de miniaturas sin modificar los

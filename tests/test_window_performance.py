@@ -62,6 +62,50 @@ class RealWindowPerformance(unittest.TestCase):
                 del app,win
                 gc.collect()
 
+    @unittest.skipUnless(os.name=="nt","Native Windows minimize/restore")
+    def test_native_minimize_retains_controls_geometry_and_image(self):
+        import tkinter as tk
+        from shiftme.__main__ import App
+        from ui_wait import close,until,preview
+        from shiftme.wallpaper_engine import render_preview
+        with tempfile.TemporaryDirectory() as temp:
+            win=tk.Tk(); app=None
+            renders=[]
+            def render(root,request,gate):
+                renders.append(request.phase)
+                return render_preview(root,request,gate)
+            try:
+                with patch("shiftme.__main__.render_preview",side_effect=render):
+                    app=App(win,Path(temp),adapter=lambda _:self.fail("Restore applied wallpaper"),
+                            start_timer=False)
+                    app.select_phase("noon")
+                    preview(app)
+                    before=app.photo
+                    self.assertIsNotNone(before)
+                    widgets=(app.product_header,app.about_button,app.hide_button,app.hero,
+                             app.preview,*app.phase_buttons.values(),app.follow_button,
+                             app.apply_preview_button,app.save_theme_button)
+                    ids=[w.winfo_id() for w in widgets]
+                    sizes=[(w.winfo_width(),w.winfo_height()) for w in widgets]
+                    count=len(renders)
+                    for _ in range(5):
+                        win.iconify()
+                        until(win,lambda:win.state()=="iconic" and not app._preview_lifecycle.visible)
+                        win.deiconify()
+                        until(win,lambda:app._preview_lifecycle.visible)
+                        preview(app)
+                        self.assertEqual([w.winfo_id() for w in widgets],ids)
+                        self.assertEqual([(w.winfo_width(),w.winfo_height()) for w in widgets],sizes)
+                        self.assertTrue(all(w.winfo_ismapped() for w in widgets))
+                        self.assertIs(app.photo,before)
+                    self.assertEqual(len(renders),count)
+                    self.assertFalse((Path(temp)/"settings.json").exists())
+            finally:
+                if app is not None:close(app)
+                else:win.destroy()
+                del app,win
+                gc.collect()
+
     def test_page_swap_preserves_parent_mapping_and_native_children(self):
         import tkinter as tk
         from shiftme.__main__ import App
