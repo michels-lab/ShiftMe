@@ -37,7 +37,15 @@ internal sealed class Dashboard : Form
     private readonly string engine, profile;
     private readonly bool mutations, scheduler;
     private int resumeRequests, pauseRequests, nativeBatches, scheduledApplications;
-    private bool nativeBusy, browserWaiting, sessionNotifications;
+    private bool nativeBusy, browserWaiting, sessionNotifications, trayPending;
+    private NotifyIcon? tray;
+    private ContextMenuStrip? trayMenu;
+    private Icon? trayIcon;
+    private ToolStripMenuItem? trayHide, trayOpen, trayPause;
+    private int trayHidden, trayRestored, trayPauseRequests;
+    private bool trayPauseConfirmed;
+    [DllImport("user32.dll")]
+    private static extern bool DestroyIcon(IntPtr icon);
     private readonly HashSet<string> nativeEvents = new();
     private readonly System.Windows.Forms.Timer nativeTimer = new() { Interval = 250 };
     private const int NativeRequestId = int.MaxValue;
@@ -146,6 +154,7 @@ internal sealed class Dashboard : Form
             {
                 ready = true;
                 Text = "ShiftMe — WebView2 listo";
+                if (mutations) InitializeTray();
                 if (scheduler) _ = ExerciseSchedulerUiAsync();
                 else if (mutations) _ = ExerciseMutationUiAsync();
             }
@@ -167,17 +176,17 @@ internal sealed class Dashboard : Form
             }
             return;
         }
-        if (nativeBusy)
+        if (nativeBusy || trayPending)
         {
             browserWaiting = true;
             // Browser commands retain their single-flight lane; a short native
             // notification is not a reason to reject the user's operation.
             var deadline = Stopwatch.StartNew();
-            while (nativeBusy && !closing && deadline.Elapsed < TimeSpan.FromSeconds(45))
+            while ((nativeBusy || trayPending) && !closing && deadline.Elapsed < TimeSpan.FromSeconds(45))
                 await Task.Delay(15);
             browserWaiting = false;
         }
-        if (closing || nativeBusy || busy || worker is null || worker.HasExited || (operation is not ("state" or "preview") && !(mutations && operation is ("save" or "audition" or "status" or "pause" or "resume"))))
+        if (closing || nativeBusy || trayPending || busy || worker is null || worker.HasExited || (operation is not ("state" or "preview") && !(mutations && operation is ("save" or "audition" or "status" or "pause" or "resume"))))
         {
             Reply(JsonSerializer.Serialize(new { id, ok = false, error = "Solicitud no disponible." }));
             return;
@@ -228,7 +237,7 @@ internal sealed class Dashboard : Form
     private async Task DispatchNativeAsync()
     {
         if (closing || stopped || nativeEvents.Count == 0) { nativeTimer.Stop(); return; }
-        if (busy || nativeBusy || browserWaiting) return;
+        if (busy || nativeBusy || browserWaiting || trayPending) return;
         if (worker is null || worker.HasExited) { nativeTimer.Stop(); return; }
         nativeTimer.Stop();
         string[] events = nativeEvents.OrderBy(x => x, StringComparer.Ordinal).ToArray();
@@ -257,6 +266,131 @@ internal sealed class Dashboard : Form
             nativeBusy = false;
             if (!closing && nativeEvents.Count != 0) nativeTimer.Start();
         }
+    }
+
+    // Native tray commands never depend on the renderer or reload its document.
+    // Hide is available from the shell menu itself; normal minimize stays normal.
+    private void InitializeTray()
+    {
+        try
+        {
+            using var bitmap = new Bitmap(Path.Combine(AppContext.BaseDirectory,
+                "frontend", "branding", "horizon.png"));
+            using var scaled = new Bitmap(bitmap, new Size(32, 32));
+            IntPtr handle = scaled.GetHicon();
+            try { trayIcon = (Icon)Icon.FromHandle(handle).Clone(); }
+            finally { DestroyIcon(handle); }
+            trayMenu = new ContextMenuStrip();
+            trayOpen = new ToolStripMenuItem("Abrir ShiftMe", null, (_, _) => RestoreFromTray());
+            trayHide = new ToolStripMenuItem("Ocultar en bandeja", null, (_, _) => HideToTray());
+            trayPause = new ToolStripMenuItem("Pausar horario", null, async (_, _) => await TrayAutomationAsync("pause"));
+            var resume = new ToolStripMenuItem("Activar horario", null, async (_, _) => await TrayAutomationAsync("resume"));
+            var exit = new ToolStripMenuItem("Salir", null, (_, _) => Close());
+            trayMenu.Items.AddRange(new ToolStripItem[] { trayOpen, trayHide, trayPause, resume,
+                new ToolStripSeparator(), exit });
+            trayMenu.Opening += (_, _) => {
+                trayHide.Enabled = Visible && ready && !closing;
+                trayOpen.Enabled = !closing;
+                trayPause.Enabled = resume.Enabled = ready && !closing && !trayPending;
+            };
+            tray = new NotifyIcon { Icon = trayIcon, Text = "ShiftMe", ContextMenuStrip = trayMenu };
+            tray.DoubleClick += (_, _) => RestoreFromTray();
+            tray.Visible = true;
+        }
+        catch
+        {
+            DisposeTray();
+            // The visible dashboard remains available if tray setup fails.
+        }
+    }
+
+    private void HideToTray()
+    {
+        if (!ready || closing || tray is not { Visible: true } || !Visible) return;
+        Hide();
+        trayHidden++;
+    }
+
+    private void RestoreFromTray()
+    {
+        if (closing || stopped) return;
+        bool wasHidden = !Visible;
+        if (wasHidden) Show();
+        if (WindowState == FormWindowState.Minimized) WindowState = FormWindowState.Normal;
+        Activate();
+        if (wasHidden && Visible) trayRestored++;
+    }
+
+    private void DisposeTray()
+    {
+        if (tray is not null)
+        {
+            tray.Visible = false;
+            tray.Dispose();
+            tray = null;
+        }
+        trayMenu?.Dispose();
+        trayMenu = null;
+        trayIcon?.Dispose();
+        trayIcon = null;
+    }
+
+    private async Task TrayAutomationAsync(string operation)
+    {
+        if (!ready || closing || stopped || trayPending || !mutations) return;
+        trayPending = true;
+        try
+        {
+            // Give the native user command precedence over new renderer polls,
+            // but never interleave bytes with an already-started transaction.
+            var deadline = Stopwatch.StartNew();
+            while ((busy || nativeBusy) && !closing && deadline.Elapsed < TimeSpan.FromSeconds(45))
+                await Task.Delay(15);
+            if (closing) return;
+            if (busy || nativeBusy || worker is null || worker.HasExited)
+                throw new InvalidOperationException("Engine unavailable");
+            string request = JsonSerializer.Serialize(new { id = NativeRequestId, op = operation });
+            await worker.StandardInput.WriteLineAsync(request);
+            await worker.StandardInput.FlushAsync();
+            string? response = await worker.StandardOutput.ReadLineAsync().WaitAsync(TimeSpan.FromSeconds(45));
+            if (response is null || response.Length > MaxResponse) throw new InvalidDataException();
+            using var doc = JsonDocument.Parse(response);
+            var result = doc.RootElement;
+            if (result.GetProperty("id").GetInt32() != NativeRequestId) throw new InvalidDataException();
+            if (!result.GetProperty("ok").GetBoolean())
+            {
+                RestoreFromTray();
+                tray?.ShowBalloonTip(3000, "ShiftMe", "No se confirmó el cambio de horario.", ToolTipIcon.Warning);
+                return;
+            }
+            var data = result.GetProperty("data");
+            bool automatic = data.GetProperty("settings").GetProperty("automatic").GetBoolean();
+            string? state = data.GetProperty("state").GetString();
+            bool confirmed = operation == "pause" ? !automatic && state == "paused" :
+                automatic && state == "resumed";
+            if (operation == "pause")
+            {
+                pauseRequests++;
+                trayPauseRequests++;
+                trayPauseConfirmed = confirmed;
+            }
+            else resumeRequests++;
+            if (!confirmed)
+            {
+                RestoreFromTray();
+                tray?.ShowBalloonTip(3000, "ShiftMe", "El cambio de horario requiere revisión.", ToolTipIcon.Warning);
+            }
+        }
+        catch
+        {
+            ready = false;
+            // If another request is still in flight, let its owner finish;
+            // never dispose its process from a competing timeout.
+            if (!busy && !nativeBusy) StopWorker();
+            RestoreFromTray();
+            Text = "ShiftMe — error de bandeja";
+        }
+        finally { trayPending = false; }
     }
 
     private static void OpenContact(string? key)
@@ -330,7 +464,22 @@ internal sealed class Dashboard : Form
             await WaitForScriptAsync("Number(document.querySelector('#automation-state').dataset.applications)>=2 && Number(document.querySelector('#automation-state').dataset.reconciliations)>=1 && document.querySelector('#automation-state').dataset.busy === 'false'");
             scheduledApplications = JsonSerializer.Deserialize<int>(await core.ExecuteScriptAsync("Number(document.querySelector('#automation-state').dataset.applications)"));
             scheduledPhase = JsonSerializer.Deserialize<string>(await core.ExecuteScriptAsync("document.querySelector('#automation-state').dataset.phase"));
-            await core.ExecuteScriptAsync("document.querySelector('#automation-toggle').click()");
+            // Exercise the same native menu callbacks used by the shell.
+            // Pause must be durably acknowledged even with the window hidden.
+            if (tray is not { Visible: true } || trayHide is null || trayPause is null || trayOpen is null)
+                throw new InvalidOperationException("Native tray unavailable");
+            int priorNavigations = navigations, priorPreviews = previewRequests;
+            trayHide.PerformClick();
+            if (Visible || trayHidden != 1) throw new InvalidOperationException("Tray hide failed");
+            trayPause.PerformClick();
+            var pauseDeadline = Stopwatch.StartNew();
+            while (!trayPauseConfirmed && !closing && pauseDeadline.Elapsed < TimeSpan.FromSeconds(50))
+                await Task.Delay(30);
+            if (!trayPauseConfirmed || Visible || trayPauseRequests != 1)
+                throw new InvalidOperationException("Hidden native pause not confirmed");
+            trayOpen.PerformClick();
+            if (!Visible || trayRestored != 1 || navigations != priorNavigations || previewRequests != priorPreviews)
+                throw new InvalidOperationException("Tray restore recreated the dashboard");
             await WaitForScriptAsync("document.querySelector('#automation-state').dataset.automatic === 'false' && document.querySelector('#automation-state').dataset.busy === 'false'");
             Text = "ShiftMe — WebView2 programación verificada";
         }
@@ -407,21 +556,22 @@ internal sealed class Dashboard : Form
         closing = true;
         nativeTimer.Stop();
         nativeEvents.Clear();
+        DisposeTray();
         if (sessionNotifications) WTSUnRegisterSessionNotification(Handle);
         Enabled = false;
         try
         {
             // No new RPC while draining the current engine call.
             var deadline = Stopwatch.StartNew();
-            while ((busy || nativeBusy) && deadline.Elapsed < TimeSpan.FromSeconds(46))
+            while ((busy || nativeBusy || trayPending) && deadline.Elapsed < TimeSpan.FromSeconds(46))
                 await Task.Delay(20);
-            if (busy || nativeBusy) throw new TimeoutException("Engine did not drain");
+            if (busy || nativeBusy || trayPending) throw new TimeoutException("Engine did not drain");
             await DrainWorkerAsync();
             web.Dispose();
             if (environment is not null)
                 await browserExited.Task.WaitAsync(TimeSpan.FromSeconds(20));
             File.WriteAllText(Path.Combine(profile, "webview-fixture-metrics.json"), scheduler
-                ? JsonSerializer.Serialize(new { ready, stateRequests, previewRequests, navigations, saveRequests, auditionRequests, resumeRequests, pauseRequests, scheduledPhase, nativeBatches, scheduledApplications, sessionNotifications })
+                ? JsonSerializer.Serialize(new { ready, stateRequests, previewRequests, navigations, saveRequests, auditionRequests, resumeRequests, pauseRequests, scheduledPhase, nativeBatches, scheduledApplications, sessionNotifications, trayHidden, trayRestored, trayPauseRequests, trayPauseConfirmed })
                 : JsonSerializer.Serialize(new { ready, stateRequests, previewRequests, navigations, saveRequests, auditionRequests }));
         }
         catch
