@@ -37,6 +37,27 @@ class RuntimeSessionTests(unittest.TestCase):
         self.instances.append(session)
         return session
 
+    def test_startup_requires_explicit_native_capability_and_preserves_foreign_entry(self):
+        from shiftme.startup import Startup
+        value=[None]
+        startup=Startup("owned",lambda:value[0],lambda v:value.__setitem__(0,v),
+                        lambda:value.__setitem__(0,None))
+        bridge=Bridge(self.root,session_factory=self.factory,startup=startup)
+        self.assertEqual(bridge.dispatch({"id":1,"op":"state"})["startup"],"off")
+        with self.assertRaises(ValueError):
+            bridge.dispatch({"id":2,"op":"startup_set","enabled":1})
+        self.assertIsNone(value[0])
+        self.assertEqual(bridge.dispatch({"id":3,"op":"startup_set","enabled":True}),{"startup":"on"})
+        self.assertEqual(value[0],"owned")
+        self.assertEqual(bridge.dispatch({"id":4,"op":"startup_set","enabled":False}),{"startup":"off"})
+        value[0]="foreign"
+        with self.assertRaises(ValueError):
+            bridge.dispatch({"id":5,"op":"startup_set","enabled":True})
+        self.assertEqual(value[0],"foreign")
+        self.assertEqual(bridge.dispatch({"id":6,"op":"state"})["startup"],"conflict")
+        self.assertFalse(load_settings(self.root).automatic)
+        bridge.session.close()
+
     def test_readonly_cannot_admit_runtime_actions(self):
         bridge = Bridge(self.root)
         bridge.dispatch({"id": 1, "op": "state"})
