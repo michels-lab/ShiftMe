@@ -48,6 +48,9 @@ Source: "..\..\LICENSE.txt"; DestDir: "{app}"; Flags: ignoreversion
 Source: "..\..\LICENSE.es.txt"; DestDir: "{app}"; Flags: ignoreversion
 Source: "..\..\LICENSE.en.txt"; DestDir: "{app}"; Flags: ignoreversion
 Source: "{#BundleDir}\*"; DestDir: "{app}"; Flags: ignoreversion recursesubdirs createallsubdirs
+#ifdef LegacyList
+Source: "{#LegacyList}"; DestDir: "{tmp}"; DestName: "legacy-v025.txt"; Flags: dontcopy
+#endif
 [Icons]
 Name: "{autoprograms}\ShiftMe"; Filename: "{app}\ShiftMe.exe"
 Name: "{autodesktop}\ShiftMe"; Filename: "{app}\ShiftMe.exe"; Tasks: desktopicon
@@ -59,6 +62,114 @@ begin
   Result := (Pos(A, B) = 1) or (Pos(B, A) = 1);
 end;
 
+#ifdef LegacyList
+var
+  LegacyRows: TArrayOfString;
+  LegacyLoaded: Boolean;
+
+function LegacyAttributes(Name: String): LongWord;
+  external 'GetFileAttributesW@kernel32.dll stdcall';
+
+procedure RequirePlainPath(Name: String);
+var
+  Attributes: LongWord;
+  Parent: String;
+begin
+  repeat
+    Attributes := LegacyAttributes(Name);
+    if (Attributes <> $FFFFFFFF) and ((Attributes and $400) <> 0) then
+      RaiseException('Reparse point in migration path: ' + Name);
+    Parent := ExtractFileDir(Name);
+    if (Parent = '') or (CompareText(Parent, Name) = 0) then Exit;
+    Name := Parent;
+  until False;
+end;
+
+procedure LoadLegacyRows;
+begin
+  if LegacyLoaded then Exit;
+  ExtractTemporaryFile('legacy-v025.txt');
+  if not LoadStringsFromFile(ExpandConstant('{tmp}\legacy-v025.txt'), LegacyRows) then
+    RaiseException('Cannot read verified historical inventory.');
+  if (GetArrayLength(LegacyRows) = 0) or (GetArrayLength(LegacyRows) > 20000) then
+    RaiseException('Invalid historical inventory.');
+  LegacyLoaded := True;
+end;
+
+procedure LegacyEntry(Index: Integer; var SourceName, TargetName, Digest: String);
+var
+  Line, RelativeName, AppDir: String;
+  Split: Integer;
+begin
+  Line := LegacyRows[Index];
+  Split := Pos('|', Line);
+  if Split = 0 then RaiseException('Invalid historical inventory entry.');
+  RelativeName := Copy(Line, 1, Split - 1);
+  Digest := Copy(Line, Split + 1, Length(Line));
+  if (Length(Digest) <> 64) or
+     ((Pos('_internal\', RelativeName) <> 1) and
+      (Pos('third-party-notices\', RelativeName) <> 1)) or
+     (Pos('..', RelativeName) <> 0) or (Pos(':', RelativeName) <> 0) then
+    RaiseException('Unsafe historical inventory entry.');
+  AppDir := ExpandConstant('{app}');
+  SourceName := AddBackslash(AppDir) + RelativeName;
+  TargetName := AddBackslash(AppDir + '.legacy-v025') + RelativeName;
+  if Overlaps(AppDir + '.legacy-v025', ExpandConstant('{localappdata}\ShiftMe')) then
+    RaiseException('Migration quarantine overlaps user profile.');
+  RequirePlainPath(SourceName);
+  RequirePlainPath(TargetName);
+end;
+
+procedure VerifyLegacy;
+var
+  I: Integer;
+  SourceName, TargetName, Digest: String;
+begin
+  LoadLegacyRows;
+  for I := 0 to GetArrayLength(LegacyRows) - 1 do
+  begin
+    LegacyEntry(I, SourceName, TargetName, Digest);
+    if DirExists(SourceName) or DirExists(TargetName) then
+      RaiseException('Unexpected directory at historical file path.');
+    if FileExists(SourceName) and (CompareText(GetSHA256OfFile(SourceName), Digest) <> 0) then
+      RaiseException('Historical file changed; migration stopped: ' + SourceName);
+    if FileExists(TargetName) and
+       ((CompareText(GetSHA256OfFile(TargetName), Digest) <> 0) or FileExists(SourceName)) then
+      RaiseException('Existing quarantine conflict: ' + TargetName);
+  end;
+end;
+
+procedure QuarantineLegacy;
+var
+  I: Integer;
+  SourceName, TargetName, Digest: String;
+begin
+  { Never remove or overwrite historical data. Move exact verified obsolete
+    bytes to a sibling directory; an interrupted run can safely resume. }
+  VerifyLegacy;
+  for I := 0 to GetArrayLength(LegacyRows) - 1 do
+  begin
+    LegacyEntry(I, SourceName, TargetName, Digest);
+    if FileExists(SourceName) then
+    begin
+      if not ForceDirectories(ExtractFileDir(TargetName)) then
+        RaiseException('Cannot create migration quarantine.');
+      RequirePlainPath(TargetName);
+      if FileExists(TargetName) or
+         (CompareText(GetSHA256OfFile(SourceName), Digest) <> 0) then
+        RaiseException('Historical inventory changed during migration.');
+      if not RenameFile(SourceName, TargetName) then
+        RaiseException('Cannot quarantine historical file: ' + SourceName);
+    end;
+  end;
+end;
+
+procedure CurStepChanged(CurStep: TSetupStep);
+begin
+  if CurStep = ssPostInstall then QuarantineLegacy;
+end;
+#endif
+
 function PrepareToInstall(var NeedsRestart: Boolean): String;
 begin
   Result := '';
@@ -68,7 +179,17 @@ begin
     Exit;
   end;
   if Overlaps(ExpandConstant('{app}'), ExpandConstant('{localappdata}\ShiftMe')) then
+  begin
     Result := 'Installation directory must not overlap the ShiftMe user profile.';
+    Exit;
+  end;
+#ifdef LegacyList
+  try
+    VerifyLegacy;
+  except
+    Result := GetExceptionMessage;
+  end;
+#endif
 end;
 
 procedure CurUninstallStepChanged(CurUninstallStep: TUninstallStep);
