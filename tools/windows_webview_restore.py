@@ -188,7 +188,9 @@ def test_mutations(exe,out,root):
         if not wallpaper_matches(expected,get_wallpaper()):
             raise RuntimeError("Windows did not retain the verified night wallpaper")
         settings=load_settings(root)
-        if settings.theme!=ident or settings.schedule.times[1]!="05:00" or settings.automatic:
+        expected_times=("00:00","05:00","09:00","12:00","17:00","20:00")
+        print("WEBVIEW2_SAVED_PROFILE",json.dumps({"theme_matches":settings.theme==ident,"times":settings.schedule.times,"automatic":settings.automatic}),flush=True)
+        if settings.theme!=ident or settings.schedule.times!=expected_times or settings.automatic:
             raise RuntimeError("Unexpected saved profile")
         valid,damaged=inventory(root,decode=True)
         if len(valid)!=2 or damaged or any(g.settings!=settings for g in valid):

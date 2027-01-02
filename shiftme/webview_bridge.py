@@ -52,7 +52,7 @@ class Bridge:
             next_phase,start,minutes=self.settings.schedule.next_transition(now)
             return {"version":__version__,"settings":self.settings.encode(),
                     "phase":phase,"next_phase":next_phase,"next_time":start,
-                    "next_minutes":minutes,"labels":PHASE_LABELS,
+                    "next_minutes":minutes,"phases":list(PHASES),"labels":PHASE_LABELS,
                     "themes":list(self.themes.values()),"damaged_count":len(gallery.damaged),
                     "editable":self.session is not None and not self.settings.automatic}
         if op=="preview":

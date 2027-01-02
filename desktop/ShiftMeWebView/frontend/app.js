@@ -56,7 +56,7 @@ async function pump(){
 }
 function refreshLive(){
  const now=new Date(), minutes=now.getHours()*60+now.getMinutes();
- const keys=Object.keys(state.labels), starts=state.settings.times.map(t=>Number(t.slice(0,2))*60+Number(t.slice(3)));
+ const keys=state.phases, starts=state.settings.times.map(t=>Number(t.slice(0,2))*60+Number(t.slice(3)));
  let active=keys.length-1;
  for(let i=0;i<starts.length;i++)if(minutes>=starts[i])active=i;
  let next=(active+1)%keys.length;
@@ -71,7 +71,7 @@ async function action(op){
  $("status").textContent=op==="save"?"Verificando preferencias y respaldo…":"Aplicando fondo y verificando Windows…";
  try{
   const args={theme:$("theme").value,mode:$("mode").value};
-  if(op==="save")args.times=Object.keys(state.labels).map(p=>$("time-"+p).value);
+  if(op==="save")args.times=state.phases.map(p=>$("time-"+p).value);
   else args.phase=phase;
   const result=await request(op,args);
   if(op==="save"){
@@ -93,6 +93,7 @@ function page(name){
 async function initialize(){
  try{
   state=await request("state");
+  if(!Array.isArray(state.phases)||state.phases.length!==6||new Set(state.phases).size!==6||state.phases.some(p=>!state.labels[p]))throw Error("Orden de fases inválido.");
   $("version").textContent="v"+state.version+" · WebView2";
   const saved=state.settings;
   $("live").textContent="Ahora: "+state.labels[state.phase]+" · Próximo: "+state.labels[state.next_phase]+" "+state.next_time+" · "+(saved.automatic?"Automático configurado":"Pausado");
@@ -103,7 +104,7 @@ async function initialize(){
    const b=button(theme.name+" · "+theme.phase_count+"/6",()=>{$("theme").value=theme.id;page("home");desired++;void pump();});b.disabled=theme.phase_count!==6;$("collections").append(b);
   }
   $("theme").value=saved.theme;$("mode").value=saved.display_mode;
-  Object.keys(state.labels).forEach((p,i)=>{
+  state.phases.forEach((p,i)=>{
    const b=button(state.labels[p],()=>selectPhase(p));b.dataset.phase=p;$("phases").append(b);
    const row=document.createElement("label");row.textContent=state.labels[p];const input=document.createElement("input");input.type="time";input.id="time-"+p;input.value=saved.times[i];input.disabled=!state.editable;row.append(input);$("times").append(row);
   });

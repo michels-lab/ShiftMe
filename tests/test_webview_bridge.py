@@ -25,6 +25,8 @@ class WebViewBridgeTests(unittest.TestCase):
         bridge=Bridge(self.root)
         state=bridge.dispatch({"id":1,"op":"state"})
         self.assertEqual(state["settings"]["theme"],ident)
+        self.assertEqual(state["phases"],list(PHASES))
+        self.assertEqual(set(state["labels"]),set(PHASES))
         self.assertEqual(len(state["themes"]),2)
         for phase in PHASES:
             result=bridge.dispatch({"id":2,"op":"preview","theme":ident,"phase":phase,
