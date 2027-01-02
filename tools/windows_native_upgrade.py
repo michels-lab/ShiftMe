@@ -21,6 +21,8 @@ from tools.windows_native_installed_smoke import launch,run
 from tools.windows_webview_restore import permanent
 from tools.native_legacy_manifest import obsolete
 from tools.published_baseline import load_receipt
+from tools.native_notice_bundle import verify_packaged,read_json
+from tools.stage_webview_bundle import MANIFEST
 
 BASELINE="33a2ee9a042b1e13b772e30258ec7aac182448da"
 
@@ -134,8 +136,12 @@ def main():
             evidence["checks"]["native_launch"]=launch(exe,env,out,"upgraded")
             if permanent(root)!=before:raise RuntimeError("Upgrade launch changed profile")
             evidence["checks"]["exact_tree"]=verify_installed(install,new_meta["bundle"],new_meta["installed_static"])
+            distribution=verify_packaged(install,read_json(install/MANIFEST))
+            if distribution!=new_meta["distribution_integrity"]:raise RuntimeError("Upgraded notices differ")
+            evidence["checks"]["distribution_integrity"]=distribution
             setup_run(new,"native-reinstall-after-migration")
             verify_installed(install,new_meta["bundle"],new_meta["installed_static"])
+            if verify_packaged(install,read_json(install/MANIFEST))!=distribution:raise RuntimeError("Reinstalled notices differ")
             if scan(quarantine)!=sorted(retirement,key=lambda r:r["path"]):
                 raise RuntimeError("Retry changed historical quarantine")
             evidence["checks"]["idempotent_reinstall"]=True

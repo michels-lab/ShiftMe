@@ -14,6 +14,8 @@ from shiftme.library import create_theme
 from shiftme.startup import Startup,command_for,registry_backend
 from tools.build_windows_setup import sha
 from tools.installed_inventory import verify_installed
+from tools.native_notice_bundle import verify_packaged,read_json
+from tools.stage_webview_bundle import MANIFEST
 from tools.windows_package_smoke import user,wait_window,activate,position_home,rect,screen_frame
 from tools.windows_webview_restore import capture_stable,compare,permanent
 
@@ -106,6 +108,9 @@ def main():
             run([setup,"/VERYSILENT","/SUPPRESSMSGBOXES","/NORESTART","/SP-","/TASKS=",
                  f"/DIR={install}",f"/LANG={lang}",f"/LOG={out/(label+'.log')}"],env)
             evidence["checks"][label]=verify_installed(install,build["bundle"],build["installed_static"])
+            distribution=verify_packaged(install,read_json(install/MANIFEST))
+            if distribution!=build["distribution_integrity"]:raise RuntimeError("Installed notices differ")
+            evidence.setdefault("distribution_integrity",{})[label]=distribution
             preserved()
         try:
             install_run("install","spanish")

@@ -195,7 +195,7 @@ def notepad_pids():
 def norm(value):
     return value.replace("\r\n","\n").replace("\r","\n").lstrip("\ufeff").strip()
 
-def exercise(setup,lang,out,digest,folder,*,install=False,desktop_shortcut=False):
+def exercise(setup,lang,out,digest,folder,*,install=False,desktop_shortcut=False,native=False):
     wanted=Path("LICENSE."+("es" if lang=="spanish" else "en")+".txt").read_text(encoding="utf-8")
     other=Path("LICENSE."+("en" if lang=="spanish" else "es")+".txt").read_text(encoding="utf-8")
     target=folder/(lang+("-install" if install else "-cancel"))
@@ -291,7 +291,15 @@ def exercise(setup,lang,out,digest,folder,*,install=False,desktop_shortcut=False
                 if notepad_pids()-before_notepad:
                     raise RuntimeError("Taskbar instructions unexpectedly opened")
                 # Launch the actual accepted interactive installation, not a bundle.
-                installed_shot=launch(exe,env,out,"wizard-"+lang,digest)
+                if native:
+                    from tools.windows_native_installed_smoke import launch as native_launch
+                    cycles=native_launch(exe,env,out,"wizard-"+lang)
+                    picture=out/("wizard-"+lang+"-home.png")
+                    installed_shot={"surface":"wizard-"+lang,"viewport":"installed","path":picture.name,
+                                    "sha256":sha(picture),"candidate_artifact_sha256":digest,
+                                    "restore_cycles":cycles}
+                else:
+                    installed_shot=launch(exe,env,out,"wizard-"+lang,digest)
                 guard_verified=verify_installed_setup_exclusion(setup,exe,target,env) if lang=="english" else False
             finally:
                 rc=subprocess.run([str(uninstall),"/VERYSILENT","/SUPPRESSMSGBOXES","/NORESTART"],env=env,timeout=120).returncode
@@ -316,6 +324,7 @@ def main():
     ap=argparse.ArgumentParser()
     ap.add_argument("--setup",type=Path,required=True)
     ap.add_argument("--out",type=Path,required=True)
+    ap.add_argument("--native",action="store_true")
     a=ap.parse_args()
     if os.name!="nt" or os.environ.get("RUNNER_ENVIRONMENT")!="github-hosted" or os.environ.get("GITHUB_ACTIONS")!="true":
         raise SystemExit("Disposable hosted Windows only")
@@ -327,10 +336,10 @@ def main():
     try:
         with tempfile.TemporaryDirectory(prefix="shiftme-wizard-") as tmp:
             for lang in ("english","spanish"):
-                result.append(exercise(setup,lang,out,digest,Path(tmp)))
+                result.append(exercise(setup,lang,out,digest,Path(tmp),native=a.native))
                 print("LOCALIZED_WIZARD_PASS",lang,flush=True)
             for lang,desktop in (("english",False),("spanish",True)):
-                result.append(exercise(setup,lang,out,digest,Path(tmp),install=True,desktop_shortcut=desktop))
+                result.append(exercise(setup,lang,out,digest,Path(tmp),install=True,desktop_shortcut=desktop,native=a.native))
                 print("INTERACTIVE_INSTALL_LAUNCH_SHORTCUT_PASS",lang,desktop,flush=True)
     finally:
         (out/"wizard-evidence.json").write_text(json.dumps({"setup_sha256":digest,"results":result},indent=2)+"\n",encoding="utf-8")

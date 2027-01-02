@@ -25,6 +25,7 @@ jobs:
       - run: python -m unittest discover -s tests -p test_desktop_runtime.py -v
       - run: python -m unittest discover -s tests -p test_webview_runtime_session.py -v
       - run: python -m unittest discover -s tests -p test_webview_bundle.py -v
+      - run: python -m unittest discover -s tests -p test_native_notice_bundle.py -v
       - run: python -m unittest discover -s tests -p test_native_recovery.py -v
       - run: python -m unittest discover -s tests -p test_native_draft.py -v
       - run: python -m unittest discover -s tests -p test_native_portability.py -v
@@ -50,6 +51,7 @@ jobs:
       - run: python -m unittest discover -s tests -p test_desktop_runtime.py -v
       - run: python -m unittest discover -s tests -p test_webview_runtime_session.py -v
       - run: python -m unittest discover -s tests -p test_webview_bundle.py -v
+      - run: python -m unittest discover -s tests -p test_native_notice_bundle.py -v
       - run: python -m unittest discover -s tests -p test_native_recovery.py -v
       - run: python -m unittest discover -s tests -p test_native_draft.py -v
       - run: python -m unittest discover -s tests -p test_native_portability.py -v
@@ -69,12 +71,14 @@ jobs:
       - run: python -m tools.windows_webview_restore --exe webview-build/ShiftMeWebView.exe --engine dist/ShiftMeEngine/ShiftMeEngine.exe --out webview-evidence
       - run: python -m tools.windows_webview_restore --exe webview-build/ShiftMeWebView.exe --engine dist/ShiftMeEngine/ShiftMeEngine.exe --out webview-evidence --mutations
       - run: python -m tools.windows_webview_restore --exe webview-build/ShiftMeWebView.exe --engine dist/ShiftMeEngine/ShiftMeEngine.exe --out webview-evidence --scheduler
-      - run: python -m tools.stage_webview_bundle --host webview-build --engine dist/ShiftMeEngine --out native-bundle
+      - run: python -m tools.stage_webview_bundle --host webview-build --engine dist/ShiftMeEngine --out native-bundle-raw
+      - name: Collect exact native distribution evidence
+        run: python -m tools.native_distribution_evidence --bundle native-bundle-raw --out native-distribution-evidence
+      - name: Package exact third-party notices into tested native payload
+        run: python -m tools.native_notice_bundle --raw native-bundle-raw --evidence native-distribution-evidence --out native-bundle
       - run: python -m tools.windows_webview_restore --exe native-bundle/ShiftMe.exe --engine native-bundle/engine/ShiftMeEngine.exe --out webview-evidence --production-entry
       - run: python -m tools.windows_webview_restore --exe native-bundle/ShiftMe.exe --engine native-bundle/engine/ShiftMeEngine.exe --out webview-evidence/stress --stress
       - run: python -m tools.stage_webview_bundle --verify --out native-bundle
-      - name: Collect exact native distribution evidence
-        run: python -m tools.native_distribution_evidence --bundle native-bundle --out native-distribution-evidence
       - uses: actions/upload-artifact@v4
         if: always()
         with:
@@ -124,6 +128,8 @@ jobs:
           python -m tools.build_native_internal_setup --bundle native-bundle --iscc $iscc --source (git rev-parse HEAD) --legacy-receipt stable-baseline/dist/setup/setup-build.json --published-receipt published-inventory/published-installed.json --published-directory published-baseline
           if ($LASTEXITCODE -ne 0) { exit $LASTEXITCODE }
       - run: python -m tools.windows_native_installed_smoke --setup dist/setup/ShiftMe-Setup.exe --manifest dist/setup/native-setup-build.json --out native-installed-evidence
+      - name: Exercise actual bilingual native Setup wizard and shortcuts
+        run: python -m tools.windows_setup_wizard --native --setup dist/setup/ShiftMe-Setup.exe --out native-wizard-evidence
       - name: Verify real v0.2.5 to native in-place upgrade
         run: python -m tools.windows_native_upgrade --baseline stable-baseline --candidate dist/setup --out native-upgrade-evidence
       - name: Verify actual public stable v0.2.5 upgrade
@@ -171,6 +177,7 @@ jobs:
           path: |
             dist/setup/native-setup-build.json
             native-installed-evidence/
+            native-wizard-evidence/
           if-no-files-found: warn
           retention-days: 14
       - uses: actions/upload-artifact@v4
