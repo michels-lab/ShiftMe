@@ -3,7 +3,7 @@ const $=id=>document.getElementById(id);
 const host=window.chrome.webview;
 let sequence=0,pending=null,state=null,phase=null,following=true,desired=0,running=false,rendered=null,actionBusy=false,runtimeState=null,polling=false;
 let rpcTail=Promise.resolve();
-let draft=null,draftBusy=false;
+let draft=null,draftBusy=false,portableReview=null,portableBusy=false;
 function request(op,args={}){
  const result=rpcTail.then(()=>new Promise((resolve,reject)=>{
   const id=++sequence;
@@ -22,14 +22,14 @@ function button(text,action){
  const b=document.createElement("button");b.textContent=text;b.type="button";b.addEventListener("click",action);return b;
 }
 function buttons(){
- const disabled=!state?.editable||running||actionBusy||draftBusy||!!draft;
+ const disabled=!state?.editable||running||actionBusy||draftBusy||!!draft||portableBusy||!!portableReview;
  $("save").disabled=disabled;
  $("audition").disabled=disabled||!rendered;
  const toggle=$("automation-toggle");
  toggle.hidden=!state?.runtime;
  toggle.textContent=state?.settings.automatic?"Pausar":"Activar horario";
- toggle.disabled=!state?.runtime||actionBusy||draftBusy||!!draft||(!state.settings.automatic&&(runtimeState?.busy||runtimeState?.state==="profile-conflict"));
- draftButtons();
+ toggle.disabled=!state?.runtime||actionBusy||draftBusy||!!draft||portableBusy||!!portableReview||(!state.settings.automatic&&(runtimeState?.busy||runtimeState?.state==="profile-conflict"));
+ draftButtons();portableButtons();
 }
 function selectPhase(value,follow=false){
  phase=value;following=follow;
@@ -73,7 +73,7 @@ function refreshLive(){
  if(following&&phase!==state.phase)selectPhase(state.phase,true);
 }
 async function action(op){
- if(!state?.editable||running||actionBusy||draftBusy||draft)return;
+ if(!state?.editable||running||actionBusy||draftBusy||draft||portableBusy||portableReview)return;
  actionBusy=true;buttons();
  const before=desired;
  $("status").dataset.result="pending";
@@ -113,14 +113,14 @@ function showRuntime(value){
  refreshLive();buttons();
 }
 async function toggleAutomation(){
- if(!state?.runtime||actionBusy||draftBusy||draft)return;
+ if(!state?.runtime||actionBusy||draftBusy||draft||portableBusy||portableReview)return;
  actionBusy=true;buttons();
  try{showRuntime(await request(state.settings.automatic?"pause":"resume"));}
  catch(error){$("status").textContent=error.message;}
  finally{actionBusy=false;buttons();void pump();}
 }
 async function pollRuntime(){
- if(!state?.runtime||polling||actionBusy||running||draftBusy)return;
+ if(!state?.runtime||polling||actionBusy||running||draftBusy||portableBusy)return;
  polling=true;
  try{showRuntime(await request("status"));}
  catch(error){$("automation-state").textContent=error.message;}
@@ -158,7 +158,7 @@ function populateGallery(selected){
 }
 function draftButtons(){
  if(!state)return;
- const allowed=state.library_editor&&state.editable&&!actionBusy&&!running&&!draftBusy;
+ const allowed=state.library_editor&&state.editable&&!actionBusy&&!running&&!draftBusy&&!portableBusy&&!portableReview;
  $("library-actions").hidden=!state.library_editor;
  $("draft-new").disabled=!allowed||!!draft;
  $("draft-duplicate").disabled=!allowed||!!draft||!$("theme").value;
@@ -201,6 +201,49 @@ async function draftAction(op,args={}){
   }else if(!result.cancelled){drawDraft(result,op==="draft_begin");}
  }catch(error){$("draft-status").textContent=error.message;$("status").textContent=error.message;}
  finally{draftBusy=false;buttons();}
+}
+function portableButtons(){
+ if(!state)return;
+ $("portable-actions").hidden=!state.library_editor;
+ const allow=state.library_editor&&state.editable&&!running&&!actionBusy&&!draftBusy&&!draft&&!portableBusy;
+ for(const id of ["collection-import","collection-export","backup-export","backup-verify"])$(id).disabled=!allow||!!portableReview;
+ $("collection-export").disabled||=$("theme").value==="horizon"||!$("theme").value;
+ $("portable-confirm").disabled=!allow||!portableReview||!$("portable-rows").querySelector("input:checked");
+ $("portable-cancel").disabled=portableBusy;
+ for(const c of $("portable-rows").querySelectorAll("input"))c.disabled=!allow;
+}
+function showPortableReview(result){
+ portableReview=result.collections;
+ $("portable-review").hidden=false;
+ $("portable-rows").replaceChildren();
+ for(const row of portableReview){
+  const label=document.createElement("label"), check=document.createElement("input");
+  check.type="checkbox";check.checked=true;check.value=String(row.id);
+  check.addEventListener("change",portableButtons);
+  label.append(check,document.createTextNode(row.name+" · "+row.source));
+  const detail=document.createElement("small");
+  detail.textContent=row.phases.map(p=>state.labels[p.phase]+": "+p.dimensions.join(" × ")).join(" · ");
+  const block=document.createElement("div");block.append(label,detail);$("portable-rows").append(block);
+ }
+}
+function clearPortableReview(){portableReview=null;$("portable-review").hidden=true;$("portable-rows").replaceChildren();}
+async function portableAction(op,args={}){
+ if(portableBusy||draftBusy||draft||actionBusy||(!state?.editable&&op!=="collection_cancel"))return;
+ portableBusy=true;buttons();
+ $("portable-status").textContent="Verificando archivos y originales…";
+ try{
+  const result=await request(op,args);
+  if(op==="collection_cancel"){clearPortableReview();$("portable-status").textContent="Revisión cancelada.";}
+  else if(result.cancelled){$("portable-status").textContent="Selección cancelada.";}
+  else if(op==="collection_review"){showPortableReview(result);$("portable-status").textContent="Selecciona las colecciones que deseas agregar. No se cambiará el fondo activo.";}
+  else if(op==="collection_commit"){
+   const selected=$("theme").value;state.themes=result.themes;state.damaged_count=result.damaged_count;
+   clearPortableReview();populateGallery(selected);
+   $("portable-status").textContent=result.collections.length+" colecciones verificadas; "+result.collections.filter(c=>c.added).length+" nuevas."+(result.backup.state==="pending"?" Respaldo pendiente.":"");
+  }else if(result.exported){$("portable-status").textContent="Archivo verificado y guardado: "+result.name;}
+  else if(result.verified){$("portable-status").textContent="Respaldo válido: "+result.collections.length+" colecciones · SHA-256 "+result.sha256;}
+ }catch(error){if(op==="collection_commit")clearPortableReview();$("portable-status").textContent=error.message;}
+ finally{portableBusy=false;buttons();}
 }
 function filterLibrary(){
  const q=$("library-search").value.trim().toLocaleLowerCase();
@@ -253,6 +296,12 @@ async function initialize(){
   $("automation-toggle").addEventListener("click",()=>void toggleAutomation());
   showStartup(state.startup);
   $("startup-toggle").addEventListener("click",()=>void toggleStartup());
+  $("collection-import").addEventListener("click",()=>void portableAction("collection_review"));
+  $("collection-export").addEventListener("click",()=>void portableAction("collection_export",{theme:$("theme").value}));
+  $("backup-export").addEventListener("click",()=>void portableAction("backup_export"));
+  $("backup-verify").addEventListener("click",()=>void portableAction("backup_verify"));
+  $("portable-confirm").addEventListener("click",()=>void portableAction("collection_commit",{indices:[...$("portable-rows").querySelectorAll("input:checked")].map(c=>Number(c.value))}));
+  $("portable-cancel").addEventListener("click",()=>void portableAction("collection_cancel"));
   $("draft-new").addEventListener("click",()=>void draftAction("draft_begin",{source:null}));
   $("draft-duplicate").addEventListener("click",()=>void draftAction("draft_begin",{source:$("theme").value}));
   $("draft-name").addEventListener("input",draftButtons);

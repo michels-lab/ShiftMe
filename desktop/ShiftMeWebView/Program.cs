@@ -365,7 +365,7 @@ internal sealed class Dashboard : Form
                 await Task.Delay(15);
             browserWaiting = false;
         }
-        if (closing || nativeBusy || trayPending || busy || worker is null || worker.HasExited || (operation is not ("state" or "preview") && !(mutations && operation is ("save" or "audition" or "status" or "pause" or "resume")) && !(production && operation == "startup_set") && !(mutations && operation is ("draft_begin" or "draft_pick" or "draft_clear" or "draft_swap" or "draft_cancel" or "draft_commit"))))
+        if (closing || nativeBusy || trayPending || busy || worker is null || worker.HasExited || (operation is not ("state" or "preview") && !(mutations && operation is ("save" or "audition" or "status" or "pause" or "resume")) && !(production && operation == "startup_set") && !(mutations && operation is ("draft_begin" or "draft_pick" or "draft_clear" or "draft_swap" or "draft_cancel" or "draft_commit" or "collection_review" or "collection_commit" or "collection_cancel" or "collection_export" or "backup_export" or "backup_verify"))))
         {
             Reply(JsonSerializer.Serialize(new { id, ok = false, error = "Solicitud no disponible." }));
             return;
@@ -407,11 +407,46 @@ internal sealed class Dashboard : Form
                     return;
                 }
             }
-            // A confirmed collection write drains without an arbitrary UI timeout.
-            if (operation == "draft_commit") recoveryCommit = true;
+            if (operation is "collection_review" or "collection_export" or "backup_export" or "backup_verify")
+            {
+                using var doc = JsonDocument.Parse(json);
+                var root = doc.RootElement;
+                bool collection = operation == "collection_export";
+                string? theme = null;
+                if (root.EnumerateObject().Count() != (collection ? 3 : 2) ||
+                    (collection && (!root.TryGetProperty("theme", out var selected) || selected.ValueKind != JsonValueKind.String)))
+                {
+                    Reply(JsonSerializer.Serialize(new { id, ok = false, error = "Selección inválida." }));
+                    return;
+                }
+                if (collection) theme = root.GetProperty("theme").GetString();
+                bool export = operation is "collection_export" or "backup_export";
+                string extension = collection ? "shiftme" : "shiftmelibrary";
+                using FileDialog picker = export
+                    ? new SaveFileDialog { Filter = $"ShiftMe (*.{extension})|*.{extension}", DefaultExt = extension, AddExtension = true, OverwritePrompt = true }
+                    : new OpenFileDialog { Filter = operation == "collection_review" ? "Colecciones ShiftMe (*.shiftme;*.zip)|*.shiftme;*.zip" : "Respaldo ShiftMe (*.shiftmelibrary)|*.shiftmelibrary", CheckFileExists = true, Multiselect = false };
+                picker.RestoreDirectory = true;
+                if (picker.ShowDialog(this) != DialogResult.OK)
+                {
+                    Reply(JsonSerializer.Serialize(new { id, ok = true, data = new { cancelled = true } }));
+                    return;
+                }
+                if (closing) return;
+                json = collection ? JsonSerializer.Serialize(new { id, op = operation, theme, path = picker.FileName })
+                                  : JsonSerializer.Serialize(new { id, op = operation, path = picker.FileName });
+                if (Encoding.UTF8.GetByteCount(json) > MaxRequest - 1)
+                {
+                    Reply(JsonSerializer.Serialize(new { id, ok = false, error = "Ruta demasiado larga." }));
+                    return;
+                }
+            }
+            // Archive operations may take longer than a preview RPC. Keep the
+            // serialized owner alive until it acknowledges the exact operation.
+            bool archiveOperation = operation is "draft_commit" or "collection_review" or "collection_commit" or "collection_export" or "backup_export" or "backup_verify";
+            if (archiveOperation) recoveryCommit = true;
             await worker.StandardInput.WriteLineAsync(json);
             await worker.StandardInput.FlushAsync();
-            string? response = operation == "draft_commit"
+            string? response = archiveOperation
                 ? await worker.StandardOutput.ReadLineAsync()
                 : await worker.StandardOutput.ReadLineAsync().WaitAsync(TimeSpan.FromSeconds(45));
             if (response is null || response.Length > MaxResponse) throw new InvalidDataException();
