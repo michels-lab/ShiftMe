@@ -272,6 +272,7 @@ class UISmoke(unittest.TestCase):
                 self.assertEqual(style.layout("Card.TFrame")[0][0],"ShiftCard.border")
                 self.assertEqual(style.layout("Nav.TButton")[0][0],"ShiftNav.border")
                 self.assertEqual(style.layout("Accent.TButton")[0][0],"ShiftAccent.border")
+                ids=None
                 for geometry,wide in (("1000x740",True),("680x720",False),("840x740",True),("680x720",False)):
                     win.geometry(geometry); win.update(); wait_preview(app); win.update()
                     self.assertEqual(app._wide,wide)
@@ -288,7 +289,15 @@ class UISmoke(unittest.TestCase):
                         self.assertIs(widget.master,app.hero)
                         self.assertLessEqual(abs(widget.winfo_rootx()+widget.winfo_width()-
                                                  (app.preview.winfo_rootx()+app.preview.winfo_width())),3)
-                    self.assertEqual(len(app.hero._items),13)
+                    children=app.hero.winfo_children()
+                    self.assertEqual(len(children),13)
+                    self.assertEqual(set(app.hero._boxes),{str(w) for w in children})
+                    self.assertTrue(all(w.winfo_manager()=="place" for w in children))
+                    current_ids=[w.winfo_id() for w in children]
+                    if ids is None:
+                        ids=current_ids
+                    else:
+                        self.assertEqual(current_ids,ids)
                     self.assertIs(app.worlds_button.master,app.gallery.master)
                     self.assertLessEqual(abs(app.worlds_button.winfo_rootx()+app.worlds_button.winfo_width()-
                                              (app.preview.winfo_rootx()+app.preview.winfo_width())),3)
