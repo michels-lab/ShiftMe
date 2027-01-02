@@ -33,6 +33,7 @@ jobs:
       - run: python -c "from shiftme.startup_art import startup_images; startup_images(160)"
       - run: dotnet build desktop/ShiftMeWebView/ShiftMeWebView.csproj -c Release -o webview-build
       - run: python -m tools.windows_webview_restore --exe webview-build/ShiftMeWebView.exe --out webview-evidence
+      - run: python -m tools.windows_webview_restore --exe webview-build/ShiftMeWebView.exe --out webview-evidence --mutations
       - uses: actions/upload-artifact@v4
         if: always()
         with:

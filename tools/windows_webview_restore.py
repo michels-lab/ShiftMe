@@ -14,7 +14,7 @@ from PIL import Image,ImageChops,ImageStat
 from shiftme.art import scene
 from shiftme.core import PHASES,Settings,save_settings
 from shiftme.library import create_theme
-from tools.windows_package_smoke import user,wait_window,activate,position_home,rect,screen_frame
+from tools.windows_package_smoke import user,wait_window,activate,position_home,rect,screen_frame,process_memory_snapshot
 
 def sha(path):
     return hashlib.sha256(path.read_bytes()).hexdigest()
@@ -38,6 +38,46 @@ def compare(reference,frame):
             if mx.histogram()[0]+sum(mx.histogram()[1:6])>=.85*b.width*b.height and max(ImageStat.Stat(a).mean)>10:
                 erased=True
     return max(scores),erased
+
+def process_tree_memory(root_pid):
+    """Sum observed process-private bytes; working sets may share pages."""
+    kernel=ctypes.WinDLL("kernel32",use_last_error=True)
+    class Entry(ctypes.Structure):
+        _fields_=[("dwSize",wintypes.DWORD),("cntUsage",wintypes.DWORD),
+                  ("th32ProcessID",wintypes.DWORD),("th32DefaultHeapID",ctypes.c_size_t),
+                  ("th32ModuleID",wintypes.DWORD),("cntThreads",wintypes.DWORD),
+                  ("th32ParentProcessID",wintypes.DWORD),("pcPriClassBase",wintypes.LONG),
+                  ("dwFlags",wintypes.DWORD),("szExeFile",wintypes.WCHAR*260)]
+    kernel.CreateToolhelp32Snapshot.argtypes=(wintypes.DWORD,wintypes.DWORD)
+    kernel.CreateToolhelp32Snapshot.restype=wintypes.HANDLE
+    kernel.Process32FirstW.argtypes=(wintypes.HANDLE,ctypes.POINTER(Entry))
+    kernel.Process32FirstW.restype=wintypes.BOOL
+    kernel.Process32NextW.argtypes=kernel.Process32FirstW.argtypes
+    kernel.Process32NextW.restype=wintypes.BOOL
+    kernel.CloseHandle.argtypes=(wintypes.HANDLE,)
+    handle=kernel.CreateToolhelp32Snapshot(2,0)
+    if handle==ctypes.c_void_p(-1).value:raise OSError("Process snapshot unavailable")
+    processes={}
+    try:
+        entry=Entry();entry.dwSize=ctypes.sizeof(entry)
+        ok=kernel.Process32FirstW(handle,ctypes.byref(entry))
+        while ok:
+            processes[entry.th32ProcessID]=(entry.th32ParentProcessID,entry.szExeFile)
+            ok=kernel.Process32NextW(handle,ctypes.byref(entry))
+    finally:kernel.CloseHandle(handle)
+    owned={root_pid}
+    while True:
+        children={pid for pid,(parent,_) in processes.items() if parent in owned}
+        if children<=owned:break
+        owned.update(children)
+    rows=[{"image":processes.get(pid,(0,"unknown"))[1],**process_memory_snapshot(pid)}
+          for pid in sorted(owned)]
+    observed=[row for row in rows if row["status"]=="observed"]
+    return {"processes":len(rows),"observed":len(observed),
+            "private_mib_sum":round(sum(r["private_mib"] for r in observed),2),
+            "working_set_mib_sum":round(sum(r["working_set_mib"] for r in observed),2),
+            "scope":"descendants at snapshot; working sets can double-count shared pages",
+            "rows":rows}
 
 def capture_stable(hwnd):
     box=rect(hwnd); before=screen_frame(box)
@@ -74,6 +114,7 @@ def test(exe,out,root):
         baseline=out/"webview2-home.png"
         reference.save(baseline)
         box=rect(hwnd)
+        memory_before=process_tree_memory(process.pid)
         for cycle,dwell in enumerate((.2,1.,3.,.2,1.),1):
             user.ShowWindow(hwnd,6)
             if not user.IsIconic(hwnd):raise RuntimeError("Minimize failed")
@@ -106,6 +147,7 @@ def test(exe,out,root):
                  "first_incomplete":first_bad}
             rows.append(row)
             print("WEBVIEW2_RESTORE",json.dumps(row),flush=True)
+        memory_after=process_tree_memory(process.pid)
         if not user.PostMessageW(hwnd,0x0010,0,0) or process.wait(timeout=75)!=0:
             raise RuntimeError("Could not close candidate")
         metrics=json.loads((root/"webview-fixture-metrics.json").read_text())
@@ -113,6 +155,7 @@ def test(exe,out,root):
         report={"source":subprocess.check_output(["git","rev-parse","HEAD"],text=True).strip(),
                 "host_sha256":sha(exe),"baseline_sha256":sha(baseline),"cycles":rows,
                 "bridge":metrics,"profile_unchanged":unchanged,
+                "memory_before_restore":memory_before,"memory_after_restore":memory_after,
                 "scope":"internal WebView2 migration host; actual foreground Windows frames; not installer or physical acceptance"}
         (out/"webview2-restore.json").write_text(json.dumps(report,indent=2),encoding="utf-8")
         if metrics!={"ready":True,"stateRequests":1,"previewRequests":1,"navigations":1,"saveRequests":0,"auditionRequests":0}:
@@ -120,10 +163,56 @@ def test(exe,out,root):
         if not unchanged:raise RuntimeError("Profile bytes changed")
         if any(row["first_complete_ms"] is None or row["erased_frames"] or row["paint_gap_ms"]>500 for row in rows):
             raise RuntimeError("WebView2 restore quality gate failed")
+        print("WEBVIEW2_MEMORY",json.dumps({"before":memory_before,"after":memory_after}),flush=True)
         print("WEBVIEW2_RESTORE_GATE_PASS",json.dumps(metrics),flush=True)
     finally:
         if process.poll() is None:
             process.kill();process.wait(timeout=10)
+
+def test_mutations(exe,out,root):
+    """Drive actual frontend handlers and verify disk, backup and OS state."""
+    from shiftme.core import load_settings
+    from shiftme.library import activation_bitmap
+    from shiftme.snapshots import inventory
+    from shiftme.windows import get_wallpaper,set_wallpaper,wallpaper_matches
+    ident=create_theme(root,"Seis fases",{p:scene(p,640,360) for p in PHASES})
+    save_settings(root,Settings(theme=ident))
+    originals={k:v for k,v in permanent(root).items() if k.endswith(".original")}
+    previous=get_wallpaper()
+    user.PostMessageW.argtypes=(wintypes.HWND,wintypes.UINT,wintypes.WPARAM,wintypes.LPARAM)
+    process=subprocess.Popen([str(exe),"--fixture-mutations",sys.executable,str(root)])
+    try:
+        hwnd=wait_window(process,"ShiftMe — WebView2 acciones verificadas",100)
+        expected=root/"expected-night.bmp"
+        expected.write_bytes(activation_bitmap(root,ident,"night"))
+        if not wallpaper_matches(expected,get_wallpaper()):
+            raise RuntimeError("Windows did not retain the verified night wallpaper")
+        settings=load_settings(root)
+        if settings.theme!=ident or settings.schedule.times[1]!="05:00" or settings.automatic:
+            raise RuntimeError("Unexpected saved profile")
+        valid,damaged=inventory(root,decode=True)
+        if len(valid)!=2 or damaged or any(g.settings!=settings for g in valid):
+            raise RuntimeError("Verified automatic backup not retained")
+        if {k:v for k,v in permanent(root).items() if k.endswith(".original")}!=originals:
+            raise RuntimeError("Original image bytes changed")
+        activate(hwnd)
+        image=capture_stable(hwnd)
+        image.save(out/"webview2-applied.png")
+        if not user.PostMessageW(hwnd,0x0010,0,0) or process.wait(timeout=75)!=0:
+            raise RuntimeError("Could not close mutation host")
+        metrics=json.loads((root/"webview-fixture-metrics.json").read_text())
+        if not metrics["ready"] or metrics["saveRequests"]!=1 or metrics["auditionRequests"]!=1 or metrics["navigations"]!=1:
+            raise RuntimeError("Unexpected UI transaction count")
+        report={"settings":settings.encode(),"backups":len(valid),"originals_unchanged":True,
+                "actual_wallpaper_confirmed":True,"bridge":metrics}
+        (out/"webview2-actions.json").write_text(json.dumps(report,indent=2),encoding="utf-8")
+        print("WEBVIEW2_ACTIONS_PASS",json.dumps(report),flush=True)
+    finally:
+        if process.poll() is None:
+            process.kill();process.wait(timeout=10)
+        # Dedicated disposable Windows runner only; return its desktop to the
+        # selection captured before the explicit fixture audition.
+        set_wallpaper(previous)
 
 def main():
     if os.environ.get("GITHUB_ACTIONS")!="true" or os.environ.get("RUNNER_ENVIRONMENT")!="github-hosted":
@@ -131,9 +220,11 @@ def main():
     parser=argparse.ArgumentParser()
     parser.add_argument("--exe",required=True,type=Path)
     parser.add_argument("--out",required=True,type=Path)
+    parser.add_argument("--mutations",action="store_true")
     args=parser.parse_args()
     args.out.mkdir(parents=True,exist_ok=True)
     with tempfile.TemporaryDirectory(prefix="shiftme-webview-fixture-") as tmp:
-        test(args.exe.resolve(),args.out.resolve(),Path(tmp))
+        operation=test_mutations if args.mutations else test
+        operation(args.exe.resolve(),args.out.resolve(),Path(tmp))
 
 if __name__=="__main__":main()
