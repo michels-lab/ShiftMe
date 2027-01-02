@@ -1,9 +1,9 @@
 name: Windows WebView2 migration validation
 on:
   push:
-    branches: ['granada/webview2-ui-migration', 'granada/webview2-native-tray', 'granada/webview2-production-entry', 'granada/webview2-package-lifecycle', 'granada/webview2-restore-stress', 'granada/webview2-native-recovery', 'granada/webview2-library-editor']
+    branches: ['granada/webview2-ui-migration', 'granada/webview2-native-tray', 'granada/webview2-production-entry', 'granada/webview2-package-lifecycle', 'granada/webview2-restore-stress', 'granada/webview2-native-recovery', 'granada/webview2-internal-setup', 'granada/webview2-library-editor']
   pull_request:
-    branches: [main, 'granada/webview2-ui-migration', 'granada/webview2-production-entry', 'granada/webview2-package-lifecycle', 'granada/webview2-native-recovery']
+    branches: [main, 'granada/webview2-ui-migration', 'granada/webview2-production-entry', 'granada/webview2-package-lifecycle']
     paths:
       - 'desktop/ShiftMeWebView/**'
       - 'shiftme/webview_bridge.py'
@@ -30,7 +30,7 @@ jobs:
       - run: python -m unittest discover -s tests -p test_startup_recovery.py -v
   windows:
     runs-on: windows-latest
-    timeout-minutes: 15
+    timeout-minutes: 35
     steps:
       - uses: actions/checkout@v4
       - uses: actions/setup-python@v5
@@ -63,6 +63,24 @@ jobs:
       - run: python -m tools.windows_webview_restore --exe native-bundle/ShiftMe.exe --engine native-bundle/engine/ShiftMeEngine.exe --out webview-evidence --production-entry
       - run: python -m tools.windows_webview_restore --exe native-bundle/ShiftMe.exe --engine native-bundle/engine/ShiftMeEngine.exe --out webview-evidence/stress --stress
       - run: python -m tools.stage_webview_bundle --verify --out native-bundle
+      - name: Build internal native Setup with approved license
+        shell: pwsh
+        run: |
+          python -m tools.build_product_icon
+          if ($LASTEXITCODE -ne 0) { exit $LASTEXITCODE }
+          $iscc = Join-Path ${env:ProgramFiles(x86)} 'Inno Setup 6\ISCC.exe'
+          python -m tools.build_native_internal_setup --bundle native-bundle --iscc $iscc --source (git rev-parse HEAD)
+          if ($LASTEXITCODE -ne 0) { exit $LASTEXITCODE }
+      - run: python -m tools.windows_native_installed_smoke --setup dist/setup/ShiftMe-Setup.exe --manifest dist/setup/native-setup-build.json --out native-installed-evidence
+      - uses: actions/upload-artifact@v4
+        if: always()
+        with:
+          name: native-internal-setup-evidence
+          path: |
+            dist/setup/native-setup-build.json
+            native-installed-evidence/
+          if-no-files-found: warn
+          retention-days: 14
       - uses: actions/upload-artifact@v4
         if: always()
         with:
