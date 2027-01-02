@@ -186,3 +186,45 @@ class RuntimeSessionTests(unittest.TestCase):
         self.assertTrue(errors.empty(),list(errors.queue))
         self.assertFalse(self.instances[0].runtime.busy)
         self.assertFalse(load_settings(self.root).automatic)
+
+    def test_blocked_backup_never_blocks_pause_and_coalesces_latest_revision(self):
+        entered,release=Event(),Event()
+        observed=[]
+        def backup(progress):
+            observed.append(load_settings(self.root).automatic)
+            if len(observed)==1:
+                entered.set()
+                if not release.wait(5):raise RuntimeError("fixture timeout")
+            return 2,0
+        session=RuntimeProfileSession(self.root,load_settings(self.root),None,backup_operation=backup)
+        try:
+            session.resume()
+            self.assertTrue(entered.wait(2))
+            result=session.pause()
+            self.assertFalse(result["settings"]["automatic"])
+            self.assertFalse(load_settings(self.root).automatic)
+            self.assertEqual(result["backup"]["state"],"pending")
+            session.resume()
+            session.pause()
+            self.assertEqual(observed,[True])
+            self.assertEqual(session.backups.requested,4)
+            release.set()
+            session.drain_backups()
+            self.assertEqual(observed,[True,False])
+            self.assertEqual(session.status()["backup"],{"state":"verified","count":2,"damaged":0})
+        finally:
+            release.set()
+            session.close()
+
+    def test_failed_generation_never_claims_verified_or_grants_restore(self):
+        def fail(progress):raise OSError("fixture")
+        session=RuntimeProfileSession(self.root,load_settings(self.root),None,backup_operation=fail)
+        try:
+            session.resume()
+            session.pause()
+            session.drain_backups()
+            self.assertEqual(session.status()["backup"],{"state":"pending","failed":True})
+            with self.assertRaisesRegex(ValueError,"pre-restore"):
+                session.require_recovery_generation()
+            self.assertFalse(load_settings(self.root).automatic)
+        finally:session.close()

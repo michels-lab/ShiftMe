@@ -105,9 +105,8 @@ class NativePortability:
         # generation. The original verified archive is checked again by import.
         if inspect_library(path,with_receipt=True)[2]!=digest:
             raise ValueError("Backup changed after review")
-        self.session._backup()
-        if self.session.backup["state"]!="verified":
-            raise ValueError("Cannot verify the pre-restore generation")
+        self.session.require_recovery_generation()
+        if self.paused()!=expected:raise ValueError("Profile changed during pre-restore generation")
         restored,count=import_library(self.session.root,path,expected,expected_digest=digest)
         self.session.settings=restored
         self.session.runtime.settings=self.session.runtime.persisted=restored

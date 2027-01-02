@@ -23,12 +23,14 @@ function button(text,action){
 }
 function buttons(){
  const disabled=!state?.editable||running||actionBusy||draftBusy||!!draft||portableBusy||!!portableReview;
- $("save").disabled=disabled;
+ const schedule=scheduleDraft();
+ $("save").disabled=disabled||!schedule.valid;
+ for(const id of ["preset-default","preset-uniform","preset-reset"])$(id).disabled=disabled||(id==="preset-reset"&&!schedule.dirty);
  $("audition").disabled=disabled||!rendered;
  const toggle=$("automation-toggle");
  toggle.hidden=!state?.runtime;
  toggle.textContent=state?.settings.automatic?"Pausar":"Activar horario";
- toggle.disabled=!state?.runtime||actionBusy||draftBusy||!!draft||portableBusy||!!portableReview||(!state.settings.automatic&&(runtimeState?.busy||runtimeState?.state==="profile-conflict"));
+ toggle.disabled=!state?.runtime||actionBusy||draftBusy||!!draft||portableBusy||!!portableReview||(!state.settings.automatic&&(runtimeState?.busy||runtimeState?.state==="profile-conflict"||schedule.dirty));
  draftButtons();portableButtons();
 }
 function selectPhase(value,follow=false){
@@ -84,7 +86,7 @@ async function action(op){
   else args.phase=phase;
   const result=await request(op,args);
   if(op==="save"){
-   state.settings=result.settings;refreshLive();
+   state.settings=result.settings;refreshLive();updateTimeline();
    $("status").textContent=result.backup.state==="pending"?"Preferencias guardadas; respaldo pendiente.":"Preferencias guardadas.";
    $("status").dataset.result="saved";
   }else{
@@ -103,17 +105,18 @@ function showRuntime(value){
  output.dataset.busy=String(value.busy);
  output.dataset.automatic=String(value.settings.automatic);
  output.dataset.result=value.state;
+ output.dataset.backup=value.backup.state;
  output.dataset.applications=String(value.applications);
  output.dataset.reconciliations=String(value.native_reconciliations);
  const labels={applied:"Fondo confirmado por Windows",reconciled:"Fondo reconciliado",unchanged:"Horario activo",submitted:"Aplicando fondo automáticamente…",busy:"Operación nativa en curso…",retry:"Reintento programado",paused:"Horario pausado",resumed:"Horario activado",reconciling:"Reconciliando configuración de Windows…",conflict:"Conflicto de escritorio: horario detenido","profile-conflict":"El perfil cambió fuera de esta sesión","paused-unpersisted":"Horario detenido; preferencias no confirmadas"};
  output.textContent=labels[value.state]||value.state;
- if(value.backup.state==="pending")output.textContent+=" · Respaldo pendiente";
+ if(value.backup.state==="pending")output.textContent+=value.backup.failed?" · No se pudo verificar el respaldo":" · Respaldo pendiente";
  $("automatic").textContent=value.settings.automatic?"Cambio automático configurado.":"Cambio automático desactivado.";
  for(const p of state.phases)$("time-"+p).disabled=!state.editable;
  refreshLive();buttons();
 }
 async function toggleAutomation(){
- if(!state?.runtime||actionBusy||draftBusy||draft||portableBusy||portableReview)return;
+ if(!state?.runtime||actionBusy||draftBusy||draft||portableBusy||portableReview||(!state.settings.automatic&&scheduleDraft().dirty))return;
  actionBusy=true;buttons();
  try{showRuntime(await request(state.settings.automatic?"pause":"resume"));}
  catch(error){$("status").textContent=error.message;}
@@ -165,6 +168,8 @@ function draftButtons(){
  $("draft-save").disabled=!allowed||!draft?.complete||!$("draft-name").value.trim();
  $("draft-cancel").disabled=draftBusy;
  $("draft-swap").disabled=!allowed||!draft;
+ $("draft-batch").disabled=!allowed||!draft;
+ $("draft-undo").disabled=!allowed||!draft?.can_undo;
  for(const b of $("draft-images").querySelectorAll("button"))b.disabled=!allowed;
 }
 function drawDraft(value,initial=false){
@@ -310,15 +315,40 @@ function filterLibrary(){
  }
  $("library-count").textContent=shown+(shown===1?" colección":" colecciones");
 }
-function updateTimeline(){
+function scheduleDraft(){
+ if(!state?.phases.every(p=>$("time-"+p)))return {valid:false,dirty:false,minutes:[]};
  const values=state.phases.map(p=>$("time-"+p).value);
- const minutes=values.map(t=>/^\d{2}:\d{2}$/.test(t)?Number(t.slice(0,2))*60+Number(t.slice(3)):NaN);
+ const minutes=values.map(t=>/^(?:[01]\d|2[0-3]):[0-5]\d$/.test(t)?Number(t.slice(0,2))*60+Number(t.slice(3)):NaN);
  const valid=minutes.every((v,i)=>Number.isFinite(v)&&(i===0||v>minutes[i-1]));
+ return {valid,dirty:values.some((v,i)=>v!==state.settings.times[i]),minutes};
+}
+function applySchedulePreset(name){
+ if(!state?.editable||$("preset-"+name).disabled)return;
+ const times=name==="reset"?state.settings.times:state.schedule_presets[name];
+ state.phases.forEach((p,i)=>$("time-"+p).value=times[i]);
+ updateTimeline();
+}
+function updateTimeline(){
+ const {minutes,valid,dirty}=scheduleDraft();
+ const timeline=$("timeline");timeline.replaceChildren();
+ $("schedule-draft").textContent=!valid?"Los horarios deben estar ordenados sin horas repetidas.":dirty?"Borrador sin guardar; guarda antes de activar el horario.":"Horario guardado.";
+ const segment=(phase,duration)=>{
+  if(duration<=0)return;
+  const item=document.createElement("div");item.className="timeline-segment phase-"+phase;
+  item.style.flexGrow=String(duration);item.dataset.minutes=String(duration);item.dataset.phase=phase;
+  item.title=state.labels[phase]+" · "+Math.floor(duration/60)+" h "+String(duration%60).padStart(2,"0")+" min";
+  item.setAttribute("aria-label",item.title);timeline.append(item);
+ };
+ if(valid){
+  if(minutes[0]>0)segment(state.phases.at(-1),minutes[0]);
+  for(let i=0;i<minutes.length;i++)segment(state.phases[i],(minutes[i+1]??1440)-minutes[i]);
+ }
  for(let i=0;i<state.phases.length;i++){
   const end=i+1<minutes.length?minutes[i+1]:minutes[0]+1440;
   const delta=end-minutes[i];
   $("duration-"+state.phases[i]).textContent=valid?Math.floor(delta/60)+" h "+String(delta%60).padStart(2,"0")+" min":"—";
  }
+ buttons();
 }
 function page(name){
  for(const x of ["home","schedule","library","about"])$(x).hidden=x!==name;
@@ -346,6 +376,7 @@ async function initialize(){
    catch(error){$("status").textContent=error.message;}
   });
   for(const id of ["theme","mode"])$(id).addEventListener("change",()=>{desired++;void pump();});
+  for(const name of ["default","uniform","reset"])$("preset-"+name).addEventListener("click",()=>applySchedulePreset(name));
   $("save").addEventListener("click",()=>void action("save"));
   $("audition").addEventListener("click",()=>void action("audition"));
   $("automation-toggle").addEventListener("click",()=>void toggleAutomation());
@@ -373,6 +404,8 @@ async function initialize(){
   $("draft-name").addEventListener("input",draftButtons);
   $("draft-save").addEventListener("click",()=>void draftAction("draft_commit",{name:$("draft-name").value}));
   $("draft-cancel").addEventListener("click",()=>void draftAction("draft_cancel"));
+  $("draft-batch").addEventListener("click",()=>void draftAction("draft_batch"));
+  $("draft-undo").addEventListener("click",()=>void draftAction("draft_undo"));
   $("draft-swap").addEventListener("click",()=>void draftAction("draft_swap",{first:$("draft-first").value,second:$("draft-second").value}));
   for(const p of state.phases){
    for(const id of ["draft-first","draft-second"]){const o=document.createElement("option");o.value=p;o.textContent=state.labels[p];$(id).append(o);}

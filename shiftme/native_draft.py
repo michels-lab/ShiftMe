@@ -12,6 +12,7 @@ class NativeDraft:
     def __init__(self,session):
         self.session=session
         self.draft=None
+        self.previous=None
 
     def _paused(self):
         self.session._require_settled_pause()
@@ -27,25 +28,53 @@ class NativeDraft:
         self._paused()
         if self.draft is not None:raise ValueError("Cancel current draft first")
         self.draft=ThemeDraft() if source is None else ThemeDraft.duplicate(self.session.root,source)
+        self.previous=None
         return self.view()
 
     def pick(self,phase,path):
         draft=self._require()
         p=Path(path)
         if not p.is_absolute():raise ValueError("Native selection must be absolute")
-        draft.apply_batch(ThemeDraft.read_batch({phase:p}))
+        items=ThemeDraft.read_batch({phase:p})
+        self.previous=dict(draft.images)
+        draft.apply_batch(items)
+        return self.view()
+
+    def batch(self,assignment):
+        draft=self._require()
+        if type(assignment) is not dict or set(assignment)!=set(PHASES):
+            raise ValueError("Explicit assignment of all six phases required")
+        if any(type(p) is not str or not Path(p).is_absolute() for p in assignment.values()):
+            raise ValueError("Native selection must contain absolute paths")
+        items=ThemeDraft.read_batch(assignment)
+        self.previous=dict(draft.images)
+        draft.apply_batch(items)
+        return self.view()
+
+    def undo(self):
+        draft=self._require()
+        if self.previous is None:raise ValueError("No draft change to undo")
+        draft.images=self.previous
+        self.previous=None
         return self.view()
 
     def clear(self,phase):
-        self._require().clear(phase)
+        draft=self._require()
+        before=dict(draft.images)
+        draft.clear(phase)
+        if draft.images!=before:self.previous=before
         return self.view()
 
     def swap(self,first,second):
-        self._require().swap(first,second)
+        draft=self._require()
+        before=dict(draft.images)
+        draft.swap(first,second)
+        self.previous=before
         return self.view()
 
     def cancel(self):
         self.draft=None
+        self.previous=None
         return {"cancelled":True}
 
     def view(self):
@@ -61,7 +90,7 @@ class NativeDraft:
                 image.save(out,format="PNG")
             rows.append({"phase":phase,"label":item.label,"dimensions":list(item.dimensions),
                          "png":base64.b64encode(out.getvalue()).decode("ascii")})
-        return {"name":draft.name,"images":rows,"complete":set(draft.images)==set(PHASES)}
+        return {"name":draft.name,"images":rows,"complete":set(draft.images)==set(PHASES),"can_undo":self.previous is not None}
 
     def commit(self,name):
         draft=self._require()
@@ -74,5 +103,6 @@ class NativeDraft:
                 raise ValueError("Profile changed before collection commit")
             ident=create_theme(self.session.root,frozen.name,dict(frozen.images))
         self.draft=None
+        self.previous=None
         self.session._backup()
         return {"id":ident,"name":frozen.name,"backup":self.session.backup}

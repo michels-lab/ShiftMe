@@ -38,7 +38,9 @@ class NativeDraftTests(unittest.TestCase):
         expected["dawn"],expected["night"]=expected["night"],expected["dawn"]
         self.assertEqual(originals(self.root,result["id"])[1],expected)
         self.assertEqual(load_settings(self.root),before)
-        self.assertEqual(result["backup"]["state"],"verified")
+        self.assertEqual(result["backup"]["state"],"pending")
+        self.session.drain_backups()
+        self.assertEqual(self.session.backup["state"],"verified")
 
     def test_six_selected_images_required_and_validated(self):
         self.editor.begin()
@@ -78,3 +80,41 @@ class NativeDraftTests(unittest.TestCase):
         result=bridge.dispatch({"id":3,"op":"draft_commit","name":"Bridge copy"})
         self.assertIn(result["id"],[x["id"] for x in result["themes"]])
         self.assertEqual(load_settings(self.root).theme,self.ident)
+
+    def test_batch_is_atomic_and_undo_preserves_originals(self):
+        editor=self.editor
+        editor.begin(self.ident)
+        before=editor.view()
+        assignments={}
+        for phase in PHASES:
+            path=self.root.parent/(phase+".bmp")
+            path.write_bytes(self.images[phase])
+            assignments[phase]=str(path)
+        assignments["dawn"],assignments["night"]=assignments["night"],assignments["dawn"]
+        broken=dict(assignments)
+        bad=self.root.parent/"bad-batch.bmp";bad.write_bytes(b"broken")
+        broken["noon"]=str(bad)
+        with self.assertRaises((ValueError,OSError)):editor.batch(broken)
+        self.assertEqual(editor.view(),before)
+        with self.assertRaises(ValueError):editor.batch({**assignments,"dawn":assignments["night"]})
+        self.assertEqual(editor.view(),before)
+        result=editor.batch(assignments)
+        self.assertTrue(result["can_undo"])
+        self.assertNotEqual(result["images"],before["images"])
+        self.assertEqual(editor.undo(),before)
+        with self.assertRaises(ValueError):editor.undo()
+        self.assertEqual(originals(self.root,self.ident)[1],self.images)
+        result=editor.batch(assignments)
+        ident=editor.commit("Batch")["id"]
+        expected=dict(self.images);expected["dawn"],expected["night"]=expected["night"],expected["dawn"]
+        self.assertEqual(originals(self.root,ident)[1],expected)
+        self.assertEqual(load_settings(self.root).theme,self.ident)
+
+    def test_bridge_rejects_untrusted_batch_schema(self):
+        bridge=Bridge(self.root,session_factory=lambda r,s:self.session)
+        bridge.dispatch({"id":1,"op":"state"})
+        bridge.dispatch({"id":2,"op":"draft_begin","source":self.ident})
+        with self.assertRaises(ValueError):bridge.dispatch({"id":3,"op":"draft_batch","assignment":{"dawn":"relative.png"}})
+        with self.assertRaises(ValueError):bridge.dispatch({"id":4,"op":"draft_undo","path":"unexpected"})
+        bridge.dispatch({"id":5,"op":"draft_clear","phase":"dawn"})
+        self.assertTrue(bridge.dispatch({"id":6,"op":"draft_undo"})["complete"])

@@ -17,7 +17,7 @@ class ProfileSession:
         self.display=display
         self.monitor=monitor
 
-    def save(self,theme,mode,times):
+    def persist(self,theme,mode,times):
         if self.settings.automatic:
             raise ValueError("Automation must remain under the existing runtime")
         if type(times) is not list:
@@ -26,6 +26,10 @@ class ProfileSession:
         changed=proposed!=self.settings or not (self.root/"settings.json").exists()
         self.settings=save_settings(self.root,proposed,expected=self.settings,
                                     validate_theme=True,write=changed)
+        return changed
+
+    def save(self,theme,mode,times):
+        changed=self.persist(theme,mode,times)
         backup={"state":"unchanged"}
         if changed:
             try:
