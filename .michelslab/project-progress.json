@@ -8,9 +8,9 @@
   "verified_milestones": 5,
   "total_milestones": 10,
   "previous_progress_percent": 50,
-  "current_phase": "Windows 0.2.5 stable. #98 and #99 integrated after exact combined 5/5 Windows checks; native scheduler WebView2 dedicated PASS, About candidate pending. #97 installed render failure remains; production migration not complete.",
+  "current_phase": "Windows v0.2.5 stable; #98 and #99 integrated and 6/6 post-merge PASS each. Latest WebView2 native scheduler, canonical About and synthetic OS message routing PASS in hosted Windows/bridge; internal migration only. #97 installed render remains blocked.",
   "source_merge_sha": "bbc8757e445fe9b4f66ff92e792f160a564b0432",
-  "candidate_source_sha": "9249029010cb2067c32c9ee9fc1d5cd0b7089099",
+  "candidate_source_sha": "d24d9763b14e9a391e8ba6901fdf8baa7ae6d250",
   "owner_acceptance": false,
   "milestones": [
     {
@@ -115,7 +115,7 @@
   ],
   "master_sync_status": "MASTER_SYNC_BLOCKED",
   "master_sync_reason": "New checkpoint central receipt not yet verified at this source commit; previous Standards #338 merged and verified. Reconcile new receipt on exact central main.",
-  "next_action": "Verify #99 merged source gates and About fixture; finish native host production lifecycle, editor/recovery/updater parity and exact installed release; Windows first.",
+  "next_action": "Complete production native host admission, responsive backup lane, tray/startup/updates/legal/recovery/editor parity and actual installed release; native physical events after release. Windows first.",
   "last_granada": {
     "date": "2026-12-12",
     "progress_before": 40,
@@ -1323,13 +1323,21 @@
         "candidate": "9060b7776bdead10b5aef2ad0c9fa6414516ae4b",
         "merge": "bbc8757e445fe9b4f66ff92e792f160a564b0432",
         "candidate_checks": "5/5 PASS",
-        "main_checks": "native and File Steward PASS, remaining in progress at checkpoint",
+        "main_checks": "6/6 PASS",
         "candidate_runs": [
           53273352022,
           53273352038,
           53273352045,
           53273352027,
           53273352062
+        ],
+        "main_runs": [
+          53274442808,
+          53274442835,
+          53274442870,
+          53274442827,
+          53274442834,
+          53274442862
         ]
       }
     ],
@@ -1338,8 +1346,17 @@
       "run": 53274036126,
       "hosted_status": "PASS both jobs; actual automatic wallpaper, pause, backups and unchanged originals",
       "about_candidate": "9249029010cb2067c32c9ee9fc1d5cd0b7089099",
-      "about_status": "pending exact CI",
-      "production_installable": false
+      "about_status": "PASS both dedicated jobs, actual two size captures",
+      "production_installable": false,
+      "about_run": 53274555993,
+      "native_candidate": "d24d9763b14e9a391e8ba6901fdf8baa7ae6d250",
+      "native_run": 53275184882,
+      "native_status": "PASS synthetic host event batch, two verified automatic native applications, WTS registration true; no physical events",
+      "focused_local": {
+        "total": 81,
+        "passed": 77,
+        "skipped": 4
+      }
     },
     "remaining": [
       "#97 installed render",
