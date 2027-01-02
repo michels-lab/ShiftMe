@@ -394,7 +394,7 @@ async function initialize(){
   }
   host.postMessage({id:++sequence,op:"ready"});
   if(state.runtime){void pollRuntime();setInterval(pollRuntime,750);}
- }catch(error){$("startup-status").textContent=error.message;}
+ }catch(error){$("startup-status").textContent=error.message;host.postMessage({id:++sequence,op:"startup_error"});}
 }
 void initialize();
 
