@@ -11,10 +11,12 @@ from pathlib import Path
 import subprocess
 from tools.native_legacy_manifest import write_list
 from shiftme import __version__
+from shiftme.updates import MAX_INSTALLER
 from tools.build_windows_setup import (ROOT,approved_licenses,verify_source,
     static_manifest,compiler_identity,engine_version,sha)
 from tools.installed_inventory import scan,STATIC,INNO
 from tools.stage_webview_bundle import verify
+from tools.native_notice_bundle import verify_packaged
 
 def build(bundle,iscc,source,legacy_receipt=None,*,published_receipt=None,published_directory=None):
     if os.name!="nt":raise ValueError("Windows compiler required")
@@ -25,6 +27,7 @@ def build(bundle,iscc,source,legacy_receipt=None,*,published_receipt=None,publis
     bundle=Path(bundle).resolve(strict=True)
     iscc=Path(iscc).resolve(strict=True)
     native=verify(bundle)
+    distribution=verify_packaged(bundle,native)
     manifest=scan(bundle)
     if any(row["path"].casefold() in {p.casefold() for p in STATIC|INNO|{"TaskbarPinning.txt"}} for row in manifest):
         raise ValueError("Installer-owned filename collision")
@@ -49,6 +52,8 @@ def build(bundle,iscc,source,legacy_receipt=None,*,published_receipt=None,publis
     if (not output.is_file() or verify(bundle)!=native or scan(bundle)!=manifest or
             static_manifest(ROOT)!=static or approved_licenses(ROOT)!=approval or compiler_identity(iscc)!=compiler):
         raise ValueError("Inputs changed while compiling native Setup")
+    if not 0<output.stat().st_size<=MAX_INSTALLER:raise ValueError("Native Setup exceeds official update size limit")
+    if verify_packaged(bundle)!=distribution:raise ValueError("Native notices changed during compilation")
     if migration is not None and sha(legacy_list)!=migration["list_sha256"]:
         raise ValueError("Historical inventory changed during compilation")
     evidence={"schema":"shiftme-native-internal-setup-v1","scope":"HOSTED_INTERNAL_ONLY_NOT_FOR_PUBLICATION",
@@ -56,7 +61,7 @@ def build(bundle,iscc,source,legacy_receipt=None,*,published_receipt=None,publis
               "license_sha256":approval["license_sha256"],"localized_license_sha256":approval["localized_sha256"],
               "bundle":manifest,"installed_static":static,
               "compiler":{**compiler,"engine_version":engine_version(result.stdout)},
-              "legacy_migration":migration,
+              "legacy_migration":migration,"distribution_integrity":distribution,
               "distribution_status":"NATIVE_REDISTRIBUTION_AND_PROVENANCE_REVIEW_PENDING"}
     receipt.write_text(json.dumps(evidence,indent=2)+"\n",encoding="utf-8")
     print("NATIVE_INTERNAL_SETUP_BUILD_PASS",evidence["setup_sha256"],len(manifest),flush=True)
