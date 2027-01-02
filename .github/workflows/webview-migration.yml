@@ -1,9 +1,9 @@
 name: Windows WebView2 migration validation
 on:
   push:
-    branches: ['granada/webview2-ui-migration', 'granada/webview2-native-tray', 'granada/webview2-production-entry', 'granada/webview2-package-lifecycle']
+    branches: ['granada/webview2-ui-migration', 'granada/webview2-native-tray', 'granada/webview2-production-entry', 'granada/webview2-package-lifecycle', 'granada/webview2-restore-stress']
   pull_request:
-    branches: [main, 'granada/webview2-ui-migration', 'granada/webview2-production-entry']
+    branches: [main, 'granada/webview2-ui-migration', 'granada/webview2-production-entry', 'granada/webview2-package-lifecycle']
     paths:
       - 'desktop/ShiftMeWebView/**'
       - 'shiftme/webview_bridge.py'
@@ -57,6 +57,7 @@ jobs:
       - run: python -m tools.windows_webview_restore --exe webview-build/ShiftMeWebView.exe --engine dist/ShiftMeEngine/ShiftMeEngine.exe --out webview-evidence --scheduler
       - run: python -m tools.stage_webview_bundle --host webview-build --engine dist/ShiftMeEngine --out native-bundle
       - run: python -m tools.windows_webview_restore --exe native-bundle/ShiftMe.exe --engine native-bundle/engine/ShiftMeEngine.exe --out webview-evidence --production-entry
+      - run: python -m tools.windows_webview_restore --exe native-bundle/ShiftMe.exe --engine native-bundle/engine/ShiftMeEngine.exe --out webview-evidence/stress --stress
       - run: python -m tools.stage_webview_bundle --verify --out native-bundle
       - uses: actions/upload-artifact@v4
         if: always()
