@@ -10,7 +10,7 @@ import shutil
 import tempfile
 import uuid
 from PIL import Image, ImageOps
-from .core import PHASES, LEGACY_PHASES, NEW_PHASES, phase_set, MAX_IMAGE, atomic_bytes, bmp_info, read_bmp, Settings
+from .core import PHASES, LEGACY_PHASES, NEW_PHASES, phase_set, MAX_IMAGE, atomic_bytes, bmp_info, bmp_header_info, read_bmp, Settings
 from .archive_publish import notify
 
 MAX_THEMES = 64
@@ -152,6 +152,55 @@ def verified_image(folder,obj,phase,suffix):
         bmp_info(value)
     return value
 
+VERIFY_BLOCK = 1024 * 1024
+
+def verify_image_stream(folder,obj,phase,suffix,check=None):
+    """Verify bytes that do not need to be returned; bounded independent reads.
+
+    The digest covers the entire file, including BMP padding/trailing bytes.
+    Validate the same actual BMP header and byte count as verified_image.
+    No trusted timestamp/metadata cache substitutes for content verification.
+    """
+    if suffix not in (".bmp",".original") or phase not in PHASES:
+        raise ValueError("Invalid image selection")
+    if obj["schema"] in (0,1) and phase not in LEGACY_PHASES:
+        raise ValueError("Colección histórica 4/6: agrega la imagen faltante mediante Duplicar.")
+    if obj["schema"]==0 and suffix!=".bmp":
+        raise ValueError("Historical original is the bitmap")
+    p=folder/(phase+suffix)
+    if p.is_symlink() or not p.is_file():
+        raise ValueError("Unsafe or missing image")
+    expected=None if obj["schema"]==0 else obj["images"][phase][
+        "bmp_sha256" if suffix==".bmp" else "original_sha256"]
+    hasher=hashlib.sha256() if expected is not None else None
+    size=0
+    header=b""
+    with p.open("rb") as handle:
+        while True:
+            if check is not None:
+                check()
+            chunk=handle.read(min(VERIFY_BLOCK,MAX_IMAGE+1-size))
+            if not chunk:
+                break
+            size+=len(chunk)
+            if size>MAX_IMAGE:
+                raise ValueError("Empty or oversized file")
+            if len(header)<54 and suffix==".bmp":
+                header+=(chunk[:54-len(header)])
+            if hasher is not None:
+                hasher.update(chunk)
+    if not size:
+        raise ValueError("Empty or oversized file")
+    if hasher is not None and hasher.hexdigest()!=expected:
+        if suffix==".original":
+            raise ValueError("Original integrity mismatch: "+phase)
+        raise ValueError("Theme image integrity mismatch")
+    if suffix==".bmp":
+        bmp_header_info(header,size)
+    if check is not None:
+        check()
+
+
 def _read_collection(folder,obj,*,retain_originals=False,selected_phase=None,check=None):
     """One traversal of exact hash-bound bytes; retain only requested data."""
     phases=PHASES if obj["schema"]==2 else LEGACY_PHASES
@@ -160,14 +209,22 @@ def _read_collection(folder,obj,*,retain_originals=False,selected_phase=None,che
     for phase in phases:
         if check is not None:
             check()
-        bmp=verified_image(folder,obj,phase,".bmp")
-        if phase==selected_phase:
-            selected=bmp
-        if check is not None:
-            check()
-        original=bmp if obj["schema"]==0 else verified_image(folder,obj,phase,".original")
         if retain_originals:
-            originals[phase]=original
+            # Export callers retain exact captured originals and preserve the
+            # existing one-read-per-image contract.
+            bmp=verified_image(folder,obj,phase,".bmp")
+            if phase==selected_phase:
+                selected=bmp
+            if check is not None:
+                check()
+            originals[phase]=bmp if obj["schema"]==0 else verified_image(folder,obj,phase,".original")
+        else:
+            if phase==selected_phase:
+                selected=verified_image(folder,obj,phase,".bmp")
+            else:
+                verify_image_stream(folder,obj,phase,".bmp",check)
+            if obj["schema"]!=0:
+                verify_image_stream(folder,obj,phase,".original",check)
     if check is not None:
         check()
     return originals,selected
