@@ -339,6 +339,20 @@ internal sealed class Dashboard : Form
             }
             return;
         }
+        if (operation == "open_releases")
+        {
+            try
+            {
+                using var doc = JsonDocument.Parse(json);
+                if (!production || doc.RootElement.EnumerateObject().Count() != 2)
+                    throw new InvalidDataException();
+                if (Process.Start(new ProcessStartInfo("https://github.com/michels-lab/ShiftMe/releases") { UseShellExecute = true }) is null)
+                    throw new InvalidOperationException();
+                Reply(JsonSerializer.Serialize(new { id, ok = true, data = new { opened = true } }));
+            }
+            catch { Reply(JsonSerializer.Serialize(new { id, ok = false, error = "No se pudieron abrir las publicaciones oficiales." })); }
+            return;
+        }
         if (operation == "contact")
         {
             try
@@ -365,7 +379,7 @@ internal sealed class Dashboard : Form
                 await Task.Delay(15);
             browserWaiting = false;
         }
-        if (closing || nativeBusy || trayPending || busy || worker is null || worker.HasExited || (operation is not ("state" or "preview") && !(mutations && operation is ("save" or "audition" or "status" or "pause" or "resume")) && !(production && operation == "startup_set") && !(mutations && operation is ("draft_begin" or "draft_pick" or "draft_clear" or "draft_swap" or "draft_cancel" or "draft_commit" or "collection_review" or "collection_commit" or "collection_cancel" or "collection_export" or "backup_export" or "backup_verify"))))
+        if (closing || nativeBusy || trayPending || busy || worker is null || worker.HasExited || (operation is not ("state" or "preview") && !(mutations && operation is ("save" or "audition" or "status" or "pause" or "resume")) && !(production && operation is ("startup_set" or "update_start" or "update_status" or "update_consent")) && !(mutations && operation is ("draft_begin" or "draft_pick" or "draft_clear" or "draft_swap" or "draft_cancel" or "draft_commit" or "collection_review" or "collection_commit" or "collection_cancel" or "collection_export" or "backup_export" or "backup_verify"))))
         {
             Reply(JsonSerializer.Serialize(new { id, ok = false, error = "Solicitud no disponible." }));
             return;
