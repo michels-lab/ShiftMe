@@ -1,9 +1,9 @@
 name: Windows WebView2 migration validation
 on:
   push:
-    branches: ['granada/webview2-ui-migration']
+    branches: ['granada/webview2-ui-migration', 'granada/webview2-native-tray']
   pull_request:
-    branches: [main]
+    branches: [main, 'granada/webview2-ui-migration']
     paths:
       - 'desktop/ShiftMeWebView/**'
       - 'shiftme/webview_bridge.py'
