@@ -1,8 +1,8 @@
 {
   "schema_version": 1,
   "audit_kind": "deterministic_full_tracked_tree",
-  "tracked_files_total": 362,
-  "classified_files_total": 357,
+  "tracked_files_total": 364,
+  "classified_files_total": 359,
   "docs_content_inspected": 14,
   "large_docs_skipped": 0,
   "excluded_reports": 5,
@@ -14,8 +14,8 @@
     "config": 30,
     "document": 11,
     "index": 2,
-    "source": 95,
-    "test": 75,
+    "source": 96,
+    "test": 76,
     "text_metadata": 4,
     "workflow": 8
   },
@@ -23,8 +23,8 @@
     "POTENTIAL_UNLOGGED_CHANGES": 2
   },
   "finding_total": 2,
-  "inventory_fingerprint": "1d2e34974ab1d903084d717ced1efbae7e261970c7b8e55e899984dade3afc05",
-  "evidence_fingerprint": "69ed9b8980f395a3c9896ca1efd920a524ee2d4430f6e560e8a823c0ef517b2f",
+  "inventory_fingerprint": "ff784aa6dbbc75843d9f88132bb22e0b2c40acea8382b376c61a69f330382cab",
+  "evidence_fingerprint": "2355dff046b8a634066fc9fddd8bc2d01ec6b159adf0166573fd5043c2c6cacc",
   "files": [
     {
       "path": ".gitattributes",
@@ -1228,7 +1228,7 @@
       "role": "document",
       "purpose": "manual/decision/report/historical note",
       "certainty": "inferred",
-      "blob": "772bc5659ded3411795d38d4a1fc9eced9e384f6"
+      "blob": "ec4acdd0b2f063e032d17adda6e6ec79736eb2b3"
     },
     {
       "path": "docs/FILE_STEWARD.md",
@@ -1371,6 +1371,13 @@
       "blob": "5a9703ee4aa321067259386d1b1ca2aabb075c7b"
     },
     {
+      "path": "shiftme/archive_envelope.py",
+      "role": "source",
+      "purpose": "code/test implementation",
+      "certainty": "rule",
+      "blob": "aa0feb30372aa618daff86dabd82dcba01e9bbdb"
+    },
+    {
       "path": "shiftme/archive_preview.py",
       "role": "source",
       "purpose": "code/test implementation",
@@ -1438,7 +1445,7 @@
       "role": "source",
       "purpose": "code/test implementation",
       "certainty": "rule",
-      "blob": "b5593d59b6539b1dc698256b9edf2bdad60e1595"
+      "blob": "557b54cdba2bfe53da89080a9415f073ead52e1b"
     },
     {
       "path": "shiftme/core.py",
@@ -1480,7 +1487,7 @@
       "role": "source",
       "purpose": "code/test implementation",
       "certainty": "rule",
-      "blob": "237def2433cab76b888e8fd2c6b74fd0e50f4a3d"
+      "blob": "3e5fd4b4bb251ef976036b740435d555b1d6a775"
     },
     {
       "path": "shiftme/home_geometry.py",
@@ -1578,7 +1585,7 @@
       "role": "source",
       "purpose": "code/test implementation",
       "certainty": "rule",
-      "blob": "357396adb8f2ff470716d4d151174d0895a82d87"
+      "blob": "e477335258b16e728e8a363980202f742eaf284a"
     },
     {
       "path": "shiftme/render_cache.py",
@@ -1747,6 +1754,13 @@
       "purpose": "code/test implementation",
       "certainty": "rule",
       "blob": "57506f967442de2b2fdcaeb87db4f53caca1129e"
+    },
+    {
+      "path": "tests/test_archive_envelope.py",
+      "role": "test",
+      "purpose": "code/test implementation",
+      "certainty": "rule",
+      "blob": "2389bf11a4f40b23f209506313bf4c5b3f1a7936"
     },
     {
       "path": "tests/test_archive_preview.py",
@@ -2528,20 +2542,20 @@
   ],
   "findings": [
     {
-      "id": "efc6266b434e1f5f",
+      "id": "de9c090ecbba962c",
       "code": "POTENTIAL_UNLOGGED_CHANGES",
       "severity": "review",
       "path": "PROJECT_LOG.md",
-      "observation": "1 implementation/config paths changed since this log's last commit; examples: tests/test_wallpaper_engine.py",
+      "observation": "6 implementation/config paths changed since this log's last commit; examples: shiftme/archive_envelope.py, shiftme/collection_transport.py, shiftme/full_backup.py, shiftme/recovery.py, tests/test_archive_envelope.py, tests/test_wallpaper_engine.py",
       "recommendation": "Inspect diffs and reconcile only meaningful decisions/results in the canonical log",
       "state": "REVIEW_REQUIRED"
     },
     {
-      "id": "9f8aba21ecc9e579",
+      "id": "fe208161cd80238c",
       "code": "POTENTIAL_UNLOGGED_CHANGES",
       "severity": "review",
       "path": "docs/INFRASTRUCTURE_AUDIT.md",
-      "observation": "197 implementation/config paths changed since this log's last commit; examples: .gitattributes, .github/workflows/ci.yml, .github/workflows/living-worlds-intake-readback.yml, .github/workflows/windows-approved-setup.yml, .github/workflows/windows-cross-version-upgrade.yml, .github/workflows/windows-native-runtime.yml",
+      "observation": "199 implementation/config paths changed since this log's last commit; examples: .gitattributes, .github/workflows/ci.yml, .github/workflows/living-worlds-intake-readback.yml, .github/workflows/windows-approved-setup.yml, .github/workflows/windows-cross-version-upgrade.yml, .github/workflows/windows-native-runtime.yml",
       "recommendation": "Inspect diffs and reconcile only meaningful decisions/results in the canonical log",
       "state": "REVIEW_REQUIRED"
     }
