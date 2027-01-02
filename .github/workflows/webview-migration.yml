@@ -1,7 +1,7 @@
 name: Windows WebView2 migration validation
 on:
   push:
-    branches: ['granada/webview2-ui-migration', 'granada/webview2-native-tray', 'granada/webview2-production-entry', 'granada/webview2-package-lifecycle', 'granada/webview2-restore-stress', 'granada/webview2-native-recovery', 'granada/webview2-internal-setup', 'granada/webview2-library-editor', 'granada/webview2-portability']
+    branches: ['granada/webview2-ui-migration', 'granada/webview2-native-tray', 'granada/webview2-production-entry', 'granada/webview2-package-lifecycle', 'granada/webview2-restore-stress', 'granada/webview2-native-recovery', 'granada/webview2-internal-setup', 'granada/webview2-library-editor', 'granada/webview2-portability', 'granada/webview2-update-discovery']
   pull_request:
     branches: [main, 'granada/webview2-ui-migration', 'granada/webview2-production-entry', 'granada/webview2-package-lifecycle']
     paths:
@@ -28,6 +28,7 @@ jobs:
       - run: python -m unittest discover -s tests -p test_native_recovery.py -v
       - run: python -m unittest discover -s tests -p test_native_draft.py -v
       - run: python -m unittest discover -s tests -p test_native_portability.py -v
+      - run: python -m unittest discover -s tests -p test_native_update_discovery.py -v
       - run: python -m unittest discover -s tests -p test_startup_recovery.py -v
   windows:
     runs-on: windows-latest
@@ -49,6 +50,7 @@ jobs:
       - run: python -m unittest discover -s tests -p test_native_recovery.py -v
       - run: python -m unittest discover -s tests -p test_native_draft.py -v
       - run: python -m unittest discover -s tests -p test_native_portability.py -v
+      - run: python -m unittest discover -s tests -p test_native_update_discovery.py -v
       - run: python -c "from shiftme.startup_art import startup_images; startup_images(160)"
       - name: Build standalone engine without Tk
         run: |
