@@ -106,7 +106,7 @@ def test(exe,out,root):
                  "first_incomplete":first_bad}
             rows.append(row)
             print("WEBVIEW2_RESTORE",json.dumps(row),flush=True)
-        if not user.PostMessageW(hwnd,0x0010,0,0) or process.wait(timeout=25)!=0:
+        if not user.PostMessageW(hwnd,0x0010,0,0) or process.wait(timeout=75)!=0:
             raise RuntimeError("Could not close candidate")
         metrics=json.loads((root/"webview-fixture-metrics.json").read_text())
         unchanged=before==permanent(root)

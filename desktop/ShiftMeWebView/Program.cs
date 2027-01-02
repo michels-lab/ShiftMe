@@ -31,6 +31,9 @@ internal sealed class Dashboard : Form
         DefaultBackgroundColor = Color.FromArgb(7, 9, 20) };
     private readonly string python, profile;
     private Process? worker;
+    private CoreWebView2Environment? environment;
+    private readonly TaskCompletionSource browserExited = new(TaskCreationOptions.RunContinuationsAsynchronously);
+    private bool closing;
     private bool busy, stopped, ready;
     private int stateRequests, previewRequests, navigations;
 
@@ -53,6 +56,8 @@ internal sealed class Dashboard : Form
         {
             var env = await CoreWebView2Environment.CreateAsync(
                 userDataFolder: Path.Combine(profile, "webview-fixture"));
+            environment = env;
+            env.BrowserProcessExited += (_, _) => browserExited.TrySetResult();
             await web.EnsureCoreWebView2Async(env);
             if (stopped) return;
             var core = web.CoreWebView2;
@@ -101,7 +106,7 @@ internal sealed class Dashboard : Form
 
     private async void Receive(object? sender, CoreWebView2WebMessageReceivedEventArgs e)
     {
-        if (stopped || !String.Equals(e.Source, Origin, StringComparison.Ordinal)) return;
+        if (stopped || closing || !String.Equals(e.Source, Origin, StringComparison.Ordinal)) return;
         string json = e.WebMessageAsJson;
         if (Encoding.UTF8.GetByteCount(json) > MaxRequest - 1) return;
         int id;
@@ -168,13 +173,35 @@ internal sealed class Dashboard : Form
         finally { worker.Dispose(); worker = null; }
     }
 
-    protected override void OnFormClosed(FormClosedEventArgs e)
+    protected override async void OnFormClosing(FormClosingEventArgs e)
     {
-        stopped = true;
-        StopWorker();
-        File.WriteAllText(Path.Combine(profile, "webview-fixture-metrics.json"),
-            JsonSerializer.Serialize(new { ready, stateRequests, previewRequests, navigations }));
-        web.Dispose();
-        base.OnFormClosed(e);
+        if (stopped) { base.OnFormClosing(e); return; }
+        e.Cancel = true;
+        if (closing) return;
+        closing = true;
+        Enabled = false;
+        try
+        {
+            // No new RPC while draining the current engine call.
+            var deadline = Stopwatch.StartNew();
+            while (busy && deadline.Elapsed < TimeSpan.FromSeconds(46))
+                await Task.Delay(20);
+            if (busy) throw new TimeoutException("Engine did not drain");
+            StopWorker();
+            web.Dispose();
+            if (environment is not null)
+                await browserExited.Task.WaitAsync(TimeSpan.FromSeconds(20));
+            File.WriteAllText(Path.Combine(profile, "webview-fixture-metrics.json"),
+                JsonSerializer.Serialize(new { ready, stateRequests, previewRequests, navigations }));
+        }
+        catch
+        {
+            Environment.ExitCode = 1;
+        }
+        finally
+        {
+            stopped = true;
+            Close();
+        }
     }
 }
