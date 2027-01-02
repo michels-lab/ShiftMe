@@ -28,61 +28,47 @@ class HomeGeometryTests(unittest.TestCase):
                         self.assertFalse(max(a.x,b.x)<min(a.x+a.width,b.x+b.width) and max(a.y,b.y)<min(a.y+a.height,b.y+b.height))
         self.assertEqual(self.layout(636,381),self.layout(636,381))
 
-    def test_canvas_reallocates_same_native_items_without_recreating_widgets(self):
+    def test_ordinary_child_placement_updates_only_changed_bounds(self):
         surface=Mock()
-        surface._items={}
         surface._boxes={}
-        surface.create_window.side_effect=[11,12]
         widget,other=Mock(),Mock()
         compact=self.layout(636,381)
         wide=self.layout(972,366)
         for layout in (compact,wide,compact):
             HomeSurface.allocate(surface,widget,layout["preview"])
             HomeSurface.allocate(surface,other,layout["apply"])
-        self.assertEqual(surface.create_window.call_count,2)
-        # Two preview resizes and two apply-button moves, not four of each.
-        self.assertEqual(surface.coords.call_count,2)
-        self.assertEqual(surface.itemconfigure.call_count,2)
-        self.assertEqual(surface.coords.call_args.args,(12,compact["apply"].x-1,compact["apply"].y-1))
-        self.assertEqual(surface.itemconfigure.call_args.kwargs,{"width":compact["preview"].width,"height":compact["preview"].height})
+        self.assertEqual(widget.place_configure.call_count,3)
+        self.assertEqual(other.place_configure.call_count,3)
+        self.assertEqual(widget.place_configure.call_args.kwargs,{"width":compact["preview"].width,"height":compact["preview"].height})
+        self.assertEqual(other.place_configure.call_args.kwargs,{"x":compact["apply"].x-1,"y":compact["apply"].y-1})
 
-    def test_canvas_index_does_not_own_tk_child_or_form_parent_cycle(self):
+    def test_geometry_index_does_not_own_tk_child(self):
         import weakref
-
         class Child:
             def __init__(self,parent):
                 self.master=parent
-
             def __str__(self):
                 return ".home.control"
-
+            def place_configure(self,**kw):
+                pass
         class Surface:
             def __init__(self):
-                self._items={}
                 self._boxes={}
-
-            def create_window(self,*args,**kwargs):
-                return 1
-
         surface=Surface()
         widget=Child(surface)
         ref=weakref.ref(widget)
-        HomeSurface.allocate(surface,widget,self.layout(636,381)["preview"])
-        self.assertEqual(surface._items,{".home.control":1})
+        box=self.layout(636,381)["preview"]
+        HomeSurface.allocate(surface,widget,box)
+        self.assertEqual(surface._boxes,{".home.control":box})
         del widget
-        # No explicit GC: the index must never retain a Python child.
         self.assertIsNone(ref())
 
-    def test_unchanged_canvas_layout_does_not_invalidate_native_children(self):
+    def test_unchanged_layout_does_not_invalidate_native_children(self):
         surface=Mock()
-        surface._items={}
         surface._boxes={}
-        surface.create_window.return_value=17
         widget=Mock()
         box=self.layout(636,381)["preview"]
         self.assertTrue(HomeSurface.allocate(surface,widget,box))
         for _ in range(20):
             self.assertFalse(HomeSurface.allocate(surface,widget,box))
-        surface.create_window.assert_called_once()
-        surface.coords.assert_not_called()
-        surface.itemconfigure.assert_not_called()
+        widget.place_configure.assert_called_once()

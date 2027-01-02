@@ -156,6 +156,9 @@ class UILifecycle(unittest.TestCase):
             app=None
             try:
                 app=App(win,root,adapter=lambda _:self.fail("Unexpected wallpaper mutation"),start_timer=False)
+                # Complete ordinary first-map preview before native notifications.
+                from ui_wait import preview as settle_preview
+                settle_preview(app)
                 epoch=app._wallpaper_epoch
                 with patch.object(app.updates,"maybe_auto") as update, patch.object(app,"show_preview") as preview:
                     for event in ("system-resume","system-resume","display-change","session-unlock","display-change"):

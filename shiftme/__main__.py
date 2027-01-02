@@ -52,7 +52,7 @@ from .preview_lifecycle import PreviewLifecycle,PreviewKey
 from .preview_surface import PreviewSurface
 from .home_geometry import home_geometry
 from .home_surface import HomeSurface
-from .dpi import enable_dpi_awareness,invalidate_window_tree,cloak_dashboard,flush_compositor
+from .dpi import enable_dpi_awareness,cloak_dashboard,flush_compositor
 from .splash import StartupSplash
 from .recovery import export_collection
 from .collection_export import export_collection_lot
@@ -68,7 +68,6 @@ class App:
         self.window,self.root=window,Path(root)
         self._startup_preparing=startup_preparing
         self._startup_cloaked=False
-        self._painting=False
         self._runtime_started=False
         self._startup_backup_deferred=False
         self.settings=load_settings(self.root)
@@ -104,7 +103,6 @@ class App:
         self._preview_lifecycle=PreviewLifecycle()
         self._preview_generation=0
         self._preview_visibility_after=None
-        self._repaint_after=None
         self._home_layout_after=None
         self._layout_initialized=False
         self._window_size=None
@@ -277,7 +275,7 @@ class App:
         for widget in (window,self.preview):
             widget.bind("<Map>",self.preview_visibility_event,add="+")
             widget.bind("<Unmap>",self.preview_visibility_event,add="+")
-        self.show_preview()
+        self._schedule_preview_visibility()
         self.update_live()
         if initial_backup is not None:
             self.backup_status.set(initial_backup)
@@ -383,9 +381,6 @@ class App:
             lane.rendered=PreviewKey(request.theme,request.phase,request.mode,request.size,
                                      request.width,request.height,lane.revision)
         self.window.update_idletasks()
-        if self._repaint_after is not None:
-            self.window.after_cancel(self._repaint_after)
-        self._repaint_visible_window()
         self.window.update_idletasks()
         self._startup_preparing=False
         if os.name=="nt":
@@ -400,7 +395,6 @@ class App:
             self.window.attributes("-alpha",1.0)
         self.window.title("ShiftMe")
         self.window.lift()
-        self._repaint_visible_window()
         self.window.update_idletasks()
         self._schedule_preview_visibility()
 
@@ -422,7 +416,6 @@ class App:
         self.layout_workspace(self._wide)
         if page=="home":
             self._schedule_home_layout()
-        self._schedule_native_repaint()
         if hasattr(self,"preview"):
             self._schedule_preview_visibility()
         for key,button in self.page_buttons.items():
@@ -1091,48 +1084,10 @@ class App:
         geometry=home_geometry(*metrics)
         widgets={"heading":self.hero_title,"phase_title":self.preview_heading,"preview":self.preview,
                  "footer":self.hero_footer,"save":self.save_theme_button,"apply":self.apply_preview_button}
-        changed=False
         for name,w in widgets.items():
-            changed=self.hero.allocate(w,geometry[name]) or changed
+            self.hero.allocate(w,geometry[name])
         for w,box in zip(phases,geometry["phase_boxes"]):
-            changed=self.hero.allocate(w,box) or changed
-        if changed:
-            self._schedule_native_repaint()
-
-    def _schedule_native_repaint(self,*,immediate=False):
-        if os.name!="nt" or self.closing or self._exit_pending or self._painting:
-            return
-        if self._repaint_after is not None:
-            if not immediate:
-                return
-            self.window.after_cancel(self._repaint_after)
-        # Restore must not wait for a trailing resize debounce. One idle
-        # paint runs after the native Map/Configure geometry settles.
-        self._repaint_after=(self.window.after_idle(self._repaint_visible_window) if immediate
-                             else self.window.after(60,self._repaint_visible_window))
-
-    def _repaint_visible_window(self):
-        self._repaint_after=None
-        if (self.closing or self._exit_pending or self._painting or
-                self.window.state() in ("iconic","withdrawn")):
-            return
-        self._painting=True
-        try:
-            # Queue Tk display work first, then paint native HWNDs without
-            # clearing all child backgrounds to black before their paint.
-            pending=[self.window]
-            while pending:
-                widget=pending.pop()
-                if not widget.winfo_ismapped():
-                    continue
-                widget.event_generate("<Expose>",when="now")
-                pending.extend(child for child in widget.winfo_children()
-                               if child.winfo_toplevel()==self.window)
-            self.window.update_idletasks()
-            invalidate_window_tree(self.window.winfo_id(),erase=False)
-            self.window.update_idletasks()
-        finally:
-            self._painting=False
+            self.hero.allocate(w,box)
 
     def _schedule_preview_visibility(self):
         if self.closing or self._exit_pending or self._preview_visibility_after is not None:
@@ -1142,8 +1097,6 @@ class App:
     def preview_visibility_event(self,event):
         if event.widget in (self.window,self.preview):
             self._schedule_preview_visibility()
-            if event.widget is self.window and self.window.state() not in ("iconic","withdrawn"):
-                self._schedule_native_repaint(immediate=True)
 
     def _sync_preview_visibility(self):
         self._preview_visibility_after=None
@@ -1161,10 +1114,22 @@ class App:
             self._preview_job.cancel()
             self._preview_generation=self._preview_lifecycle.generation
         else:
-            self.show_preview()
+            # A restored unchanged frame is presentation, not a new render.
+            frame=self._preview_lifecycle.rendered
+            phase=next((k for k,v in LABELS.items() if v==self.preview_phase.get()),None)
+            mode=self.selected_display()
+            size=None if os.name=="nt" or mode in ALL_MODES else tuple(self.display.size())
+            key=PreviewKey(self.selected_theme(),phase,mode,size,self._preview_width,
+                           self._preview_height,self._preview_lifecycle.revision)
+            if frame==key and self.photo is not None:
+                self._plan_warmup()
+            else:
+                self.show_preview()
 
     def resize_preview(self,event):
         if self.closing or self._exit_pending:
+            return
+        if self.window.state() in ("iconic","withdrawn"):
             return
         if event.widget is self.window:
             # The three workspaces no longer have separate narrow/wide layout
@@ -1173,7 +1138,6 @@ class App:
             if self._window_size!=(event.width,event.height):
                 self._window_size=(event.width,event.height)
                 self._schedule_home_layout()
-                self._schedule_native_repaint()
             wrap=max(360,event.width-45)
             if wrap!=self._wrap_width:
                 self._wrap_width=wrap
@@ -1387,7 +1351,6 @@ class App:
     def show(self):
         self.window.deiconify()
         self.window.lift()
-        self._schedule_native_repaint(immediate=True)
 
     def poll_tray(self):
         if self.closing: return
@@ -1552,11 +1515,11 @@ class App:
             self._ensure_worker_poll()
             return
         self.closing=True
-        for pending in (self._tray_after,self._timer_after,self._activation_after,self._preview_after,self._preview_visibility_after,self._repaint_after,self._home_layout_after,self._worker_after,self._warm_after):
+        for pending in (self._tray_after,self._timer_after,self._activation_after,self._preview_after,self._preview_visibility_after,self._home_layout_after,self._worker_after,self._warm_after):
             if pending is not None:
                 try: self.window.after_cancel(pending)
                 except tk.TclError: pass
-        self._tray_after=self._timer_after=self._activation_after=self._preview_after=self._preview_visibility_after=self._repaint_after=self._home_layout_after=self._worker_after=self._warm_after=None
+        self._tray_after=self._timer_after=self._activation_after=self._preview_after=self._preview_visibility_after=self._home_layout_after=self._worker_after=self._warm_after=None
         if self.tray is not None:
             self.tray.stop()
         self.updates.close()

@@ -62,7 +62,7 @@ class RealWindowPerformance(unittest.TestCase):
                 del app,win
                 gc.collect()
 
-    def test_page_swap_preserves_parent_mapping_and_coalesces_native_repaint(self):
+    def test_page_swap_preserves_parent_mapping_and_native_children(self):
         import tkinter as tk
         from shiftme.__main__ import App
         from ui_wait import close,until
@@ -75,7 +75,7 @@ class RealWindowPerformance(unittest.TestCase):
                 parent_events=[]
                 app.home_page.bind("<Unmap>",lambda e:parent_events.append("unmap")
                     if e.widget is app.home_page else None,add="+")
-                with patch("shiftme.__main__.invalidate_window_tree") as native:
+                with patch.object(win,"event_generate",wraps=win.event_generate) as native:
                     app.show_page("schedule")
                     app.show_page("home")
                     app.show_page("schedule")
@@ -83,9 +83,7 @@ class RealWindowPerformance(unittest.TestCase):
                     win.update()
                     self.assertEqual(parent_events,[])
                     self.assertTrue(all(entry.winfo_ismapped() for _,entry in app.time_widgets))
-                    if os.name=="nt":
-                        self.assertGreaterEqual(native.call_count,1)
-                        self.assertIsNone(app._repaint_after)
+                    native.assert_not_called()
                     app.show_page("library")
                     until(win,lambda:app.library_page.winfo_ismapped())
                     self.assertTrue(all(b.winfo_ismapped() for b in app.library_actions.values()))
